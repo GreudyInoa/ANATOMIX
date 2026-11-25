@@ -1,0 +1,16 @@
+---
+name: anatomix-3d
+description: Use when developing or reviewing ANATOMIX Three.js and React Three Fiber anatomy scenes, GLB or GLTF assets, structure selection, or experimental WebXR.
+---
+
+# ANATOMIX 3D
+
+- Read [requirements](../../../docs/REQUIREMENTS.md) and [decisions](../../../docs/DECISIONS.md), backed by HU V11 pp. 1, 4 and API V11 pp. 5–6. Start with the human eye; preserve the protected explorer and GLB access policy.
+- Follow [ANATOMIX Eye V1 strategy](../../../docs/ANATOMIX_EYE_V1_STRATEGY.md). HRA v1.3 is a possible base; OrganUI/BodyParts3D pieces are conditional on anatomical, technical and license review. No hybrid or final model exists yet. Preserve source hashes, attribution, editable .blend and bpy scripts when building. Never call hidden meshes a real anatomical cut.
+- Design the future viewer around a per-organ manifest of mesh keys, original transforms, separation vectors, supported modes, camera and provenance. Keep eye-specific anatomy out of generic scene controls. Verify actual mesh keys and selection against the exported GLB.
+- Keep scene rendering and selection state separate from educational content. Identify selectable structures from model metadata or an explicit mapping; do not guess anatomical labels.
+- Validate the actual GLB, author/license and independent meshes. A Figma eye image does not establish a usable model. Selection from either mesh or list must show the correct structure, including the cornea. Distinguish structure-specific pathology from general eye conditions.
+- Verify Three.js, React Three Fiber, loader, and WebXR APIs with Context7 before version-sensitive changes.
+- Provide loading, error, and non-WebXR paths. Treat WebXR as experimental unless requirements and device testing establish support.
+- Keep WebXR after the stable MVP and MediaPipe outside it. Provide a readable textual alternative; only offer separation/layers when the model supports them.
+- Use Playwright MCP for browser-visible selection and fallback checks when a scene exists; report any visual or device checks that could not run.

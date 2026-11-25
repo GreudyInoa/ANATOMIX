@@ -1,0 +1,74 @@
+# Java / Maven / IDE
+**/target/
+**/build/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+.classpath
+.project
+.settings/
+.idea/
+*.iml
+.gradle/
+# Conservar el wrapper si usa JAR versionado
+!**/.mvn/wrapper/maven-wrapper.jar
+
+# Frontend / Node / pruebas generadas
+**/node_modules/
+**/dist/
+**/.vite/
+**/.next/
+**/coverage/
+**/playwright-report/
+**/test-results/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Secretos y datos locales
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+**/secrets/
+**/uploads/
+**/data/postgres/
+**/data/mongodb/
+.docker/
+
+# VS Code: permitir configuración compartida sin ignorar sus archivos útiles
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+*.code-workspace
+
+# Sistema y herramientas temporales de fase 0
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+/tmp/
+/output/
+.playwright-mcp/
+design/assets/3d/originals/*
+!design/assets/3d/originals/.gitkeep
+design/assets/3d/derived/*
+!design/assets/3d/derived/.gitkeep
+**/__pycache__/
+*.py[cod]
+.venv/

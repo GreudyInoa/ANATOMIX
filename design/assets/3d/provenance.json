@@ -1,0 +1,62 @@
+{
+  "reviewedOn": "2026-11-25",
+  "status": "evaluation-only; no final ANATOMIX model",
+  "plannedAsset": {
+    "id": "anatomix-eye-v1",
+    "status": "strategy approved; geometry not assembled, exported or validated",
+    "strategy": "Conditional adaptation of HRA v1.3, OrganUI/BodyParts3D where anatomically, technically and legally compatible, plus ANATOMIX-created structures and materials",
+    "decisionDocument": "../../../docs/ANATOMIX_EYE_V1_STRATEGY.md",
+    "sourceSelection": "Per-structure review required; no candidate mesh assigned to final model",
+    "blend": null,
+    "glb": null,
+    "license": null
+  },
+  "candidates": [
+    {
+      "id": "hra-eye-female-right-v1.3",
+      "author": "Human Reference Atlas / HuBMAP Consortium",
+      "origin": "Visible Human Dataset, National Library of Medicine; HRA 3D Reference Object Library",
+      "version": "eye-female-right v1.3",
+      "sourcePage": "https://humanatlas.io/3d-reference-library",
+      "downloadUrl": "https://cdn.humanatlas.io/digital-objects/ref-organ/eye-female-right/v1.3/assets/3d-vh-f-eye-r.glb",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "permission": "adaptation and redistribution with attribution and change notice",
+      "localOriginal": "originals/hra-eye-female-right-v1.3/3d-vh-f-eye-r.glb",
+      "gitIgnored": true,
+      "bytes": 20697640,
+      "sha256": "d7929a4abbda66813af99761c9c328826248188294f69c2e22b29704f9beabfa",
+      "inspection": "../../../docs/evidence/3d/hra-v1.3-inspection.json",
+      "visualEvidence": "../../../docs/evidence/3d/hra-assembled.png"
+    },
+    {
+      "id": "organui-eye-3d",
+      "author": "OrganUI; underlying geometry BodyParts3D / Anatomography by DBCLS",
+      "origin": "Curated BodyParts3D 4.3 right-eye meshes; OrganUI adaptation",
+      "version": "Git commit 99f74f1c096ae2813dd18e1ecb2c9cbbd701c530, verified byte-identical to download from main on 2026-11-25",
+      "sourcePage": "https://github.com/organui/eye-3d",
+      "provenancePage": "https://github.com/organui/eye-3d/blob/main/docs/MODEL_PROVENANCE.md",
+      "downloadUrl": "https://raw.githubusercontent.com/organui/eye-3d/99f74f1c096ae2813dd18e1ecb2c9cbbd701c530/public/models/eye.glb",
+      "license": "CC BY-SA 2.1 Japan for model and derived model images; MIT applies only to application code",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en",
+      "permission": "adaptation and redistribution with attribution, change notice and applicable share-alike",
+      "localOriginal": "originals/organui-eye-3d/eye.glb",
+      "gitIgnored": true,
+      "bytes": 3947432,
+      "sha256": "1def428a2a2631662aab830908e45f44f6580034f76f74c6790ee8fbaed166b0",
+      "inspection": "../../../docs/evidence/3d/organui-inspection.json",
+      "visualEvidence": "../../../docs/evidence/3d/organui-assembled.png"
+    },
+    {
+      "id": "nih-3d-3DPX-020963-v2",
+      "author": "HRA, as credited by NIH 3D",
+      "origin": "NIH 3D entry for Eye, Female, Right; input named HRA eye-female-right v1.2",
+      "version": "NIH entry version 2; page names underlying v1.2 GLB",
+      "sourcePage": "https://3d.nih.gov/entries/3DPX-020963?version=2",
+      "downloadPage": "https://3d.nih.gov/entries/download/20963/2",
+      "license": "The NIH entry's licensing field was blank in the inspected page; HRA library separately states CC BY 4.0 for its reference objects",
+      "localOriginal": null,
+      "reasonNotDownloaded": "Same HRA provenance as the newer v1.3 candidate; NIH page gives no distinct license grant or inspectable file link in this review"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+estructura,meshKey_HRA_v1_3,meshKey_OrganUI,estado
+Esclerótica,VH_F_sclera_R,sclera,geometrías identificadas; revisión clínica pendiente
+Córnea,VH_F_cornea_R,cornea,geometrías identificadas; transparencia y orientación por revisar
+Iris,VH_F_iris_R,iris,geometrías identificadas; textura realista ausente
+Pupila,VH_F_pupil_R,,HRA tiene malla llamada pupil; la pupila anatómica es abertura y la geometría necesita revisión
+Cristalino,VH_F_lens_R,lens,geometrías identificadas; transparencia por revisar
+Retina,VH_F_retina_R,retina,geometrías identificadas; capas internas por revisar
+Coroides,VH_F_optic_choroid_R,choroid,geometrías identificadas; capas internas por revisar
+Humor vítreo,VH_F_vitreous_humor_R,vitreous-body,geometrías identificadas; transparencia por revisar
+Humor acuoso,VH_F_aqueous_humor_R,anterior-chamber,OrganUI representa cámara anterior; equivalencia material no demostrada
+Cuerpo ciliar,VH_F_ciliary_body_R,,ausente en OrganUI
+Nervio óptico,,optic-nerve,ausente en GLB HRA v1.3 descargado
+Fóvea,VH_F_fovea_R,,estructura adicional HRA
+Mácula lútea,VH_F_macula_lutea_R,,estructura adicional HRA

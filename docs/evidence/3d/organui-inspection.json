@@ -1,0 +1,1015 @@
+{
+  "source": "C:\\Users\\greud\\Developer\\ANATOMIX\\design\\assets\\3d\\originals\\organui-eye-3d\\eye.glb",
+  "bytes": 3947432,
+  "sha256": "1def428a2a2631662aab830908e45f44f6580034f76f74c6790ee8fbaed166b0",
+  "asset": {
+    "generator": "glTF-Transform v4.5.0",
+    "version": "2.0",
+    "copyright": "BodyParts3D / Anatomography, © The Database Center for Life Science (DBCLS), CC BY-SA 2.1 Japan"
+  },
+  "scenes": 1,
+  "nodeCount": 21,
+  "meshCount": 21,
+  "primitiveCount": 21,
+  "vertexCount": 86124,
+  "triangleCount": 155152,
+  "materialCount": 21,
+  "textureCount": 0,
+  "imageCount": 0,
+  "extensionsUsed": [],
+  "extensionsRequired": [],
+  "materials": [
+    {
+      "index": 0,
+      "name": "cornea",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.3967552307153359,
+        0.55201140150344,
+        0.623960391667596,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 1,
+      "name": "sclera",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.7912979403281551,
+        0.7230551289161951,
+        0.623960391667596,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 2,
+      "name": "choroid",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.3231432091022285,
+        0.14412847084818123,
+        0.10702310296918527,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 3,
+      "name": "retina",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.6583748172725346,
+        0.3231432091022285,
+        0.20155625378383743,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 4,
+      "name": "iris",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.158960835050774,
+        0.2746773120495699,
+        0.19461783043107173,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 5,
+      "name": "anterior-chamber",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.48514994004665124,
+        0.6514056374127929,
+        0.6866853124288864,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 6,
+      "name": "lens",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.7454042095350284,
+        0.5840784178830671,
+        0.2746773120495699,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 7,
+      "name": "suspensory-ligament",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.5711248294565854,
+        0.4452011945063733,
+        0.2541520943200296,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 8,
+      "name": "vitreous-body",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.5840784178830671,
+        0.7083757798856457,
+        0.6653872982754769,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 9,
+      "name": "superior-rectus",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.46207699964472876,
+        0.13563332964548108,
+        0.10946171076915331,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 10,
+      "name": "inferior-rectus",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.3915724777393922,
+        0.11443537381770343,
+        0.09758734713304495,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 11,
+      "name": "medial-rectus",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.508881320845802,
+        0.171441100722554,
+        0.12477181755144427,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 12,
+      "name": "lateral-rectus",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.5394794890033748,
+        0.19806931954941637,
+        0.14126329113044458,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 13,
+      "name": "superior-oblique",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.5840784178830671,
+        0.24620132669705552,
+        0.16826940017946088,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 14,
+      "name": "inferior-oblique",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.43415363616478553,
+        0.16202937562896222,
+        0.11443537381770343,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 15,
+      "name": "levator-palpebrae",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.6307571363387763,
+        0.3094689228067428,
+        0.20507873637973145,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 16,
+      "name": "optic-nerve",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.7681511472425809,
+        0.5647115056965487,
+        0.158960835050774,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 17,
+      "name": "trochlea",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.6938717612856897,
+        0.6444796819634361,
+        0.5209955731953768,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 18,
+      "name": "lacrimal-gland",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.34670405634441115,
+        0.46778379610254284,
+        0.5711248294565854,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 19,
+      "name": "upper-tarsal-plate",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.6724431569510133,
+        0.450785782828426,
+        0.36625259558833256,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    },
+    {
+      "index": 20,
+      "name": "lower-tarsal-plate",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorFactor": [
+        0.623960391667596,
+        0.3967552307153359,
+        0.31854677811435356,
+        1
+      ],
+      "baseColorTexture": null,
+      "metallicFactor": 0,
+      "roughnessFactor": 0.65,
+      "normalTexture": null
+    }
+  ],
+  "images": [],
+  "nodes": [
+    {
+      "index": 0,
+      "name": "cornea",
+      "mesh": 0,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "cornea",
+        "fma": "FMA58239"
+      }
+    },
+    {
+      "index": 1,
+      "name": "sclera",
+      "mesh": 1,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "sclera",
+        "fma": "FMA58271"
+      }
+    },
+    {
+      "index": 2,
+      "name": "choroid",
+      "mesh": 2,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "choroid",
+        "fma": "FMA58299"
+      }
+    },
+    {
+      "index": 3,
+      "name": "retina",
+      "mesh": 3,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "retina",
+        "fma": "FMA58607"
+      }
+    },
+    {
+      "index": 4,
+      "name": "iris",
+      "mesh": 4,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "iris",
+        "fma": "FMA58236"
+      }
+    },
+    {
+      "index": 5,
+      "name": "anterior-chamber",
+      "mesh": 5,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "anterior-chamber",
+        "fma": "FMA58081"
+      }
+    },
+    {
+      "index": 6,
+      "name": "lens",
+      "mesh": 6,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "lens",
+        "fma": "FMA58242"
+      }
+    },
+    {
+      "index": 7,
+      "name": "suspensory-ligament",
+      "mesh": 7,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "suspensory-ligament",
+        "fma": "FMA58839"
+      }
+    },
+    {
+      "index": 8,
+      "name": "vitreous-body",
+      "mesh": 8,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "vitreous-body",
+        "fma": "FMA58828"
+      }
+    },
+    {
+      "index": 9,
+      "name": "superior-rectus",
+      "mesh": 9,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "superior-rectus",
+        "fma": "FMA49044"
+      }
+    },
+    {
+      "index": 10,
+      "name": "inferior-rectus",
+      "mesh": 10,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "inferior-rectus",
+        "fma": "FMA49046"
+      }
+    },
+    {
+      "index": 11,
+      "name": "medial-rectus",
+      "mesh": 11,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "medial-rectus",
+        "fma": "FMA49056"
+      }
+    },
+    {
+      "index": 12,
+      "name": "lateral-rectus",
+      "mesh": 12,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "lateral-rectus",
+        "fma": "FMA49054"
+      }
+    },
+    {
+      "index": 13,
+      "name": "superior-oblique",
+      "mesh": 13,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "superior-oblique",
+        "fma": "FMA49052"
+      }
+    },
+    {
+      "index": 14,
+      "name": "inferior-oblique",
+      "mesh": 14,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "inferior-oblique",
+        "fma": "FMA49050"
+      }
+    },
+    {
+      "index": 15,
+      "name": "levator-palpebrae",
+      "mesh": 15,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "levator-palpebrae",
+        "fma": "FMA49048"
+      }
+    },
+    {
+      "index": 16,
+      "name": "optic-nerve",
+      "mesh": 16,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "optic-nerve",
+        "fma": "FMA50875"
+      }
+    },
+    {
+      "index": 17,
+      "name": "trochlea",
+      "mesh": 17,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "trochlea",
+        "fma": "FMA49067"
+      }
+    },
+    {
+      "index": 18,
+      "name": "lacrimal-gland",
+      "mesh": 18,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "lacrimal-gland",
+        "fma": "FMA59102"
+      }
+    },
+    {
+      "index": 19,
+      "name": "upper-tarsal-plate",
+      "mesh": 19,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "upper-tarsal-plate",
+        "fma": "FMA59091"
+      }
+    },
+    {
+      "index": 20,
+      "name": "lower-tarsal-plate",
+      "mesh": 20,
+      "children": [],
+      "translation": null,
+      "rotation": null,
+      "scale": null,
+      "matrix": null,
+      "extras": {
+        "structureId": "lower-tarsal-plate",
+        "fma": "FMA59089"
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "index": 0,
+      "name": "cornea",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 3037,
+          "indices": 13764,
+          "triangles": 4588,
+          "material": 0,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "name": "sclera",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 20570,
+          "indices": 118560,
+          "triangles": 39520,
+          "material": 1,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "name": "choroid",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 19576,
+          "indices": 106728,
+          "triangles": 35576,
+          "material": 2,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "name": "retina",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 11737,
+          "indices": 70182,
+          "triangles": 23394,
+          "material": 3,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "name": "iris",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 1734,
+          "indices": 9744,
+          "triangles": 3248,
+          "material": 4,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "name": "anterior-chamber",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 1509,
+          "indices": 9042,
+          "triangles": 3014,
+          "material": 5,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "name": "lens",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 801,
+          "indices": 4794,
+          "triangles": 1598,
+          "material": 6,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "name": "suspensory-ligament",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 7273,
+          "indices": 22116,
+          "triangles": 7372,
+          "material": 7,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "name": "vitreous-body",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 2775,
+          "indices": 16308,
+          "triangles": 5436,
+          "material": 8,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "name": "superior-rectus",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 1532,
+          "indices": 8436,
+          "triangles": 2812,
+          "material": 9,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "name": "inferior-rectus",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 1851,
+          "indices": 10626,
+          "triangles": 3542,
+          "material": 10,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "name": "medial-rectus",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 1357,
+          "indices": 7644,
+          "triangles": 2548,
+          "material": 11,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "name": "lateral-rectus",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 1705,
+          "indices": 9828,
+          "triangles": 3276,
+          "material": 12,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "name": "superior-oblique",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 1870,
+          "indices": 10638,
+          "triangles": 3546,
+          "material": 13,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "name": "inferior-oblique",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 1241,
+          "indices": 7026,
+          "triangles": 2342,
+          "material": 14,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "name": "levator-palpebrae",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 4238,
+          "indices": 21372,
+          "triangles": 7124,
+          "material": 15,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "name": "optic-nerve",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 903,
+          "indices": 4518,
+          "triangles": 1506,
+          "material": 16,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "name": "trochlea",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 227,
+          "indices": 1194,
+          "triangles": 398,
+          "material": 17,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "name": "lacrimal-gland",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 920,
+          "indices": 5436,
+          "triangles": 1812,
+          "material": 18,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "name": "upper-tarsal-plate",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 745,
+          "indices": 4422,
+          "triangles": 1474,
+          "material": 19,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "name": "lower-tarsal-plate",
+      "primitives": [
+        {
+          "mode": 4,
+          "vertices": 523,
+          "indices": 3078,
+          "triangles": 1026,
+          "material": 20,
+          "attributes": [
+            "POSITION",
+            "NORMAL"
+          ]
+        }
+      ]
+    }
+  ]
+}

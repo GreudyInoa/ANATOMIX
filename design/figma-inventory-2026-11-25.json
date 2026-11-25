@@ -1,0 +1,2398 @@
+{
+  "date": "2026-11-25",
+  "scope": "Hijos directos de cada página; pantallas por dimensiones exactas. Lectura MCP sin modificaciones. No prueba navegación.",
+  "pages": [
+    {
+      "id": "0:1",
+      "name": "01 · Sistema visual",
+      "types": {
+        "FRAME": 7,
+        "COMPONENT": 23
+      },
+      "screens": [],
+      "components": [
+        {
+          "id": "1:65",
+          "name": "ANATOMIX / Botón primario",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "1:67",
+          "name": "ANATOMIX / Botón secundario",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "1:69",
+          "name": "ANATOMIX / Fila acordeón",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "12:2",
+          "name": "ANATOMIX / Campo de formulario",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "12:6",
+          "name": "ANATOMIX / Estado actividad",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "96:41",
+          "name": "ANATOMIX · Estado Próximamente",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "113:53",
+          "name": "ANATOMIX · Control carrusel (base reutilizable)",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "161:119",
+          "name": "ANATOMIX · Indicador estructura · inactivo",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "161:123",
+          "name": "ANATOMIX · Indicador estructura · seleccionado",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "265:115",
+          "name": "ANATOMIX · Acción CRUD · botón reutilizable",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "300:140",
+          "name": "ANATOMIX · Ficha breve de enfermedad ocular",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "306:151",
+          "name": "ANATOMIX · Chevron derecha · SVG reutilizable",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "306:152",
+          "name": "ANATOMIX · Enfermedad · fila interactiva",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "308:153",
+          "name": "ANATOMIX · Modal enfermedad · bloque educativo reutilizable",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "350:518",
+          "name": "ANATOMIX · Enlace enfermedad ampliada",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "356:306",
+          "name": "ANATOMIX · Acción contextual · Ampliar información",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "371:326",
+          "name": "ANATOMIX · Icono perfil · recurso vector reutilizable",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "371:327",
+          "name": "ANATOMIX · Perfil circular con borde violeta · estilo aprobado",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "415:514",
+          "name": "ANATOMIX · Nav autenticado · Mis apuntes",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "596:912",
+          "name": "ANATOMIX / Administración / Fila de actividad · reusable",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "612:914",
+          "name": "ANATOMIX / Videos públicos / Fila editable",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "636:1078",
+          "name": "ANATOMIX · Alternativa normal · editable",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "636:1082",
+          "name": "ANATOMIX · Alternativa seleccionada · editable",
+          "type": "COMPONENT"
+        }
+      ]
+    },
+    {
+      "id": "3:2",
+      "name": "02 · Escritorio",
+      "types": {
+        "FRAME": 125,
+        "TEXT": 1
+      },
+      "screens": [
+        {
+          "id": "3:3",
+          "name": "01 · D01 · Inicio público",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "3:24",
+          "name": "02 · D02 · Catálogo",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "3:57",
+          "name": "06 · D03 · Explorador 3D · vista general",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "3:90",
+          "name": "08 · D04 · Iris · Datos clave",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "3:137",
+          "name": "20 · D05 · Actividad · pregunta",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "3:164",
+          "name": "22 · D06 · Actividad · retroalimentación",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "7:2",
+          "name": "07 · D07 · Iris · Función",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "7:49",
+          "name": "15 · D08 · Visor ampliado",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "7:96",
+          "name": "17 · D09 · Video contextual",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "7:143",
+          "name": "16 · D10 · Información ampliada",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "13:3",
+          "name": "24 · D11 · Inicio de sesión",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "13:28",
+          "name": "25 · D12 · Crear cuenta · estilo ANATOMIX aprobado",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "13:83",
+          "name": "38 · D14 · Mis apuntes · editor aprobado · capas editables",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "13:114",
+          "name": "39 · AG01 · Panel de administración general",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "13:134",
+          "name": "40 · AG02 · Gestión de actividades públicas",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "13:170",
+          "name": "46 · AG03 · Nueva actividad educativa · formulario vacío",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "13:197",
+          "name": "61 · AG04 · Editar actividad pública · Descubre las partes del ojo",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "13:225",
+          "name": "55 · AG05 · Detalle de actividad publicada · Descubre las partes del ojo",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "13:251",
+          "name": "67 · AG07 · Confirmar envío de actividad a papelera",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "923:1261",
+          "name": "V07 · Videos públicos · Confirmar envío a papelera",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "924:1377",
+          "name": "V06 · Videos públicos · Actualizado correctamente",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "924:1364",
+          "name": "V05 · Videos públicos · Creado correctamente",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "13:271",
+          "name": "70 · AG08 · Gestión de videos públicos",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "19:146",
+          "name": "44 · AG14 · Filtro de actividades archivadas",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "20:41",
+          "name": "18 · D23 · Modo VR experimental · modal renovado · por validar",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "116:53",
+          "name": "03 · D02 · Carrusel, estado 2",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "116:119",
+          "name": "04 · D02 · Carrusel, estado 3",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "194:103",
+          "name": "05 · D02A · Acceso al explorador · cuenta requerida",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "291:130",
+          "name": "09 · D04B · Iris · Enfermedades",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "308:157",
+          "name": "10 · Enfermedad · Iritis · modal sobre explorador",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "308:187",
+          "name": "11 · Enfermedad · Conjuntivitis · modal sobre explorador",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "308:217",
+          "name": "12 · Enfermedad · Cataratas · modal sobre explorador",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "308:247",
+          "name": "13 · Enfermedad · Glaucoma · modal sobre explorador",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "308:277",
+          "name": "14 · Enfermedad · Uveítis · modal sobre explorador",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "379:335",
+          "name": "19 · D05A · Antes de empezar · decisión libre",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "428:518",
+          "name": "26 · D24 · Mi perfil · pantalla principal editable",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "470:680",
+          "name": "28 · D24.2 · Cambios guardados · modal",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "470:788",
+          "name": "29 · D24.3 · Cambiar contraseña · modal",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "470:896",
+          "name": "30 · D24.4 · Contraseña actualizada · aviso",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "470:1004",
+          "name": "31 · D24.5 · Privacidad · modal",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "470:1112",
+          "name": "32 · D24.6 · Privacidad · Datos personales",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "470:1220",
+          "name": "33 · D24.7 · Eliminar cuenta · confirmación",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "470:1328",
+          "name": "34 · D24.8 · Cuenta eliminada con éxito",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "470:1436",
+          "name": "35 · D24.9 · Cerrar sesión · confirmación",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "470:1544",
+          "name": "37 · D24.10 · Preferencias · notificaciones desactivadas",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "488:632",
+          "name": "21 · D05B · Actividad · alternativa incorrecta seleccionada",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "488:777",
+          "name": "23 · D06B · Actividad · retroalimentación incorrecta",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "488:891",
+          "name": "36 · D24B · Sesión cerrada · aviso",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "489:650",
+          "name": "27 · D24A · Editar perfil · formulario emergente",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "515:646",
+          "name": "48 · AG10 · Nueva actividad educativa · datos completados",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "515:668",
+          "name": "47 · AG09 · Validación · Faltan título y descripción",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "515:690",
+          "name": "54 · AG11 · Confirmación de borrador guardado",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "515:759",
+          "name": "45 · AG12 · Búsqueda de actividades",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "515:828",
+          "name": "43 · AG13 · Filtro de borradores",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "515:966",
+          "name": "68 · AG15 · Actividad enviada a papelera · confirmación",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "515:1035",
+          "name": "59 · AG16 · Actividad publicada · Función del iris",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "515:1062",
+          "name": "56 · AG18 · Borrador · Función del iris",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "515:1089",
+          "name": "57 · AG19 · Detalle de actividad publicada · Capas del ojo",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "517:856",
+          "name": "60 · AG17 · Editar borrador · Función del iris",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "520:813",
+          "name": "50 · AG20 · Nueva pregunta · Iris seleccionada",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "520:835",
+          "name": "51 · AG21 · Actividad en edición · 1 pregunta guardada",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "520:862",
+          "name": "58 · AG22 · Detalle de actividad publicada · Exploración del iris",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "537:923",
+          "name": "73 · AG24 · Editar video público",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "537:958",
+          "name": "74 · Detalle de video público · Iris",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "537:1134",
+          "name": "V08 · Videos públicos · Enviado correctamente",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "547:789",
+          "name": "79 · PD02 · Mis cursos privados",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "568:831",
+          "name": "80 · PD03 · Crear curso · nombre y duración",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "568:876",
+          "name": "81 · PD04 · Seleccionar anatomía del curso",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "568:930",
+          "name": "82 · PD05 · Materiales y videos del curso",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "569:795",
+          "name": "83 · PD06 · Prácticas del curso",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "569:839",
+          "name": "84 · PD07 · Configurar examen final",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "569:884",
+          "name": "85 · PD08 · Compartir invitación al curso",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "569:923",
+          "name": "86 · PD09 · Papelera de cursos",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "569:959",
+          "name": "88 · PD10 · Participantes y resultados",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "569:1020",
+          "name": "89 · E01 · Mis cursos · rediseño aprobado",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "569:1066",
+          "name": "90 · E02 · Panel de curso · rediseño aprobado",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "569:1113",
+          "name": "91 · E03 · Práctica · mismo concepto aprobado",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "569:1155",
+          "name": "92 · E04 · Examen final · mismo diseño aprobado",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "569:1197",
+          "name": "93 · E05 · Resultado · diseño aprobado neón",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "571:896",
+          "name": "87 · PD11 · Confirmar eliminación de curso",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "583:839",
+          "name": "78 · PD01 · Panel docente · cursos privados",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "611:900",
+          "name": "49 · AG28 · Nueva pregunta · formulario vacío",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "611:952",
+          "name": "64 · AG29 · Confirmar archivo de actividad",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "611:974",
+          "name": "65 · AG30 · Confirmación de actividad archivada",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "611:1002",
+          "name": "66 · AG32 · Confirmación de actividad restaurada",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "611:1050",
+          "name": "69 · AG31 · Papelera de actividades y videos · recuperación temporal",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "613:948",
+          "name": "72 · AG33 · Nuevo video explicativo",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "615:934",
+          "name": "71 · AG34 · Búsqueda y filtros de videos públicos",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "655:1099",
+          "name": "52 · AG35 · Modal centrado · Editar pregunta",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "655:1137",
+          "name": "53 · AG36 · Modal centrado · Eliminar pregunta",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "655:1149",
+          "name": "62 · AG37 · Editar actividad pública · Capas del ojo",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "656:1139",
+          "name": "63 · AG38 · Actividad en edición · sin preguntas",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "792:888",
+          "name": "41 · AG33 · Selector de estados abierto · actividades",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "792:1001",
+          "name": "42 · AG34 · Filtro de actividades publicadas",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "882:1017",
+          "name": "82A · Subir video propio",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "882:1076",
+          "name": "83A · Nueva pregunta de práctica",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "882:1144",
+          "name": "84A · Pregunta con imagen",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "882:1217",
+          "name": "84B · Pregunta de respuesta escrita",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "965:1308",
+          "name": "23A · D05C · Actividad pública · Pregunta 2 de 3",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "965:1450",
+          "name": "23B · D06C · Pregunta 2 · respuesta correcta",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "965:1561",
+          "name": "23C · D06D · Pregunta 2 · respuesta incorrecta",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "965:1672",
+          "name": "23D · D05D · Actividad pública · Pregunta 3 de 3",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "965:1814",
+          "name": "23E · D06E · Pregunta 3 · respuesta correcta",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "965:1925",
+          "name": "23F · D06F · Pregunta 3 · respuesta incorrecta",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "965:2036",
+          "name": "23G · D06G · Actividad pública completada",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "967:1856",
+          "name": "38A · D14A · Mis apuntes · Nota guardada",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "967:1956",
+          "name": "38B · D14B · Editar apunte del iris",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "967:2103",
+          "name": "38C · D14C · Confirmar eliminación de apunte",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "967:2209",
+          "name": "38D · D14D · Apunte eliminado correctamente",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "968:1498",
+          "name": "88A · PD12 · Detalle de resultado individual · Estudiante B",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "971:1418",
+          "name": "24A · D11B · Iniciar sesión · Docente",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "973:1424",
+          "name": "26A · D24 · Perfil de cuenta docente",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "975:1442",
+          "name": "38E · D14E · Apunte guardado correctamente",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1012:1514",
+          "name": "AG02 · Solicitudes de acceso docente · revisión administrativa",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1013:1444",
+          "name": "AG03 · Confirmar aprobación de rol docente",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1013:1488",
+          "name": "AG04 · Solicitud docente aprobada",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1013:1532",
+          "name": "AG05 · Confirmar rechazo de rol docente",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1013:1576",
+          "name": "AG06 · Solicitud docente rechazada",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1029:1460",
+          "name": "AG02C · Revisión docente · Solicitud con datos de ejemplo",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1030:1464",
+          "name": "AG02D · Vista previa de documento docente",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1042:1468",
+          "name": "AG02B · Revisión docente · Estado vacío",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1054:1472",
+          "name": "AG02E · Solicitar corrección de datos docentes",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1571:5333",
+          "name": "23H · D05H · Acceso requerido para actividades",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1823:1541",
+          "name": "Modal · Demostración pública",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        },
+        {
+          "id": "1882:1492",
+          "name": "Acceso exclusivo · demo administración",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        }
+      ],
+      "components": []
+    },
+    {
+      "id": "4:2",
+      "name": "03 · Móvil",
+      "types": {
+        "TEXT": 194,
+        "FRAME": 149
+      },
+      "screens": [
+        {
+          "id": "1161:119",
+          "name": "F01·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1162:144",
+          "name": "F01 · Menú autenticado",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1162:218",
+          "name": "F01·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1163:212",
+          "name": "F01·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1163:332",
+          "name": "F01·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1179:263",
+          "name": "F02·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1180:305",
+          "name": "F02·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1180:328",
+          "name": "F02·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1180:351",
+          "name": "F02·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1184:451",
+          "name": "F02·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1209:478",
+          "name": "F03·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1209:564",
+          "name": "F03·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1226:575",
+          "name": "F04·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1226:659",
+          "name": "F04·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1227:724",
+          "name": "F04·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1235:715",
+          "name": "F04·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1249:775",
+          "name": "F04·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1249:800",
+          "name": "F04·06",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1249:825",
+          "name": "F04·07",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1263:1048",
+          "name": "F04·08",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1289:1028",
+          "name": "F05·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1290:1103",
+          "name": "F05·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1290:1120",
+          "name": "F05·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1290:1137",
+          "name": "F05·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1290:1154",
+          "name": "F05·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1290:1171",
+          "name": "F05·06",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1338:1563",
+          "name": "F06·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1339:1603",
+          "name": "F06·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1340:1648",
+          "name": "F06·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1340:1702",
+          "name": "F06·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1415:1867",
+          "name": "F07·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1416:1779",
+          "name": "F07·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1416:1834",
+          "name": "F07·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1416:1890",
+          "name": "F07·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1417:1897",
+          "name": "F07·07",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1417:1944",
+          "name": "F07·08",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1423:1959",
+          "name": "F08·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1423:1976",
+          "name": "F08·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1423:1992",
+          "name": "F08·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1423:2008",
+          "name": "F08·06",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1423:2024",
+          "name": "F08·07",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1440:2139",
+          "name": "F09·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1440:2156",
+          "name": "F09·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1440:2172",
+          "name": "F09·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1440:2188",
+          "name": "F09·06",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1440:2204",
+          "name": "F09·07",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1440:2220",
+          "name": "F09·08",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1467:2350",
+          "name": "F10·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1467:2432",
+          "name": "F10·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1468:2412",
+          "name": "F10·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1468:2467",
+          "name": "F10·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1509:2604",
+          "name": "F11·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1509:2667",
+          "name": "F11·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1509:2810",
+          "name": "F11·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1509:2833",
+          "name": "F11·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1509:2874",
+          "name": "F11·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1509:2991",
+          "name": "F12·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1509:3044",
+          "name": "F12·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1509:3085",
+          "name": "F12·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1509:3134",
+          "name": "F12·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1509:3162",
+          "name": "F12·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1541:2851",
+          "name": "F11·06",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1541:2909",
+          "name": "F11·07",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1558:3271",
+          "name": "F12·06",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1558:3336",
+          "name": "F12·07",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1559:3182",
+          "name": "F07·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1559:3198",
+          "name": "F07·06",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1559:3214",
+          "name": "F08·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1559:3230",
+          "name": "F08·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1559:3246",
+          "name": "F09·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1559:3262",
+          "name": "F09·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1561:3503",
+          "name": "F10·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1561:3527",
+          "name": "F10·06",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1618:3219",
+          "name": "F15·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1618:3233",
+          "name": "F15·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1618:3247",
+          "name": "F15·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1618:3261",
+          "name": "F15·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1618:3275",
+          "name": "F16·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1618:3289",
+          "name": "F16·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1618:3303",
+          "name": "F16·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1618:3317",
+          "name": "F16·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1618:3331",
+          "name": "F16·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1631:3532",
+          "name": "F17·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1631:3586",
+          "name": "F17·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1631:3809",
+          "name": "F18·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1631:3863",
+          "name": "F18·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1642:3621",
+          "name": "F17·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1642:3641",
+          "name": "F17·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1642:3704",
+          "name": "F18·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1642:3724",
+          "name": "F18·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1647:3745",
+          "name": "F19·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1647:3770",
+          "name": "F19·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1647:3791",
+          "name": "F19·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1647:3801",
+          "name": "F20·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1647:3826",
+          "name": "F20·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1647:3847",
+          "name": "F20·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1647:3868",
+          "name": "F20·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1659:3968",
+          "name": "F22·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1659:4016",
+          "name": "F22·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1659:4058",
+          "name": "F22·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1659:4108",
+          "name": "F22·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1659:4157",
+          "name": "F22·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1667:4133",
+          "name": "F23·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1667:4192",
+          "name": "F23·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1667:4253",
+          "name": "F23·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1667:4306",
+          "name": "F23·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1667:4357",
+          "name": "F24·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1667:4407",
+          "name": "F24·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1667:4463",
+          "name": "F24·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1667:4514",
+          "name": "F24·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1667:4559",
+          "name": "F24·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1671:4440",
+          "name": "F23·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1671:4501",
+          "name": "F23·06",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1671:4577",
+          "name": "F23·07",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:4550",
+          "name": "F25·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:4610",
+          "name": "F25·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:4669",
+          "name": "F25·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:4730",
+          "name": "F25·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:4791",
+          "name": "F25·05",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:4863",
+          "name": "F25·06",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:4935",
+          "name": "F25·07",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:4986",
+          "name": "F25·08",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:5039",
+          "name": "F26·01",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:5086",
+          "name": "F26·02",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:5132",
+          "name": "F26·03",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1674:5178",
+          "name": "F26·04",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1686:4966",
+          "name": "F23·05 · alternativa 2",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1686:4992",
+          "name": "F23·05 · alternativa 3",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1686:5018",
+          "name": "F23·05 · alternativa 4",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1686:5044",
+          "name": "F25·04 · alternativa 2",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1686:5070",
+          "name": "F25·04 · alternativa 3",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1686:5096",
+          "name": "F25·04 · alternativa 4",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1690:5170",
+          "name": "F25 · Examen · Pregunta 1",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1690:5196",
+          "name": "F25 · Examen · Pregunta 2",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1690:5222",
+          "name": "F25 · Examen · Pregunta 3",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1690:5248",
+          "name": "F25 · Examen · Pregunta 4",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1690:5274",
+          "name": "F25 · Examen · Pregunta 5",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1690:5300",
+          "name": "F25 · Examen · Confirmar entrega",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1721:5350",
+          "name": "F25 · Revisión de respuestas",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1751:5380",
+          "name": "F22 · Video del curso · Iris",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1751:5398",
+          "name": "F22 · Video del curso · Capas",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1772:5442",
+          "name": "F24·06 · Resultado individual Martina",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1772:5493",
+          "name": "F25 · Materiales del estudiante",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1772:5519",
+          "name": "F25 · Videos del estudiante",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1775:5544",
+          "name": "F25 · Video estudiante · 1",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1775:5562",
+          "name": "F25 · Video estudiante · 2",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1782:5598",
+          "name": "F25 · Lectura · Función del iris",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1782:5615",
+          "name": "F25 · Lectura · Capas del ojo",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        },
+        {
+          "id": "1805:5669",
+          "name": "Modal · Demostración pública",
+          "type": "FRAME",
+          "width": 390,
+          "height": 844
+        }
+      ],
+      "components": []
+    },
+    {
+      "id": "13:2",
+      "name": "04 · Arquitectura de pantallas y alcance",
+      "types": {},
+      "screens": [],
+      "components": []
+    },
+    {
+      "id": "537:859",
+      "name": "05 · Reserva académica | Historial Unidad 3",
+      "types": {
+        "FRAME": 1
+      },
+      "screens": [
+        {
+          "id": "525:855",
+          "name": "07 · D23 · Historial de cambios · vista editable",
+          "type": "FRAME",
+          "width": 1440,
+          "height": 900
+        }
+      ],
+      "components": []
+    },
+    {
+      "id": "893:1152",
+      "name": "06 · Biblioteca de componentes ANATOMIX",
+      "types": {
+        "COMPONENT": 35,
+        "COMPONENT_SET": 23,
+        "SECTION": 5
+      },
+      "screens": [],
+      "components": [
+        {
+          "id": "820:900",
+          "name": "ANATOMIX / Icono / play",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:904",
+          "name": "ANATOMIX / Icono / trash",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:909",
+          "name": "ANATOMIX / Icono / search",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:913",
+          "name": "ANATOMIX / Icono / check",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:917",
+          "name": "ANATOMIX / Icono / back",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:921",
+          "name": "ANATOMIX / Icono / close",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:925",
+          "name": "ANATOMIX / Icono / plus",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:932",
+          "name": "ANATOMIX / Docente / Icono book",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:937",
+          "name": "ANATOMIX / Docente / Icono plus",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:943",
+          "name": "ANATOMIX / Docente / Icono group",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:948",
+          "name": "ANATOMIX / Docente / Icono eye",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:953",
+          "name": "ANATOMIX / Docente / Icono play",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:958",
+          "name": "ANATOMIX / Docente / Icono check",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:963",
+          "name": "ANATOMIX / Docente / Icono exam",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:969",
+          "name": "ANATOMIX / Docente / Icono sliders",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:974",
+          "name": "ANATOMIX / Docente / Icono shield",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:978",
+          "name": "ANATOMIX / Docente / Icono trash",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:982",
+          "name": "ANATOMIX / Docente / Icono arrow",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "882:1013",
+          "name": "ANATOMIX / Docente / Icono agregar imagen",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "882:1016",
+          "name": "ANATOMIX / Docente / Icono subir archivo",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "888:1061",
+          "name": "ANATOMIX / Docente / Flecha desplegable",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:926",
+          "name": "ANATOMIX / Video / Primario",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:928",
+          "name": "ANATOMIX / Video / Secundario",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:930",
+          "name": "ANATOMIX / Video / Peligro",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:932",
+          "name": "ANATOMIX / Video / Compacto",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:934",
+          "name": "ANATOMIX / Video / Compacto peligro",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "820:1051",
+          "name": "ANATOMIX / Video / Campo",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:983",
+          "name": "ANATOMIX / Docente / Botón primary",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:985",
+          "name": "ANATOMIX / Docente / Botón secondary",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:987",
+          "name": "ANATOMIX / Docente / Botón danger",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:989",
+          "name": "ANATOMIX / Docente / Campo wide",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:991",
+          "name": "ANATOMIX / Docente / Campo narrow",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:993",
+          "name": "ANATOMIX / Docente / Selección normal",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "872:995",
+          "name": "ANATOMIX / Docente / Selección activa",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "888:1062",
+          "name": "ANATOMIX · Selector docente · Intentos permitidos",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "889:1068",
+          "name": "ANATOMIX / Docente / Desplegable · Duración",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "889:1101",
+          "name": "ANATOMIX / Docente / Desplegable · Estructura",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "889:1150",
+          "name": "ANATOMIX / Docente / Desplegable · Respuesta práctica",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "889:1191",
+          "name": "ANATOMIX / Docente / Desplegable · Alternativa correcta",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "889:1240",
+          "name": "ANATOMIX / Docente / Desplegable · Aprobación mínima",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "889:1297",
+          "name": "ANATOMIX / Docente / Desplegable · Puntaje imagen",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "889:1354",
+          "name": "ANATOMIX / Docente / Desplegable · Respuesta examen",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "889:1395",
+          "name": "ANATOMIX / Docente / Desplegable · Puntaje escrita",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "894:57",
+          "name": "ANATOMIX / Select / Estructura anatómica desktop",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "894:214",
+          "name": "ANATOMIX / Select / Relacionar nota con estructura",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "894:411",
+          "name": "ANATOMIX / Select / Formato de texto",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "894:500",
+          "name": "ANATOMIX / Select / Estructura anatómica móvil",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "915:1250",
+          "name": "ANATOMIX / Panel docente / Envío a papelera y resultado",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "916:1171",
+          "name": "ANATOMIX / Modal reutilizable / Confirmar envío de video a papelera",
+          "type": "COMPONENT"
+        },
+        {
+          "id": "916:1216",
+          "name": "ANATOMIX / Modal reutilizable / Resultado de video",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "916:1281",
+          "name": "ANATOMIX / Papelera / Restaurar video con confirmación",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "916:1311",
+          "name": "ANATOMIX / Papelera docente / Restaurar curso",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "936:1570",
+          "name": "ANATOMIX / Docente / Copiar invitación",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "936:1577",
+          "name": "ANATOMIX / Docente / Restaurar curso",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "952:1332",
+          "name": "ANATOMIX / Estudiante / Práctica neón fiel al concepto",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "953:1323",
+          "name": "ANATOMIX / Estudiante / Examen neón fiel al concepto",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "954:1321",
+          "name": "ANATOMIX / Estudiante / Resultado neón con revisión",
+          "type": "COMPONENT_SET"
+        },
+        {
+          "id": "1517:3009",
+          "name": "ANATOMIX / F12 / Interruptor editable",
+          "type": "COMPONENT_SET"
+        }
+      ]
+    }
+  ]
+}

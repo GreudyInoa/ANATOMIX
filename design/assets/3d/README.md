@@ -1,0 +1,12 @@
+# Activos 3D: evaluación aislada
+
+Este directorio contiene **candidatos**, no el modelo final de ANATOMIX. La [estrategia ANATOMIX Eye V1](../../../docs/ANATOMIX_EYE_V1_STRATEGY.md) prevé adaptación y construcción propia condicionadas por anatomía, técnica y licencia; todavía no existe un híbrido. Los GLB originales descargados están en `originals/` y se ignoran en Git por tamaño y derechos separados. `derived/` queda reservado para pruebas futuras y también se ignora. Se conservan en Git [procedencia](provenance.json), [mapa propuesto](mesh-map-proposal.csv), herramientas de inspección y evidencias ligeras en [docs/evidence/3d](../../../docs/evidence/3d/). No mezclar los dos GLB sin revisión por pieza: HRA es CC BY 4.0; el modelo OrganUI/BodyParts3D 4.3 usa CC BY-SA 2.1 Japón según su procedencia. Los PNG de cada modelo conservan la licencia de ese modelo.
+
+## Reproducir la evaluación
+
+1. Consultar el manifiesto antes de descargar. Para reproducir, descargar cada `downloadUrl` a su `localOriginal` dentro de este directorio; verificar tamaño y SHA-256 con `Get-FileHash -Algorithm SHA256`.
+2. Ejecutar `node design/assets/3d/tools/inspect-glb.mjs <archivo.glb> <salida.json>` desde la raíz. La herramienta lee el contenedor GLB y cuenta nodos, mallas, materiales, texturas, vértices y triángulos sin cambiar geometría.
+3. Para validación estándar aislada: instalar `gltf-validator` únicamente en `tmp/phase0/` y ejecutar `node design/assets/3d/tools/validate-glb.cjs <archivo.glb> <salida.json>`. Los reportes de esta revisión contienen errores de normales; **no** se aceptaron los archivos como definitivos.
+4. Para un render reproducible: instalar `three` solo en `tmp/phase0/`, ejecutar `node design/assets/3d/tools/serve-viewer.mjs`, abrir `http://127.0.0.1:48321/viewer` y capturar la escena. El visor temporal muestra materiales originales, vista ensamblada, ocultación e independiente movimiento radial experimental. La ocultación **no es un corte anatómico** y la separación no está aprobada como animación final.
+
+La ruta original de cada candidato no se añade al frontend público. Una versión aceptada deberá almacenarse fuera de `public/` y servirse con autorización según [seguridad](../../../docs/IDENTITY_AND_SECURITY.md). No hay archivo `.blend`, exportación nueva ni medición en dispositivo físico: Blender no estaba instalado durante esta revisión. Ver [evaluación completa](../../../docs/ASSET_3D_EVALUATION.md).

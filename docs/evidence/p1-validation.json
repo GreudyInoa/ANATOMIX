@@ -1,0 +1,330 @@
+{
+  "date": "2026-11-25",
+  "scope": "Document preparation only; no application, browser, database or container tests",
+  "checks": [
+    {
+      "name": "PDF inventory",
+      "passed": true,
+      "detail": "7 PDF, 79 páginas"
+    },
+    {
+      "name": "PDF integrity: ANATOMIX_01_Historias_de_Usuario_v11.pdf",
+      "passed": true,
+      "detail": {
+        "sha256": "5154e68a2ff07748a56367be323b70156d1b7ca2a80bd4e0c7c649e02e8a8e41",
+        "pages": 15
+      }
+    },
+    {
+      "name": "PDF text: ANATOMIX_01_Historias_de_Usuario_v11.pdf",
+      "passed": true,
+      "detail": {
+        "minimumCharacters": 318
+      }
+    },
+    {
+      "name": "PDF integrity: ANATOMIX_02_Modelo_Base_de_Datos_v11.pdf",
+      "passed": true,
+      "detail": {
+        "sha256": "fed2e81fe63815145ca59997d08e55fadcc7d454cc3d52824aab25a783f5c429",
+        "pages": 7
+      }
+    },
+    {
+      "name": "PDF text: ANATOMIX_02_Modelo_Base_de_Datos_v11.pdf",
+      "passed": true,
+      "detail": {
+        "minimumCharacters": 1631
+      }
+    },
+    {
+      "name": "PDF integrity: ANATOMIX_03_Arquitectura_y_API_REST_v11.pdf",
+      "passed": true,
+      "detail": {
+        "sha256": "188e2c9cb4c512515cce9a5eb5b4caf7e3703aa0b4f07d3e78f094718ba56e99",
+        "pages": 9
+      }
+    },
+    {
+      "name": "PDF text: ANATOMIX_03_Arquitectura_y_API_REST_v11.pdf",
+      "passed": true,
+      "detail": {
+        "minimumCharacters": 1371
+      }
+    },
+    {
+      "name": "PDF integrity: ANATOMIX_04_Mapa_Figma_Escritorio_y_Movil_v11.pdf",
+      "passed": true,
+      "detail": {
+        "sha256": "21401db7fa7a2694ee74ab2cc9c147f4ba3a8ff3946220d1ec6962b648167611",
+        "pages": 15
+      }
+    },
+    {
+      "name": "PDF text: ANATOMIX_04_Mapa_Figma_Escritorio_y_Movil_v11.pdf",
+      "passed": true,
+      "detail": {
+        "minimumCharacters": 84
+      }
+    },
+    {
+      "name": "PDF integrity: ANATOMIX_05_Informe_General_v11.pdf",
+      "passed": true,
+      "detail": {
+        "sha256": "70e197c5c49280c035c5987dc1b8af17d808a68a05e727a85593e0770908c787",
+        "pages": 9
+      }
+    },
+    {
+      "name": "PDF text: ANATOMIX_05_Informe_General_v11.pdf",
+      "passed": true,
+      "detail": {
+        "minimumCharacters": 598
+      }
+    },
+    {
+      "name": "PDF integrity: ANATOMIX_06_Registro_Decisiones_y_Plan_v11.pdf",
+      "passed": true,
+      "detail": {
+        "sha256": "70d33e58b548a125f31569dd397104b3d4e7c686df0729f080993402aa4f933a",
+        "pages": 3
+      }
+    },
+    {
+      "name": "PDF text: ANATOMIX_06_Registro_Decisiones_y_Plan_v11.pdf",
+      "passed": true,
+      "detail": {
+        "minimumCharacters": 1024
+      }
+    },
+    {
+      "name": "PDF integrity: Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf",
+      "passed": true,
+      "detail": {
+        "sha256": "d548a0e56d2f7874684e9e7179b6561081c94f51aa211a00a910244ddd836cb5",
+        "pages": 21
+      }
+    },
+    {
+      "name": "PDF text: Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf",
+      "passed": true,
+      "detail": {
+        "minimumCharacters": 222
+      }
+    },
+    {
+      "name": "Custom skill count",
+      "passed": true,
+      "detail": 10
+    },
+    {
+      "name": "Skill structure: anatomix-3d",
+      "passed": true,
+      "detail": {
+        "validator": "YAML parser + local checks; Python quick_validate.py not run"
+      }
+    },
+    {
+      "name": "Skill structure: anatomix-backend",
+      "passed": true,
+      "detail": {
+        "validator": "YAML parser + local checks; Python quick_validate.py not run"
+      }
+    },
+    {
+      "name": "Skill structure: anatomix-code-review",
+      "passed": true,
+      "detail": {
+        "validator": "YAML parser + local checks; Python quick_validate.py not run"
+      }
+    },
+    {
+      "name": "Skill structure: anatomix-database",
+      "passed": true,
+      "detail": {
+        "validator": "YAML parser + local checks; Python quick_validate.py not run"
+      }
+    },
+    {
+      "name": "Skill structure: anatomix-devops",
+      "passed": true,
+      "detail": {
+        "validator": "YAML parser + local checks; Python quick_validate.py not run"
+      }
+    },
+    {
+      "name": "Skill structure: anatomix-documentation",
+      "passed": true,
+      "detail": {
+        "validator": "YAML parser + local checks; Python quick_validate.py not run"
+      }
+    },
+    {
+      "name": "Skill structure: anatomix-figma",
+      "passed": true,
+      "detail": {
+        "validator": "YAML parser + local checks; Python quick_validate.py not run"
+      }
+    },
+    {
+      "name": "Skill structure: anatomix-frontend",
+      "passed": true,
+      "detail": {
+        "validator": "YAML parser + local checks; Python quick_validate.py not run"
+      }
+    },
+    {
+      "name": "Skill structure: anatomix-security",
+      "passed": true,
+      "detail": {
+        "validator": "YAML parser + local checks; Python quick_validate.py not run"
+      }
+    },
+    {
+      "name": "Skill structure: anatomix-testing",
+      "passed": true,
+      "detail": {
+        "validator": "YAML parser + local checks; Python quick_validate.py not run"
+      }
+    },
+    {
+      "name": "Required technical documents",
+      "passed": true,
+      "detail": "16 Markdown documents"
+    },
+    {
+      "name": "Local Markdown links",
+      "passed": true,
+      "detail": {
+        "checked": 177,
+        "broken": []
+      }
+    },
+    {
+      "name": "UTF-8 text and final newline",
+      "passed": true,
+      "detail": {
+        "files": 30,
+        "invalid": []
+      }
+    },
+    {
+      "name": "PDF page-reference bounds",
+      "passed": true,
+      "detail": {
+        "numericReferences": 492,
+        "invalid": [],
+        "limitation": "Bounds only; source meaning was reviewed manually"
+      }
+    },
+    {
+      "name": "Git ignore generated/sensitive samples",
+      "passed": true,
+      "detail": {
+        "samples": [
+          ".env",
+          ".env.local",
+          "frontend/node_modules/example/index.js",
+          "backend/target/a.class",
+          "frontend/dist/index.html",
+          "backend/data/postgres/data",
+          "infra/data/mongodb/data",
+          "private.key",
+          "tmp/phase0/extract.mjs",
+          ".playwright-mcp/page.yml",
+          "design/assets/3d/originals/hra-eye-female-right-v1.3/3d-vh-f-eye-r.glb",
+          "design/assets/3d/originals/organui-eye-3d/eye.glb"
+        ],
+        "matched": [
+          ".env",
+          ".env.local",
+          "frontend/node_modules/example/index.js",
+          "backend/target/a.class",
+          "frontend/dist/index.html",
+          "backend/data/postgres/data",
+          "infra/data/mongodb/data",
+          "private.key",
+          "tmp/phase0/extract.mjs",
+          ".playwright-mcp/page.yml",
+          "design/assets/3d/originals/hra-eye-female-right-v1.3/3d-vh-f-eye-r.glb",
+          "design/assets/3d/originals/organui-eye-3d/eye.glb"
+        ]
+      }
+    },
+    {
+      "name": "Git retains sources/examples/wrapper",
+      "passed": true,
+      "detail": {
+        "paths": [
+          ".env.example",
+          "backend/.mvn/wrapper/maven-wrapper.jar",
+          "frontend/package-lock.json",
+          "AGENTS.md",
+          "docs/REQUIREMENTS.md",
+          "docs/ANATOMIX_01_Historias_de_Usuario_v11.pdf",
+          "docs/ANATOMIX_02_Modelo_Base_de_Datos_v11.pdf",
+          "docs/ANATOMIX_03_Arquitectura_y_API_REST_v11.pdf",
+          "docs/ANATOMIX_04_Mapa_Figma_Escritorio_y_Movil_v11.pdf",
+          "docs/ANATOMIX_05_Informe_General_v11.pdf",
+          "docs/ANATOMIX_06_Registro_Decisiones_y_Plan_v11.pdf",
+          "docs/Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf"
+        ]
+      }
+    },
+    {
+      "name": "No application scaffold",
+      "passed": true,
+      "detail": "Only placeholders in frontend/backend/infra"
+    },
+    {
+      "name": "No unconfirmed env example",
+      "passed": true,
+      "detail": "Variable names remain unconfirmed"
+    },
+    {
+      "name": "Git HEAD and branch unchanged",
+      "passed": true,
+      "detail": {
+        "head": "30a5312",
+        "branch": "main"
+      }
+    },
+    {
+      "name": "Nothing staged",
+      "passed": true,
+      "detail": {
+        "staged": ""
+      }
+    },
+    {
+      "name": "Git diff whitespace",
+      "passed": true,
+      "detail": {
+        "output": "",
+        "scope": "Tracked changes; untracked Markdown also checked by markdownlint"
+      }
+    },
+    {
+      "name": "Markdown lint",
+      "passed": true,
+      "detail": {
+        "command": "node tmp/phase0/node_modules/markdownlint-cli2/markdownlint-cli2-bin.mjs README.md AGENTS.md docs/*.md docs/evidence/3d/*.md design/assets/3d/*.md .agents/skills/*/SKILL.md --config tmp/phase0/lint.jsonc",
+        "exitCode": 0,
+        "output": "markdownlint-cli2 v0.24.2 (markdownlint v0.42.2)\nFinding: README.md AGENTS.md docs/*.md docs/evidence/3d/*.md design/assets/3d/*.md .agents/skills/*/SKILL.md\nLinting: 30 files\nSummary: 0 issues in 0 files\n",
+        "disabledRules": [
+          "MD013 line length",
+          "MD060 table-column style"
+        ]
+      }
+    }
+  ],
+  "passed": 38,
+  "failed": 0,
+  "gitStatus": "## main...origin/main\n M README.md\n?? .agents/\n?? .editorconfig\n?? .gitignore\n?? AGENTS.md\n?? backend/\n?? design/\n?? docs/\n?? frontend/\n?? infra/",
+  "tools": {
+    "pdfjs-dist": "6.5.438",
+    "@napi-rs/canvas": "1.2.1",
+    "yaml": "2.9.1",
+    "markdownlint-cli2": "0.24.2"
+  }
+}
