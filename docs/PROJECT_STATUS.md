@@ -1,5 +1,25 @@
 # Estado real del proyecto
 
+## I1.1 · Base ejecutable local · 25-11-2026
+
+Implementación local para revisión del propietario. Al inicio, `main` y la referencia remota consultada con `git ls-remote origin refs/heads/main` coincidían en `5eea48976273fe2af54b426137d877d202f36b35`. Los tres directorios de implementación contenían únicamente `.gitkeep`. El árbol ya mostraba dos eliminaciones locales, `docs/ANATOMIX_HANDOFF.md` y `docs/ANATOMIX_EYE_V1_STRATEGY.md`. Se leyeron con `git show 5eea489:<ruta>` y se preservó ese estado.
+
+| Verificación ejecutada | Resultado observado |
+|---|---|
+| Entorno de Windows | Temurin y javac 21.0.12.1, Node 24.21.0, npm 11.19.0, Git 2.55.0.windows.5, Docker CLI 29.9.3 y Docker Compose 5.7.1 |
+| Wrapper y compilación en Windows y Linux | Apache Maven 3.10.2. El ciclo `verify` compiló con release 21, ejecutó cuatro pruebas HTTP con Tomcat en puerto aleatorio y produjo el JAR en ambos sistemas. Linux se comprobó en Ubuntu/WSL2 con Temurin 21.0.13.1 y una copia aislada de las fuentes |
+| Resultado HTTP | El JAR arrancó en `127.0.0.1:8080`. `GET /api/estado` devolvió 200 y únicamente `{"estado":"disponible"}`. Las pruebas cubrieron 404 en español, 405 con cabecera `Allow` y 500 con detalle interno reservado. La ruta que induce el fallo existe solo en las pruebas y dio 404 en el JAR |
+| Frontend en Windows | `npm install` generó el lockfile. `npm ci` reinstaló las dependencias. TypeScript estricto, ESLint con cero advertencias, Vitest/Testing Library (1 prueba) y el build de producción finalizaron correctamente |
+| Pantalla en Playwright MCP | Vite sirvió en `127.0.0.1:5173`. Con ventana de 800 px de alto, el ancho de documento fue de 360, 768 y 1280 px respectivamente, igual al ancho de cada ventana. El navegador encontró título y mensaje, idioma `es-CL`, fondo calculado `rgb(7, 13, 41)` y cero errores de consola o página en la comprobación final |
+
+La primera descarga Linux falló al contrastar el hash del ZIP con el TAR elegido por el wrapper cuando faltaba `unzip`. Se conservó el checksum, se proporcionó `unzip` de Ubuntu en el directorio temporal de la prueba y se verificó desde Linux. En la primera carga del frontend el navegador pidió un favicon inexistente. La página técnica declara un icono vacío y pasó la segunda comprobación.
+
+En la auditoría de cierre, los dos documentos ya restaurados por el propietario coincidieron con `HEAD` y el índice por hash normalizado. Los archivos tienen 41 finales CRLF cada uno, convertidos a LF por `core.autocrlf=true` al calcular el blob. La marca `M` desapareció tras refrescar una copia del índice y se verificó que el índice real conservó su hash. Los documentos restaurados quedan fuera del conjunto propuesto para el commit.
+
+La auditoría repitió `mvnw.cmd -B -ntp verify` en Windows y aprobó las cuatro pruebas HTTP. La inspección del JAR confirmó Spring MVC 6.2.19, Tomcat 10.1.55 y Jackson Databind 2.21.4, con el controlador de fallo confinado a pruebas. En el frontend pasaron `npm ci`, TypeScript, lint, Vitest con una prueba y el build. `npm audit` devolvió cero vulnerabilidades informadas por el registro. Para WSL y Playwright se conservan los resultados de la implementación inicial.
+
+O09 queda cubierto parcialmente en el backend por el manejador y las pruebas HTTP. Las páginas de error del producto, funcionalidades académicas, JaCoCo de servicios y Lighthouse móvil siguen pendientes. El siguiente bloque autorizado por separado revisará los contratos de persistencia y autenticación. [Ejecución](../README.md#entorno-y-ejecución) · [Versiones y compatibilidad](DECISIONS.md#selección-técnica-para-i11).
+
 ## Cierre definitivo de preparación · 25-11-2026
 
 Las decisiones principales de P1 y la estrategia [ANATOMIX Eye V1](ANATOMIX_EYE_V1_STRATEGY.md) quedaron aprobadas. Eye V1 es **un plan de construcción híbrida condicional**, no un GLB construido ni validado. HRA y OrganUI siguen como candidatos inspeccionados por separado; el inventario, capturas y errores glTF se conservan en [ASSET_3D_EVALUATION](ASSET_3D_EVALUATION.md). El explorador genérico, Blender/bpy, `.blend`, corte anatómico, revisión experta y prueba móvil física quedan para desarrollo futuro. La aplicación, las BD y los contenedores no se inicializaron en este cierre.

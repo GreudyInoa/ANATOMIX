@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: Inter, system-ui, sans-serif;
+  --color-fondo: #070d29;
+  --color-texto: #f5f7ff;
+  --color-secundario: #d6daf4;
+}

@@ -1,12 +1,12 @@
 # ANATOMIX
 
-Plataforma educativa web en planificación para aprender anatomía humana mediante exploración 3D, fichas breves y actividades con retroalimentación. Proyecto académico individual de Desarrollo de Software Web II, dirigido principalmente a estudiantes de 1.º medio en Chile.
+Plataforma educativa web en desarrollo para aprender anatomía humana mediante exploración 3D, fichas breves y actividades con retroalimentación. Proyecto académico individual de Desarrollo de Software Web II, dirigido principalmente a estudiantes de 1.º medio en Chile.
 
 La primera unidad será el **ojo humano**. El objetivo es ayudar a comprender sus estructuras y relaciones espaciales, y conectar la exploración con actividades que el docente pueda crear, consultar, editar y eliminar. La mejora del aprendizaje sigue siendo una hipótesis que deberá medirse.
 
 ## Estado actual
 
-Planificación principal aprobada el 25 de noviembre de 2026: sesión/CSRF, identidad permanente, herencia `JOINED` en recursos, ficha asignada y PostgreSQL/MongoDB/Flyway. La estrategia [ANATOMIX Eye V1](docs/ANATOMIX_EYE_V1_STRATEGY.md) combina adaptación y construcción propia de forma condicionada por anatomía, compatibilidad y licencias. Se analizaron siete PDF y dos GLB candidatos con renders reales; el híbrido no se ha construido y ningún modelo está aceptado como definitivo. No hay aplicación, bases de datos, autenticación ni pruebas de producto implementadas. Los detalles de ER/API y vacíos de navegación/CRUD móvil se cierran por incremento. Para continuar, leer el [traspaso](docs/ANATOMIX_HANDOFF.md) y el [estado real](docs/PROJECT_STATUS.md).
+I1.1 inicia la base local sobre la planificación aprobada en `5eea489`. Spring MVC ofrece una comprobación de disponibilidad y React muestra una pantalla técnica. La persistencia y la autenticación corresponden a I1.2. La estrategia Eye V1 sigue condicionada por anatomía, compatibilidad y licencias. Las decisiones funcionales y los resultados de este bloque se recogen en [Decisiones](docs/DECISIONS.md) y [Estado del proyecto](docs/PROJECT_STATUS.md).
 
 ## Tecnologías previstas
 
@@ -16,15 +16,15 @@ Planificación principal aprobada el 25 de noviembre de 2026: sesión/CSRF, iden
 - PostgreSQL para datos transaccionales; MongoDB para eventos no sensibles en Unidad 3.
 - Docker Compose para ejecución local futura; Git y GitHub para versionado.
 
-WebXR será experimental después del núcleo estable. MediaPipe queda fuera del MVP. Las versiones concretas de dependencias aún no están fijadas.
+WebXR será experimental después del núcleo estable. MediaPipe queda fuera del MVP. Las versiones instaladas se fijan en el POM, las propiedades del wrapper y el manifiesto y lockfile de npm.
 
 ## Estructura
 
 ```text
 ANATOMIX/
 ├── .agents/skills/       Diez guías locales de desarrollo
-├── backend/             Reservado; sin proyecto Spring
-├── frontend/            Reservado; sin proyecto React
+├── backend/             Proyecto Spring MVC y Maven Wrapper
+├── frontend/            Proyecto React, TypeScript y Vite
 ├── docs/                Siete PDF originales y documentación técnica
 ├── design/              Inventario Figma y evaluación de activos 3D
 ├── infra/               Reservado; sin servicios configurados
@@ -57,6 +57,29 @@ ANATOMIX/
 
 ## Entorno y ejecución
 
-Herramientas disponibles: Java 21, Node.js, npm, Git y CLI de Docker. Se usará Maven Wrapper cuando se genere el backend. No existe todavía un comando de arranque, usuario de prueba ni archivo Compose. No se creó `.env.example`: los PDF exigen variables de entorno, pero todavía no confirman nombres ni contratos de configuración.
+Se probaron JDK 21, Node.js 24.21.0 y npm 11.19.0. La primera ejecución descarga dependencias de Maven Central y del registro npm. Cada bloque parte de la raíz en una terminal independiente. Ambos servidores escuchan en `127.0.0.1`. Para detenerlos, usar Ctrl+C en sus terminales.
 
-Cuando exista el MVP, esta sección deberá incluir requisitos exactos, variables sin secretos, datos semilla por rol y pasos de ejecución reproducibles en menos de cinco minutos. Los siete PDF originales se conservan sin cambios.
+**Backend en PowerShell**
+
+```powershell
+cd backend
+.\mvnw.cmd --version
+.\mvnw.cmd verify
+java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar
+```
+
+En Linux se requieren un JDK 21, `sh`, `unzip` y `sha256sum` o `shasum`. Desde `backend/`, ejecutar `sh mvnw verify` y el mismo comando `java -jar`. El wrapper comprueba el SHA-256 del ZIP de Maven.
+
+**Frontend en PowerShell**
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+npm.cmd run dev
+```
+
+En Linux se usa `npm` en lugar de `npm.cmd`. Abrir [la pantalla técnica](http://127.0.0.1:5173/). Para comprobar Spring desde otra terminal, ejecutar `curl.exe -i http://127.0.0.1:8080/api/estado` en Windows o `curl -i http://127.0.0.1:8080/api/estado` en Linux. La respuesta esperada es HTTP 200 con `{"estado":"disponible"}`. La pantalla comprueba la carga de React de forma independiente.

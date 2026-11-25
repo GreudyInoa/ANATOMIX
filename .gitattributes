@@ -2,3 +2,5 @@
 *.png binary
 *.glb binary
 *.blend binary
+backend/mvnw text eol=lf
+backend/mvnw.cmd text eol=crlf

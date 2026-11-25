@@ -1,5 +1,17 @@
 # Bitácora de uso de inteligencia artificial
 
+## IA-006 · Auditoría de cierre de I1.1 · 25-11-2026
+
+Codex revisó con el modelo GPT-6.2 Sol los archivos modificados y nuevos, las dependencias resueltas y el alcance del primer commit. Comparó ambos Markdown restaurados con `HEAD` y el índice, y reprodujo el efecto de actualizar sus metadatos en una copia del índice. Repitió las pruebas en Windows, inspeccionó el JAR y ejecutó `npm audit`. La corrección de cierre actualiza el estado y esta bitácora. La decisión de crear el commit queda a cargo del propietario. [Resultados de I1.1](PROJECT_STATUS.md#i11--base-ejecutable-local--25-11-2026)
+
+## IA-005 · Implementación y verificación de I1.1 · 25-11-2026
+
+El estudiante encargó a Codex comprobar el entorno e inicializar la base de Spring MVC y React. Codex contrastó las decisiones de planificación con los PDF, siete skills ANATOMIX, Context7, la documentación oficial y los metadatos de dependencias. Creó los dos proyectos, el wrapper, la configuración de pruebas y la pantalla técnica. La selección de versiones y del paquete base queda para revisión del propietario.
+
+Durante la verificación, la primera consulta del PDF oficial leyó las páginas 5 y 11, pero usó un método de cierre incorrecto de PDF.js. Se corrigió la consulta para cerrar la tarea de carga y leer directamente las páginas de V11. En WSL el JDK temporal se extrajo inicialmente en el directorio personal. Se cotejaron los nombres con el manifiesto de la distribución y las fechas de creación antes de trasladar los archivos de la prueba a un directorio temporal aislado. También se comprobó la diferencia de formato ZIP/TAR del wrapper y se corrigió el 404 de favicon observado en el navegador.
+
+El registro de verificación distingue las pruebas HTTP en dos sistemas, la prueba de componente y las observaciones del navegador. La aceptación académica y del propietario continúa pendiente. [Resultados](PROJECT_STATUS.md) · [Decisiones](DECISIONS.md) · [Comandos reproducibles](../README.md#entorno-y-ejecución)
+
 ## IA-004 · Cierre definitivo y preparación del primer commit
 
 | Campo | Registro acreditable |
