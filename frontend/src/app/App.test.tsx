@@ -1,10 +1,12 @@
-import { render, screen, within } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 import { App } from './App'
 
-it('identifica el proyecto y confirma que se cargó la interfaz', () => {
+it('presenta la portada pública y acceso a catálogo', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) }))
+  history.replaceState(null, '', '/')
   render(<App />)
-  const pagina = within(screen.getByRole('main'))
-  expect(pagina.getByRole('heading', { level: 1 }).textContent).toBe('ANATOMIX')
-  expect(pagina.getByText('La interfaz de prueba se cargó correctamente.')).toBeDefined()
+  expect(await screen.findByRole('heading', { name: /Explora el cuerpo humano/i })).toBeDefined()
+  expect(screen.getByRole('link', { name: /Comenzar a explorar/i })).toBeDefined()
+  vi.unstubAllGlobals()
 })

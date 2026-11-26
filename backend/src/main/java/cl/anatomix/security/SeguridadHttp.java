@@ -83,7 +83,7 @@ public class SeguridadHttp {
             @Value("${anatomix.origen:http://localhost:5173}") String origen) throws Exception {
         var cors = new CorsConfiguration();
         cors.setAllowedOrigins(List.of(origen));
-        cors.setAllowedMethods(List.of("GET", "HEAD", "POST", "OPTIONS"));
+        cors.setAllowedMethods(List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("Content-Type", "X-CSRF-TOKEN", "Accept"));
         cors.setAllowCredentials(true);
         var fuentesCors = new UrlBasedCorsConfigurationSource();
@@ -114,7 +114,8 @@ public class SeguridadHttp {
                         .requestMatchers(HttpMethod.POST, "/api/admin/solicitudes-docente/{id}/aprobar",
                                 "/api/admin/solicitudes-docente/{id}/rechazar", "/api/admin/solicitudes-docente/{id}/correccion")
                                 .hasAuthority("ADMIN")
-                        .requestMatchers("/api/docente/**").denyAll()
+                        .requestMatchers("/api/docente/**").hasAuthority("DOCENTE")
+                        .requestMatchers("/api/actividades/**").authenticated()
                         .requestMatchers(sinControlador(mvc)).permitAll()
                         .anyRequest().denyAll());
         return http.build();

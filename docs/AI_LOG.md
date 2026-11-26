@@ -1,5 +1,13 @@
 # Bitácora de uso de inteligencia artificial
 
+## IA-008 · Cierre de Prompt 006 · 26-11-2026
+
+Codex revisó los 44 archivos informados, las pruebas focalizadas del CRUD y la actividad, el índice candidato y las exclusiones de secretos y artefactos. La revisión de procedencia detectó que los PNG descargados desde Figma no incluían autorización de redistribución verificable. Se retiraron esos dos archivos y las capturas que los reproducían; una composición abstracta propia en CSS ocupa el espacio visual sin simular anatomía. Se añadió una aserción de que el intento persistido pertenece al usuario de la sesión. `ActividadTests`, typecheck, lint, Vitest y build aprobaron después de la corrección. Playwright comprobó portada y catálogo a 1280/1440 sin desbordamiento horizontal. Se conservaron las evidencias del CRUD que no contienen los activos retirados. Este cierre fue autorizado para commit y push con el mensaje indicado por el propietario.
+
+## IA-007 · Prompt 006 · 25-11-2026
+
+Codex implementó el flujo docente y estudiantil del ojo sobre I1.2, consultó los frames Figma necesarios y `Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf` §§4.3–4.5, pp. 11–12. Creó V2 y los contratos, servicios, rutas, pantallas y pruebas indicados en [estado](PROJECT_STATUS.md#prompt-006--experiencia-web-y-actividad-del-ojo--25-11-2026). Detectó mediante prueba HTTP un conflicto de orden al reemplazar preguntas y lo corrigió con vaciado y `flush` transaccional. Detectó asimismo la consulta JPQL con parámetro nulo que PostgreSQL no podía tipar; la cambió por parámetro vacío. Playwright reveló el 403 de CORS al usar `127.0.0.1:5173` en lugar del origen configurado `localhost:5173`; la ejecución local se documenta con este último. El propietario reorientó el cierre visual a Desktop First durante la sesión. No se editó Figma ni los PDF y no se autorizó commit/push.
+
 ## IA-006 · Auditoría de cierre de I1.1 · 25-11-2026
 
 Codex revisó con el modelo GPT-6.2 Sol los archivos modificados y nuevos, las dependencias resueltas y el alcance del primer commit. Comparó ambos Markdown restaurados con `HEAD` y el índice, y reprodujo el efecto de actualizar sus metadatos en una copia del índice. Repitió las pruebas en Windows, inspeccionó el JAR y ejecutó `npm audit`. La corrección de cierre actualiza el estado y esta bitácora. La decisión de crear el commit queda a cargo del propietario. [Resultados de I1.1](PROJECT_STATUS.md#i11--base-ejecutable-local--25-11-2026)

@@ -1,5 +1,9 @@
 # Propuesta P1: modelo físico PostgreSQL y MongoDB
 
+## Esquema ejecutado del módulo educativo
+
+Flyway V2 añade `unidad_anatomica` con la fila sintética fija del ojo, `recurso_educativo` y `actividad` con herencia JPA `JOINED`, `pregunta`, `opcion_respuesta`, `intento_actividad` y `respuesta_intento`. V1 no se modifica. El recurso tiene estado BORRADOR/PUBLICADA/ELIMINADA, propietario docente, fechas, `@Version` y baja lógica. Una restricción parcial impide títulos activos repetidos por docente; el intento es único por cuenta y actividad. Las claves de respuestas solo salen en el detalle docente o después de entregar. Esta V2 se limita al modo público del ojo; las columnas de curso, estructura, historial y otros subtipos descritos abajo continúan como propuesta posterior.
+
 ## Esquema ejecutado en I1.2
 
 Flyway `V1__identidad_y_solicitudes.sql` crea `usuario`, `usuario_rol`, `perfil_estudiante`, `solicitud_docente`, `documento_docente`, `perfil_docente` y `provision_admin_inicial`. Todos los identificadores de cuenta y solicitud son UUID. El correo canónico es único en PostgreSQL. `usuario_rol` usa PK compuesta `(usuario_id, rol)`, los perfiles tienen PK/FK `usuario_id` y el documento tiene PK/FK `solicitud_id`. La aprobación conserva la misma cuenta y agrega rol y perfil. La tabla de provisión permite una sola creación inicial con bloqueo de fila.

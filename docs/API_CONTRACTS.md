@@ -1,5 +1,11 @@
 # Propuesta P1: contratos REST
 
+## Rutas ejecutables del módulo educativo
+
+Prompt 006 concreta únicamente la actividad `PUBLICA` del ojo. `GET /api/actividades/publicadas` y `GET /api/actividades/{id}` requieren sesión y entregan preguntas sin `correcta` ni explicación. `POST /api/actividades/{id}/intentos` recibe exactamente tres pares `{preguntaId,opcionId}`; responde 201 con puntaje, máximo y retroalimentación calculados en el servidor. Solo admite una entrega por cuenta y actividad; la repetición devuelve 409.
+
+El docente aprobado utiliza `GET/POST /api/docente/actividades`, `GET/PUT/DELETE /api/docente/actividades/{id}` y `PATCH /api/docente/actividades/{id}/publicacion`. Los listados devuelven `PageDto`, aceptan `q,estado,page,size,sort` y solo muestran actividades propias. Crear devuelve 201/BORRADOR; editar exige `version`, borrador y ausencia de intentos; eliminar aplica baja lógica; publicar exige tres preguntas con cuatro alternativas y una correcta por pregunta. El servicio comprueba propiedad y estado además del filtro HTTP. Los endpoints de preguntas independientes propuestos más abajo no forman parte de este bloque: el editor envía el conjunto completo en `ActividadIn`. Las rutas de cursos y otros recursos siguen propuestas.
+
 ## Rutas ejecutables I1.2
 
 El contrato exacto y comprobable del incremento se describe en [Identidad y seguridad](IDENTITY_AND_SECURITY.md#contrato-de-implementación-i12-25-11-2026). Las rutas restantes de este documento siguen como propuestas. En I1.2, `POST /api/auth/registro` devuelve 201 con `{usuarioId}`, `Location` no se emite; el usuario inicia sesión por separado. `POST /api/auth/login` acepta `{email,password,retorno?}` y responde `{usuarioId,nombre,capacidades,destino}`. `GET /api/auth/me` responde los tres primeros campos. `POST /api/auth/logout` devuelve 204. `GET /api/auth/csrf` responde `{headerName,token}`. La respuesta de login consume el destino contextual. El cliente React lo descarta tras usarlo, sin enviar una redirección al servidor.

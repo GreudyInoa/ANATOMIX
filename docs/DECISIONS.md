@@ -1,5 +1,9 @@
 # Decisiones, contradicciones y pendientes
 
+## Prompt 006 · Alcance físico del ojo · 25-11-2026
+
+Se implementa solo la actividad pública del ojo, con `RecursoEducativo`→`Actividad` por `JOINED`, tres preguntas de cuatro alternativas al publicar y entrega única por estudiante/actividad. El borrador admite preguntas incompletas; editar preguntas exige borrador sin intentos anteriores para conservar el significado de respuestas ya registradas. La baja es lógica y preserva intentos. El título activo es único por docente. El editor entrega las preguntas como parte del recurso en una transacción; las rutas independientes de preguntas de la propuesta P1 quedan pendientes. La petición del propietario cambia la verificación visual restante a Desktop First (1280/1440 px); la adaptación móvil específica y el caso 9 del PDF oficial §4.4 quedan pendientes, sin disminuir permisos ni pruebas de negocio. Los PNG extraídos de Figma no tenían licencia de redistribución comprobable y se excluyen del cierre; portada y catálogo usan una composición abstracta propia en CSS, sin representación anatómica.
+
 ## Decisiones de implementación I1.2, 25-11-2026
 
 Se concreta el [contrato de identidad](IDENTITY_AND_SECURITY.md#contrato-de-implementación-i12-25-11-2026) para programar el incremento. Los parámetros de 30 minutos, correo ASCII canónico, clave de 12 caracteres y 72 bytes UTF-8, PNG de 2 MiB, único expediente pendiente y respuesta de login con destino son decisiones técnicas de este bloque. Las aprobaciones anteriores cubrían identidad permanente, roles/perfiles, sesión Spring Security con CSRF y BCrypt y catálogo como destino general. La salida de registro deja la sesión anónima y exige login explícito. Una corrección cierra el expediente y permite presentar uno nuevo con historia conservada.

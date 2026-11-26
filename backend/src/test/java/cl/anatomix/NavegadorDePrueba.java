@@ -63,6 +63,11 @@ final class NavegadorDePrueba {
                 .POST(HttpRequest.BodyPublishers.ofByteArray(mapper.writeValueAsBytes(datos))));
     }
 
+    HttpResponse<byte[]> cambiar(String metodo, String ruta, Map<String, ?> datos) throws Exception {
+        return enviar(conCsrf(peticion(ruta)).header("Content-Type", "application/json")
+                .method(metodo, HttpRequest.BodyPublishers.ofByteArray(mapper.writeValueAsBytes(datos))));
+    }
+
     HttpResponse<byte[]> solicitarDocencia(String tipo, byte[] archivo) throws Exception {
         String limite = "anatomix-" + UUID.randomUUID();
         var cuerpo = new ByteArrayOutputStream();

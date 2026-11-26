@@ -6,7 +6,7 @@ La primera unidad será el **ojo humano**. El objetivo es ayudar a comprender su
 
 ## Estado actual
 
-**I1.2 en implementación local.** PostgreSQL, migración Flyway, identidad permanente, sesión y revisión docente se ejecutan en el backend. [Contrato exacto](docs/IDENTITY_AND_SECURITY.md#contrato-de-implementación-i12-25-11-2026), [rutas](docs/API_CONTRACTS.md#rutas-ejecutables-i12) y [esquema](docs/ER_PHYSICAL.md#esquema-ejecutado-en-i12). El frontend conserva su pantalla técnica.
+**Prompt 006 en implementación local, sin commit.** I1.2 ya quedó publicado. La migración V2, el CRUD docente y las actividades del ojo conectan Spring, PostgreSQL y React. [Rutas](docs/API_CONTRACTS.md#rutas-ejecutables-del-módulo-educativo) y [esquema](docs/ER_PHYSICAL.md#esquema-ejecutado-del-módulo-educativo). El modelo 3D sigue pendiente.
 
 ### Ejecutar I1.2
 
@@ -23,7 +23,9 @@ En Linux, ejecutar `sh mvnw verify` en `backend/`. Iniciar el JAR desde `backend
 
 Para crear el administrador inicial, configurar `ANATOMIX_ADMIN_EMAIL` y `ANATOMIX_ADMIN_PASSWORD` en el entorno privado de una terminal local, ejecutar `java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar provisionar-admin` desde `backend/` y retirar ambas variables. La clave debe cumplir 12 caracteres y 72 bytes UTF-8. La orden no abre HTTP y rechaza la repetición. No copiar claves a ejemplos o comandos versionados.
 
-React obtiene `GET /api/auth/csrf` con `credentials: 'include'`, guarda el token solo en memoria y lo envía mediante `X-CSRF-TOKEN` en cada POST. Tras login obtiene un token nuevo. La cookie de sesión es HttpOnly, SameSite=Lax y usa Secure en HTTPS mediante `ANATOMIX_COOKIE_SECURE=true` o el perfil `prod`. Para despliegue, fijar `ANATOMIX_ORIGEN` al origen HTTPS exacto. `DEBUG` global puede activar registro detallado de Spring, por lo que el backend fija niveles conservadores. La documentación OpenAPI está en `/v3/api-docs` para ADMIN. Las pruebas HTTP de caja negra se ejecutan con `node infra/verificar-http.mjs` desde la raíz tras `verify`. Usan PostgreSQL efímero propio y datos sintéticos.
+React obtiene `GET /api/auth/csrf` con credenciales del mismo origen, guarda el token solo en memoria y lo envía mediante `X-CSRF-TOKEN` en cada operación que modifica datos. Tras login obtiene un token nuevo. La cookie de sesión es HttpOnly, SameSite=Lax y usa Secure en HTTPS mediante `ANATOMIX_COOKIE_SECURE=true` o el perfil `prod`. Para despliegue, fijar `ANATOMIX_ORIGEN` al origen HTTPS exacto. `DEBUG` global puede activar registro detallado de Spring, por lo que el backend fija niveles conservadores. La documentación OpenAPI está en `/v3/api-docs` para ADMIN. Las pruebas HTTP de caja negra se ejecutan con `node infra/verificar-http.mjs` desde la raíz tras `verify`. Usan PostgreSQL efímero propio y datos sintéticos.
+
+Para abrir la interfaz local, ejecutar `npm ci` y `npm run dev` desde `frontend/`, y entrar por `http://localhost:5173` (origen CORS configurado). Registrar una cuenta estudiantil, solicitar docencia con un PNG sintético válido y aprobar la solicitud desde `/admin/solicitudes` con el administrador provisionado por la CLI anterior. Luego la misma cuenta puede crear tres preguntas, publicar y realizar una entrega con otra cuenta estudiantil. `ActividadTests` reproduce el flujo con PostgreSQL efímero y datos sintéticos. El formulario docente funciona sin GLB. Portada y catálogo usan una composición abstracta propia en CSS: conserva el espacio visual de Figma, no pretende representar anatomía ni depende de activos externos. La verificación visual de cierre se centra en escritorio 1280 y 1440 px; adaptación móvil específica pendiente.
 
 I1.1 inicia la base local sobre la planificación aprobada en `5eea489`. Spring MVC ofrece una comprobación de disponibilidad y React muestra una pantalla técnica. La persistencia y la autenticación corresponden a I1.2. La estrategia Eye V1 sigue condicionada por anatomía, compatibilidad y licencias. Las decisiones funcionales y los resultados de este bloque se recogen en [Decisiones](docs/DECISIONS.md) y [Estado del proyecto](docs/PROJECT_STATUS.md).
 
@@ -46,7 +48,7 @@ ANATOMIX/
 ├── frontend/            Proyecto React, TypeScript y Vite
 ├── docs/                Siete PDF originales y documentación técnica
 ├── design/              Inventario Figma y evaluación de activos 3D
-├── infra/               Reservado; sin servicios configurados
+├── infra/               Compose local y herramientas de verificación
 ├── AGENTS.md            Instrucciones permanentes
 ├── .editorconfig
 ├── .gitignore
@@ -101,4 +103,4 @@ npm.cmd run build
 npm.cmd run dev
 ```
 
-En Linux se usa `npm` en lugar de `npm.cmd`. Abrir [la pantalla técnica](http://127.0.0.1:5173/). Para comprobar Spring desde otra terminal, ejecutar `curl.exe -i http://127.0.0.1:8080/api/estado` en Windows o `curl -i http://127.0.0.1:8080/api/estado` en Linux. La respuesta esperada es HTTP 200 con `{"estado":"disponible"}`. La pantalla comprueba la carga de React de forma independiente.
+En Linux se usa `npm` en lugar de `npm.cmd`. Abrir [ANATOMIX](http://localhost:5173/). Para comprobar Spring desde otra terminal, ejecutar `curl.exe -i http://127.0.0.1:8080/api/estado` en Windows o `curl -i http://127.0.0.1:8080/api/estado` en Linux. La respuesta esperada es HTTP 200 con `{"estado":"disponible"}`. La interfaz conecta los flujos de identidad y actividad con la API local.
