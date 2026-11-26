@@ -10,16 +10,21 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(DisponibilidadTests.ControladorDePrueba.class)
-class DisponibilidadTests {
+@Import({DisponibilidadTests.ControladorDePrueba.class, DisponibilidadTests.AccesoDePrueba.class})
+class DisponibilidadTests extends PostgresDePrueba {
 
     @LocalServerPort
     private int puerto;
@@ -61,11 +66,23 @@ class DisponibilidadTests {
 
     @Test
     void conservaLaCabeceraAllowParaUnMetodoNoAdmitido() throws Exception {
-        var respuesta = solicitar("POST", "/api/estado");
+        var navegador = new NavegadorDePrueba(puerto, mapper);
+        navegador.renovarCsrf();
+        var respuesta = navegador.post("/api/estado", java.util.Map.of());
         assertThat(respuesta.statusCode()).isEqualTo(405);
         assertThat(respuesta.headers().firstValue("Allow").orElseThrow()).contains("GET");
         assertThat(mapper.readTree(respuesta.body()).path("code").asText())
                 .isEqualTo("METODO_NO_PERMITIDO");
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class AccesoDePrueba {
+        @Bean
+        @Order(-1)
+        SecurityFilterChain accesoAlFalloSintetico(HttpSecurity http) throws Exception {
+            return http.securityMatcher("/prueba/fallo")
+                    .authorizeHttpRequests(reglas -> reglas.anyRequest().permitAll()).build();
+        }
     }
 
     @Test

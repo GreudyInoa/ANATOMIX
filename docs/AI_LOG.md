@@ -94,3 +94,11 @@ Son incidencias distintas y acreditables del mismo encargo, no registros histór
 ## Cómo continuar la bitácora
 
 Añadir un registro por uso relevante real, con fecha, herramienta/modelo comprobable, objetivo y prompt resumido, propuesta, aceptación/rechazo, corrección y motivo, verificación y evidencia. No dividir artificialmente una sesión para alcanzar mínimos. Referenciar cambios y resultados del estudiante y distinguir lo sugerido por IA de lo aprobado o probado. El registro de cada parte se anexará al informe académico.
+
+# I1.2 · Registro de asistencia IA, 25-11-2026
+
+Se utilizó Codex para consultar los siete PDF originales mediante extracciones por página ya presentes y verificar sus hashes, leer documentación y skills locales, definir parámetros concretos de I1.2, generar código de infraestructura, migración, servicios, controladores, seguridad, pruebas e instrucciones de reproducción. Se consultó Context7 para Spring Boot 3.5.16 y documentación primaria de Spring Security, springdoc y la imagen oficial PostgreSQL. Las decisiones técnicas adoptadas están en `DECISIONS.md`; el resultado real de las pruebas se documenta en `PROJECT_STATUS.md` y en la respuesta final de la sesión.
+
+Correcciones comprobables durante este trabajo: se sustituyó un PNG sintético de prueba con CRC inválido por uno válido, se recuperó Docker Desktop tras perderse el daemon y se reforzó el nivel de logging al detectar `DEBUG` heredado. Estas correcciones no se cuentan como evidencia de usuarios o rendimiento. No se modificaron PDF ni Figma.
+
+En el cierre autorizado de I1.2, Codex revisó el diff y las pruebas de seguridad existentes, reutilizó las evidencias de roles y documentos privados y añadió una prueba aislada de expiración. La primera ejecución falló porque Tomcat mantuvo la sesión con un timeout de un segundo configurado solo por propiedad. Se corrigió el login para fijar el intervalo efectivo desde la misma propiedad y la prueba pasó con 401 tras la inactividad. Después se ejecutaron únicamente las pruebas de autenticación, expiración y solicitud afectadas. La comprobación bajo HTTPS se conservó como pendiente.

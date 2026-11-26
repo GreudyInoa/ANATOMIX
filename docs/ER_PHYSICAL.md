@@ -1,5 +1,11 @@
 # Propuesta P1: modelo físico PostgreSQL y MongoDB
 
+## Esquema ejecutado en I1.2
+
+Flyway `V1__identidad_y_solicitudes.sql` crea `usuario`, `usuario_rol`, `perfil_estudiante`, `solicitud_docente`, `documento_docente`, `perfil_docente` y `provision_admin_inicial`. Todos los identificadores de cuenta y solicitud son UUID. El correo canónico es único en PostgreSQL. `usuario_rol` usa PK compuesta `(usuario_id, rol)`, los perfiles tienen PK/FK `usuario_id` y el documento tiene PK/FK `solicitud_id`. La aprobación conserva la misma cuenta y agrega rol y perfil. La tabla de provisión permite una sola creación inicial con bloqueo de fila.
+
+Las solicitudes tienen estado limitado por CHECK y una sola pendiente por solicitante mediante índice parcial. Se indexan búsqueda por estado/fecha y solicitante/fecha. La decisión conserva actor y fecha, con versión JPA. El PNG privado recodificado se guarda en `bytea`, entre 1 y 2 MiB. PostgreSQL mantiene la transacción de solicitud, documento, decisión y concesión. Hibernate usa `validate`. Las columnas detalladas se encuentran en la migración, que es la fuente ejecutable para I1.2. El resto de tablas de este documento continúa como diseño.
+
 **Estado: alternativa B y uso de Flyway aprobados el 25-11-2026; esquema físico detallado aún propuesto, sin migraciones ni BD creada.** Fuente conceptual: BD pp. 1–7; OF pp. 6, 13–15; API pp. 1, 7–9. Se conservan las 22 entidades V11 como inventario. Tipos, claves, índices, límites y políticas de las tablas siguientes requieren cierre antes del DDL; no atribuir su aprobación a la decisión de herencia.
 
 El [manifiesto genérico de órgano](ANATOMIX_EYE_V1_STRATEGY.md) es metadato del activo, no una nueva tabla aprobada. `ModeloAnatomico` identifica versión y procedencia; `EstructuraAnatomica` conserva la correspondencia de `meshKey` reales por modelo y contenido educativo. Aceptar Eye V1 exige contrastar esa correspondencia con el GLB exportado; no crear registros de mallas supuestas a partir de los candidatos.

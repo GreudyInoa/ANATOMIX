@@ -1,5 +1,21 @@
 # Estado real del proyecto
 
+## I1.2 · Identidad y persistencia · 25-11-2026
+
+Se añadió PostgreSQL 17.12 Alpine en Compose `anatomix-i12`, conectado solo a loopback, con volumen persistente y healthcheck. Flyway V1 crea siete tablas de identidad y solicitud. Spring Data JPA usa Hibernate `validate`. El backend ofrece registro estudiantil, sesiones con BCrypt y CSRF, provisión administrativa local y revisión docente con PNG privado. El frontend continúa con la pantalla técnica.
+
+La verificación inicial encontró HEAD, `origin/main` y la referencia remota `6df6a60b2f82d0e2cb079bbe8ec5ec94e65923d7`. Las marcas M de `ANATOMIX_HANDOFF.md` y `ANATOMIX_EYE_V1_STRATEGY.md` tenían contenido normalizado idéntico a HEAD. Esos documentos se conservaron. Docker tenía 14 contenedores preexistentes. El puerto 55432 estaba libre, y 54321–54327 pertenecían a otro proyecto. El daemon se desconectó durante una ejecución posterior y se recuperó al iniciar Docker Desktop. La prueba interrumpida por falta de daemon no constituye prueba de código aprobada.
+
+El `verify` de implementación completó 18 pruebas HTTP/SQL y creó el JAR. El frontend pasó `npm ls --depth=0`, `typecheck`, `lint`, una prueba Vitest y el build de producción. Se confirmó que `DEBUG` estaba presente en el entorno de la terminal, por lo que la aplicación fija niveles conservadores para Spring Web, JDBC, Security e Hibernate. La prueba de caja negra `node infra/verificar-http.mjs` pasó con PostgreSQL propio y un JAR real. Comprobó registro, login, CSRF, solicitud, revisión, OpenAPI y logout con códigos HTTP. La base de desarrollo mantuvo una fila sintética y la versión Flyway 1 tras reiniciar el servicio; la tabla de comprobación se retiró después. Los tests usaron contenedores PostgreSQL separados y el backend tuvo 18 pruebas aprobadas antes del cierre.
+
+Al terminar la implementación previa al cierre, el contenedor `anatomix-i12-postgres-1` quedó detenido con el volumen conservado. Los 14 contenedores anteriores mantuvieron sus estados observados. Los servidores Java de esta comprobación terminaron. La prueba de cookie se realizó sobre HTTP local y verificó HttpOnly, SameSite=Lax y Path=/; la cookie Secure bajo HTTPS y la expiración de 30 minutos no se observaron en una sesión de larga duración. No se midieron JaCoCo ni Lighthouse para este bloque. La provisión administrativa se ejecutó con datos sintéticos en la prueba de caja negra y rechazó una repetición.
+
+### Cierre revisado de I1.2
+
+La revisión del propietario autorizó el cierre el 25-11-2026. Se confirmó que una sesión activa relee estado y capacidades desde PostgreSQL: bloquear la cuenta invalida la sesión y retirar DOCENTE elimina esa capacidad en la siguiente petición. Una solicitud PENDIENTE conserva solo ESTUDIANTE; la capacidad DOCENTE aparece únicamente después del commit de aprobación. El registro con campos `rol` o `authorities` se rechaza, y el comprobante docente devuelve 401 al anónimo, 403 al estudiante y 200 solo al ADMIN.
+
+Una prueba aislada con `server.servlet.session.timeout=1s` detectó que la propiedad por sí sola no producía expiración en segundos bajo Tomcat. Se corrigió el login para aplicar ese mismo valor como intervalo efectivo de la sesión autenticada. La prueba repitió el flujo y obtuvo 401 después de la inactividad. La configuración normal continúa en 30 minutos. Las pruebas focalizadas finales aprobaron 9 casos de autenticación/expiración y 6 casos de solicitud docente. La comprobación HTTPS real continúa pendiente.
+
 ## I1.1 · Base ejecutable local · 25-11-2026
 
 Implementación local para revisión del propietario. Al inicio, `main` y la referencia remota consultada con `git ls-remote origin refs/heads/main` coincidían en `5eea48976273fe2af54b426137d877d202f36b35`. Los tres directorios de implementación contenían únicamente `.gitkeep`. El árbol ya mostraba dos eliminaciones locales, `docs/ANATOMIX_HANDOFF.md` y `docs/ANATOMIX_EYE_V1_STRATEGY.md`. Se leyeron con `git show 5eea489:<ruta>` y se preservó ese estado.

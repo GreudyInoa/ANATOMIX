@@ -1,5 +1,11 @@
 # Decisiones, contradicciones y pendientes
 
+## Decisiones de implementación I1.2, 25-11-2026
+
+Se concreta el [contrato de identidad](IDENTITY_AND_SECURITY.md#contrato-de-implementación-i12-25-11-2026) para programar el incremento. Los parámetros de 30 minutos, correo ASCII canónico, clave de 12 caracteres y 72 bytes UTF-8, PNG de 2 MiB, único expediente pendiente y respuesta de login con destino son decisiones técnicas de este bloque. Las aprobaciones anteriores cubrían identidad permanente, roles/perfiles, sesión Spring Security con CSRF y BCrypt y catálogo como destino general. La salida de registro deja la sesión anónima y exige login explícito. Una corrección cierra el expediente y permite presentar uno nuevo con historia conservada.
+
+Se usa PostgreSQL 17.12 Alpine y Flyway V1 con `ddl-auto=validate`. La documentación de respaldo se almacena recodificada en la misma base mediante `bytea`, de modo que los fallos transaccionales no dejan archivos huérfanos. El nombre de proyecto Compose es `anatomix-i12`, la publicación local predeterminada usa `127.0.0.1:55432` y las credenciales locales están fuera de Git. La CLI `provisionar-admin` es explícita y consume variables de entorno. Estos valores responden al alcance I1.2 y pueden revisarse antes del despliegue real. Fuentes académicas: `Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf`, pp. 5, 13–15; `ANATOMIX_01_Historias_de_Usuario_v11.pdf`, p. 5; `ANATOMIX_02_Modelo_Base_de_Datos_v11.pdf`, pp. 1, 4; `ANATOMIX_03_Arquitectura_y_API_REST_v11.pdf`, pp. 1, 5–9.
+
 ## Selección técnica para I1.1
 
 Base implementada para revisión el 25-11-2026. El profesor requiere componentes SPA, DTO y errores globales, y evalúa el CRUD y las capas en el MVP. Las actualizaciones V11 sitúan la preparación antes de identidad, persistencia y exploración. Fuentes por página física: `Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf`, pp. 5 y 11; `ANATOMIX_03_Arquitectura_y_API_REST_v11.pdf`, p. 1; `ANATOMIX_06_Registro_Decisiones_y_Plan_v11.pdf`, p. 1.

@@ -6,6 +6,25 @@ La primera unidad será el **ojo humano**. El objetivo es ayudar a comprender su
 
 ## Estado actual
 
+**I1.2 en implementación local.** PostgreSQL, migración Flyway, identidad permanente, sesión y revisión docente se ejecutan en el backend. [Contrato exacto](docs/IDENTITY_AND_SECURITY.md#contrato-de-implementación-i12-25-11-2026), [rutas](docs/API_CONTRACTS.md#rutas-ejecutables-i12) y [esquema](docs/ER_PHYSICAL.md#esquema-ejecutado-en-i12). El frontend conserva su pantalla técnica.
+
+### Ejecutar I1.2
+
+En PowerShell desde la raíz, copiar `infra/.env.example` a `infra/.env` y asignar dos claves aleatorias independientes a `ANATOMIX_PG_PASSWORD` y `ANATOMIX_DB_PASSWORD`. En Linux, `cp infra/.env.example infra/.env` y editar con un editor local. El archivo `.env` está excluido de Git. Después:
+
+```powershell
+docker compose -f infra/compose.yaml up -d --wait
+cd backend
+.\mvnw.cmd verify
+java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar
+```
+
+En Linux, ejecutar `sh mvnw verify` en `backend/`. Iniciar el JAR desde `backend/` para leer `../infra/.env`. Para detener únicamente la base ANATOMIX, usar `docker compose -f infra/compose.yaml stop` desde la raíz. El volumen `anatomix-i12_postgres_data` conserva los datos. Si el puerto está ocupado, cambiar `ANATOMIX_DB_PORT` en `infra/.env`. Los valores predeterminados son PostgreSQL en `127.0.0.1:55432` y API en `127.0.0.1:8080`.
+
+Para crear el administrador inicial, configurar `ANATOMIX_ADMIN_EMAIL` y `ANATOMIX_ADMIN_PASSWORD` en el entorno privado de una terminal local, ejecutar `java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar provisionar-admin` desde `backend/` y retirar ambas variables. La clave debe cumplir 12 caracteres y 72 bytes UTF-8. La orden no abre HTTP y rechaza la repetición. No copiar claves a ejemplos o comandos versionados.
+
+React obtiene `GET /api/auth/csrf` con `credentials: 'include'`, guarda el token solo en memoria y lo envía mediante `X-CSRF-TOKEN` en cada POST. Tras login obtiene un token nuevo. La cookie de sesión es HttpOnly, SameSite=Lax y usa Secure en HTTPS mediante `ANATOMIX_COOKIE_SECURE=true` o el perfil `prod`. Para despliegue, fijar `ANATOMIX_ORIGEN` al origen HTTPS exacto. `DEBUG` global puede activar registro detallado de Spring, por lo que el backend fija niveles conservadores. La documentación OpenAPI está en `/v3/api-docs` para ADMIN. Las pruebas HTTP de caja negra se ejecutan con `node infra/verificar-http.mjs` desde la raíz tras `verify`. Usan PostgreSQL efímero propio y datos sintéticos.
+
 I1.1 inicia la base local sobre la planificación aprobada en `5eea489`. Spring MVC ofrece una comprobación de disponibilidad y React muestra una pantalla técnica. La persistencia y la autenticación corresponden a I1.2. La estrategia Eye V1 sigue condicionada por anatomía, compatibilidad y licencias. Las decisiones funcionales y los resultados de este bloque se recogen en [Decisiones](docs/DECISIONS.md) y [Estado del proyecto](docs/PROJECT_STATUS.md).
 
 ## Tecnologías previstas
