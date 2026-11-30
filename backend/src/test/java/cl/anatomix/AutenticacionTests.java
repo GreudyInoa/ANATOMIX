@@ -184,4 +184,37 @@ class AutenticacionTests extends PruebasHttp {
         assertThat(denegado.statusCode()).isEqualTo(403);
         assertThat(denegado.headers().firstValue("Access-Control-Allow-Origin")).isEmpty();
     }
+
+    @Test
+    void perfilPropioActualizaNombreYCorreoSinAlterarRoles() throws Exception {
+        Cuenta cuenta = registrar();
+        autenticar(cuenta);
+        String nuevoCorreo = correoNuevo();
+        var perfil = cuenta.sesion().json(cuenta.sesion().cambiar("PUT", "/api/me",
+                Map.of("nombre", "  Nombre actualizado  ", "email", nuevoCorreo.toUpperCase(java.util.Locale.ROOT))), 200);
+        assertThat(perfil.required("usuarioId").asText()).isEqualTo(cuenta.id().toString());
+        assertThat(perfil.required("nombre").asText()).isEqualTo("Nombre actualizado");
+        assertThat(perfil.required("email").asText()).isEqualTo(nuevoCorreo);
+        assertThat(mapper.convertValue(perfil.required("capacidades"), String[].class)).containsExactly("ESTUDIANTE");
+        assertThat(cuenta.sesion().json(cuenta.sesion().get("/api/auth/me"), 200).required("nombre").asText())
+                .isEqualTo("Nombre actualizado");
+    }
+
+    @Test
+    void cambioDePasswordExigeActualYConservaSesionActual() throws Exception {
+        Cuenta cuenta = registrar();
+        autenticar(cuenta);
+        String nueva = UUID.randomUUID().toString();
+        cuenta.sesion().problema(cuenta.sesion().cambiar("PATCH", "/api/me/password",
+                Map.of("passwordActual", "incorrecta-segura", "passwordNueva", nueva)), 400);
+        assertThat(cuenta.sesion().cambiar("PATCH", "/api/me/password",
+                Map.of("passwordActual", cuenta.password(), "passwordNueva", nueva)).statusCode()).isEqualTo(204);
+        assertThat(cuenta.sesion().json(cuenta.sesion().get("/api/auth/me"), 200).required("usuarioId").asText())
+                .isEqualTo(cuenta.id().toString());
+        var otro = navegador();
+        otro.renovarCsrf();
+        otro.problema(otro.post("/api/auth/login", Map.of("email", cuenta.email(), "password", cuenta.password())), 401);
+        assertThat(otro.json(otro.post("/api/auth/login", Map.of("email", cuenta.email(), "password", nueva)), 200)
+                .required("usuarioId").asText()).isEqualTo(cuenta.id().toString());
+    }
 }

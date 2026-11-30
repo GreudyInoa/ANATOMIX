@@ -1,106 +1,225 @@
-# ANATOMIX
+<div align="center">
+  <img src="frontend/src/assets/portada/isotipo-anatomix.svg" alt="Logo oficial de ANATOMIX" width="84" />
+  <h1>ANATOMIX</h1>
+  <p><strong>Plataforma educativa de anatomía humana en 3D</strong></p>
+  <p>Proyecto académico individual de Desarrollo de Software Web II — Ingeniería en Informática</p>
+  <p>
+    <img src="https://img.shields.io/badge/Java-21-007396?style=flat-square" alt="Java 21" />
+    <img src="https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F?style=flat-square" alt="Spring Boot 3.5.16" />
+    <img src="https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logoColor=black" alt="React 19.3" />
+    <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square" alt="TypeScript 6.0" />
+    <img src="https://img.shields.io/badge/PostgreSQL-17.12-4169E1?style=flat-square" alt="PostgreSQL 17.12" />
+    <img src="https://img.shields.io/badge/MongoDB-8.0-47A248?style=flat-square" alt="MongoDB 8.0" />
+    <img src="https://img.shields.io/badge/Three.js-0.187-000000?style=flat-square" alt="Three.js 0.187" />
+  </p>
+</div>
 
-Plataforma educativa web en desarrollo para aprender anatomía humana mediante exploración 3D, fichas breves y actividades con retroalimentación. Proyecto académico individual de Desarrollo de Software Web II, dirigido principalmente a estudiantes de 1.º medio en Chile.
+---
 
-La primera unidad será el **ojo humano**. El objetivo es ayudar a comprender sus estructuras y relaciones espaciales, y conectar la exploración con actividades que el docente pueda crear, consultar, editar y eliminar. La mejora del aprendizaje sigue siendo una hipótesis que deberá medirse.
+**Contenido:** [Sobre ANATOMIX](#sobre-anatomix) · [Diseño y prototipado](#diseño-y-prototipado) · [Capturas](#capturas-de-la-aplicación) · [Funcionalidades](#funcionalidades) · [Tecnologías](#tecnologías) · [Arquitectura](#arquitectura-y-estructura) · [Instalación](#instalación-desde-cero) · [Cuentas](#creación-de-cuentas) · [Modelo 3D](#distribución-del-modelo-eye-v1) · [Pruebas y calidad](#pruebas-y-calidad) · [Documentación](#documentación) · [Licencias](#licencias-y-atribuciones)
 
-## Estado actual
+---
 
-**Prompt 006 en implementación local, sin commit.** I1.2 ya quedó publicado. La migración V2, el CRUD docente y las actividades del ojo conectan Spring, PostgreSQL y React. [Rutas](docs/API_CONTRACTS.md#rutas-ejecutables-del-módulo-educativo) y [esquema](docs/ER_PHYSICAL.md#esquema-ejecutado-del-módulo-educativo). El modelo 3D sigue pendiente.
+## Sobre ANATOMIX
 
-### Ejecutar I1.2
+ANATOMIX es una plataforma web educativa orientada a estudiantes de **1.º medio en Chile** para comprender estructuras anatómicas en tres dimensiones y vincular esa exploración con cursos privados, prácticas integradas, exámenes finales, apuntes personales y fichas educativas asignadas por docentes.
 
-En PowerShell desde la raíz, copiar `infra/.env.example` a `infra/.env` y asignar dos claves aleatorias independientes a `ANATOMIX_PG_PASSWORD` y `ANATOMIX_DB_PASSWORD`. En Linux, `cp infra/.env.example infra/.env` y editar con un editor local. El archivo `.env` está excluido de Git. Después:
+El alcance actual se centra íntegramente en la primera unidad anatómica: el **ojo humano** (17 estructuras educativas y 16 mallas seleccionables más pupila como abertura), priorizando el recurso de innovación pedagógica con CRUD docente y estudiantil completo, trazabilidad y seguridad en servidor.
 
-```powershell
-docker compose -f infra/compose.yaml up -d --wait
-cd backend
-.\mvnw.cmd verify
-java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar
+## Diseño y prototipado
+
+- **Prototipo oficial:** [ANATOMIX · Prototipo UX/UI V1 · Desktop y Móvil](https://www.figma.com/design/L97lgJecBmppXw7ThA23RX/ANATOMIX-%C2%B7-Prototipo-UX-UI-V1-%C2%B7-Desktop---M%C3%B3vil?node-id=3-2&t=dg39LhaA68KPAAmR-1)
+
+**Diferencia entre prototipo e implementación:** las maquetas Figma incluyen órganos futuros (corazón, oído, sistema respiratorio y sistema óseo), módulos administrativos generales y controles ilustrativos. El producto implementado cubre de extremo a extremo el **ojo humano**, la autenticación real con sesiones Spring Security/CSRF/BCrypt, la persistencia políglota (PostgreSQL + MongoDB), los CRUD docente y estudiantil, fichas educativas asignadas y adaptación responsive.
+
+## Capturas de la aplicación
+
+Capturas reales obtenidas desde la aplicación en ejecución (sin datos personales ni credenciales):
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/portada-desktop.png" alt="Portada de ANATOMIX en escritorio" width="100%" /><br />
+      <sub>Portada pública (1440×900)</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/catalogo-desktop.png" alt="Catálogo anatómico de ANATOMIX en escritorio" width="100%" /><br />
+      <sub>Catálogo anatómico (1440×900)</sub>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/images/portada-mobile.png" alt="Portada de ANATOMIX en móvil 360x800" width="220" /><br />
+      <sub>Portada móvil (360×800)</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/catalogo-mobile.png" alt="Catálogo de ANATOMIX en móvil 360x800" width="220" /><br />
+      <sub>Catálogo móvil (360×800)</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/login-mobile.png" alt="Inicio de sesión en móvil 360x800" width="220" /><br />
+      <sub>Inicio de sesión móvil (360×800)</sub>
+    </td>
+  </tr>
+</table>
+
+## Funcionalidades
+
+### Módulos operativos
+- **Explorador anatómico 3D (`/explorador/ojo`):** visor autenticado del ojo humano con rotación, zoom, desplazamiento, selección de estructuras por malla o lista, modos ensamblado/capas/corte anatómico, aislamiento, transparencia, visor ampliado, ficha contextual y toma rápida de apuntes.
+- **Experiencia estudiantil (`/mis-cursos`, `/unirse`, `/cursos/:id`):** inscripción mediante código o enlace, consumo protegido de PDF/imágenes/videos de YouTube, práctica unificada del curso, examen final con temporizador e intentos limitados, cálculo de progreso en servidor y consulta de solo lectura de fichas asignadas publicadas.
+- **Mis apuntes (`/apuntes`):** CRUD personal con editor enriquecido, sanitización HTML en servidor, categoría anatómica opcional (`null` equivale a «Sin categoría»), baja lógica y papelera personal (estrictamente privados).
+- **Panel docente (`/docente`):** solicitud de acceso con respaldo PNG, gestión de cursos privados paso a paso, vinculación anatómica múltiple, materiales y videos, biblioteca reutilizable de actividades, prácticas, examen final, invitaciones, papelera con retención de 168 horas (D18), restauración a borrador y seguimiento de estudiantes inscritos.
+- **Fichas educativas asignadas:** CRUD docente a nombre de estudiantes inscritos (herencia JPA `JOINED` sobre `RecursoEducativo`), separando explícitamente `docenteId` (actor) de `titularUsuarioId` (estudiante), con validación `@ContenidoEducativoValido`, `@Version`, baja lógica, papelera propia, restauración a borrador e historial de auditoría.
+- **Panel administrativo (`/admin`):** vista general con datos reales, aprobación/rechazo/corrección de solicitudes docentes con descarga protegida del comprobante, gestión de usuarios, catálogo anatómico e historial de auditoría.
+- **Persistencia documental (`POST /api/exploracion/eventos`):** registro técnico en MongoDB (`evento_exploracion`) con 4 índices reales, deduplicación por `eventoId`, lista blanca de metadatos y degradación controlada (`HTTP 503`) sin afectar PostgreSQL ni la sesión.
+
+### Funcionalidades explícitamente aplazadas
+- Módulos futuros del catálogo: corazón, oído, sistema respiratorio y sistema óseo («Próximamente»).
+- Módulos administrativos generales de actividades, videos y papelera global («Próximamente»).
+- WebXR experimental y MediaPipe (fuera del MVP).
+
+## Tecnologías
+
+| Capa | Tecnologías y versiones verificadas |
+|---|---|
+| Backend | Java 21 (Temurin 21.0.12), Spring Boot 3.5.16, Spring Security 6.5.11, Spring Data JPA / Hibernate 6.6, Spring Data MongoDB, Bean Validation, Flyway 11.7.2, springdoc OpenAPI 2.8.17, Maven 3.10.2 (Wrapper), JaCoCo 0.8.13 |
+| Frontend | React 19.3.1, TypeScript 6.0.3, Vite 8.3.8, Tailwind CSS 4.3.5, React Hook Form 7.92.0, Three.js 0.187.0, React Three Fiber 9.8.2, Drei 10.7.9 |
+| Bases de datos e infraestructura | PostgreSQL 17.12 Alpine, MongoDB 8.0, Docker Compose v2, Testcontainers 1.21.4 |
+
+## Arquitectura y estructura
+
+```text
+  [ SPA React + R3F (5173) ]
+             │  HTTP + Cookie HttpOnly + X-CSRF-TOKEN
+             ▼
+  [ API Spring Boot 3.5 (8080) ]  ──►  [ Modelo GLB Protegido ]
+       │                  │             (ANATOMIX_EYE_MODEL_DIR)
+       │ JPA / Flyway     │ Spring Data MongoDB (tolerante a 503)
+       ▼                  ▼
+  [ PostgreSQL 17 ]  [ MongoDB 8.0 ]
+  (127.0.0.1:55432)  (127.0.0.1:57017)
 ```
-
-En Linux, ejecutar `sh mvnw verify` en `backend/`. Iniciar el JAR desde `backend/` para leer `../infra/.env`. Para detener únicamente la base ANATOMIX, usar `docker compose -f infra/compose.yaml stop` desde la raíz. El volumen `anatomix-i12_postgres_data` conserva los datos. Si el puerto está ocupado, cambiar `ANATOMIX_DB_PORT` en `infra/.env`. Los valores predeterminados son PostgreSQL en `127.0.0.1:55432` y API en `127.0.0.1:8080`.
-
-Para crear el administrador inicial, configurar `ANATOMIX_ADMIN_EMAIL` y `ANATOMIX_ADMIN_PASSWORD` en el entorno privado de una terminal local, ejecutar `java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar provisionar-admin` desde `backend/` y retirar ambas variables. La clave debe cumplir 12 caracteres y 72 bytes UTF-8. La orden no abre HTTP y rechaza la repetición. No copiar claves a ejemplos o comandos versionados.
-
-React obtiene `GET /api/auth/csrf` con credenciales del mismo origen, guarda el token solo en memoria y lo envía mediante `X-CSRF-TOKEN` en cada operación que modifica datos. Tras login obtiene un token nuevo. La cookie de sesión es HttpOnly, SameSite=Lax y usa Secure en HTTPS mediante `ANATOMIX_COOKIE_SECURE=true` o el perfil `prod`. Para despliegue, fijar `ANATOMIX_ORIGEN` al origen HTTPS exacto. `DEBUG` global puede activar registro detallado de Spring, por lo que el backend fija niveles conservadores. La documentación OpenAPI está en `/v3/api-docs` para ADMIN. Las pruebas HTTP de caja negra se ejecutan con `node infra/verificar-http.mjs` desde la raíz tras `verify`. Usan PostgreSQL efímero propio y datos sintéticos.
-
-Para abrir la interfaz local, ejecutar `npm ci` y `npm run dev` desde `frontend/`, y entrar por `http://localhost:5173` (origen CORS configurado). Registrar una cuenta estudiantil, solicitar docencia con un PNG sintético válido y aprobar la solicitud desde `/admin/solicitudes` con el administrador provisionado por la CLI anterior. Luego la misma cuenta puede crear tres preguntas, publicar y realizar una entrega con otra cuenta estudiantil. `ActividadTests` reproduce el flujo con PostgreSQL efímero y datos sintéticos. El formulario docente funciona sin GLB. Portada y catálogo usan una composición abstracta propia en CSS: conserva el espacio visual de Figma, no pretende representar anatomía ni depende de activos externos. La verificación visual de cierre se centra en escritorio 1280 y 1440 px; adaptación móvil específica pendiente.
-
-I1.1 inicia la base local sobre la planificación aprobada en `5eea489`. Spring MVC ofrece una comprobación de disponibilidad y React muestra una pantalla técnica. La persistencia y la autenticación corresponden a I1.2. La estrategia Eye V1 sigue condicionada por anatomía, compatibilidad y licencias. Las decisiones funcionales y los resultados de este bloque se recogen en [Decisiones](docs/DECISIONS.md) y [Estado del proyecto](docs/PROJECT_STATUS.md).
-
-## Tecnologías previstas
-
-- React, TypeScript, Tailwind CSS y React Hook Form para la interfaz.
-- Three.js, React Three Fiber y Drei para el visor anatómico reutilizable.
-- Java 21, Spring Boot 3.x, Spring Security, Spring Data JPA, Bean Validation y Maven Wrapper para backend.
-- PostgreSQL para datos transaccionales; MongoDB para eventos no sensibles en Unidad 3.
-- Docker Compose para ejecución local futura; Git y GitHub para versionado.
-
-WebXR será experimental después del núcleo estable. MediaPipe queda fuera del MVP. Las versiones instaladas se fijan en el POM, las propiedades del wrapper y el manifiesto y lockfile de npm.
-
-## Estructura
 
 ```text
 ANATOMIX/
-├── .agents/skills/       Diez guías locales de desarrollo
-├── backend/             Proyecto Spring MVC y Maven Wrapper
-├── frontend/            Proyecto React, TypeScript y Vite
-├── docs/                Siete PDF originales y documentación técnica
-├── design/              Inventario Figma y evaluación de activos 3D
-├── infra/               Compose local y herramientas de verificación
-├── AGENTS.md            Instrucciones permanentes
-├── .editorconfig
-├── .gitignore
+├── backend/    API Spring Boot 3, Flyway V1–V15, pruebas Testcontainers y Maven Wrapper
+├── frontend/   SPA React + TypeScript + Three.js/R3F y lockfile npm
+├── infra/      compose.yaml (PostgreSQL + MongoDB), init-mongo.js y .env.example
+├── docs/       Documentación técnica, PDF oficiales, evidencias y capturas
+├── design/     Inventario Figma y manifiesto de procedencia 3D
+├── AGENTS.md   Reglas permanentes de desarrollo
 └── README.md
 ```
 
-## Documentación
+## Instalación desde cero
 
-| Documento | Propósito |
-|---|---|
-| [Requisitos](docs/REQUIREMENTS.md) | Obligaciones, historias y trazabilidad a páginas de los PDF |
-| [Arquitectura](docs/ARCHITECTURE.md) | Capas, datos, permisos y endpoints propuestos |
-| [Plan de desarrollo](docs/DEVELOPMENT_PLAN.md) | Fases, dependencias y aceptación |
-| [Referencia Figma](docs/FIGMA_REFERENCE.md) | Nodos, estilo observado y límites de revisión |
-| [Estrategia de pruebas](docs/TESTING_STRATEGY.md) | Casos, herramientas y evidencias esperadas |
-| [Decisiones](docs/DECISIONS.md) | Base conservada, contradicciones y aprobaciones pendientes |
-| [Bitácora IA](docs/AI_LOG.md) | Actividades acreditables de esta preparación |
-| [Estado](docs/PROJECT_STATUS.md) | Entorno, validaciones reales y siguientes pasos |
-| [Traspaso](docs/ANATOMIX_HANDOFF.md) | Contexto autosuficiente y primer incremento para la nueva conversación |
-| [Coherencia técnica](docs/TECHNICAL_CONSISTENCY.md) | Decisiones aprobadas y ocho casos oficiales |
-| [Evaluación 3D](docs/ASSET_3D_EVALUATION.md) | Candidatos GLB, licencias, capturas y brechas |
-| [ANATOMIX Eye V1](docs/ANATOMIX_EYE_V1_STRATEGY.md) | Estrategia híbrida, puertas de aceptación y manifiesto genérico |
+Requisitos previos: **JDK 21**, **Node.js 24+ / npm 11+** y **Docker Desktop / Docker Engine** con Docker Compose v2.
 
-## Prototipo y acceso previsto
+> **Nota sobre carga de variables (`infra/.env`):** `backend/src/main/resources/application.properties` declara `spring.config.import=optional:file:../infra/.env[.properties]`. Por ello, todos los comandos Java deben ejecutarse **desde la carpeta `backend/`** para que Spring Boot lea automáticamente `../infra/.env` (también pueden inyectarse como variables de entorno del sistema).
 
-[Figma oficial de ANATOMIX](https://www.figma.com/design/L97lgJecBmppXw7ThA23RX/ANATOMIX?node-id=3-3). Es un prototipo; no demuestra funcionamiento del visor, persistencia ni seguridad. Portada y catálogo serán públicos; explorar, responder y guardar apuntes requerirá sesión. Los cursos privados requerirán inscripción activa. El registro público nunca otorgará privilegios docentes o administrativos automáticamente.
-
-## Entorno y ejecución
-
-Se probaron JDK 21, Node.js 24.21.0 y npm 11.19.0. La primera ejecución descarga dependencias de Maven Central y del registro npm. Cada bloque parte de la raíz en una terminal independiente. Ambos servidores escuchan en `127.0.0.1`. Para detenerlos, usar Ctrl+C en sus terminales.
-
-**Backend en PowerShell**
+Comandos exactos en **Windows PowerShell**:
 
 ```powershell
+# 1. Clonar el repositorio
+git clone https://github.com/GreudyInoa/ANATOMIX.git
+cd ANATOMIX
+
+# 2. Configurar variables de entorno locales (archivo excluido de Git)
+Copy-Item infra\.env.example infra\.env
+# Editar infra/.env y asignar claves seguras propias a:
+# ANATOMIX_PG_PASSWORD, ANATOMIX_DB_PASSWORD,
+# ANATOMIX_MONGO_ROOT_PASSWORD, ANATOMIX_MONGO_APP_PASSWORD
+# y ANATOMIX_EYE_MODEL_DIR=<ruta-local-del-paquete-3d-descomprimido>
+
+# 3. Levantar PostgreSQL (127.0.0.1:55432) y MongoDB (127.0.0.1:57017)
+docker compose -f infra/compose.yaml up -d --wait
+
+# 4. Descargar y descomprimir el paquete del modelo anatómico 3D (ver sección siguiente)
+#    y verificar que ANATOMIX_EYE_MODEL_DIR en infra/.env apunte a esa carpeta.
+
+# 5. Compilar el backend (incluye pruebas con Testcontainers; usar -DskipTests solo si ya se validó)
 cd backend
-.\mvnw.cmd --version
-.\mvnw.cmd verify
+.\mvnw.cmd package -DskipTests
+
+# 6 y 7. Crear la primera cuenta administrativa segura (ejecuta Flyway V1–V15 automáticamente al iniciar contexto)
+$env:ANATOMIX_ADMIN_EMAIL="admin@institucion.cl"
+$env:ANATOMIX_ADMIN_PASSWORD="<clave-segura-minimo-12-caracteres>"
+java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar provisionar-admin
+Remove-Item Env:ANATOMIX_ADMIN_EMAIL, Env:ANATOMIX_ADMIN_PASSWORD
+
+# 8. Ejecutar el backend (127.0.0.1:8080; mantiene purga D18 deshabilitada por defecto)
 java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar
 ```
 
-En Linux se requieren un JDK 21, `sh`, `unzip` y `sha256sum` o `shasum`. Desde `backend/`, ejecutar `sh mvnw verify` y el mismo comando `java -jar`. El wrapper comprueba el SHA-256 del ZIP de Maven.
-
-**Frontend en PowerShell**
+En una segunda terminal PowerShell:
 
 ```powershell
+# 9. Instalar dependencias del frontend
 cd frontend
-npm.cmd ci
-npm.cmd run typecheck
-npm.cmd run lint
-npm.cmd test
-npm.cmd run build
-npm.cmd run dev
+npm ci
+
+# 10. Ejecutar el frontend (http://localhost:5173)
+npm run dev
 ```
 
-En Linux se usa `npm` en lugar de `npm.cmd`. Abrir [ANATOMIX](http://localhost:5173/). Para comprobar Spring desde otra terminal, ejecutar `curl.exe -i http://127.0.0.1:8080/api/estado` en Windows o `curl -i http://127.0.0.1:8080/api/estado` en Linux. La respuesta esperada es HTTP 200 con `{"estado":"disponible"}`. La interfaz conecta los flujos de identidad y actividad con la API local.
+11. Abrir `http://localhost:5173` en el navegador.
+
+## Creación de cuentas
+
+- **Administrador:** no existen cuentas ni contraseñas predeterminadas. El evaluador crea su propia cuenta única mediante `java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar provisionar-admin` (usando `ANATOMIX_ADMIN_EMAIL` y `ANATOMIX_ADMIN_PASSWORD`, mínimo 12 caracteres y máximo 72 bytes UTF-8, retirando ambas variables inmediatamente después). El comando se ejecuta sin abrir puertos HTTP y rechaza cualquier repetición. Para emergencias locales existe `recuperar-admin`, que exige consola interactiva, `ANATOMIX_RECUPERACION_ADMIN_HABILITADA=SI` y confirmación escrita literal (`RECUPERAR <email>`).
+- **Estudiante:** se registra directamente en `/registro` y obtiene exclusivamente la capacidad `ESTUDIANTE`.
+- **Docente:** se registra como estudiante en `/registro`, inicia sesión, presenta su solicitud con comprobante PNG desde `/docente/solicitud` y recibe aprobación desde `/admin/solicitudes` por el administrador (conservando su misma identidad permanente).
+
+## Distribución del modelo Eye V1
+
+El binario GLB (`15.600.272` bytes) no se aloja en `frontend/public/` ni en Git; el backend lo sirve solo a sesiones autenticadas vía `GET /api/modelos/ojo/manifest` y `GET /api/modelos/ojo/archivo`.
+
+- **Paquete distribuible:** `anatomix-eye-v1-1.1.0-review-pack.zip` (`manifest.json`, `exports/anatomix-eye-v1-1.1.0-review.glb`, `provenance.json`, `ATTRIBUTION_AND_LICENSE.txt`, `SHA256SUMS.txt`).
+- **SHA-256 del GLB:** `497227fd63f86b95b5bce8cee63b00e275a5871f064fa161ca1af9c0fad734af`
+- **Publicación del activo:** disponible en la sección *Releases* del repositorio privado (`v1.0.0-eva2`) una vez adjuntado por el propietario desde la interfaz de GitHub. Ver guía completa en [docs/EYE_V1_DISTRIBUTION.md](docs/EYE_V1_DISTRIBUTION.md).
+
+## Pruebas y calidad
+
+Ejecución completa de la suite backend sobre contenedores Testcontainers aislados (`postgres:17.12-alpine` y `mongo:8.0`, sin tocar bases de desarrollo):
+
+```powershell
+cd backend
+.\mvnw.cmd verify
+```
+
+Resultados reales comprobados (29-11-2026):
+
+| Métrica / Validación | Resultado real | Alcance |
+|---|---|---|
+| Suite backend (`.\mvnw.cmd verify`) | **33/33 aprobadas** (`0` fallos, `0` errores, `0` omitidas) | 10 clases de integración HTTP/JPA/MongoDB |
+| Cobertura JaCoCo capa `service` (`cl.anatomix.service.impl`) | **64,73 % líneas** (`3.340/5.160`) · **61,58 % instrucciones** | Meta académica individual ≥ 50 % |
+| Build producción frontend (`npm run build`) | `tsc --noEmit` + `vite build` sin errores | Bundle SPA completo |
+| Lighthouse móvil (`frontend/dist`) | **Accesibilidad 100** · **Buenas prácticas 96** | Vistas públicas (`/`, `/catalogo`, `/login`); no sustituye auditoría de vistas autenticadas |
+| Playwright responsive (emulación Chromium) | **24/24** sin desbordamiento horizontal | `360×800`, `390×844`, `430×932`, `768×1024`, `1280×800`, `1440×900` sobre vistas públicas |
+| Indisponibilidad MongoDB (`HTTP 503`) | Respuesta `503` controlada + reconexión automática | `FichasYMongoEva2Tests` |
+| Rollback transaccional y purga D18 aislada | `0` filas parciales tras fallo; D18 preserva compartidos y auditoría | `RollbackYPurgaD18Eva2Tests` |
+
+## Documentación
+
+- [Requisitos y trazabilidad](docs/REQUIREMENTS.md)
+- [Arquitectura del sistema](docs/ARCHITECTURE.md)
+- [Modelo de datos físico y MongoDB](docs/ER_PHYSICAL.md)
+- [Contratos API REST](docs/API_CONTRACTS.md)
+- [Decisiones técnicas y matriz de 4 SGBD](docs/DECISIONS.md)
+- [Referencia Figma](docs/FIGMA_REFERENCE.md)
+- [Distribución del modelo 3D Eye V1](docs/EYE_V1_DISTRIBUTION.md)
+- [Bitácora de uso de IA](docs/AI_LOG.md)
+- [Estado del proyecto](docs/PROJECT_STATUS.md)
+
+## Licencias y atribuciones
+
+- **Código fuente ANATOMIX:** todos los derechos reservados al autor dentro del contexto académico privado (sin licencia pública asignada).
+- **Modelo anatómico 3D (`ANATOMIX Eye V1 1.1.0-review`):** derivado del activo base *Human Reference Atlas (HRA) 3D Reference Object Library — eye-female-right v1.3* (HuBMAP Consortium / Visible Human Dataset, National Library of Medicine) bajo licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), complementado con geometrías y texturas PBR propias. Vista previa educativa; no validado clínicamente.
+
+## Autor
+
+**Greudy Inoa** — Proyecto académico individual de Desarrollo de Software Web II (Ingeniería en Informática).

@@ -25,6 +25,10 @@ public final class Problemas {
             case 409 -> crear(status, "CONFLICTO", "Conflicto", "La operación entra en conflicto con el estado actual.");
             case 413 -> crear(status, "ARCHIVO_DEMASIADO_GRANDE", "Tamaño excesivo", "La petición supera el límite de tamaño.");
             case 415 -> crear(status, "FORMATO_NO_ADMITIDO", "Formato no admitido", "El formato enviado no está permitido.");
+            case 429 -> crear(status, "DEMASIADOS_INTENTOS", "Demasiados intentos",
+                    "Has realizado demasiados intentos. Espera unos minutos antes de volver a intentarlo.");
+            case 503 -> crear(status, "SERVICIO_DOCUMENTAL_NO_DISPONIBLE", "Registro temporalmente no disponible",
+                    "El registro técnico de exploración no está disponible temporalmente.");
             default -> status.is5xxServerError()
                     ? crear(status, "ERROR_INTERNO", "Error del servidor", "No se pudo completar la solicitud.")
                     : crear(status, "HTTP_" + status.value(), "Error en la solicitud", "No se pudo completar la solicitud.");

@@ -1,6 +1,7 @@
 package cl.anatomix;
 
 import java.util.Arrays;
+import cl.anatomix.config.RecuperacionAdminComando;
 import cl.anatomix.service.ProvisionAdminService;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
@@ -17,6 +18,10 @@ public class AnatomixApplication {
     }
 
     public static void main(String[] args) {
+        if (Arrays.asList(args).contains(RecuperacionAdminComando.COMANDO)) {
+            // Proceso de un solo uso: termina siempre con código explícito y sin dejar servidor activo.
+            System.exit(RecuperacionAdminComando.ejecutar(args, AnatomixApplication.class));
+        }
         if (Arrays.asList(args).contains("provisionar-admin")) {
             if (args.length != 1) {
                 throw new IllegalArgumentException("La provisión local admite solo el comando provisionar-admin.");

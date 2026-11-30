@@ -1,5 +1,21 @@
 # Propuesta P1: contratos REST
 
+## Prompt 026A · Separación de acceso y operaciones docentes · 27-11-2026
+
+El diseño aprobado separa **navegación informativa** de **operaciones docentes**. El shell del espacio docente, Vista general y Mi solicitud se ofrecen a una cuenta autenticada elegible aunque aún no tenga `DOCENTE`. Mis cursos, Actividades y Estudiantes pueden mostrar un estado bloqueado, pero no deben consultar datos privados ni invocar mutaciones. Las rutas `/api/docente/**` ejecutables conservan `hasAuthority('DOCENTE')`; cada Service comprueba además actor y propiedad. La aprobación administrativa sigue siendo la única operación que añade la capacidad a la misma UUID.
+
+Contratos existentes reutilizables: `GET /api/auth/me`, `POST /api/solicitudes-docente`, `GET /api/me/solicitud-docente`, decisiones administrativas y CRUD de actividades. El frontend actual no integra esos recursos en el shell nuevo. `GET /api/me/solicitud-docente` devuelve 404 cuando no existe expediente; el futuro cliente debe traducirlo al estado «sin solicitud» o, si se aprueba, se definirá una respuesta de estado explícita antes de implementar.
+
+Después de `RECHAZADA` o `CORRECCION_SOLICITADA`, el backend actual acepta otro `POST /api/solicitudes-docente` y conserva expedientes anteriores. Figma muestra «Corregir y reenviar», pero no existe endpoint para editar el mismo expediente ni vínculo explícito entre versiones. Ese detalle queda como **contrato propuesto pendiente de cierre**: reutilizar la creación de un expediente nuevo precargado en cliente o agregar una relación de corrección y una ruta específica. No se mutará una decisión administrativa histórica.
+
+El comprobante ejecutable es PNG recodificado, máximo 2 MiB y 4 millones de píxeles. El texto de Figma indica PDF, JPG y PNG de hasta 10 MB. Mantener el contrato actual hasta aprobar MIME, inspección segura, almacenamiento, descarga, retención y pruebas de carga; el prototipo no amplía la API.
+
+Las rutas de cursos, participantes, inscripciones, papelera y restauración de las tablas inferiores continúan **propuestas y no implementadas**. Para soportar la pantalla de papelera faltan, como mínimo, un listado paginado de cursos eliminados propios y una restauración con versión, propiedad, plazo/retención y manejo de colisión de título. La forma final de esas rutas se cerrará con el ER; no se considera aprobada por aparecer en Figma. El CRUD de cursos sí es obligatorio por `Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf`, pp. 13 y 15.
+
+## Prompt 009 · Vista previa local del ojo · 26-11-2026
+
+`GET /api/modelos/ojo/manifest` devuelve el manifiesto JSON del candidato local; `GET /api/modelos/ojo/archivo` entrega exclusivamente `anatomix-eye-v1-review2.glb` como `model/gltf-binary`. Ambos requieren sesión, responden 401 al visitante, llevan `Cache-Control: no-store` y no admiten nombres ni rutas enviados por cliente. La carpeta se configura en servidor mediante `ANATOMIX_EYE_MODEL_DIR` / `anatomix.modelo.ojo.directorio`; por defecto apunta al espacio hermano `ANATOMIX-EYE-WORK` desde `backend/`. Si falta un archivo configurado, se devuelve 404. El modelo y el manifiesto permanecen fuera de Vite y Git. Es una vista previa, no aceptación final del activo.
+
 ## Rutas ejecutables del módulo educativo
 
 Prompt 006 concreta únicamente la actividad `PUBLICA` del ojo. `GET /api/actividades/publicadas` y `GET /api/actividades/{id}` requieren sesión y entregan preguntas sin `correcta` ni explicación. `POST /api/actividades/{id}/intentos` recibe exactamente tres pares `{preguntaId,opcionId}`; responde 201 con puntaje, máximo y retroalimentación calculados en el servidor. Solo admite una entrega por cuenta y actividad; la repetición devuelve 409.
@@ -14,7 +30,7 @@ La solicitud es multipart, con parte JSON `datos` y parte PNG `archivo`. `POST /
 
 El OpenAPI generado en `/v3/api-docs` se expone al administrador autenticado y refleja solo los controladores presentes. El esquema de cookie de sesión y la cabecera CSRF requieren un token de `GET /api/auth/csrf`; el cliente renueva el token tras login. Las rutas futuras quedan reservadas por la política de seguridad.
 
-**Estado: arquitectura de identidad/ficha aprobada el 25-11-2026; borrador de rutas, DTO y límites sujeto a cierre; ninguna ruta está implementada.** Consolidación de API V11 pp. 1–9, HU pp. 1, 3–7 y OF pp. 5, 11, 13–15. Los endpoints con marca **N** completan vacíos de V11 y requieren aprobación de contrato. La tabla define métodos por separado donde los PDF los agrupaban. `U` = autenticado, `E` = capacidad estudiante, `D` = docente aprobado, `A` = admin real; `propio`/`curso`/`inscrito` son verificaciones de Service con identidad de sesión. `—` = sin cuerpo. Las rutas `/api/me` no autorizan a un docente a leer apuntes de otro.
+**Estado:** identidad/solicitud, actividad del ojo y vista previa protegida del modelo tienen rutas ejecutables descritas arriba; cursos, inscripciones, ficha asignada, historial y otros contratos inferiores siguen como propuesta. Consolidación de API V11 pp. 1–9, HU pp. 1, 3–7 y OF pp. 5, 11, 13–15. Los endpoints con marca **N** completan vacíos de V11 y requieren aprobación de contrato. La tabla define métodos por separado donde los PDF los agrupaban. `U` = autenticado, `E` = capacidad estudiante, `D` = docente aprobado, `A` = admin real; `propio`/`curso`/`inscrito` son verificaciones de Service con identidad de sesión. `—` = sin cuerpo. Las rutas `/api/me` no autorizan a un docente a leer apuntes de otro.
 
 El modelo futuro [ANATOMIX Eye V1](ANATOMIX_EYE_V1_STRATEGY.md) tendrá un manifiesto por órgano. Su entrega y versionado exactos aún son contrato por cerrar: `ModeloOut`/`EstructuraOut` deben corresponder a `meshKey` comprobados del GLB, y el archivo/manifest protegido debe seguir la misma autorización. No anunciar corte, explosión o selección de partes hasta que el activo acepte esos modos. No se añade aquí una ruta definitiva por inferencia.
 
@@ -74,10 +90,10 @@ Los nombres restantes son DTO específicos, siempre separados de entidades JPA: 
 | GET `/api/actividades/publicadas` | U; `q,page,size,sort,unidadId` → `PageDto<ActividadPublicaOut>` | 200; solo publicadas, curso privado exige inscripción | API p. 6 |
 | GET `/api/actividades/{id}` | U; — → ActividadPublicaOut | 200/403/404; preguntas sin clave ni respuesta ajena | API p. 6 |
 | POST `/api/actividades/{id}/intentos` | U; IntentoActividadIn → IntentoActividadOut | 201; actividad publicada, usuario desde sesión, preguntas/opciones válidas; corrección y guardado transaccional, 409 doble entrega | API p. 6 |
-| GET `/api/me` | U propio; — → PerfilOut | 200 | API p. 7 |
-| PUT `/api/me` | U propio; PerfilIn → PerfilOut | 200/400/409 email duplicado | API p. 7 |
+| GET `/api/me` **I** | U propio; — → PerfilOut | 200; UUID, nombre, correo normalizado y capacidades propias | API p. 7; Prompt 031 |
+| PUT `/api/me` **I** | U propio; PerfilIn → PerfilOut | 200/400/409 email duplicado; nombre y correo se normalizan en servidor | API p. 7; Prompt 031 |
 | DELETE `/api/me` | U propio; ConfirmacionBajaIn → — | 204; reautenticación previa por definir; baja conforme retención | API p. 7 |
-| PATCH `/api/me/password` | U propio; PasswordIn → — | 204; contraseña actual, nueva válida, BCrypt, invalidar otras sesiones según política | API p. 7 |
+| PATCH `/api/me/password` **I** | U propio; PasswordIn → — | 204; contraseña actual, nueva válida, BCrypt; conserva sesión actual; revocación de otras sesiones pendiente | API p. 7; Prompt 031 |
 | GET `/api/me/preferencias` | U propio; — → PreferenciasOut | 200 | API p. 7 |
 | PATCH `/api/me/preferencias` | U propio; PreferenciasIn → PreferenciasOut | 200; solo notificaciones por correo | API p. 7 |
 | GET `/api/me/privacidad` | U propio; — → PrivacidadOut | 200; solo datos propios | API p. 7 |
@@ -101,7 +117,7 @@ El cliente confirma antes de DELETE, pero Spring no confía en la confirmación 
 | POST `/api/me/evaluaciones/{id}/intentos` | E inscrito; IntentoEvaluacionIn → IntentoEvaluacionOut | 201; límites, puntaje servidor, transacción; 409 doble entrega | API p. 7 |
 | GET `/api/me/evaluaciones/{id}/resultados` | E propio e inscrito; `page,size,sort` → `PageDto<ResultadoOut>` | 200/403; resultados propios según política de publicación | API p. 7 |
 
-`CodigoInvitacionIn` contiene código temporal de invitación, no identidad de otro estudiante. `IntentoEvaluacionIn` contiene respuestas, nunca `puntaje` o `estudianteId` confiables. `SolicitudDocenteIn` puede requerir `multipart/form-data`; definir tamaño/MIME y almacenamiento con contrato de archivo antes de exponerla.
+`CodigoInvitacionIn` contiene código temporal de invitación, no identidad de otro estudiante. `IntentoEvaluacionIn` contiene respuestas, nunca `puntaje` o `estudianteId` confiables. La solicitud docente ejecutable usa `multipart/form-data`, PNG de 2 MiB, recodificación y `bytea`; cualquier ampliación a otros MIME o tamaños requiere un contrato nuevo antes de exponerla.
 
 ## Gestión docente
 
@@ -179,3 +195,30 @@ Una solicitud APROBADA/RECHAZADA no se resuelve dos veces. El administrador debe
 5. Contratos finales de archivo/tamaño/licencia, categorías, filtros, límites, invitaciones, privacidad y acceso a historial.
 
 No se genera OpenAPI ejecutable en P1. Antes de implementar cada grupo, aprobar estos campos/rutas y traducirlos a OpenAPI con pruebas de contrato y de permisos. La tabla es una propuesta revisable, no una afirmación de endpoints funcionando.
+
+## Contratos implementados — Práctica unificada del curso y Mis apuntes (Prompts 044–049)
+
+| Método y ruta | Acceso; entrada → salida | Reglas y códigos |
+|---|---|---|
+| GET `/api/me/cursos/{cursoId}/practica/resumen` | E con inscripción `ACTIVA` en curso `PUBLICADO` → `PracticaUnificadaDtos.ResumenOut` | 200/403/404; agrega preguntas de todas las prácticas activas del curso, estado global, historial unificado e historial individual previo conservado |
+| POST `/api/me/cursos/{cursoId}/practica/intentos/iniciar` | E inscrito → `PracticaUnificadaDtos.ActivoOut` | 200/403/404/409; reanuda intento `INICIADO` existente o crea nuevo snapshot de preguntas ordenadas globalmente |
+| PUT `/api/me/cursos/{cursoId}/practica/intentos/{intentoId}/respuestas` | E titular del intento; `GuardarRespuestasIn` → `GuardarRespuestasOut` | 200/400/403/404/409; guardado de borrador con control de `@Version` |
+| POST `/api/me/cursos/{cursoId}/practica/intentos/{intentoId}/entregar` | E titular del intento; `EntregarIntentoIn` → `PracticaUnificadaDtos.ResultadoOut` | 200/400/403/404/409; calcula puntaje y porcentaje global ponderado en backend, rechaza doble entrega (409) |
+| GET `/api/me/cursos/{cursoId}/practica/intentos/{intentoId}/resultado` | E titular del intento → `PracticaUnificadaDtos.ResultadoOut` | 200/403/404/409; solo intentos `ENTREGADO` del estudiante y curso exactos |
+| GET/POST/PUT/DELETE `/api/me/apuntes` y `/api/me/apuntes/{id}/restaurar` | E autenticado (nunca visible para docentes ni otros usuarios) → `ApunteOut` | 200/201/204/400/403/404/409; sanitización HTML estricta por lista blanca en servidor, baja lógica y papelera personal |
+
+## Contratos implementados — MongoDB `evento_exploracion` y Fichas educativas asignadas (Prompt 054)
+
+| Método y ruta | Acceso y propiedad; entrada → salida | Validación, auditoría y comportamiento ante fallos |
+|---|---|---|
+| POST `/api/exploracion/eventos` | Sesión autenticada + CSRF; `EventoExploracionIn` → `EventoExploracionOut` | `201` al insertar evento nuevo; `200` idempotente si `eventoId` ya existe; `400` ante tipo/estructura/metadatos fuera de lista blanca; `401` anónimo; `403` sin CSRF o sin permiso sobre `cursoId`; `429` ante exceso de frecuencia; `503` (`ProblemDetail` `SERVICIO_DOCUMENTAL_NO_DISPONIBLE`) si MongoDB no responde, sin invalidar sesión ni afectar PostgreSQL |
+| GET `/api/docente/estudiantes/{inscripcionId}/fichas` | `DOCENTE` dueño del curso de la inscripción → `List<FichaDocenteResumenOut>` | `200/401/403/404`; lista fichas activas (`BORRADOR` y `PUBLICADA`) dirigidas al estudiante inscrito |
+| GET `/api/docente/estudiantes/{inscripcionId}/fichas/papelera` | `DOCENTE` dueño del curso de la inscripción → `List<FichaDocenteResumenOut>` | `200/401/403/404`; papelera exclusiva de fichas asignadas (`ELIMINADA`), independiente de la papelera de cursos D18 |
+| POST `/api/docente/estudiantes/{inscripcionId}/fichas` | `DOCENTE` dueño del curso con inscripción `ACTIVA`; `FichaAsignadaCrearIn` → `FichaDocenteDetalleOut` | `201/400/401/403/404`; valida `@ContenidoEducativoValido`, sanitiza HTML en servidor, separa `docenteId` (creador/actor) de `titularUsuarioId` (estudiante destinatario) y registra evento `CREADA` (y `PUBLICADA` si `publicar=true`) |
+| GET `/api/docente/fichas/{fichaId}` | `DOCENTE` propietario de la ficha → `FichaDocenteDetalleOut` | `200/401/403/404`; incluye contenido sanitizado e historial `auditoria_ficha_asignada` |
+| PUT `/api/docente/fichas/{fichaId}` | `DOCENTE` propietario; `FichaAsignadaEditarIn` (`version` obligatoria) → `FichaDocenteDetalleOut` | `200/400/401/403/404/409`; control optimista `@Version`, sanitización XSS y auditoría `EDITADA` |
+| PATCH `/api/docente/fichas/{fichaId}/publicacion` | `DOCENTE` propietario; `FichaAsignadaPublicarIn` (`publicar`, `version`) → `FichaDocenteDetalleOut` | `200/400/401/403/404/409`; alterna `BORRADOR` ↔ `PUBLICADA` con auditoría `PUBLICADA`/`DESPUBLICADA` |
+| DELETE `/api/docente/fichas/{fichaId}?version={v}` | `DOCENTE` propietario → vacío | `204/401/403/404/409`; baja lógica a `ELIMINADA` con `eliminado_en` y auditoría `ELIMINADA_LOGICA` |
+| POST `/api/docente/fichas/{fichaId}/restaurar` | `DOCENTE` propietario; `FichaAsignadaVersionIn` opcional → `FichaDocenteDetalleOut` | `200/401/403/404/409`; restaura estrictamente a `BORRADOR` (nunca republica automáticamente) y audita `RESTAURADA_BORRADOR` |
+| GET `/api/me/cursos/{cursoId}/fichas` | Estudiante con inscripción `ACTIVA` en curso `PUBLICADO` → `List<FichaEstudianteResumenOut>` | `200/401/403`; devuelve únicamente fichas `PUBLICADA` cuyo `titularUsuarioId` coincide con la sesión |
+| GET `/api/me/cursos/{cursoId}/fichas/{fichaId}` | Estudiante titular con inscripción `ACTIVA` en curso `PUBLICADO` → `FichaEstudianteDetalleOut` | `200/401/403/404`; solo lectura de fichas `PUBLICADA` propias; devuelve `403` si pertenece a otro estudiante del curso y `404` si está en `BORRADOR` o `ELIMINADA` |

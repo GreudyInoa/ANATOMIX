@@ -1,0 +1,47 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="410" height="255" viewBox="0 0 410 255" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="D11 &#194;&#183; Curva superior violeta-cian sin cortes" opacity="0.76" clip-path="url(#clip0_0_12)">
+<g id="Arco violeta &#194;&#183; halo suave" opacity="0.7" filter="url(#filter0_f_0_12)">
+<path d="M-30 235C55 186 118 116 175 -20" stroke-width="25" stroke="url(#paint0_linear_0_12)"/>
+</g>
+<path id="Arco violeta &#194;&#183; filo LED" opacity="0.96" d="M-30 235C55 186 118 116 175 -20" stroke-width="2.3" stroke="url(#paint1_linear_0_12)"/>
+<g id="Arco cian &#194;&#183; halo suave" opacity="0.62" filter="url(#filter1_f_0_12)">
+<path d="M-40 220C103 182 273 84 382 -14" stroke-width="23" stroke="url(#paint2_linear_0_12)"/>
+</g>
+<path id="Arco cian &#194;&#183; filo LED" opacity="0.9" d="M-40 220C103 182 273 84 382 -14" stroke-width="2.1" stroke="url(#paint3_linear_0_12)"/>
+</g>
+<defs>
+<filter id="filter0_f_0_12" x="-51.2429" y="-39.8318" width="252.771" height="300.661" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="7.5" result="effect1_foregroundBlur_0_12"/>
+</filter>
+<filter id="filter1_f_0_12" x="-55.9534" y="-35.5518" width="458.642" height="279.666" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="6.5" result="effect1_foregroundBlur_0_12"/>
+</filter>
+<linearGradient id="paint0_linear_0_12" x1="5.83146e-07" y1="1" x2="220" y2="3.11716e-06" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A42FFF"/>
+<stop offset="0.55" stop-color="#E36CFF"/>
+<stop offset="1" stop-color="#B560FF" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_12" x1="5.83146e-07" y1="1" x2="220" y2="3.11716e-06" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A42FFF"/>
+<stop offset="0.55" stop-color="#E36CFF"/>
+<stop offset="1" stop-color="#B560FF" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="paint2_linear_0_12" x1="40" y1="220" x2="389" y2="8.48389e-07" gradientUnits="userSpaceOnUse">
+<stop stop-color="#5637C7" stop-opacity="0"/>
+<stop offset="0.55" stop-color="#2DD6FF" stop-opacity="0.68"/>
+<stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="paint3_linear_0_12" x1="40" y1="220" x2="389" y2="8.48389e-07" gradientUnits="userSpaceOnUse">
+<stop stop-color="#5637C7" stop-opacity="0"/>
+<stop offset="0.55" stop-color="#2DD6FF" stop-opacity="0.68"/>
+<stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+</linearGradient>
+<clipPath id="clip0_0_12">
+<rect width="410" height="255" fill="white"/>
+</clipPath>
+</defs>
+</svg>

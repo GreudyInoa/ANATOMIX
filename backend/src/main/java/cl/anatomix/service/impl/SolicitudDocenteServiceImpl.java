@@ -1,16 +1,24 @@
 package cl.anatomix.service.impl;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import cl.anatomix.dto.AdminDtos;
 import cl.anatomix.dto.PageDto;
 import cl.anatomix.dto.SolicitudDocenteIn;
 import cl.anatomix.dto.SolicitudDocenteOut;
+import cl.anatomix.entity.AuditoriaAdmin;
 import cl.anatomix.entity.DocumentoDocente;
 import cl.anatomix.entity.EstadoSolicitud;
 import cl.anatomix.entity.PerfilDocente;
 import cl.anatomix.entity.SolicitudDocente;
 import cl.anatomix.entity.Usuario;
+import cl.anatomix.repository.AuditoriaAdminRepository;
 import cl.anatomix.repository.DocumentoDocenteRepository;
 import cl.anatomix.repository.PerfilDocenteRepository;
 import cl.anatomix.repository.SolicitudDocenteRepository;
@@ -36,13 +44,16 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
     private final SolicitudDocenteRepository solicitudes;
     private final DocumentoDocenteRepository documentos;
     private final PerfilDocenteRepository docentes;
+    private final AuditoriaAdminRepository auditoria;
 
     public SolicitudDocenteServiceImpl(UsuarioRepository usuarios, SolicitudDocenteRepository solicitudes,
-            DocumentoDocenteRepository documentos, PerfilDocenteRepository docentes) {
+            DocumentoDocenteRepository documentos, PerfilDocenteRepository docentes,
+            AuditoriaAdminRepository auditoria) {
         this.usuarios = usuarios;
         this.solicitudes = solicitudes;
         this.documentos = documentos;
         this.docentes = docentes;
+        this.auditoria = auditoria;
     }
 
     /** La fila del estudiante serializa la comprobación de expediente abierto con la promoción. */
@@ -77,10 +88,26 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
 
     @Override
     @PreAuthorize(COMO_ADMIN)
+    public AdminDtos.ResumenSolicitudesOut resumen(UUID actor) {
+        autorizar(usuarios.findById(actor), "ADMIN");
+        long pendientes = solicitudes.countByEstado(EstadoSolicitud.PENDIENTE);
+        long correccion = solicitudes.countByEstado(EstadoSolicitud.CORRECCION_SOLICITADA);
+        long aprobadas = solicitudes.countByEstado(EstadoSolicitud.APROBADA);
+        long rechazadas = solicitudes.countByEstado(EstadoSolicitud.RECHAZADA);
+        return new AdminDtos.ResumenSolicitudesOut(
+                pendientes + correccion + aprobadas + rechazadas,
+                pendientes,
+                correccion,
+                aprobadas,
+                rechazadas);
+    }
+
+    @Override
+    @PreAuthorize(COMO_ADMIN)
     public PageDto<SolicitudDocenteOut> listar(UUID actor, EstadoSolicitud estado, String q, int page, int size,
             String sort) {
         autorizar(usuarios.findById(actor), "ADMIN");
-        String texto = q.strip();
+        String texto = q == null ? "" : q.strip();
         if (page < 0 || size < 1 || size > 50 || (long) page * size > Integer.MAX_VALUE || texto.length() > 180
                 || texto.indexOf(0) >= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Revisa la búsqueda o la paginación.");
@@ -93,14 +120,29 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
                 new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dirección de orden inválida."));
         Sort orden = Sort.by(direccion, partes[0]).and(Sort.by("id"));
         var pagina = solicitudes.buscar(estado, texto, PageRequest.of(page, size, orden));
-        return PageDto.de(pagina.map(SolicitudDocenteOut::de));
+        Map<UUID, Usuario> mapaUsuarios = cargarUsuariosRelacionados(pagina.getContent());
+        return PageDto.de(pagina.map(s -> mapearEnriquecida(s, mapaUsuarios, List.of())));
     }
 
     @Override
     @PreAuthorize(COMO_ADMIN)
     public SolicitudDocenteOut detalle(UUID actor, UUID solicitudId) {
         autorizar(usuarios.findById(actor), "ADMIN");
-        return solicitudes.findById(solicitudId).map(SolicitudDocenteOut::de).orElseThrow(this::ausente);
+        SolicitudDocente solicitud = solicitudes.findById(solicitudId).orElseThrow(this::ausente);
+        Map<UUID, Usuario> mapaUsuarios = cargarUsuariosRelacionados(List.of(solicitud));
+        List<SolicitudDocenteOut.HistorialSolicitudOut> historial = solicitudes
+                .findBySolicitanteIdOrderByCreadoEnDescIdDesc(solicitud.getSolicitanteId())
+                .stream()
+                .filter(otra -> !otra.getId().equals(solicitud.getId()))
+                .map(otra -> new SolicitudDocenteOut.HistorialSolicitudOut(
+                        otra.getId(),
+                        otra.getInstitucion(),
+                        otra.getEstado(),
+                        otra.getCreadoEn(),
+                        otra.getDecididoEn(),
+                        otra.getMotivoDecision()))
+                .toList();
+        return mapearEnriquecida(solicitud, mapaUsuarios, historial);
     }
 
     @Override
@@ -110,7 +152,7 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
         return documentos.findById(solicitudId).map(DocumentoDocente::getContenido).orElseThrow(this::ausente);
     }
 
-    /** El bloqueo del expediente permite una decisión única. Perfil, capacidad y decisión comparten commit. */
+    /** El bloqueo del expediente permite una decisión única. Perfil, capacidad, decisión y auditoría comparten commit. */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)
@@ -126,6 +168,7 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
                 || (comentario != null && (comentario.length() > 2000 || comentario.indexOf(0) >= 0))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Revisa el motivo de la decisión.");
         }
+        EstadoSolicitud estadoAnterior = solicitud.getEstado();
         solicitud.resolver(estado, actor, comentario);
         if (estado == EstadoSolicitud.APROBADA) {
             Usuario estudiante = usuarios.bloquear(solicitud.getSolicitanteId()).orElseThrow(this::ausente);
@@ -136,7 +179,52 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
             estudiante.concederRol("DOCENTE");
             docentes.save(new PerfilDocente(solicitud));
         }
-        return SolicitudDocenteOut.de(solicitud);
+        String accionAudit = switch (estado) {
+            case APROBADA -> "SOLICITUD_APROBADA";
+            case RECHAZADA -> "SOLICITUD_RECHAZADA";
+            case CORRECCION_SOLICITADA -> "SOLICITUD_CORRECCION";
+            default -> "SOLICITUD_DECISION";
+        };
+        Map<UUID, Usuario> mapaUsuarios = cargarUsuariosRelacionados(List.of(solicitud));
+        Usuario solicitante = mapaUsuarios.get(solicitud.getSolicitanteId());
+        String nombreRecurso = solicitante != null
+                ? solicitante.getNombre() + " · " + solicitud.getInstitucion()
+                : solicitud.getInstitucion();
+        auditoria.save(AuditoriaAdmin.porActor(
+                actor,
+                accionAudit,
+                "SOLICITUD_DOCENTE",
+                solicitud.getId(),
+                nombreRecurso,
+                estadoAnterior.name(),
+                estado.name(),
+                comentario));
+        return mapearEnriquecida(solicitud, mapaUsuarios, List.of());
+    }
+
+    private Map<UUID, Usuario> cargarUsuariosRelacionados(List<SolicitudDocente> lista) {
+        Set<UUID> ids = new HashSet<>();
+        for (SolicitudDocente s : lista) {
+            ids.add(s.getSolicitanteId());
+            if (s.getDecididoPor() != null) {
+                ids.add(s.getDecididoPor());
+            }
+        }
+        if (ids.isEmpty()) return Map.of();
+        return usuarios.findAllByIdIn(ids).stream()
+                .collect(Collectors.toMap(Usuario::getId, Function.identity()));
+    }
+
+    private SolicitudDocenteOut mapearEnriquecida(SolicitudDocente solicitud, Map<UUID, Usuario> mapaUsuarios,
+            List<SolicitudDocenteOut.HistorialSolicitudOut> historial) {
+        Usuario solicitante = mapaUsuarios.get(solicitud.getSolicitanteId());
+        Usuario revisor = solicitud.getDecididoPor() != null ? mapaUsuarios.get(solicitud.getDecididoPor()) : null;
+        return SolicitudDocenteOut.de(
+                solicitud,
+                solicitante != null ? solicitante.getNombre() : null,
+                solicitante != null ? solicitante.getEmailNormalizado() : null,
+                revisor != null ? revisor.getNombre() : null,
+                historial);
     }
 
     private Usuario autorizar(Optional<Usuario> cuenta, String rol) {

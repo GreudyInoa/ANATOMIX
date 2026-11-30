@@ -1,122 +1,420 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
-import { api, ApiError, borrarCsrf, type Actividad, type ActividadIn, type Pagina, type PreguntaIn, type Resultado, type Sesion } from '../lib/api'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useForm } from 'react-hook-form'
+import { api, ApiError, borrarCsrf, EVENTO_SESION_EXPIRADA, type Sesion } from '../lib/api'
+import curvasPortada from '../assets/portada/curvas-luminosas.svg'
+import anatomiaPortada from '../assets/portada/hero-anatomy.png'
+import luzPortada from '../assets/portada/luz-ambiental.svg'
+import isotipoAnatomix from '../assets/portada/isotipo-anatomix.svg'
+import ambienteMagentaLogin from '../assets/login/ambiente-magenta.svg'
+import ambienteVioletaLogin from '../assets/login/ambiente-violeta.svg'
+import curvaDerechaHaloLogin from '../assets/login/curva-derecha-halo.svg'
+import curvaDerechaLuzLogin from '../assets/login/curva-derecha-luz.svg'
+import curvaIzquierdaHaloLogin from '../assets/login/curva-izquierda-halo.svg'
+import curvaIzquierdaLuzLogin from '../assets/login/curva-izquierda-luz.svg'
+import curvaSuperiorLogin from '../assets/login/curva-superior.svg'
+import isotipoLogin from '../assets/login/isotipo-anatomix.svg'
+import registroLogin from '../assets/login/registro.svg'
+import usuarioLogin from '../assets/login/usuario.svg'
+import { Catalogo } from '../features/catalogo/Catalogo'
+import { PerfilBoton } from '../components/PerfilMenu'
+import { MarcaNavbar } from '../components/MarcaNavbar'
+import { NavbarEstudiante, NavbarPublicaEstudiante } from '../components/NavbarEstudiante'
+import { Perfil } from '../features/perfil/Perfil'
+import { EspacioDocente } from '../features/docente/Docente'
+import { BibliotecaActividades } from '../features/docente/BibliotecaActividades'
+import { UnirseCurso } from '../features/estudiantes/InvitacionEstudiante'
+import { MisCursosEstudiante } from '../features/estudiantes/MisCursosEstudiante'
+import { CursoEstudianteVista } from '../features/estudiantes/CursoEstudianteVista'
+import { MisApuntes } from '../features/apuntes/MisApuntes'
+import { ActividadesGenerales } from '../features/evaluaciones/ActividadesGenerales'
+import { EvaluacionRunner } from '../features/evaluaciones/EvaluacionRunner'
+import { PracticaUnificadaRunner } from '../features/evaluaciones/PracticaUnificadaRunner'
+import { PanelAdmin } from '../features/admin/AdminPanel'
+import './login.css'
+import './registro.css'
+const Explorador = lazy(() => import('../features/explorador/Explorador').then(modulo => ({ default: modulo.Explorador })))
 
 function useRuta() {
-  const [ruta, setRuta] = useState(location.pathname)
-  useEffect(() => { const cambio = () => { if (!['/login', '/registro'].includes(location.pathname)) sessionStorage.removeItem('anatomix-retorno'); setRuta(location.pathname) }; addEventListener('popstate', cambio); return () => removeEventListener('popstate', cambio) }, [])
-  function ir(destino: string) { if (['/login', '/registro'].includes(ruta) && !['/login', '/registro'].includes(destino)) sessionStorage.removeItem('anatomix-retorno'); history.pushState(null, '', destino); setRuta(destino); scrollTo(0, 0) }
-  return { ruta, ir }
+  const [ubicacion, setUbicacion] = useState(() => ({ ruta: location.pathname, query: location.search }))
+  useEffect(() => {
+    const cambio = () => {
+      if (!['/login', '/registro'].includes(location.pathname)) sessionStorage.removeItem('anatomix-retorno')
+      setUbicacion({ ruta: location.pathname, query: location.search })
+    }
+    addEventListener('popstate', cambio)
+    return () => removeEventListener('popstate', cambio)
+  }, [])
+  function ir(destino: string) {
+    const url = new URL(destino, location.origin)
+    if (['/login', '/registro'].includes(ubicacion.ruta) && !['/login', '/registro'].includes(url.pathname)) {
+      sessionStorage.removeItem('anatomix-retorno')
+    }
+    history.pushState(null, '', `${url.pathname}${url.search}`)
+    setUbicacion({ ruta: url.pathname, query: url.search })
+    scrollTo(0, 0)
+  }
+  function reemplazar(destino: string) {
+    const url = new URL(destino, location.origin)
+    history.replaceState(null, '', `${url.pathname}${url.search}`)
+    setUbicacion({ ruta: url.pathname, query: url.search })
+    scrollTo(0, 0)
+  }
+  return { ruta: ubicacion.ruta, query: ubicacion.query, ir, reemplazar }
 }
 function Enlace({ a, ir, children, className = '' }: { a: string; ir: (a: string) => void; children: ReactNode; className?: string }) {
   return <a href={a} className={className} onClick={e => { if (!e.ctrlKey && !e.metaKey) { e.preventDefault(); ir(a) } }}>{children}</a>
 }
+function Redireccion({ destino, reemplazar }: { destino: string; reemplazar: (a: string) => void }) {
+  useEffect(() => { reemplazar(destino) }, [destino, reemplazar])
+  return <section className="panel" role="status">Abriendo la experiencia seleccionada…</section>
+}
 const mensaje = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-const retornoValido = (ruta: string) => /^\/(catalogo|explorador\/ojo|actividades\/[0-9a-f-]{36})$/.test(ruta) ? ruta : '/catalogo'
+const retornoValido = (ruta: string) => /^\/(catalogo|explorador\/ojo|mis-cursos|apuntes|unirse(?:\/[A-Za-z0-9-]{4,32})?|cursos\/[0-9a-f-]{36}(?:\/practica|\/examen)?|actividades\/[0-9a-f-]{36})$/.test(ruta) ? ruta : '/catalogo'
 const avisar = (texto: string) => dispatchEvent(new CustomEvent('anatomix:aviso', { detail: texto }))
+export type Experiencia = 'educativa' | 'docente'
+const CLAVE_EXPERIENCIA = 'anatomix-experiencia'
+const experienciaGuardada = (): Experiencia | null => {
+  const valor = sessionStorage.getItem(CLAVE_EXPERIENCIA)
+  return valor === 'educativa' || valor === 'docente' ? valor : null
+}
 
 export function App() {
-  const { ruta, ir } = useRuta()
+  const { ruta, query, ir, reemplazar } = useRuta()
   const [sesion, setSesion] = useState<Sesion | null>(null)
+  const [experiencia, setExperiencia] = useState<Experiencia | null>(experienciaGuardada)
   const [cargando, setCargando] = useState(true)
   const [aviso, setAviso] = useState('')
-  useEffect(() => { api<Sesion>('/api/auth/me').then(setSesion).catch(() => setSesion(null)).finally(() => setCargando(false)) }, [])
+  const [expiracion, setExpiracion] = useState<{ mensaje: string; perfil: 'ESTUDIANTE' | 'DOCENTE' } | null>(null)
+  const sesionActual = useRef<Sesion | null>(null)
+  const experienciaActual = useRef<Experiencia | null>(null)
+  sesionActual.current = sesion
+  experienciaActual.current = experiencia
+  useEffect(() => { if (expiracion && ruta !== '/login') setExpiracion(null) }, [expiracion, ruta])
+  useEffect(() => {
+    // Limpieza centralizada ante un 401 real de cualquier solicitud autenticada. Sin sesión local no hay nada que limpiar (evita bucles).
+    const expirada = () => {
+      if (!sesionActual.current) return
+      const modo = experienciaActual.current
+      borrarCsrf()
+      sessionStorage.removeItem(CLAVE_EXPERIENCIA)
+      if (modo !== 'docente') sessionStorage.setItem('anatomix-retorno', retornoValido(location.pathname))
+      else sessionStorage.removeItem('anatomix-retorno')
+      setAviso('')
+      setExperiencia(null)
+      setSesion(null)
+      setExpiracion({ mensaje: 'Tu sesión expiró o ya no es válida. Inicia sesión nuevamente para continuar.', perfil: modo === 'docente' ? 'DOCENTE' : 'ESTUDIANTE' })
+      history.replaceState(null, '', '/login')
+      dispatchEvent(new PopStateEvent('popstate'))
+    }
+    addEventListener(EVENTO_SESION_EXPIRADA, expirada)
+    return () => removeEventListener(EVENTO_SESION_EXPIRADA, expirada)
+  }, [])
+  useEffect(() => { api<Sesion>('/api/auth/me').then(datos => { setSesion(datos); if (!experienciaGuardada()) { sessionStorage.setItem(CLAVE_EXPERIENCIA, 'educativa'); setExperiencia('educativa') } }).catch(() => { sessionStorage.removeItem(CLAVE_EXPERIENCIA); setExperiencia(null); setSesion(null) }).finally(() => setCargando(false)) }, [])
   useEffect(() => { const recibir = (evento: Event) => setAviso((evento as CustomEvent<string>).detail); addEventListener('anatomix:aviso', recibir); return () => removeEventListener('anatomix:aviso', recibir) }, [])
   function acceso(destino: string) { sessionStorage.setItem('anatomix-retorno', retornoValido(destino)); ir('/login') }
   async function salir() {
-    if (!confirm('¿Cerrar sesión en ANATOMIX?')) return
-    try { await api('/api/auth/logout', { method: 'POST' }); borrarCsrf(); sessionStorage.removeItem('anatomix-retorno'); setSesion(null); ir('/catalogo'); setAviso('Sesión cerrada.') }
-    catch (e) { setAviso(mensaje(e)) }
+    await api('/api/auth/logout', { method: 'POST' })
+    borrarCsrf()
+    sessionStorage.clear()
+    setAviso('')
+    setExperiencia(null)
+    setSesion(null)
+    reemplazar('/')
+  }
+  function completarAcceso(datos: Sesion, modo: Experiencia) {
+    setExpiracion(null)
+    sessionStorage.setItem(CLAVE_EXPERIENCIA, modo)
+    setExperiencia(modo)
+    setSesion(datos)
+  }
+  function actualizarSesion(datos: Pick<Sesion, 'nombre'>) {
+    setSesion(actual => actual ? { ...actual, nombre: datos.nombre } : actual)
   }
   const esDocente = sesion?.capacidades.includes('DOCENTE')
   const esAdmin = sesion?.capacidades.includes('ADMIN')
+  const esRutaAdmin = ruta === '/admin' || [
+    '/admin/solicitudes',
+    '/admin/actividades',
+    '/admin/videos',
+    '/admin/papelera',
+    '/admin/auditoria',
+    '/admin/usuarios',
+    '/admin/catalogo',
+    '/admin/perfil',
+  ].includes(ruta)
+  const esRutaEspacioDocente = ['/docente', '/docente/perfil', '/docente/solicitud', '/docente/cursos', '/docente/actividades', '/docente/estudiantes', '/docente/papelera', '/solicitar-docencia'].includes(ruta)
+    || /^\/docente\/cursos\/[0-9a-f-]{36}\/(invitar|participantes)$/.test(ruta)
+  const esRutaEducativaPrivada = ruta === '/perfil' || ruta === '/explorador/ojo' || ruta === '/actividades'
+    || ruta === '/mis-cursos'
+    || ruta === '/apuntes'
+    || /^\/cursos\/[0-9a-f-]{36}$/.test(ruta)
+    || /^\/cursos\/[0-9a-f-]{36}\/practica$/.test(ruta)
+    || /^\/cursos\/[0-9a-f-]{36}\/practicas\/[0-9a-f-]{36}$/.test(ruta)
+    || /^\/cursos\/[0-9a-f-]{36}\/examen$/.test(ruta)
+    || /^\/actividades\/[0-9a-f-]{36}$/.test(ruta)
+  const coincidenciaUnirse = /^\/unirse(?:\/([A-Za-z0-9-]{1,64}))?$/.exec(ruta)
+  const coincidenciaCursoEstudiante = /^\/cursos\/([0-9a-f-]{36})$/.exec(ruta)
+  const coincidenciaPracticaUnificada = /^\/cursos\/([0-9a-f-]{36})\/practica$/.exec(ruta)
+  const coincidenciaPracticaCurso = /^\/cursos\/([0-9a-f-]{36})\/practicas\/([0-9a-f-]{36})$/.exec(ruta)
+  const coincidenciaExamenCurso = /^\/cursos\/([0-9a-f-]{36})\/examen$/.exec(ruta)
+  const coincidenciaActividadGeneral = /^\/actividades\/([0-9a-f-]{36})$/.exec(ruta)
+  const resultadoQueryId = new URLSearchParams(query).get('resultado')
+  const inicioExperiencia = esAdmin ? '/admin'
+    : experiencia === 'docente' ? (esDocente ? '/docente' : '/docente/solicitud') : '/catalogo'
+  const rutaPublicaDeAcceso = ruta === '/' || ruta === '/login' || ruta === '/registro'
+  const destinoIncompatible = sesion ? (
+    rutaPublicaDeAcceso ? inicioExperiencia
+      : esAdmin && !esRutaAdmin && ruta !== '/500' ? '/admin'
+        : !esAdmin && experiencia === 'docente' && (ruta === '/catalogo' || esRutaEducativaPrivada) ? inicioExperiencia
+          : !esAdmin && experiencia !== 'docente' && (esRutaEspacioDocente || ruta.startsWith('/docente/')) ? '/catalogo'
+            : null
+  ) : null
   let contenido: ReactNode
   if (cargando) contenido = <section className="panel" role="status">Comprobando sesión…</section>
+  else if (destinoIncompatible) contenido = <Redireccion destino={destinoIncompatible} reemplazar={reemplazar} />
   else if (ruta === '/') contenido = <Portada ir={ir} />
-  else if (ruta === '/catalogo') contenido = <Catalogo ir={ir} sesion={sesion} acceso={acceso} />
-  else if (ruta === '/login' || ruta === '/registro') contenido = <Acceso registro={ruta === '/registro'} ir={ir} entrar={setSesion} />
-  else if (ruta === '/explorador/ojo') contenido = sesion ? <Explorador ir={ir} /> : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
-  else if (ruta === '/actividades') contenido = sesion ? <Actividades ir={ir} /> : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
-  else if (/^\/actividades\/[0-9a-f-]{36}$/.test(ruta)) contenido = sesion ? <ActividadEstudiante id={ruta.split('/')[2]} ir={ir} /> : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
-  else if (ruta === '/docente' || ruta === '/docente/actividades') contenido = esDocente ? <PanelDocente ir={ir} /> : <SinPermiso />
-  else if (ruta === '/docente/actividades/nueva') contenido = esDocente ? <EditorActividad ir={ir} /> : <SinPermiso />
-  else if (/^\/docente\/actividades\/[0-9a-f-]{36}$/.test(ruta)) contenido = esDocente ? <DetalleDocente id={ruta.split('/')[3]} ir={ir} /> : <SinPermiso />
-  else if (/^\/docente\/actividades\/[0-9a-f-]{36}\/editar$/.test(ruta)) contenido = esDocente ? <EditorActividad id={ruta.split('/')[3]} ir={ir} /> : <SinPermiso />
-  else if (ruta === '/solicitar-docencia') contenido = sesion ? <SolicitarDocencia /> : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
-  else if (ruta === '/admin/solicitudes') contenido = esAdmin ? <SolicitudesAdmin /> : <SinPermiso />
+  else if (ruta === '/catalogo') contenido = <Catalogo ir={ir} sesion={sesion} acceso={acceso} salir={salir} />
+  else if (ruta === '/perfil') contenido = sesion ? <Perfil sesion={sesion} contexto="educativo" ir={ir} salir={salir} actualizarSesion={actualizarSesion} /> : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
+  else if (ruta === '/login' || ruta === '/registro') contenido = <Acceso key={ruta} registro={ruta === '/registro'} ir={ir} entrar={completarAcceso} expiracion={expiracion} />
+  else if (ruta === '/explorador/ojo') contenido = sesion ? <Suspense fallback={<section className="panel" role="status">Preparando explorador…</section>}><Explorador ir={ir} /></Suspense> : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
+  else if (coincidenciaUnirse) contenido = <UnirseCurso codigoUrl={coincidenciaUnirse[1]} sesion={sesion} experiencia={experiencia} ir={ir} acceso={acceso} salir={salir} avisar={avisar} />
+  else if (ruta === '/mis-cursos') contenido = sesion ? <MisCursosEstudiante ir={ir} /> : <AccesoRequerido destino="/mis-cursos" acceso={acceso} ir={ir} />
+  else if (ruta === '/apuntes') contenido = sesion ? <MisApuntes /> : <AccesoRequerido destino="/apuntes" acceso={acceso} ir={ir} />
+  else if (coincidenciaCursoEstudiante) contenido = sesion ? <CursoEstudianteVista cursoId={coincidenciaCursoEstudiante[1]} ir={ir} /> : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
+  else if (coincidenciaPracticaUnificada) contenido = sesion ? <PracticaUnificadaRunner cursoId={coincidenciaPracticaUnificada[1]} resultadoInicialId={resultadoQueryId} ir={ir} /> : <AccesoRequerido destino={`/cursos/${coincidenciaPracticaUnificada[1]}/practica`} acceso={acceso} ir={ir} />
+  else if (coincidenciaPracticaCurso) contenido = sesion ? <Redireccion destino={`/cursos/${coincidenciaPracticaCurso[1]}/practica`} reemplazar={reemplazar} /> : <AccesoRequerido destino={`/cursos/${coincidenciaPracticaCurso[1]}/practica`} acceso={acceso} ir={ir} />
+  else if (coincidenciaExamenCurso) contenido = sesion ? <EvaluacionRunner modo="examen_curso" cursoId={coincidenciaExamenCurso[1]} resultadoInicialId={resultadoQueryId} ir={ir} /> : <AccesoRequerido destino={`/cursos/${coincidenciaExamenCurso[1]}`} acceso={acceso} ir={ir} />
+  else if (ruta === '/actividades') contenido = sesion ? <ActividadesGenerales ir={ir} /> : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
+  else if (coincidenciaActividadGeneral) contenido = sesion ? <EvaluacionRunner modo="publica" actividadId={coincidenciaActividadGeneral[1]} resultadoInicialId={resultadoQueryId} ir={ir} /> : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
+  else if (esRutaEspacioDocente) contenido = sesion
+    ? <EspacioDocente ruta={ruta} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} actividades={esDocente && ruta === '/docente/actividades' ? <BibliotecaActividades /> : undefined} />
+    : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
+  else if (ruta === '/docente/actividades/nueva'
+    || /^\/docente\/actividades\/[0-9a-f-]{36}$/.test(ruta)
+    || /^\/docente\/actividades\/[0-9a-f-]{36}\/editar$/.test(ruta)) contenido = esDocente
+    ? <Redireccion destino="/docente/actividades" reemplazar={reemplazar} />
+    : <SinPermiso />
+  else if (esRutaAdmin || ruta.startsWith('/admin/')) contenido = sesion
+    ? (esAdmin ? <PanelAdmin ruta={ruta} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} /> : <SinPermiso />)
+    : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
   else if (ruta === '/500') contenido = <ErrorPagina codigo="500" texto="Ocurrió un error. Reintenta en unos momentos." />
   else contenido = <ErrorPagina codigo="404" texto="No encontramos esta página." />
-  return <div className="sitio"><a className="saltar" href="#contenido">Saltar al contenido</a><header className="cabecera"><Enlace a="/" ir={ir} className="marca">◈ ANATOMIX</Enlace><nav aria-label="Navegación principal"><Enlace a="/catalogo" ir={ir}>Catálogo</Enlace>{sesion && <Enlace a="/actividades" ir={ir}>Actividades</Enlace>}{sesion && !esDocente && !esAdmin && <Enlace a="/solicitar-docencia" ir={ir}>Solicitar docencia</Enlace>}{esDocente && <Enlace a="/docente" ir={ir}>Panel docente</Enlace>}{esAdmin && <Enlace a="/admin/solicitudes" ir={ir}>Solicitudes</Enlace>}{sesion ? <button className="enlace" onClick={salir}>Salir · {sesion.nombre}</button> : <Enlace a="/login" ir={ir}>Ingresar</Enlace>}</nav></header>{aviso && <div role="status" className="aviso">{aviso}<button aria-label="Cerrar aviso" onClick={() => setAviso('')}>×</button></div>}<main id="contenido">{contenido}</main><footer className="pie">ANATOMIX · Aprender anatomía explorando</footer></div>
+  if (ruta === '/' && !cargando) return <div className="portadaViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
+  if (ruta === '/catalogo' && !cargando) return <div className="catalogoViewport"><a className="saltar" href="#contenido">Saltar al contenido</a>{aviso && <div role="status" className="aviso">{aviso}<button aria-label="Cerrar aviso" onClick={() => setAviso('')}>×</button></div>}<main id="contenido">{contenido}</main></div>
+  if (ruta === '/perfil' && sesion) return <div className="perfilEducativo"><NavbarEstudiante ruta={ruta} sesion={sesion} ir={ir} salir={salir} /><main id="contenido">{contenido}</main></div>
+  if (['/login', '/registro'].includes(ruta)) return <div className="loginViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
+  if (esRutaEspacioDocente && sesion) return <>{contenido}</>
+  if ((esRutaAdmin || ruta.startsWith('/admin/')) && sesion && esAdmin) return <>{contenido}</>
+  const esVistaEstudiantil = !cargando && !destinoIncompatible && (
+    Boolean(coincidenciaUnirse)
+    || ruta === '/mis-cursos'
+    || ruta === '/apuntes'
+    || ruta === '/explorador/ojo'
+    || ruta === '/actividades'
+    || Boolean(coincidenciaCursoEstudiante)
+    || Boolean(coincidenciaPracticaUnificada)
+    || Boolean(coincidenciaPracticaCurso)
+    || Boolean(coincidenciaExamenCurso)
+    || Boolean(coincidenciaActividadGeneral)
+  )
+  if (esVistaEstudiantil) {
+    return <div className="estViewport">
+      <a className="saltar" href="#contenido">Saltar al contenido</a>
+      {sesion
+        ? (experiencia === 'docente'
+          ? <header className="catalogoHeader cabeceraAutenticada"><MarcaNavbar destino="/docente" ir={ir} className="catalogoMarca" /><PerfilBoton destino="/docente/perfil" ir={ir} /></header>
+          : <NavbarEstudiante ruta={ruta} sesion={sesion} ir={ir} salir={salir} />)
+        : <NavbarPublicaEstudiante ir={ir} onLogin={coincidenciaUnirse ? () => acceso(ruta) : undefined} />}
+      {aviso && <div role="status" className="estToastGlobal"><span>{aviso}</span><button type="button" aria-label="Cerrar aviso" onClick={() => setAviso('')}>×</button></div>}
+      <main id="contenido" className="estMain">{contenido}</main>
+    </div>
+  }
+  return <div className="sitio"><a className="saltar" href="#contenido">Saltar al contenido</a>{sesion
+    ? (experiencia === 'docente'
+      ? <header className="catalogoHeader cabeceraAutenticada"><MarcaNavbar destino="/docente" ir={ir} className="catalogoMarca" /><PerfilBoton destino="/docente/perfil" ir={ir} /></header>
+      : <NavbarEstudiante ruta={ruta} sesion={sesion} ir={ir} salir={salir} />)
+    : <NavbarPublicaEstudiante ir={ir} />}
+    {aviso && <div role="status" className="aviso">{aviso}<button aria-label="Cerrar aviso" onClick={() => setAviso('')}>×</button></div>}<main id="contenido">{contenido}</main><footer className="pie">ANATOMIX · Aprender anatomía explorando</footer></div>
 }
-function VisualTemporal({ compacto = false }: { compacto?: boolean }) { return <div className={compacto ? 'visualTemporal compacto' : 'visualTemporal'} role="img" aria-label="Composición gráfica temporal de la unidad del ojo humano"><div className="orbita"><span className="iris" /></div><span className="arco arcoUno" /><span className="arco arcoDos" /></div> }
-function Portada({ ir }: { ir: (a: string) => void }) { return <section className="hero"><div className="heroTexto"><p className="etiqueta">ANATOMÍA INTERACTIVA</p><h1>Explora el cuerpo humano de una forma <span>extraordinaria.</span></h1><p>Descubre el ojo humano y comprueba lo aprendido con actividades breves.</p><Enlace a="/catalogo" ir={ir} className="boton">Comenzar a explorar →</Enlace></div><div className="heroImagen"><VisualTemporal /><small>Visual abstracta temporal creada para ANATOMIX · sin representación anatómica</small></div></section> }
-function Catalogo({ ir, sesion, acceso }: { ir: (a: string) => void; sesion: Sesion | null; acceso: (a: string) => void }) { return <section className="contenedor"><p className="etiqueta">EXPLORA ANATOMÍA</p><h1>Catálogo anatómico</h1><p className="intro">Comienza por el ojo humano. Más unidades llegarán después.</p><article className="tarjeta ojo"><VisualTemporal compacto /><div><span className="pildora">Disponible</span><h2>El ojo humano</h2><p>Conoce la primera unidad y pon a prueba tus conocimientos.</p><div className="acciones"><button className="boton" onClick={() => sesion ? ir('/explorador/ojo') : acceso('/explorador/ojo')}>Entrar a la unidad</button><button className="boton secundario" onClick={() => sesion ? ir('/actividades') : acceso('/catalogo')}>Ver actividades</button></div></div></article></section> }
+function Portada({ ir }: { ir: (a: string) => void }) {
+  return <section className="portadaCanvas relative text-[#f5f7ff]" aria-label="Inicio de ANATOMIX">
+    <img className="portadaDecoracion pointer-events-none absolute max-w-none" src={curvasPortada} alt="" />
+    <img className="portadaDecoracion pointer-events-none absolute max-w-none" src={luzPortada} alt="" />
+    <header className="portadaHeader relative z-10 w-full bg-[#080f2c]" aria-label="Cabecera principal">
+      <div className="portadaHeaderInterior mx-auto flex h-full w-full items-center justify-between">
+        <Enlace a="/" ir={ir} className="portadaMarca flex items-center text-white no-underline">
+          <img className="portadaIsotipo" src={isotipoAnatomix} alt="" />
+          <span className="portadaNombre font-bold leading-none">ANATOMIX</span>
+        </Enlace>
+        <Enlace a="/login" ir={ir} className="portadaBotonPrimario portadaLogin flex items-center justify-center font-semibold no-underline">
+          Iniciar sesión
+        </Enlace>
+      </div>
+    </header>
+    <div className="portadaHero relative z-[1] mx-auto grid w-full">
+      <div className="portadaContenido flex min-w-0 flex-col items-start">
+        <div className="portadaCapsula flex items-center justify-center font-semibold">Aprende anatomía en 3D</div>
+        <h1 aria-label="Explora el cuerpo humano de forma interactiva" className="portadaTitulo m-0 font-bold">
+          <span className="block">Explora el cuerpo</span>
+          <span className="block">humano de forma</span>
+          <span className="portadaTituloDegradado portadaTituloAcento block">interactiva</span>
+        </h1>
+        <p className="portadaDescripcion m-0 font-normal text-[#d6daf4]">
+          Descubre sus órganos, conoce sus partes y aprende<br />con modelos 3D, videos y actividades breves.
+        </p>
+        <div className="portadaAcciones flex w-full">
+          <Enlace a="/catalogo" ir={ir} className="portadaBotonPrimario portadaExplorar flex items-center justify-center font-semibold no-underline">
+            Explorar anatomía <span aria-hidden="true" className="portadaFlecha">→</span>
+          </Enlace>
+          <button type="button" className="portadaComo flex items-center justify-center font-semibold">
+            <span aria-hidden="true" className="portadaPlay">▶</span>Ver cómo funciona
+          </button>
+        </div>
+      </div>
+      <div className="portadaReservaTorso pointer-events-none flex" aria-hidden="true">
+        <img className="portadaAnatomia max-h-full max-w-full object-contain" src={anatomiaPortada} alt="" />
+      </div>
+    </div>
+  </section>
+}
 function AccesoRequerido({ destino, acceso, ir }: { destino: string; acceso: (a: string) => void; ir: (a: string) => void }) { return <section className="panel centrado"><h1>Acceso requerido</h1><p>Inicia sesión para explorar el ojo o responder actividades.</p><div className="acciones"><button className="boton" onClick={() => acceso(destino)}>Iniciar sesión</button><button className="boton secundario" onClick={() => { sessionStorage.setItem('anatomix-retorno', retornoValido(destino)); ir('/registro') }}>Crear cuenta</button><Enlace a="/catalogo" ir={ir}>Cancelar</Enlace></div></section> }
-function Acceso({ registro, ir, entrar }: { registro: boolean; ir: (a: string) => void; entrar: (s: Sesion) => void }) {
-  const { register, handleSubmit, formState: { errors, isSubmitting }, setError } = useForm<{ nombre: string; email: string; password: string }>()
-  const [error, setMensaje] = useState('')
-  async function enviar(datos: { nombre: string; email: string; password: string }) {
+function MarcoAcceso({ ir, children, ariaLabel, registro = false }: { ir: (a: string) => void; children: ReactNode; ariaLabel: string; registro?: boolean }) {
+  return <section className="loginCanvas" aria-label={ariaLabel}>
+    <header className="loginHeader">
+      <div className="loginHeaderInterior">
+        <Enlace a="/" ir={ir} className="loginMarca">
+          <img src={isotipoLogin} alt="" />
+          <span>ANATOMIX</span>
+        </Enlace>
+        <nav aria-label="Navegación pública">
+          <Enlace a="/" ir={ir}>Inicio</Enlace>
+          <Enlace a="/catalogo" ir={ir} className="loginNavActivo">Explorar</Enlace>
+        </nav>
+      </div>
+    </header>
+    <div className="loginBody">
+      <div className="loginDecoracion" aria-hidden="true">
+        <img className="loginAmbienteVioleta" src={ambienteVioletaLogin} alt="" />
+        <img className="loginAmbienteMagenta" src={ambienteMagentaLogin} alt="" />
+        <img className="loginCurvaSuperior" src={curvaSuperiorLogin} alt="" />
+        <img className="loginCurvaIzquierda loginCurvaHalo" src={curvaIzquierdaHaloLogin} alt="" />
+        <img className="loginCurvaIzquierda" src={curvaIzquierdaLuzLogin} alt="" />
+        <img className="loginCurvaDerecha loginCurvaHalo" src={curvaDerechaHaloLogin} alt="" />
+        <img className="loginCurvaDerecha" src={curvaDerechaLuzLogin} alt="" />
+      </div>
+      <div className={registro ? 'loginLayout registroLayout' : 'loginLayout'}>
+        <div className="loginIntroduccion">
+          <p className="loginCapsula">ANATOMÍA HUMANA EN 3D</p>
+          <h1 aria-label="Tu experiencia de anatomía, a tu ritmo.">
+            <span>Tu experiencia de</span>
+            <span>anatomía,</span>
+            <span className="loginTituloAcento">a tu ritmo.</span>
+          </h1>
+          <p className="loginDescripcion">Explora el cuerpo humano, descubre cómo funcionan sus órganos y sistemas y aprende de forma interactiva en 3D.</p>
+          <span className="loginLinea" aria-hidden="true" />
+        </div>
+        {children}
+      </div>
+    </div>
+  </section>
+}
+
+type DatosAcceso = { nombre: string; email: string; password: string; confirmarPassword: string }
+
+function Acceso({ registro, ir, entrar, expiracion }: { registro: boolean; ir: (a: string) => void; entrar: (s: Sesion, modo: Experiencia) => void; expiracion: { mensaje: string; perfil: 'ESTUDIANTE' | 'DOCENTE' } | null }) {
+  const { register, handleSubmit, formState: { errors, isSubmitting }, setError, getValues, reset } = useForm<DatosAcceso>({ defaultValues: { nombre: '', email: '', password: '', confirmarPassword: '' } })
+  const [error, setMensaje] = useState(!registro && expiracion ? expiracion.mensaje : '')
+  const [perfil, setPerfil] = useState<'ESTUDIANTE' | 'DOCENTE'>(!registro && expiracion ? expiracion.perfil : 'ESTUDIANTE')
+  async function enviar(datos: DatosAcceso) {
     setMensaje('')
     try {
-      if (registro) await api('/api/auth/registro', { method: 'POST', body: JSON.stringify(datos) })
-      const retorno = sessionStorage.getItem('anatomix-retorno') || '/catalogo'
+      if (registro) {
+        await api('/api/auth/registro', { method: 'POST', body: JSON.stringify({ nombre: datos.nombre, email: datos.email, password: datos.password }) })
+        ir('/login')
+        return
+      }
+      const retorno = perfil === 'DOCENTE' ? '/catalogo' : sessionStorage.getItem('anatomix-retorno') || '/catalogo'
       const login = await api<{ usuarioId: string; nombre: string; capacidades: string[]; destino: string }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: datos.email, password: datos.password, retorno }) })
-      sessionStorage.removeItem('anatomix-retorno'); entrar(login); ir(retornoValido(login.destino)); avisar(registro ? 'Cuenta creada y sesión iniciada.' : 'Sesión iniciada.')
+      sessionStorage.removeItem('anatomix-retorno')
+      entrar(login, perfil === 'DOCENTE' ? 'docente' : 'educativa')
+      ir(login.capacidades.includes('ADMIN') ? '/admin' : perfil === 'DOCENTE' ? '/docente' : retornoValido(login.destino))
     } catch (e) {
       if (e instanceof ApiError) e.problema.fieldErrors?.forEach(c => { if (['nombre', 'email', 'password'].includes(c.field)) setError(c.field as 'nombre' | 'email' | 'password', { message: c.message }) })
-      setMensaje(mensaje(e))
+      if (registro && e instanceof ApiError && e.status === 409) {
+        setError('email', { message: 'El correo ya está registrado o no está disponible.' })
+      } else {
+        setMensaje(mensaje(e))
+      }
     }
   }
-  return <section className="panel acceso"><p className="etiqueta">TU ESPACIO ANATOMIX</p><h1>{registro ? 'Crea tu cuenta' : 'Bienvenido de nuevo'}</h1><p>{registro ? 'Regístrate como estudiante para comenzar.' : 'Ingresa para continuar aprendiendo.'}</p><form onSubmit={handleSubmit(enviar)} noValidate>{registro && <label>Nombre<input {...register('nombre', { required: 'Ingresa tu nombre.' })} autoComplete="name" />{errors.nombre && <small role="alert">{errors.nombre.message}</small>}</label>}<label>Correo electrónico<input type="email" {...register('email', { required: 'Ingresa tu correo.' })} autoComplete="email" />{errors.email && <small role="alert">{errors.email.message}</small>}</label><label>Contraseña<input type="password" {...register('password', { required: 'Ingresa tu contraseña.' })} autoComplete={registro ? 'new-password' : 'current-password'} />{errors.password && <small role="alert">{errors.password.message}</small>}</label>{registro && <p className="ayuda">Usa al menos 12 caracteres. El registro concede únicamente acceso estudiantil.</p>}{error && <p role="alert" className="error">{error}</p>}<button className="boton ancho" disabled={isSubmitting}>{isSubmitting ? 'Procesando…' : registro ? 'Crear cuenta' : 'Iniciar sesión'}</button></form><p>{registro ? '¿Ya tienes cuenta?' : '¿Aún no tienes cuenta?'} <Enlace a={registro ? '/login' : '/registro'} ir={ir}>{registro ? 'Ingresar' : 'Registrarse'}</Enlace></p></section>
+  if (registro) return <MarcoAcceso ir={ir} ariaLabel="Registro de ANATOMIX" registro>
+    <section className="registroTarjeta" aria-labelledby="registroTituloFormulario">
+      <div className="registroEncabezado">
+        <span className="registroIcono"><img src={registroLogin} alt="" /></span>
+        <span>
+          <h2 id="registroTituloFormulario">Crear cuenta</h2>
+          <p>Regístrate para explorar y aprender a tu ritmo.</p>
+        </span>
+      </div>
+      <form className="registroFormulario" onSubmit={handleSubmit(enviar)} noValidate>
+        <label className="registroCampo registroCampoNombre">
+          <span>Nombre completo</span>
+          <input placeholder="Tu nombre" {...register('nombre', { required: 'Ingresa tu nombre.', maxLength: { value: 160, message: 'Usa hasta 160 caracteres.' } })} autoComplete="name" />
+          {errors.nombre && <small role="alert">{errors.nombre.message}</small>}
+        </label>
+        <label className="registroCampo registroCampoCorreo">
+          <span>Correo electrónico</span>
+          <input type="email" placeholder="nombre@correo.cl" {...register('email', { required: 'Ingresa tu correo.', maxLength: { value: 254, message: 'Usa hasta 254 caracteres.' }, pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Ingresa un correo válido.' } })} autoComplete="email" />
+          {errors.email && <small role="alert">{errors.email.message}</small>}
+        </label>
+        <label className="registroCampo registroCampoPassword">
+          <span>Contraseña</span>
+          <input type="password" placeholder="Mínimo 12 caracteres" {...register('password', { required: 'Ingresa tu contraseña.', minLength: { value: 12, message: 'Usa al menos 12 caracteres.' }, validate: valor => new TextEncoder().encode(valor).length <= 72 || 'Usa una contraseña de hasta 72 bytes UTF-8.' })} autoComplete="new-password" />
+          {errors.password && <small role="alert">{errors.password.message}</small>}
+        </label>
+        <label className="registroCampo registroCampoConfirmacion">
+          <span>Confirmar contraseña</span>
+          <input type="password" placeholder="Vuelve a escribirla" {...register('confirmarPassword', { required: 'Confirma tu contraseña.', validate: valor => valor === getValues('password') || 'Las contraseñas no coinciden.' })} autoComplete="new-password" />
+          {errors.confirmarPassword && <small role="alert">{errors.confirmarPassword.message}</small>}
+        </label>
+        {error && <p role="alert" className="registroErrorGeneral">{error}</p>}
+        <button className="registroCrear" disabled={isSubmitting}>{isSubmitting ? 'Procesando…' : 'Crear cuenta'}</button>
+      </form>
+      <p className="registroLogin"><Enlace a="/login" ir={ir}>¿Ya tienes cuenta? Inicia sesión</Enlace></p>
+      <p className="registroDocente">Para solicitar rol docente, primero crea tu cuenta.</p>
+    </section>
+  </MarcoAcceso>
+  return <MarcoAcceso ir={ir} ariaLabel="Inicio de sesión de ANATOMIX">
+    <section className="loginTarjeta" aria-labelledby="loginTituloFormulario">
+          <div className="loginTarjetaEncabezado">
+            <span className="loginIcono"><img src={usuarioLogin} alt="" /></span>
+            <span>
+              <h2 id="loginTituloFormulario">Iniciar sesión</h2>
+              <p>Una cuenta para estudiantes y público general.</p>
+            </span>
+          </div>
+          <div className="loginPerfiles" role="group" aria-label="Perfil de acceso">
+            <button type="button" aria-pressed={perfil === 'ESTUDIANTE'} className={perfil === 'ESTUDIANTE' ? 'loginPerfil loginPerfilActivo' : 'loginPerfil'} onClick={() => { if (perfil !== 'ESTUDIANTE') { reset(); setMensaje(''); setPerfil('ESTUDIANTE') } }}>Estudiante / público</button>
+            <button type="button" aria-pressed={perfil === 'DOCENTE'} className={perfil === 'DOCENTE' ? 'loginPerfil loginPerfilActivo' : 'loginPerfil'} onClick={() => { if (perfil !== 'DOCENTE') { reset(); setMensaje(''); setPerfil('DOCENTE') } }}>Docente</button>
+          </div>
+          <form className="loginFormulario" onSubmit={handleSubmit(enviar)} noValidate>
+            <label className="loginCampo loginCampoCorreo">
+              <span>Correo electrónico</span>
+              <input type="email" placeholder="nombre@correo.cl" {...register('email', { required: 'Ingresa tu correo.' })} autoComplete="email" />
+              {errors.email && <small role="alert">{errors.email.message}</small>}
+            </label>
+            <label className="loginCampo loginCampoPassword">
+              <span>Contraseña</span>
+              <input type="password" placeholder="••••••••" {...register('password', { required: 'Ingresa tu contraseña.' })} autoComplete="current-password" />
+              {errors.password && <small role="alert">{errors.password.message}</small>}
+            </label>
+            {error && <p role="alert" className="loginErrorGeneral">{error}</p>}
+            <button className="loginEntrar" disabled={isSubmitting}>{isSubmitting ? 'Procesando…' : 'Entrar'}</button>
+          </form>
+          <span className="loginSeparador" aria-hidden="true" />
+          <p className="loginRegistro"><Enlace a="/registro" ir={ir}>¿Aún no tienes cuenta? Regístrate</Enlace></p>
+    </section>
+  </MarcoAcceso>
 }
-function Explorador({ ir }: { ir: (a: string) => void }) { return <section className="contenedor"><p className="etiqueta">UNIDAD 01</p><h1>Explorador del ojo</h1><div className="panel"><h2>Modelo 3D en preparación</h2><p>El modelo anatómico todavía no está disponible. Puedes aprender con las actividades del ojo mientras se valida el activo 3D.</p><Enlace a="/actividades" ir={ir} className="boton">Ir a actividades</Enlace></div></section> }
 function SinPermiso() { return <section className="panel centrado"><h1>Acceso no autorizado</h1><p>Esta sección requiere docencia aprobada o administración según corresponda.</p></section> }
 function ErrorPagina({ codigo, texto }: { codigo: string; texto: string }) { return <section className="panel centrado"><p className="etiqueta">ERROR {codigo}</p><h1>{texto}</h1><a href="/catalogo" className="boton">Volver al catálogo</a></section> }
-
-function Actividades({ ir }: { ir: (a: string) => void }) {
-  const [pagina, setPagina] = useState<Pagina<Actividad> | null>(null); const [error, setError] = useState(''); const [numero, setNumero] = useState(0)
-  useEffect(() => { api<Pagina<Actividad>>(`/api/actividades/publicadas?page=${numero}&size=9`).then(setPagina).catch(e => setError(mensaje(e))) }, [numero])
-  return <section className="contenedor"><p className="etiqueta">APRENDE Y PRACTICA</p><h1>Actividades del ojo</h1>{error && <p role="alert" className="error">{error}</p>}{!pagina && !error && <p role="status">Cargando actividades…</p>}{pagina?.items.length === 0 && <p className="panel">Aún no hay actividades publicadas.</p>}<div className="cuadricula">{pagina?.items.map(a => <article className="tarjeta" key={a.id}><span className="pildora">Ojo humano</span><h2>{a.titulo}</h2><p>{a.descripcion}</p><Enlace a={`/actividades/${a.id}`} ir={ir} className="boton">Comenzar actividad</Enlace></article>)}</div>{pagina && <Paginador pagina={pagina} cambiar={setNumero} />}</section>
-}
-function ActividadEstudiante({ id, ir }: { id: string; ir: (a: string) => void }) {
-  const [actividad, setActividad] = useState<Actividad | null>(null); const [error, setError] = useState(''); const [elecciones, setElecciones] = useState<Record<string, string>>({}); const [resultado, setResultado] = useState<Resultado | null>(null); const [enviando, setEnviando] = useState(false)
-  useEffect(() => { api<Actividad>(`/api/actividades/${id}`).then(setActividad).catch(e => setError(mensaje(e))) }, [id])
-  async function entregar() { if (!actividad || Object.keys(elecciones).length !== 3) { setError('Responde las tres preguntas.'); return } setEnviando(true); setError(''); try { setResultado(await api<Resultado>(`/api/actividades/${id}/intentos`, { method: 'POST', body: JSON.stringify({ respuestas: actividad.preguntas.map(p => ({ preguntaId: p.id, opcionId: elecciones[p.id] })) }) })) } catch (e) { setError(mensaje(e)) } finally { setEnviando(false) } }
-  return <section className="contenedor estrecho"><Enlace a="/actividades" ir={ir}>← Volver a actividades</Enlace>{error && <p role="alert" className="error">{error}</p>}{!actividad && !error && <p role="status">Cargando preguntas…</p>}{actividad && <><p className="etiqueta">ACTIVIDAD · OJO HUMANO</p><h1>{actividad.titulo}</h1><p className="intro">{actividad.descripcion}</p>{resultado && <div className="panel resultado" role="status"><h2>Resultado: {resultado.puntaje} de {resultado.maximo} puntos</h2><p>Tu intento quedó guardado.</p></div>}{actividad.preguntas.map((p, i) => { const feedback = resultado?.respuestas.find(r => r.preguntaId === p.id); return <fieldset className="panel pregunta" key={p.id} disabled={!!resultado}><legend>{i + 1}. {p.enunciado} · {p.puntos} puntos</legend>{p.opciones.map(o => <label className="opcion" key={o.id}><input type="radio" name={p.id} checked={elecciones[p.id] === o.id} onChange={() => setElecciones(v => ({ ...v, [p.id]: o.id }))} />{o.texto}</label>)}{feedback && <p className={feedback.correcta ? 'exito' : 'error'}>{feedback.correcta ? 'Correcto.' : 'Incorrecto.'} {feedback.explicacion}</p>}</fieldset> })}{!resultado && <button className="boton" onClick={entregar} disabled={enviando}>{enviando ? 'Guardando…' : 'Entregar respuestas'}</button>}</>}</section>
-}
-function Paginador({ pagina, cambiar }: { pagina: Pagina<unknown>; cambiar: (n: number) => void }) { return pagina.totalPages > 1 && <div className="paginador"><button disabled={pagina.page === 0} onClick={() => cambiar(pagina.page - 1)}>Anterior</button><span>Página {pagina.page + 1} de {pagina.totalPages}</span><button disabled={pagina.page + 1 >= pagina.totalPages} onClick={() => cambiar(pagina.page + 1)}>Siguiente</button></div> }
-function PanelDocente({ ir }: { ir: (a: string) => void }) {
-  const [pagina, setPagina] = useState<Pagina<Actividad> | null>(null); const [q, setQ] = useState(''); const [estado, setEstado] = useState(''); const [numero, setNumero] = useState(0); const [orden, setOrden] = useState('actualizadoEn,desc'); const [error, setError] = useState('')
-  useEffect(() => { const params = new URLSearchParams({ page: String(numero), size: '10', sort: orden }); if (q) params.set('q', q); if (estado) params.set('estado', estado); api<Pagina<Actividad>>(`/api/docente/actividades?${params}`).then(setPagina).catch(e => setError(mensaje(e))) }, [q, estado, numero, orden])
-  return <section className="contenedor"><div className="tituloFila"><div><p className="etiqueta">PANEL DOCENTE</p><h1>Mis actividades</h1><p>Gestiona actividades educativas del ojo humano.</p></div><Enlace a="/docente/actividades/nueva" ir={ir} className="boton">+ Nueva actividad</Enlace></div><div className="filtros"><label>Buscar<input type="search" value={q} onChange={e => { setQ(e.target.value); setNumero(0) }} placeholder="Título de actividad" /></label><label>Estado<select value={estado} onChange={e => { setEstado(e.target.value); setNumero(0) }}><option value="">Todos</option><option value="BORRADOR">Borrador</option><option value="PUBLICADA">Publicada</option></select></label><label>Orden<select value={orden} onChange={e => { setOrden(e.target.value); setNumero(0) }}><option value="actualizadoEn,desc">Más recientes</option><option value="titulo,asc">Título A–Z</option><option value="creadoEn,asc">Más antiguas</option></select></label></div>{error && <p role="alert" className="error">{error}</p>}{!pagina && !error && <p role="status">Cargando…</p>}{pagina?.items.length === 0 && <p className="panel">No hay actividades para estos filtros.</p>}<div className="cuadricula">{pagina?.items.map(a => <article className="tarjeta" key={a.id}><span className="pildora">{a.estado}</span><h2>{a.titulo}</h2><p>{a.descripcion}</p><Enlace a={`/docente/actividades/${a.id}`} ir={ir} className="boton secundario">Ver detalle</Enlace></article>)}</div>{pagina && <Paginador pagina={pagina} cambiar={setNumero} />}</section>
-}
-function DetalleDocente({ id, ir }: { id: string; ir: (a: string) => void }) {
-  const [actividad, setActividad] = useState<Actividad | null>(null); const [error, setError] = useState(''); const [aviso, setAviso] = useState('')
-  useEffect(() => { api<Actividad>(`/api/docente/actividades/${id}`).then(setActividad).catch(e => setError(mensaje(e))) }, [id])
-  async function publicacion(publicada: boolean) { if (!actividad) return; try { setActividad(await api<Actividad>(`/api/docente/actividades/${id}/publicacion`, { method: 'PATCH', body: JSON.stringify({ version: actividad.version, publicada }) })); setAviso(publicada ? 'Actividad publicada.' : 'Publicación retirada.') } catch (e) { setError(mensaje(e)) } }
-  async function eliminar() { if (!actividad || !confirm(`¿Eliminar «${actividad.titulo}»? La actividad dejará de estar disponible.`)) return; try { await api(`/api/docente/actividades/${id}`, { method: 'DELETE' }); ir('/docente'); avisar('Actividad eliminada.') } catch (e) { setError(mensaje(e)) } }
-  return <section className="contenedor estrecho"><Enlace a="/docente" ir={ir}>← Mis actividades</Enlace>{error && <p role="alert" className="error">{error}</p>}{aviso && <p role="status" className="exito">{aviso}</p>}{!actividad && !error && <p role="status">Cargando actividad…</p>}{actividad && <><p className="etiqueta">{actividad.estado}</p><h1>{actividad.titulo}</h1><p className="intro">{actividad.descripcion}</p><div className="acciones">{actividad.estado === 'BORRADOR' && <Enlace a={`/docente/actividades/${id}/editar`} ir={ir} className="boton">Editar</Enlace>}<button className="boton secundario" onClick={() => publicacion(actividad.estado !== 'PUBLICADA')}>{actividad.estado === 'PUBLICADA' ? 'Despublicar' : 'Publicar'}</button><button className="boton peligro" onClick={eliminar}>Eliminar</button></div>{actividad.preguntas.map((p, i) => <article className="panel" key={p.id}><h2>{i + 1}. {p.enunciado}</h2><p>{p.puntos} puntos · {p.explicacion}</p><ol>{p.opciones.map(o => <li key={o.id}>{o.texto}{o.correcta && ' ✓'}</li>)}</ol></article>)}</>}</section>
-}
-const preguntaVacia = (): PreguntaIn => ({ enunciado: '', explicacion: '', puntos: 1, opciones: Array.from({ length: 4 }, () => ({ texto: '', correcta: false })) })
-function EditorActividad({ id, ir }: { id?: string; ir: (a: string) => void }) {
-  const { register, handleSubmit, setValue, control, reset, formState: { errors, isSubmitting } } = useForm<ActividadIn>({ defaultValues: { titulo: '', descripcion: '', version: 0, preguntas: Array.from({ length: 3 }, preguntaVacia) } })
-  const [error, setError] = useState(''); const [cargando, setCargando] = useState(!!id)
-  const preguntas = useWatch({ control, name: 'preguntas' })
-  useEffect(() => { if (!id) return; api<Actividad>(`/api/docente/actividades/${id}`).then(a => reset({ titulo: a.titulo, descripcion: a.descripcion, version: a.version, preguntas: a.preguntas.length ? a.preguntas.map(p => ({ enunciado: p.enunciado, explicacion: p.explicacion || '', puntos: p.puntos, opciones: p.opciones.map(o => ({ texto: o.texto, correcta: !!o.correcta })) })) : Array.from({ length: 3 }, preguntaVacia) })).catch(e => setError(mensaje(e))).finally(() => setCargando(false)) }, [id, reset])
-  async function guardar(datos: ActividadIn) { setError(''); if (datos.preguntas.some(p => p.opciones.filter(o => o.correcta).length !== 1)) { setError('Selecciona una alternativa correcta en cada pregunta.'); return } try { const ruta = id ? `/api/docente/actividades/${id}` : '/api/docente/actividades'; const a = await api<Actividad>(ruta, { method: id ? 'PUT' : 'POST', body: JSON.stringify(datos) }); ir(`/docente/actividades/${a.id}`); avisar(id ? 'Actividad actualizada.' : 'Borrador creado.') } catch (e) { setError(mensaje(e)) } }
-  return <section className="contenedor estrecho"><Enlace a={id ? `/docente/actividades/${id}` : '/docente'} ir={ir}>← Volver</Enlace><p className="etiqueta">PANEL DOCENTE</p><h1>{id ? 'Editar actividad' : 'Nueva actividad'}</h1><p>Prepara tres preguntas con cuatro alternativas. La publicación se realiza desde el detalle.</p>{cargando ? <p role="status">Cargando editor…</p> : <form onSubmit={handleSubmit(guardar, () => setError('Completa los campos marcados en cada pregunta.'))} noValidate><div className="panel"><label>Título<input {...register('titulo', { required: 'Ingresa un título.', maxLength: 200 })} />{errors.titulo && <small role="alert">{errors.titulo.message}</small>}</label><label>Descripción<textarea {...register('descripcion', { required: 'Ingresa una descripción.' })} rows={3} />{errors.descripcion && <small role="alert">{errors.descripcion.message}</small>}</label></div>{preguntas.map((p, i) => <fieldset className="panel editorPregunta" key={i}><legend>Pregunta {i + 1}</legend><label>Enunciado<input {...register(`preguntas.${i}.enunciado`, { required: 'Ingresa la pregunta.' })} />{errors.preguntas?.[i]?.enunciado && <small role="alert">{errors.preguntas[i]?.enunciado?.message}</small>}</label><label>Puntos<input type="number" min="0.01" step="0.01" {...register(`preguntas.${i}.puntos`, { valueAsNumber: true, min: { value: 0.01, message: 'Usa un puntaje mayor que cero.' } })} />{errors.preguntas?.[i]?.puntos && <small role="alert">{errors.preguntas[i]?.puntos?.message}</small>}</label><label>Retroalimentación<textarea {...register(`preguntas.${i}.explicacion`, { required: 'Ingresa retroalimentación.' })} rows={2} />{errors.preguntas?.[i]?.explicacion && <small role="alert">{errors.preguntas[i]?.explicacion?.message}</small>}</label><div className="opcionesEditor"><p>Alternativas · selecciona la correcta</p>{p.opciones.map((_, j) => <div className="opcionEditor" key={j}><input type="radio" name={`correcta-${i}`} aria-label={`Alternativa correcta ${j + 1} de la pregunta ${i + 1}`} checked={!!preguntas[i].opciones[j].correcta} onChange={() => preguntas[i].opciones.forEach((__, k) => setValue(`preguntas.${i}.opciones.${k}.correcta`, k === j, { shouldDirty: true }))} /><label>Alternativa {j + 1}<input {...register(`preguntas.${i}.opciones.${j}.texto`, { required: 'Ingresa la alternativa.' })} />{errors.preguntas?.[i]?.opciones?.[j]?.texto && <small role="alert">{errors.preguntas[i]?.opciones?.[j]?.texto?.message}</small>}</label></div>)}</div></fieldset>)}{error && <p role="alert" className="error">{error}</p>}<button className="boton" disabled={isSubmitting}>{isSubmitting ? 'Guardando…' : 'Guardar borrador'}</button></form>}</section>
-}
-function SolicitarDocencia() {
-  const { register, handleSubmit, formState: { isSubmitting } } = useForm<{ institucion: string; motivo: string; correoInstitucional: string; archivo: FileList }>()
-  const [estado, setEstado] = useState('')
-  async function enviar(datos: { institucion: string; motivo: string; correoInstitucional: string; archivo: FileList }) { try { const form = new FormData(); form.append('datos', new Blob([JSON.stringify({ institucion: datos.institucion, motivo: datos.motivo, correoInstitucional: datos.correoInstitucional })], { type: 'application/json' })); form.append('archivo', datos.archivo[0]); await api('/api/solicitudes-docente', { method: 'POST', body: form }); setEstado('Solicitud enviada. La docencia se habilita únicamente tras la aprobación administrativa.') } catch (e) { setEstado(mensaje(e)) } }
-  return <section className="panel acceso"><h1>Solicitar docencia</h1><p>Tu cuenta conserva acceso estudiantil durante la revisión.</p><form onSubmit={handleSubmit(enviar)}><label>Institución<input {...register('institucion', { required: true })} required /></label><label>Correo institucional<input type="email" {...register('correoInstitucional', { required: true })} required /></label><label>Motivo<textarea {...register('motivo', { required: true })} required /></label><label>Comprobante PNG, máximo 2 MB<input type="file" accept="image/png" {...register('archivo', { required: true })} required /></label><button className="boton" disabled={isSubmitting}>Enviar solicitud</button></form>{estado && <p role="status">{estado}</p>}</section>
-}
-type Solicitud = { id: string; institucion: string; estado: string }
-function SolicitudesAdmin() {
-  const [pagina, setPagina] = useState<Pagina<Solicitud> | null>(null); const [error, setError] = useState(''); const [motivo, setMotivo] = useState('Aprobación verificada.')
-  async function cargar() { try { setPagina(await api<Pagina<Solicitud>>('/api/admin/solicitudes-docente?estado=PENDIENTE')) } catch (e) { setError(mensaje(e)) } }
-  useEffect(() => { api<Pagina<Solicitud>>('/api/admin/solicitudes-docente?estado=PENDIENTE').then(setPagina).catch(e => setError(mensaje(e))) }, [])
-  async function aprobar(id: string) { try { await api(`/api/admin/solicitudes-docente/${id}/aprobar`, { method: 'POST', body: JSON.stringify({ motivo }) }); await cargar(); avisar('Solicitud docente aprobada.') } catch (e) { setError(mensaje(e)) } }
-  return <section className="contenedor"><h1>Solicitudes docentes pendientes</h1><p>Revisa el comprobante privado antes de aprobar.</p><label>Motivo de decisión<input value={motivo} onChange={e => setMotivo(e.target.value)} /></label>{error && <p role="alert" className="error">{error}</p>}{pagina?.items.map(s => <article className="tarjeta" key={s.id}><h2>{s.institucion}</h2><p>Estado: {s.estado}</p><div className="acciones"><a href={`/api/admin/solicitudes-docente/${s.id}/documento`} className="boton secundario">Descargar comprobante</a><button className="boton" onClick={() => aprobar(s.id)}>Aprobar</button></div></article>)}</section>
-}

@@ -27,10 +27,12 @@ final class ActualizarSesionFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         var anterior = SecurityContextHolder.getContext().getAuthentication();
         if (anterior != null && anterior.getPrincipal() instanceof SesionOut sesion) {
-            var vigente = identidades.buscarPorId(sesion.usuarioId()).filter(CuentaAcceso::activa);
+            long epoca = anterior.getDetails() instanceof Long e ? e : 0L;
+            var vigente = identidades.buscarPorId(sesion.usuarioId()).filter(CuentaAcceso::activa)
+                    .filter(cuenta -> cuenta.epocaSesion() == epoca);
             if (vigente.isPresent()) {
                 var contexto = SecurityContextHolder.createEmptyContext();
-                contexto.setAuthentication(UsuarioDeAcceso.autenticacion(SesionOut.desde(vigente.get())));
+                contexto.setAuthentication(UsuarioDeAcceso.autenticacion(SesionOut.desde(vigente.get()), epoca));
                 SecurityContextHolder.setContext(contexto);
             } else {
                 logout.logout(request, response, anterior);

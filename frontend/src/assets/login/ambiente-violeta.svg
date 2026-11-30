@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="950" height="595" viewBox="0 0 950 595" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse id="Ambiente &#194;&#183; violeta profundo" cx="475" cy="297.5" rx="475" ry="297.5" fill="url(#paint0_radial_0_19)" fill-opacity="0.7"/>
+<defs>
+<radialGradient id="paint0_radial_0_19" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(475 297.5) scale(475 297.5)">
+<stop stop-color="#6833C7" stop-opacity="0.36"/>
+<stop offset="0.48" stop-color="#5B36D6" stop-opacity="0.16"/>
+<stop offset="1" stop-color="#101536" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

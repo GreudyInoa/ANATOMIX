@@ -1,5 +1,36 @@
 # Referencia de Figma
 
+- **Prototipo oficial:** [ANATOMIX · Prototipo UX/UI V1 · Desktop y Móvil](https://www.figma.com/design/L97lgJecBmppXw7ThA23RX/ANATOMIX-%C2%B7-Prototipo-UX-UI-V1-%C2%B7-Desktop---M%C3%B3vil?node-id=3-2&t=dg39LhaA68KPAAmR-1)
+- **Alcance implementado vs. prototipo:** el prototipo incluye módulos futuros (corazón, oído, sistema respiratorio, sistema óseo) y pantallas demostrativas; la aplicación real implementa el ojo humano en 3D, cursos privados, prácticas, exámenes, apuntes, fichas asignadas, panel administrativo acotado, seguridad Spring/CSRF/BCrypt, PostgreSQL y MongoDB.
+
+## Actualización del espacio docente · 27-11-2026
+
+El propietario confirma un inventario vivo de **156 pantallas de escritorio, 167 móviles y 323 totales**. También informa una verificación estructural de **2.600 acciones de navegación** sin solapamientos ni destinos inexistentes. Estas cifras sustituyen como referencia actual los conteos históricos inferiores, pero no se presentan como un recuento ni una reproducción realizados por Codex: la prueba completa en el reproductor interactivo continúa pendiente.
+
+En esta sesión se consultó metadata MCP de los nodos siguientes y se solicitaron capturas de `1908:1937`, `974:1430`, `1918:1940`, `547:789` y `1928:6515`. No se modificó Figma ni se auditó el resto del archivo.
+
+| Estado o pantalla | Nodo | Evidencia observada |
+|---|---|---|
+| Vista general sin solicitud | `1908:1937` | Acceso al espacio, lateral completo y CTA para solicitar docencia |
+| Mis cursos bloqueado | `1908:1730` | Módulo visible, mensaje informativo y crear curso deshabilitado |
+| Solicitar acceso | `974:1430` | Formulario integrado; nombre, institución, correo, motivo, comprobante y consentimiento |
+| Solicitud en revisión | `1011:1452` | Estado pendiente y datos enviados |
+| Solicitud rechazada | `1915:1908` | Estado y motivo de rechazo |
+| Corrección solicitada | `1918:1940` | Estado de corrección y observaciones |
+| Corregir y reenviar | `1918:1995` | Edición/reenvío dentro de Mi solicitud |
+| Solicitud aprobada | `1918:2058` | Confirmación de aprobación y habilitación docente |
+| Vista general aprobada | `583:839` | Resumen docente con menú habilitado |
+| Mis cursos vacío | `1918:3310` | Estado vacío y acción crear |
+| Mis cursos privados | `547:789` | Listado/gestión de cursos propios |
+| Crear curso | `568:831` | Flujo de creación de cinco pasos |
+| Editar curso | `1918:4637` | Formulario de edición y guardado |
+| Papelera | `569:923` | Curso recuperable y acción restaurar |
+| Menú docente móvil | `1928:6515` | Menú desplegable 390 × 844 con Inicio, cursos, actividades, estudiantes, solicitud y salida |
+
+La nueva decisión funcional no convierte los módulos bloqueados en endpoints públicos: Vista general y Mi solicitud son informativos para autenticados elegibles; cursos, actividades, estudiantes, documentos privados y mutaciones requieren rol y propiedad vigentes. El formulario visual indica PDF, JPG o PNG de hasta 10 MB, mientras el código actual acepta PNG de 2 MiB; la política queda pendiente y Figma no la resuelve.
+
+Como criterio permanente, a igual viewport la navbar conserva altura, dimensiones, isotipo, marca y márgenes; el degradado es contextual y enlaza suavemente navbar/contenido; la tipografía es Inter, el escritorio es fluido y los resplandores son independientes y discretos. La implementación prioriza Desktop First sin postergar el CRUD móvil obligatorio. Portada, login, registro, catálogo y carrusel aprobados deben someterse a pruebas de regresión visual antes de modificar estilos compartidos.
+
 Consulta MCP del 25-11-2026, exclusivamente de lectura. [Prototipo oficial](https://www.figma.com/design/L97lgJecBmppXw7ThA23RX/ANATOMIX?node-id=3-3). Fuente documental: FIG pp. 1–15 e INF pp. 1, 7, según [las claves de fuentes](REQUIREMENTS.md).
 
 ## Qué se comprobó en esta sesión

@@ -1,0 +1,112 @@
+package cl.anatomix.service.impl;
+
+import cl.anatomix.config.PapeleraD18Properties;
+import cl.anatomix.service.AlmacenamientoMaterialesService;
+import cl.anatomix.service.PurgaPapeleraService;
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * Tarea programada independiente del navegador que ejecuta la purga definitiva D18 en lotes acotados,
+ * detecta vencidos tras reinicios y coordina la limpieza física post-commit con reintentos recuperables.
+ */
+@Component
+public class PurgaPapeleraScheduler {
+    private static final Logger LOG = LoggerFactory.getLogger(PurgaPapeleraScheduler.class);
+
+    private final PurgaPapeleraService purgaService;
+    private final PapeleraD18Properties propiedades;
+    private final AlmacenamientoMaterialesService almacenamiento;
+    private final AtomicBoolean enEjecucion = new AtomicBoolean(false);
+
+    public PurgaPapeleraScheduler(
+            PurgaPapeleraService purgaService,
+            PapeleraD18Properties propiedades,
+            AlmacenamientoMaterialesService almacenamiento) {
+        this.purgaService = purgaService;
+        this.propiedades = propiedades;
+        this.almacenamiento = almacenamiento;
+    }
+
+    @Scheduled(
+            fixedDelayString = "${anatomix.papelera.intervalo-ms:900000}",
+            initialDelayString = "${anatomix.papelera.retraso-inicial-ms:60000}")
+    public void ejecutarCicloProgramado() {
+        if (!propiedades.isPurgaHabilitada()) {
+            return;
+        }
+        if (!enEjecucion.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            ejecutarLoteVencidos();
+            reintentarArchivosPendientes();
+        } finally {
+            enEjecucion.set(false);
+        }
+    }
+
+    private void ejecutarLoteVencidos() {
+        Instant corte = Instant.now().minus(propiedades.retencion());
+        List<UUID> candidatos = purgaService.buscarCursosVencidos(corte, propiedades.getLoteMaximo());
+        if (candidatos.isEmpty()) {
+            return;
+        }
+        int purgados = 0;
+        for (UUID cursoId : candidatos) {
+            try {
+                PurgaPapeleraService.ResultadoPurgaCurso resultado = purgaService.purgarCursoSiVencido(cursoId, corte);
+                if (resultado.purgado()) {
+                    purgados++;
+                    limpiarArchivosPostCommit(resultado);
+                }
+            } catch (RuntimeException ex) {
+                String tipoError = ex.getClass().getSimpleName();
+                LOG.error("Fallo controlado al purgar curso vencido {} en ciclo D18: {}", cursoId, tipoError);
+                try {
+                    purgaService.registrarErrorPurga(cursoId, tipoError);
+                } catch (RuntimeException ignored) {
+                    LOG.warn("No se pudo registrar auditoría de error de purga para curso {}", cursoId);
+                }
+            }
+        }
+        if (purgados > 0) {
+            LOG.info("Ciclo D18 finalizado: {} curso(s) vencido(s) purgado(s) definitivamente.", purgados);
+        }
+    }
+
+    private void limpiarArchivosPostCommit(PurgaPapeleraService.ResultadoPurgaCurso resultado) {
+        boolean todosEliminados = true;
+        for (UUID pendienteId : resultado.archivosPendientesIds()) {
+            boolean eliminado = purgaService.procesarArchivoPendiente(pendienteId);
+            if (!eliminado) {
+                todosEliminados = false;
+            }
+        }
+        if (todosEliminados) {
+            almacenamiento.eliminarDirectorioCursoSiVacio(resultado.cursoId());
+        }
+    }
+
+    private void reintentarArchivosPendientes() {
+        List<UUID> pendientes = purgaService.buscarArchivosPendientes(
+                Instant.now(), Math.max(propiedades.getLoteMaximo() * 3, 30));
+        if (pendientes.isEmpty()) {
+            return;
+        }
+        Set<UUID> procesados = new HashSet<>(pendientes.size());
+        for (UUID pendienteId : pendientes) {
+            if (procesados.add(pendienteId)) {
+                purgaService.procesarArchivoPendiente(pendienteId);
+            }
+        }
+    }
+}

@@ -2,6 +2,7 @@ package cl.anatomix.controller;
 
 import java.security.Principal;
 import java.util.UUID;
+import cl.anatomix.dto.AdminDtos;
 import cl.anatomix.dto.DecisionDocenteIn;
 import cl.anatomix.dto.PageDto;
 import cl.anatomix.dto.SolicitudDocenteOut;
@@ -21,7 +22,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Revisión privada de expedientes por un administrador vigente. El documento se descarga por solicitud. */
 @RestController
 @RequestMapping("/api/admin/solicitudes-docente")
 public class AdminSolicitudesController {
@@ -31,7 +31,13 @@ public class AdminSolicitudesController {
         this.servicio = servicio;
     }
 
-    @Operation(summary = "Buscar solicitudes por institución y estado")
+    @Operation(summary = "Resumen de solicitudes docentes por estado")
+    @GetMapping("/resumen")
+    public AdminDtos.ResumenSolicitudesOut resumen(Principal principal) {
+        return servicio.resumen(UUID.fromString(principal.getName()));
+    }
+
+    @Operation(summary = "Buscar solicitudes por solicitante, correo, institución y estado")
     @GetMapping
     public PageDto<SolicitudDocenteOut> listar(Principal principal, @RequestParam(required = false) EstadoSolicitud estado,
             @RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "0") int page,
@@ -45,12 +51,14 @@ public class AdminSolicitudesController {
         return servicio.detalle(UUID.fromString(principal.getName()), id);
     }
 
-    @Operation(summary = "Descargar el comprobante privado sin metadatos")
+    @Operation(summary = "Descargar o previsualizar el comprobante privado sin metadatos")
     @GetMapping(value = "/{id}/documento", produces = MediaType.IMAGE_PNG_VALUE)
-    public ResponseEntity<byte[]> documento(Principal principal, @PathVariable UUID id) {
+    public ResponseEntity<byte[]> documento(Principal principal, @PathVariable UUID id,
+            @RequestParam(defaultValue = "false") boolean inline) {
         byte[] imagen = servicio.documento(UUID.fromString(principal.getName()), id);
+        String disposicion = inline ? "inline; filename=\"comprobante.png\"" : "attachment; filename=\"comprobante.png\"";
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"comprobante.png\"").body(imagen);
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposicion).body(imagen);
     }
 
     @Operation(summary = "Aprobar y conceder capacidad docente al solicitante")

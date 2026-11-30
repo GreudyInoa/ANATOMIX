@@ -81,12 +81,13 @@ public class AuthController {
     public LoginOut entrar(@Valid @RequestBody LoginIn login, HttpServletRequest request, HttpServletResponse response) {
         Authentication verificada = autenticador.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(login.email(), login.password()));
-        SesionOut sesion = ((UsuarioDeAcceso) verificada.getPrincipal()).sesion();
+        UsuarioDeAcceso usuarioVerificado = (UsuarioDeAcceso) verificada.getPrincipal();
+        SesionOut sesion = usuarioVerificado.sesion();
         request.changeSessionId();
         request.getSession().setMaxInactiveInterval(Math.toIntExact(timeoutSesion.toSeconds()));
         tokens.saveToken(null, request, response);
         var contexto = SecurityContextHolder.createEmptyContext();
-        contexto.setAuthentication(UsuarioDeAcceso.autenticacion(sesion));
+        contexto.setAuthentication(UsuarioDeAcceso.autenticacion(sesion, usuarioVerificado.epocaSesion()));
         SecurityContextHolder.setContext(contexto);
         contextos.saveContext(contexto, request, response);
         return new LoginOut(sesion.usuarioId(), sesion.nombre(), sesion.capacidades(),

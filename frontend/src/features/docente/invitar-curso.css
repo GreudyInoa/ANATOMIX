@@ -1,0 +1,848 @@
+/* Invitar estudiantes y Participantes — compacto 1440x900 / 1366x768 */
+.invitarVista {
+  width: 100%;
+  max-width: 1060px;
+  margin: 0;
+  color: #f5f7ff;
+}
+
+.invitarMigas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #a8b6d7;
+}
+
+.invitarMigaVolver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #b7c2e2;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.invitarMigaVolver:hover {
+  color: #ffffff;
+}
+
+.invitarMigaVolver:focus-visible {
+  outline: 2px solid #31d6ed;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.invitarMigaSep {
+  color: #6b78a6;
+}
+
+.invitarMigaActual {
+  color: #f5f7ff;
+  font-weight: 600;
+}
+
+.invitarEncabezado {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.invitarIndicador {
+  width: 4px;
+  flex: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #b24bfb 0%, #883eff 100%);
+  box-shadow: 0 0 12px rgba(178, 75, 251, 0.55);
+}
+
+.invitarEncabezado h1 {
+  margin: 0 0 3px;
+  font-size: 29px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+}
+
+.invitarEncabezado p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #b8c4e4;
+}
+
+.invitarAnuncio {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid rgba(49, 214, 237, 0.45);
+  border-radius: 12px;
+  background: rgba(49, 214, 237, 0.12);
+  color: #cff8ff;
+  font-size: 13.5px;
+}
+
+.invitarError {
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+
+.invitarGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.invitarTarjeta {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  border: 1.25px solid rgba(154, 98, 255, 0.52);
+  border-radius: 16px;
+  background: linear-gradient(130deg, rgba(22, 24, 68, 0.92) 0%, rgba(12, 18, 52, 0.94) 100%);
+  box-shadow: 0 10px 26px rgba(5, 10, 32, 0.34), inset 0 0 24px rgba(136, 62, 255, 0.06);
+}
+
+.invitarTarjetaCabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.invitarTarjetaCabeceraEspaciada {
+  justify-content: space-between;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(147, 130, 255, 0.18);
+}
+
+.invitarTarjetaCabeceraIzq {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.invitarIconoCaja {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: rgba(136, 62, 255, 0.24);
+  border: 1px solid rgba(178, 75, 251, 0.5);
+  color: #d9b8ff;
+  display: grid;
+  place-items: center;
+}
+
+.invitarIconoCaja svg {
+  width: 19px;
+  height: 19px;
+}
+
+.invitarTarjetaTitulo {
+  min-width: 0;
+}
+
+.invitarTarjetaTitulo h2 {
+  margin: 0 0 2px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+}
+
+.invitarTarjetaTitulo p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #aebae0;
+}
+
+.invitarCampoBloque {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.invitarEtiqueta {
+  font-size: 13px;
+  font-weight: 600;
+  color: #d2dbf5;
+}
+
+.invitarFilaCopiar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.invitarCodigoCaja {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid rgba(164, 108, 255, 0.56);
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(64, 38, 128, 0.56) 0%, rgba(44, 30, 96, 0.45) 100%);
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+
+.invitarEnlaceCaja {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid rgba(120, 134, 194, 0.35);
+  border-radius: 10px;
+  background: rgba(8, 15, 42, 0.85);
+  color: #dce3fb;
+  font-size: 13px;
+}
+
+.invitarEnlaceCaja svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: #9ba8d6;
+}
+
+.invitarEnlaceCaja span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.invitarBotonCopiar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  min-width: 126px;
+  padding: 0 14px;
+  border: 1px solid rgba(203, 152, 255, 0.45);
+  border-radius: 10px;
+  background: linear-gradient(90deg, #9b4cf5 0%, #7d36ec 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(125, 54, 236, 0.32);
+}
+
+.invitarBotonCopiar:hover {
+  filter: brightness(1.08);
+}
+
+.invitarBotonCopiar:focus-visible,
+.invitarRegenerarBtn:focus-visible,
+.invitarBotonParticipantes:focus-visible,
+.invitarBotonVolver:focus-visible,
+.invitarBotonPrimario:focus-visible,
+.invitarBotonSecundario:focus-visible {
+  outline: 2px solid #31d6ed;
+  outline-offset: 2px;
+}
+
+.invitarBotonCopiar svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.invitarEstadoFila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(147, 130, 255, 0.16);
+}
+
+.invitarEstadoPildora {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.invitarEstadoPildora svg {
+  width: 14px;
+  height: 14px;
+}
+
+.invitarEstadoPildora.activa {
+  background: rgba(20, 184, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+
+.invitarEstadoPildora.inactiva {
+  background: rgba(168, 182, 215, 0.14);
+  border: 1px solid rgba(168, 182, 215, 0.38);
+  color: #cbd5f0;
+}
+
+.invitarEstadoSep {
+  width: 1px;
+  height: 22px;
+  background: rgba(147, 130, 255, 0.22);
+}
+
+.invitarRegenerarBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #d7dff8;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.invitarRegenerarBtn:hover {
+  background: rgba(136, 62, 255, 0.16);
+  color: #ffffff;
+}
+
+.invitarRegenerarBtn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.invitarInactivaBloque {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.invitarInactivaBloque p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #c1cbe5;
+}
+
+.invitarContadorPildora {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(112, 74, 218, 0.28);
+  border: 1px solid rgba(160, 118, 255, 0.44);
+  color: #e2d5ff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.invitarTarjetaCuerpoInscritos {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.invitarVacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 14px 10px 6px;
+}
+
+.invitarVacioIcono {
+  width: 36px;
+  height: 36px;
+  color: #9ba8d6;
+  display: grid;
+  place-items: center;
+}
+
+.invitarVacioIcono svg {
+  width: 34px;
+  height: 34px;
+}
+
+.invitarVacio h3 {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f5f7ff;
+}
+
+.invitarVacio p {
+  margin: 0 0 8px;
+  max-width: 280px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #aebae0;
+}
+
+.invitarResumenInscritos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.invitarListaRecientes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.invitarItemReciente {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(120, 134, 194, 0.24);
+  background: rgba(9, 17, 46, 0.62);
+}
+
+.invitarItemDatos {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.invitarItemDatos strong {
+  font-size: 13.5px;
+  color: #f5f7ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invitarItemDatos small {
+  font-size: 12px;
+  color: #9aa7d2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invitarItemFecha {
+  font-size: 12px;
+  color: #aebae0;
+  white-space: nowrap;
+}
+
+.invitarMasInscritos {
+  margin: 0;
+  font-size: 12.5px;
+  color: #aebae0;
+}
+
+.invitarBotonParticipantes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgba(132, 148, 206, 0.45);
+  border-radius: 10px;
+  background: rgba(14, 24, 62, 0.72);
+  color: #f0f3ff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.invitarBotonParticipantes:hover {
+  background: rgba(136, 62, 255, 0.2);
+  border-color: rgba(178, 75, 251, 0.7);
+}
+
+.invitarBotonParticipantes svg {
+  width: 16px;
+  height: 16px;
+}
+
+.invitarAvisoPrivacidad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid rgba(49, 214, 237, 0.45);
+  border-radius: 12px;
+  background: rgba(13, 38, 66, 0.45);
+  color: #dce9ff;
+  font-size: 13.5px;
+}
+
+.invitarAvisoPrivacidad svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: #31d6ed;
+}
+
+.invitarAvisoPrivacidad p {
+  margin: 0;
+}
+
+.invitarPie {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(147, 130, 255, 0.18);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.invitarBotonVolver {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgba(124, 138, 196, 0.42);
+  border-radius: 10px;
+  background: rgba(12, 20, 54, 0.76);
+  color: #f0f3ff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.invitarBotonVolver:hover {
+  background: rgba(136, 62, 255, 0.18);
+  border-color: rgba(178, 75, 251, 0.65);
+}
+
+.invitarDialogo {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(460px, calc(100vw - 32px));
+  max-width: 460px;
+  height: fit-content;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 20px 22px;
+  border: 1.5px solid rgba(178, 75, 251, 0.65);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #1b1e54 0%, #0e163e 100%);
+  color: #f5f7ff;
+  box-shadow: 0 18px 46px rgba(4, 8, 28, 0.6);
+}
+
+.invitarDialogo::backdrop {
+  background: rgba(4, 9, 26, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.invitarDialogo h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.invitarDialogo p {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #c7d1ee;
+}
+
+.invitarDialogoAcciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.invitarBotonPrimario,
+.invitarBotonSecundario {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.invitarBotonPrimario {
+  border: 1px solid rgba(203, 152, 255, 0.5);
+  background: linear-gradient(90deg, #9b4cf5 0%, #7d36ec 100%);
+  color: #ffffff;
+}
+
+.invitarBotonSecundario {
+  border: 1px solid rgba(147, 130, 255, 0.45);
+  background: rgba(16, 26, 66, 0.75);
+  color: #e4eafc;
+}
+
+/* Vista Participantes */
+.participantesEncabezado {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.participantesTituloGrupo {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.participantesAccionesTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.participantesFiltros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border: 1px solid rgba(147, 130, 255, 0.28);
+  border-radius: 14px;
+  background: rgba(14, 22, 58, 0.85);
+}
+
+.participantesFiltros label {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #c1cbe5;
+}
+
+.participantesCampoBuscar {
+  flex: 1 1 260px;
+}
+
+.participantesCampoOrden {
+  flex: 0 1 190px;
+}
+
+.participantesFiltros input,
+.participantesFiltros select {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(147, 130, 255, 0.36);
+  border-radius: 9px;
+  background: rgba(8, 16, 42, 0.92);
+  color: #f5f7ff;
+  font-size: 14px;
+}
+
+.participantesTablaContenedor {
+  overflow-x: auto;
+  border: 1px solid rgba(147, 130, 255, 0.34);
+  border-radius: 14px;
+  background: rgba(15, 22, 58, 0.88);
+}
+
+.participantesTabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.participantesTabla th {
+  text-align: left;
+  padding: 11px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9ba8d6;
+  border-bottom: 1px solid rgba(147, 130, 255, 0.22);
+}
+
+.participantesTabla td {
+  padding: 11px 16px;
+  border-bottom: 1px solid rgba(147, 130, 255, 0.12);
+  color: #e4e9fc;
+}
+
+.participantesTabla tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.participantesNombre {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.participantesCorreo {
+  color: #bac5e6;
+}
+
+.participantesFecha {
+  color: #aebae0;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.participantesVacio {
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 28px 20px;
+}
+
+.participantesVacio h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.participantesVacio p {
+  margin: 0 0 8px;
+  max-width: 440px;
+  font-size: 14px;
+  color: #b8c4e4;
+}
+
+.participantesPaginaTexto {
+  font-size: 13px;
+  color: #c1cbe5;
+}
+
+/* Menú de tres puntos en tarjetas de Mis cursos publicados */
+.cursosMenuContenedor {
+  position: relative;
+}
+
+.cursosMenuBoton {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 1px solid rgba(158, 114, 239, 0.55);
+  border-radius: 10px;
+  background: rgba(16, 32, 73, 0.72);
+  color: #f5f7ff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cursosMenuBoton:hover {
+  background: rgba(136, 62, 255, 0.24);
+  border-color: #b24bfb;
+}
+
+.cursosMenuBoton:focus-visible {
+  outline: 2px solid #31d6ed;
+  outline-offset: 2px;
+}
+
+.cursosMenuLista {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 178px;
+  padding: 6px;
+  border: 1px solid rgba(168, 112, 255, 0.55);
+  border-radius: 12px;
+  background: #121a49;
+  box-shadow: 0 12px 28px rgba(4, 8, 28, 0.55);
+  display: grid;
+  gap: 4px;
+}
+
+.cursosMenuLista button {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #edf1ff;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cursosMenuLista button:hover {
+  background: rgba(136, 62, 255, 0.25);
+}
+
+.cursosMenuLista button.peligro {
+  color: #ff9cb0;
+}
+
+.cursosMenuLista button.peligro:hover {
+  background: rgba(204, 48, 84, 0.28);
+}
+
+.cursosMetaFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cursosInscritosBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(112, 74, 218, 0.22);
+  border: 1px solid rgba(160, 118, 255, 0.36);
+  color: #ded2ff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cursosBotonInvitar {
+  background: linear-gradient(90deg, #9b4cf5 0%, #7d36ec 100%);
+  border: 1px solid rgba(203, 152, 255, 0.45);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(125, 54, 236, 0.3);
+}
+
+@media (max-width: 980px) {
+  .invitarGrid {
+    grid-template-columns: 1fr;
+  }
+}

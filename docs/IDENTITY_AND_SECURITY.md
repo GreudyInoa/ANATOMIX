@@ -1,6 +1,22 @@
 # Propuesta P1: identidad y seguridad
 
-**Estado: enfoque aprobado el 25-11-2026; parámetros operativos y contrato exacto aún propuestos.** Fuentes: OF pp. 4–5, 13–15; HU pp. 1, 5, 7, 9, 14–15; BD pp. 1, 4, 6; API pp. 1, 5–9. La aprobación eligió sesión/CSRF/BCrypt, cuenta permanente con roles/perfiles y catálogo poslogin con retorno contextual; no existe configuración ejecutable.
+## Perfil propio y contexto de experiencia implementados · 27-11-2026
+
+La elección `educativa|docente` es estado de presentación en `sessionStorage`: no contiene credenciales, no concede capacidades y se elimina con el logout. Se fija solo tras un login correcto. Las rutas incompatibles se redirigen por UX, mientras las decisiones de acceso continúan en Spring Security y en servicios.
+
+El perfil propio expone UUID, nombre, correo normalizado y capacidades. `PUT /api/me` actualiza nombre/correo bajo transacción y mantiene la restricción única de PostgreSQL. `PATCH /api/me/password` valida la contraseña actual con `PasswordEncoder`, valida la nueva con la política de 12 caracteres y 72 bytes, y guarda BCrypt. La sesión actual permanece vigente. No existe todavía un registro compartido de sesiones que permita revocar de forma fiable las demás; esa política permanece abierta y la interfaz no afirma haberlas cerrado.
+
+Preferencias de correo, exportación/consulta de privacidad y baja de cuenta no tienen persistencia implementada. Se presentan deshabilitadas o mediante un aviso explícito, sin enviar mutaciones.
+
+## Estado contrastado para el espacio docente · 27-11-2026
+
+La sesión Spring Security con CSRF, BCrypt, CORS acotado, UUID permanente, roles acumulables y aprobación administrativa ya tiene implementación. El nuevo espacio docente no cambia ese límite: una cuenta autenticada elegible puede navegar por Vista general y Mi solicitud antes de ser `DOCENTE`, pero las rutas de cursos, actividades, estudiantes, documentos privados y toda mutación docente requieren la capacidad vigente y propiedad en Service. Las pantallas bloqueadas son información, no autorización.
+
+La solicitud existente usa un expediente PENDIENTE y decisiones APROBADA, RECHAZADA o CORRECCION_SOLICITADA. Aprobación agrega rol/perfil a la misma cuenta. Rechazo o corrección permiten crear un expediente nuevo conservando historia; aún falta decidir cómo se representa explícitamente el recorrido «corregir y reenviar» y si requiere relación entre expedientes. No se debe sobrescribir la decisión anterior.
+
+El contrato actual de archivo acepta exclusivamente PNG, máximo 2 MiB y 4 millones de píxeles, lo recodifica sin metadatos y lo guarda en `bytea`. Figma muestra PDF, JPG o PNG de hasta 10 MB. La ampliación queda pendiente de una decisión de política de archivos, privacidad, inspección y retención; no se adopta por referencia visual.
+
+**Estado histórico de P1:** enfoque aprobado el 25-11-2026; los parámetros que no aparecen en el contrato ejecutable I1.2 continúan propuestos. Fuentes: OF pp. 4–5, 13–15; HU pp. 1, 5, 7, 9, 14–15; BD pp. 1, 4, 6; API pp. 1, 5–9. La aprobación eligió sesión/CSRF/BCrypt, cuenta permanente con roles/perfiles y catálogo poslogin con retorno contextual.
 
 ## Sesión recomendada frente a JWT
 

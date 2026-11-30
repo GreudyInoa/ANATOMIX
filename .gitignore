@@ -65,6 +65,10 @@ Desktop.ini
 /tmp/
 /output/
 .playwright-mcp/
+.playwright-cli/
+.superpowers/
+.agy-*
+/design-references/
 design/assets/3d/originals/*
 !design/assets/3d/originals/.gitkeep
 design/assets/3d/derived/*

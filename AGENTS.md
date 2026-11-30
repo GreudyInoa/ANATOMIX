@@ -1,4 +1,51 @@
 # Instrucciones de desarrollo de ANATOMIX
+## Modo temporal de desarrollo acelerado — Prioridad del propietario
+
+Debido a la proximidad de la entrega académica, se activa temporalmente una metodología de implementación rápida. Esta sección prevalece sobre las instrucciones de metodología, herramientas y verificación posteriores que resulten contradictorias.
+
+- Implementar directamente la funcionalidad solicitada.
+- Leer únicamente los archivos de código necesarios.
+- No releer toda la documentación ni repetir auditorías anteriores.
+- No activar Superpowers, brainstorming, writing-plans, TDD, subagentes, worktrees ni flujos extensos de planificación.
+- No cargar skills adicionales salvo que sean imprescindibles u obligatorias.
+- Consultar Figma MCP únicamente cuando falten referencias visuales necesarias.
+- Consultar Context7 únicamente ante dudas técnicas relevantes.
+- No ejecutar Playwright ni generar capturas automáticas.
+- No ejecutar suites de pruebas automatizadas, Maven Verify, Lighthouse ni verificaciones completas sin autorización expresa. Informar si un cambio crítico requiere validación antes de considerarse terminado.
+- No ejecutar repetidamente typecheck, lint y build. Reservar las comprobaciones para el cierre de módulos o cuando el propietario las solicite.
+- Trabajar exclusivamente en escritorio por ahora. La adaptación móvil se pospone, pero continúa siendo un requisito académico pendiente.
+- No crear documentos de planificación adicionales.
+- Actualizar documentación y bitácora únicamente al cerrar módulos importantes.
+- Entregar informes breves, indicando cambios realizados, archivos afectados y limitaciones reales.
+- Detenerse cuando termine la implementación solicitada.
+- No hacer commit ni push sin autorización.
+
+Mantener íntegramente la arquitectura aprobada, las restricciones de seguridad, la autorización por rol y propiedad, la integridad de datos y las funcionalidades existentes.
+
+La identidad del usuario es permanente. Las experiencias educativa y docente permanecen separadas. El login determina el destino de navegación, sin conceder permisos adicionales. El cierre de sesión devuelve a la portada pública.
+
+Prioridad inmediata: CRUD de cursos, actividades educativas, estudiantes, explorador anatómico 3D y requisitos obligatorios del profesor.
+
+No sacrificar funcionalidades esenciales por perfeccionamiento estético secundario. No declarar pruebas o validaciones que no se hayan realizado.
+
+## Comentarios y limpieza del código
+
+Regla permanente obligatoria en todos los incrementos futuros (tanto para Antigravity como para Codex):
+
+- Priorizar código limpio, legible y autoexplicativo.
+- No añadir comentarios que expliquen operaciones evidentes.
+- No generar JavaDoc innecesario.
+- No comentar getters, setters, atributos o métodos sencillos.
+- No añadir comentarios redundantes sobre componentes React.
+- No utilizar separadores decorativos extensos.
+- No numerar artificialmente bloques de código mediante comentarios.
+- No dejar explicaciones del proceso de implementación dentro del código.
+- Utilizar nombres descriptivos para variables, clases, métodos y componentes.
+- Conservar únicamente comentarios que expliquen decisiones complejas, seguridad, concurrencia, transacciones o comportamientos no evidentes.
+- Conservar licencias, atribuciones y documentación obligatoria.
+- Eliminar comentarios redundantes en los archivos intervenidos sin eliminar comentarios necesarios solo para reducir líneas.
+- No realizar una limpieza masiva del repositorio.
+- No modificar migraciones Flyway ya aplicadas.
 
 ## Contexto y fuentes
 
@@ -48,6 +95,10 @@ Aplicar [estrategia de pruebas](docs/TESTING_STRATEGY.md): JUnit/Mockito, integr
 Antes de editar, revisar Git y proteger trabajo existente. No borrar archivos ajenos ni revertir cambios del usuario. Conventional Commits cuando se autoricen commits; preservar historial real distribuido en tres semanas por parte. No fabricar fechas, entrevistas, pruebas, resultados, avances ni registros de IA. Push, publicación y cambios remotos requieren estar dentro del encargo. Nunca incluir secretos o artefactos de compilación.
 
 Actualizar documentación, trazabilidad, estado y [bitácora IA](docs/AI_LOG.md) con actividades comprobables. La entrega académica requiere informe formal, fuentes APA 7 y evidencias reales; estos Markdown no reemplazan el informe. Una tarea termina cuando satisface sus criterios, se verificó lo aplicable, se revisó el diff y se informaron fallos y límites. WebXR es experimental y MediaPipe futuro, fuera del MVP.
+
+## Densidad visual y dimensiones
+
+Toda nueva pantalla de ANATOMIX debe utilizar dimensiones compactas, coherentes con las interfaces aprobadas. Priorizar 1440×900 y 1366×768 al 100 % de zoom. Evitar tarjetas sobredimensionadas, encabezados gigantes, botones innecesariamente grandes, información repetitiva y espacios verticales excesivos. Utilizar componentes reutilizables, desplegables y divulgación progresiva. No aplicar zoom CSS, transform: scale ni recortar contenido artificialmente para evitar desplazamientos. Conservar accesibilidad y futura adaptación móvil. Aplicar en incrementos posteriores sin modificar retroactivamente pantallas aprobadas.
 
 ## Estado y límite del cierre de planificación
 

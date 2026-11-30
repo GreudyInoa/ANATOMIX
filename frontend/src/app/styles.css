@@ -1,6 +1,11 @@
 @import "tailwindcss";
+@font-face { font-family: AnatomixInter; src: url('../assets/fonts/Inter-Regular.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: AnatomixInter; src: url('../assets/fonts/Inter-SemiBold.woff2') format('woff2'); font-style: normal; font-weight: 600; font-display: swap; }
+@font-face { font-family: AnatomixInter; src: url('../assets/fonts/Inter-Bold.woff2') format('woff2'); font-style: normal; font-weight: 700; font-display: swap; }
 @theme { --font-sans: Inter, system-ui, sans-serif; --color-fondo: #070d29; --color-texto: #f5f7ff; --color-secundario: #d6daf4; }
 :root { font-family: Inter, system-ui, sans-serif; color: #f5f7ff; background: #070d29; }
+:root { --anatomix-nav-altura: clamp(68px, min(5.833vw, 9.333vh), 168px); --anatomix-nav-margen: clamp(32px, 3.403vw, 110px); --anatomix-nav-logo: clamp(42px, min(3.611vw, 5.778vh), 104px); --anatomix-nav-marca: clamp(27px, min(2.361vw, 3.778vh), 68px); --anatomix-nav-gap: clamp(9px, min(.764vw, 1.222vh), 22px); }
+.catalogoMarca span,.docenteMarca span{line-height:1}
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 0; }
 button, input, textarea, select { font: inherit; }
@@ -8,6 +13,41 @@ button { cursor: pointer; }
 button:disabled { cursor: wait; opacity: .55; }
 a { color: #b5c4ff; }
 :focus-visible { outline: 3px solid #4de9ff; outline-offset: 3px; }
+.portadaViewport { min-height: 100svh; overflow-x: clip; background: #070d29; }
+.perfilEducativo{min-height:100svh;background:radial-gradient(circle at 75% 40%,rgba(84,51,170,.2),transparent 45%),linear-gradient(115deg,#07132f,#111c43);color:#f7f7ff}.perfilEducativo .catalogoNav{gap:clamp(18px,4vw,65px)}
+.perfilEducativo .catalogoHeader{--catalogo-nav:var(--anatomix-nav-altura)}
+.perfilEducativo .catalogoHeader>.perfilBoton{justify-self:end}
+.cabeceraAutenticada{grid-template-columns:1fr auto;background:linear-gradient(90deg,#080f2c 0%,#10163c 55%,#171044 100%)}
+.cabeceraAutenticada>.perfilBoton{justify-self:end}
+.portadaCanvas { --portada-nav: clamp(68px, min(5.833vw, 9.333vh), 168px); width: 100%; height: max(640px, 100svh); display: grid; grid-template-rows: var(--portada-nav) minmax(0, 1fr); overflow: clip; isolation: isolate; background: linear-gradient(111.3179deg, #070d29 0%, #171044 98.039%); font-family: AnatomixInter, Inter, system-ui, sans-serif; }
+.portadaDecoracion { z-index: 0; top: var(--portada-nav); left: -8vw; width: 116vw; height: calc(100% - var(--portada-nav)); }
+.portadaHeader { height: var(--portada-nav); background-color: #080f2c; background-image: linear-gradient(90deg, #080f2c 0%, #0d1033 52%, #17103f 100%); box-shadow: none; }
+.portadaHeaderInterior { max-width: 3200px; padding-inline: clamp(32px, 3.403vw, 110px); }
+.portadaMarca { gap: clamp(9px, min(.764vw, 1.222vh), 22px); }
+.portadaIsotipo { width: clamp(42px, min(3.611vw, 5.778vh), 104px); height: clamp(42px, min(3.611vw, 5.778vh), 104px); }
+.portadaNombre { font-size: clamp(27px, min(2.361vw, 3.778vh), 68px); letter-spacing: -.015em; }
+.portadaNombre, .portadaLogin, .portadaExplorar, .portadaComo { color: #fff; }
+.portadaLogin { width: clamp(170px, min(13.889vw, 22.222vh), 400px); height: clamp(42px, min(3.333vw, 5.333vh), 96px); border: clamp(1.2px, .104vw, 3px) solid rgba(48,223,255,.8); border-radius: clamp(16px, 1.25vw, 36px); font-size: clamp(18px, min(1.389vw, 2.222vh), 40px); line-height: 1.2; }
+.portadaBotonPrimario { background: linear-gradient(90deg, #b94ef5 0%, #7624d5 42%, #430a9c 100%); box-shadow: inset 0 2px 3px rgba(255,255,255,.33), 0 5px 15px rgba(176,71,255,.46); }
+.portadaBotonPrimario:hover { filter: brightness(1.08); }
+.portadaTituloDegradado { color: transparent; background: linear-gradient(151.5309deg, #e580ff 0%, #9d42ff 98.039%); background-clip: text; -webkit-background-clip: text; }
+.portadaHero { max-width: 3200px; min-height: 0; padding-left: clamp(64px, 8.333vw, 240px); column-gap: clamp(24px, min(2.5vw, 4vh), 72px); grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); align-items: stretch; }
+.portadaContenido { z-index: 2; align-self: start; padding-top: clamp(64px, 9.889vh, 178px); padding-bottom: clamp(40px, 5vh, 90px); }
+.portadaCapsula { flex: none; width: clamp(325px, min(26.057vw, 41.689vh), 750px); height: clamp(49px, min(3.967vw, 6.347vh), 114px); margin-bottom: clamp(27px, min(2.407vw, 3.85vh), 69px); border: clamp(1px, .083vw, 2.4px) solid rgba(158,81,248,.85); border-radius: 999px; background: linear-gradient(90deg,#39205f,#23123f); box-shadow: 0 0 16px 1px rgba(163,66,248,.25); font-size: clamp(20px, min(1.556vw, 2.489vh), 45px); line-height: 1.2; }
+.portadaTitulo { width: 100%; margin-bottom: clamp(27px, min(2.333vw, 3.733vh), 67px); font-size: clamp(52px, min(4.82vw, 8.213vh), 148px); line-height: 1.136; letter-spacing: 0; }
+.portadaTituloAcento { font-size: 1.03em; }
+.portadaDescripcion { width: 100%; margin-bottom: clamp(55px, min(5.729vw, 9.167vh), 165px); font-size: clamp(20px, min(1.711vw, 2.738vh), 49px); line-height: 1.2; }
+.portadaAcciones { width: min(100%, clamp(469px, min(45.833vw, 73.333vh), 1320px)); max-width: none; gap: clamp(17px, min(1.833vw, 2.933vh), 53px); }
+.portadaExplorar, .portadaComo { min-width: 0; height: clamp(55px, min(4.965vw, 7.944vh), 143px); font-size: clamp(19px, min(1.528vw, 2.444vh), 44px); line-height: 1.2; white-space: nowrap; }
+.portadaExplorar { flex: 296 1 0; border: clamp(1.2px, .104vw, 3px) solid rgba(48,223,255,.8); border-radius: clamp(16px, 1.25vw, 36px); }
+.portadaFlecha { margin-left: clamp(10px, .972vw, 28px); }
+.portadaComo { flex: 280 1 0; border: clamp(1.3px, .118vw, 3.4px) solid #8096ff; border-radius: clamp(18px, 1.667vw, 48px); background: linear-gradient(90deg,#26376f,#0d143d); box-shadow: 0 0 14px 1px rgba(77,101,255,.28); }
+.portadaPlay { margin-right: clamp(10px, .972vw, 28px); font-size: 1.1em; }
+.portadaReservaTorso { position: absolute; z-index: 1; top: clamp(6.3px, calc(2.27vw - 24.69px), 8px); left: max(calc(42.96vw + 105px), calc(54.69vw - 120px)); width: min(52.9vw, clamp(638px, 83.055vh, 874px)); aspect-ratio: 1117 / 1409; min-height: 0; filter: drop-shadow(0 0 24px rgba(64,190,255,.12)) drop-shadow(0 0 34px rgba(178,62,255,.1)); }
+.portadaAnatomia { display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; transform: none; }
+@media (min-width: 1600px) {
+  .portadaReservaTorso { top: clamp(-6.8px, calc(89.2px - 5vw), 8px); }
+}
 .sitio { min-height: 100svh; display: flex; flex-direction: column; background: radial-gradient(ellipse at 80% 8%, #24164d 0%, transparent 40%), linear-gradient(115deg,#070d29,#111136); overflow-x: clip; }
 .saltar { position: absolute; top: -100px; left: 1rem; z-index: 10; background: #fff; color: #070d29; padding: .5rem; }
 .saltar:focus { top: .5rem; }
@@ -51,7 +91,7 @@ main { flex: 1; }
 .pildora { display: inline-block; border: 1px solid #47d9ee; color: #79eafa; border-radius: 99px; padding: .3rem .7rem; font-size: .8rem; font-weight: 700; }
 .acceso { width: min(460px, calc(100% - 2rem)); margin: 4rem auto; }
 form label, .filtros label, .opcionEditor label, .contenedor > label { display: grid; gap: .4rem; font-weight: 650; margin: .8rem 0; }
-input:not([type=radio]):not([type=file]), textarea, select { width: 100%; min-width: 0; border: 1px solid #5c6c9c; border-radius: .7rem; background: #0a1633; padding: .75rem; color: white; }
+input:not([type=radio]):not([type=checkbox]):not([type=file]), textarea, select { width: 100%; min-width: 0; border: 1px solid #5c6c9c; border-radius: .7rem; background: #0a1633; padding: .75rem; color: white; }
 input[type=file] { width: 100%; }
 label small, .error { color: #ffb4c3; }
 .exito { color: #7bf4c6; }

@@ -139,11 +139,15 @@ class SolicitudDocenteTests extends PruebasHttp {
                 Integer.class, solicitante.id())).isOne();
         assertThat(sql.queryForObject("select solicitud_aprobada_id from perfil_docente where usuario_id=?",
                 UUID.class, solicitante.id())).isEqualTo(UUID.fromString(id));
+        assertThat(cliente.get("/api/docente/actividades").statusCode()).isEqualTo(200);
         cliente.problema(cliente.get(LISTADO), 403);
         admin.problema(admin.post(detalle + "/rechazar", Map.of("motivo", "Decisión repetida")), 409);
         admin.problema(admin.get(LISTADO + "/" + UUID.randomUUID() + "/documento"), 404);
         sql.update("delete from usuario_rol where usuario_id=? and rol='DOCENTE'", solicitante.id());
         verificarCapacidades(cliente, "ESTUDIANTE");
+        cliente.problema(cliente.get("/api/docente/actividades"), 403);
+        assertThat(cliente.json(cliente.get("/api/auth/me"), 200).required("usuarioId").asText())
+                .isEqualTo(solicitante.id().toString());
     }
 
     @Test

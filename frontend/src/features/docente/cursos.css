@@ -1,0 +1,5485 @@
+.cursosTitulo { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; }
+.cursosFiltros { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0 0 1.25rem; }
+.cursosFiltros label { display: grid; gap: .35rem; margin: 0; min-width: 12rem; color: #c9cdf0; font-size: .85rem; }
+.cursosFiltros input, .cursosFiltros select { min-height: 2.5rem; padding: 0 .85rem; border: 1px solid rgb(147 130 255 / 35%); border-radius: 12px; background: rgb(12 19 52 / 85%); color: #f5f7ff; font: inherit; }
+.cursosLista { display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
+.cursosTarjeta { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.1rem 1.4rem; border: 1px solid rgb(147 130 255 / 30%); border-radius: 18px; background: rgb(16 24 66 / 70%); }
+.cursosTexto { min-width: 0; }
+.cursosTexto h2 { margin: .4rem 0 .25rem; font-size: 1.15rem; overflow-wrap: anywhere; }
+.cursosTexto p { margin: 0 0 .4rem; color: #c9cdf0; overflow-wrap: anywhere; }
+.cursosTexto small { color: #9aa2d6; }
+.cursosEtiquetas { display: flex; gap: .5rem; }
+.cursosPildora { padding: .15rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 600; background: rgb(147 130 255 / 22%); color: #d9d3ff; }
+.cursosPildora.publicado { background: rgb(52 211 235 / 20%); color: #8defff; }
+.cursosPildora.eliminado { background: rgb(255 120 140 / 20%); color: #ffb3bf; }
+.cursosAcciones { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: flex-end; }
+.cursosPeligro { background: rgb(190 50 80 / 85%); }
+.cursosAviso { margin: 0 0 1rem; padding: .7rem 1rem; border-radius: 12px; background: rgb(52 211 235 / 15%); color: #bff6ff; }
+.cursosPaginas { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.25rem; }
+.cursosFormulario { max-width: 640px; }
+
+/* Mis cursos — vista docente compacta consistente con Vista general */
+.docenteContenido.docenteContenidoCursos {
+  padding: 22px 38px 36px 40px;
+}
+
+.cursosVista {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0;
+}
+
+.cursosVista .docenteTitulo.cursosTitulo {
+  max-width: none;
+  margin: 0 0 18px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.cursosEncabezadoTexto {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.cursosIndicador {
+  width: 4px;
+  flex: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #b24bfb 0%, #883eff 100%);
+  box-shadow: 0 0 12px rgba(178, 75, 251, 0.55);
+}
+
+.cursosVista .docenteTitulo h1 {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 38px;
+  letter-spacing: -0.015em;
+  color: #f5f7ff;
+  margin: 0 0 4px;
+}
+
+.cursosVista .docenteTitulo p {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 22px;
+  color: #c1cbe5;
+  margin: 0;
+}
+
+.cursosCabeceraAcciones {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cursosBotonCrear {
+  min-height: 42px;
+  padding: 0 22px;
+  border: 1px solid rgba(203, 152, 255, 0.5);
+  border-radius: 12px;
+  background: linear-gradient(90deg, #b54ef5 0%, #883eff 58%, #6d28e8 100%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(136, 62, 255, 0.36);
+}
+
+.cursosBotonPapelera {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid rgba(178, 75, 251, 0.52);
+  border-radius: 12px;
+  background: rgba(16, 32, 73, 0.65);
+  color: #e2e7fb;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cursosBotonPapelera:hover {
+  background: rgba(136, 62, 255, 0.22);
+  border-color: #b24bfb;
+}
+
+.cursosBotonBloqueado {
+  min-height: 42px;
+  padding: 0 20px;
+  border: 1px solid rgba(168, 182, 215, 0.28);
+  border-radius: 12px;
+  background: rgba(31, 38, 78, 0.72);
+  color: #a8b6d7;
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: none;
+}
+
+.cursosBotonBloqueado:disabled {
+  opacity: 0.86;
+  cursor: not-allowed;
+}
+
+.cursosBotonBloqueado img {
+  width: 16px;
+  height: 16px;
+  opacity: 0.85;
+}
+
+.cursosVista .cursosFiltros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  margin: 0 0 18px;
+  padding: 16px 20px;
+  border: 1px solid rgba(147, 130, 255, 0.3);
+  border-radius: 16px;
+  background: linear-gradient(110deg, rgba(16, 32, 73, 0.84) 0%, rgba(11, 20, 57, 0.92) 100%);
+}
+
+.cursosVista .cursosFiltros label {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  flex: 0 1 190px;
+  min-width: 160px;
+  color: #c1cbe5;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.cursosVista .cursosFiltros label:first-child {
+  flex: 1 1 280px;
+  min-width: 220px;
+}
+
+.cursosVista .cursosFiltros input,
+.cursosVista .cursosFiltros select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid rgba(147, 130, 255, 0.38);
+  border-radius: 10px;
+  background: rgba(8, 18, 45, 0.9);
+  color: #f5f7ff;
+  font-size: 14.5px;
+  font-weight: 400;
+}
+
+.cursosVista .cursosFiltros input::placeholder {
+  color: #8f9dc4;
+}
+
+.cursosVista .cursosFiltros input:focus-visible,
+.cursosVista .cursosFiltros select:focus-visible {
+  outline: 2px solid #31d6ed;
+  outline-offset: 2px;
+  border-color: #31d6ed;
+}
+
+.cursosVista .cursosAviso {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid rgba(49, 214, 237, 0.45);
+  border-radius: 12px;
+  background: rgba(49, 214, 237, 0.14);
+  color: #cff8ff;
+  font-size: 14.5px;
+}
+
+.cursosVista .docenteAlerta {
+  margin: 0 0 16px;
+  font-size: 14.5px;
+}
+
+.cursosVista .docenteCarga {
+  margin: 0 0 16px;
+  padding: 20px 24px;
+  border: 1px solid rgba(147, 130, 255, 0.3);
+  border-radius: 16px;
+  background: rgba(16, 32, 73, 0.72);
+  color: #dbe2fa;
+  font-size: 15px;
+}
+
+.cursosVista .cursosLista {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cursosVista .cursosTarjeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 24px;
+  border: 1.5px solid rgba(178, 75, 251, 0.48);
+  border-radius: 18px;
+  background: linear-gradient(105deg, rgba(24, 30, 79, 0.92) 0%, rgba(13, 22, 60, 0.94) 100%);
+  box-shadow: 0 10px 28px rgba(6, 10, 34, 0.34), inset 0 0 24px rgba(178, 75, 251, 0.06);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cursosVista .cursosTarjeta:hover {
+  border-color: rgba(178, 75, 251, 0.78);
+  box-shadow: 0 12px 32px rgba(6, 10, 34, 0.44), 0 0 20px rgba(178, 75, 251, 0.16);
+}
+
+.cursosTarjetaCuerpo {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cursosTarjetaIcono {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 14px;
+  background: #132343;
+  border: 1.5px solid rgba(178, 75, 251, 0.74);
+  display: grid;
+  place-items: center;
+}
+
+.cursosTarjetaIcono img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.cursosVista .cursosTexto {
+  min-width: 0;
+  flex: 1;
+}
+
+.cursosVista .cursosEtiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.cursosVista .cursosPildora {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  border: 1px solid transparent;
+}
+
+.cursosVista .cursosPildora.borrador {
+  background: rgba(136, 62, 255, 0.22);
+  border-color: rgba(178, 75, 251, 0.48);
+  color: #e4d4ff;
+}
+
+.cursosVista .cursosPildora.publicado {
+  background: rgba(49, 214, 237, 0.16);
+  border-color: rgba(49, 214, 237, 0.5);
+  color: #82f0ff;
+}
+
+.cursosVista .cursosPildora.privado {
+  background: rgba(168, 182, 215, 0.14);
+  border-color: rgba(168, 182, 215, 0.34);
+  color: #d5def5;
+}
+
+.cursosVista .cursosTexto h2 {
+  margin: 8px 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+  overflow-wrap: anywhere;
+}
+
+.cursosVista .cursosTexto p {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #c1cbe5;
+  overflow-wrap: anywhere;
+}
+
+.cursosVista .cursosTexto small {
+  display: block;
+  font-size: 13.5px;
+  color: #a8b6d7;
+}
+
+.cursosVista .cursosAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.cursosVista .cursosAcciones .docenteBoton {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cursosVista .cursosAcciones .docenteBoton.secundario {
+  background: rgba(16, 32, 73, 0.72);
+  border: 1px solid rgba(158, 114, 239, 0.65);
+  color: #f5f7ff;
+}
+
+.cursosVista .cursosAcciones .docenteBoton.secundario:hover {
+  background: rgba(136, 62, 255, 0.24);
+  border-color: #b24bfb;
+}
+
+.cursosVista .cursosAcciones .docenteBoton.cursosPublicar {
+  background: rgba(49, 214, 237, 0.12);
+  border-color: rgba(49, 214, 237, 0.65);
+  color: #9ff3ff;
+}
+
+.cursosVista .cursosAcciones .docenteBoton.cursosPublicar:hover {
+  background: rgba(49, 214, 237, 0.22);
+  border-color: #31d6ed;
+}
+
+.cursosVista .cursosAcciones .docenteBoton.cursosPeligro {
+  background: rgba(190, 42, 76, 0.24);
+  border: 1px solid rgba(242, 107, 138, 0.65);
+  color: #ffd7df;
+  box-shadow: none;
+}
+
+.cursosVista .cursosAcciones .docenteBoton.cursosPeligro:hover {
+  background: rgba(204, 48, 84, 0.42);
+  border-color: #ff809e;
+}
+
+.cursosVista .cursosVacio {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 20px;
+  border: 1.6px solid #c653ff;
+  background: linear-gradient(125deg, rgba(22, 23, 66, 0.94) 0%, rgba(11, 20, 57, 0.96) 100%);
+  box-shadow: 0 0 26px rgba(178, 75, 251, 0.2), inset 0 0 28px rgba(178, 75, 251, 0.06);
+  padding: 44px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.cursosVista .cursosVacio.sinResultados {
+  border-color: rgba(88, 106, 178, 0.72);
+  box-shadow: 0 0 20px rgba(88, 106, 178, 0.14);
+}
+
+.cursosVacioIcono {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  background: #132343;
+  border: 1.6px solid rgba(178, 75, 251, 0.8);
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+
+.cursosVista .cursosVacio .cursosVacioIcono img {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  opacity: 1;
+  object-fit: contain;
+}
+
+.cursosVista .cursosVacio h2 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+  margin: 0;
+}
+
+.cursosVista .cursosVacio p {
+  font-size: 16px;
+  line-height: 1.45;
+  color: #c1cbe5;
+  max-width: 540px;
+  margin: 0;
+}
+
+.cursosBotonSolicitud {
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cursosVista .cursosPaginas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 18px;
+  color: #c1cbe5;
+  font-size: 14px;
+}
+
+.cursosVista .cursosPaginas .docenteBoton {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+/* Diálogo nativo de confirmación de eliminación */
+.cursosDialogo {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(calc(100vw - 32px), 460px);
+  max-width: 460px;
+  height: fit-content;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1.5px solid rgba(178, 75, 251, 0.68);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #161c4f 0%, #0b1439 100%);
+  box-shadow: 0 24px 60px rgba(3, 6, 22, 0.72), 0 0 28px rgba(178, 75, 251, 0.22);
+  color: #f5f7ff;
+}
+
+.cursosDialogo::backdrop {
+  background: rgba(4, 8, 26, 0.76);
+  backdrop-filter: blur(5px);
+}
+
+.cursosDialogo h2 {
+  margin: 0 0 10px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+}
+
+.cursosDialogo p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #c1cbe5;
+}
+
+.cursosDialogo .cursosDialogoAcciones {
+  margin-top: 22px;
+  gap: 12px;
+}
+
+.cursosDialogo .cursosDialogoAcciones .docenteBoton {
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.cursosDialogo .cursosDialogoAcciones .docenteBoton.cursosPeligro {
+  background: linear-gradient(90deg, #cf3457 0%, #a92344 100%);
+  border: 1px solid rgba(255, 134, 162, 0.55);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(190, 42, 76, 0.34);
+}
+
+/* Formularios de creación y edición de cursos (encapsulados bajo .cursosFormVista) */
+.cursosFormVista {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.cursosFormCabecera {
+  display: grid;
+  gap: 10px;
+}
+
+.cursosFormVolver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(178, 75, 251, 0.45);
+  border-radius: 10px;
+  background: rgba(19, 35, 67, 0.78);
+  color: #e5ebff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.cursosFormVolver:hover {
+  border-color: #b24bfb;
+  background: rgba(55, 32, 93, 0.6);
+}
+
+.cursosFormVolver:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+}
+
+.cursosFormKicker {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #c9a6ff;
+  text-transform: uppercase;
+}
+
+.cursosFormEstado {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid rgba(178, 75, 251, 0.5);
+  background: rgba(136, 62, 255, 0.22);
+  color: #e6d8ff;
+}
+
+.cursosFormEstado.publicado {
+  border-color: rgba(47, 198, 236, 0.55);
+  background: rgba(47, 198, 236, 0.16);
+  color: #8ceeff;
+}
+
+.cursosFormTituloFila {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.cursosFormTituloTexto {
+  min-width: 0;
+  flex: 1;
+}
+
+.cursosFormTituloFila h1 {
+  margin: 0 0 4px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 38px;
+  letter-spacing: -0.015em;
+  color: #f5f7ff;
+}
+
+.cursosFormTituloFila p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  color: #a8b6d7;
+}
+
+.cursosStepper {
+  width: 100%;
+}
+
+.cursosStepperLista {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cursosStepperItem {
+  min-width: 0;
+}
+
+.cursosStepperBoton {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(52, 76, 120, 0.85);
+  border-radius: 12px;
+  background: rgba(19, 35, 67, 0.72);
+  color: #a8b6d7;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cursosStepperBoton:hover {
+  border-color: rgba(178, 75, 251, 0.65);
+  background: rgba(34, 32, 82, 0.85);
+}
+
+.cursosStepperBoton:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+}
+
+.cursosStepperBoton.activo {
+  border-color: #b24bfb;
+  background: linear-gradient(125deg, rgba(55, 32, 93, 0.92) 0%, rgba(26, 29, 67, 0.95) 100%);
+  color: #f5f7ff;
+  box-shadow: 0 0 16px rgba(178, 75, 251, 0.22);
+}
+
+.cursosStepperBarra {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(168, 182, 215, 0.24);
+}
+
+.cursosStepperBoton.disponible .cursosStepperBarra {
+  background: linear-gradient(90deg, #b24bfb 0%, #2fc6ec 100%);
+}
+
+.cursosStepperBoton.activo.futuro .cursosStepperBarra {
+  background: linear-gradient(90deg, #b24bfb 0%, rgba(178, 75, 251, 0.45) 100%);
+}
+
+.cursosStepperMeta {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cursosStepperNombre {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: inherit;
+}
+
+.cursosStepperEtiqueta {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #93a6ce;
+}
+
+.cursosStepperEtiqueta.disponible {
+  color: #84edff;
+}
+
+.cursosFormGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 0.95fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.cursosFormVista .cursosFormPanel {
+  max-width: none;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 22px 24px;
+  border: 1.5px solid #b24bfb;
+  border-radius: 18px;
+  background: linear-gradient(125deg, #37205d 0%, #241e4f 52%, #1a1d43 100%);
+  box-shadow: 0 12px 30px rgba(6, 10, 34, 0.36), 0 0 22px rgba(178, 75, 251, 0.16);
+  display: grid;
+  gap: 16px;
+}
+
+.cursosFormCampos {
+  display: grid;
+  gap: 16px;
+}
+
+.cursosFormCampos[hidden] {
+  display: none;
+}
+
+.cursosFormPanelCabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cursosFormPanelCabeza h2 {
+  margin: 0 0 3px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+}
+
+.cursosFormPanelCabeza p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #a8b6d7;
+}
+
+.cursosFormBadge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  border: 1px solid transparent;
+}
+
+.cursosFormBadge.disponible {
+  background: rgba(47, 198, 236, 0.16);
+  border-color: rgba(47, 198, 236, 0.52);
+  color: #8ceeff;
+}
+
+.cursosFormBadge.futuro {
+  background: rgba(168, 182, 215, 0.14);
+  border-color: rgba(168, 182, 215, 0.36);
+  color: #d6e0f5;
+}
+
+.cursosFormCampo {
+  display: grid;
+  gap: 6px;
+}
+
+.cursosFormCampo label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f5f7ff;
+}
+
+.cursosFormVista .cursosFormCampo input,
+.cursosFormVista .cursosFormCampo textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #344c78;
+  border-radius: 10px;
+  background: #132343;
+  color: #f5f7ff;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cursosFormVista .cursosFormCampo input {
+  min-height: 42px;
+  height: auto;
+  padding: 9px 14px;
+}
+
+.cursosFormVista .cursosFormCampo textarea {
+  min-height: 98px;
+  height: auto;
+  padding: 10px 14px;
+  resize: vertical;
+}
+
+.cursosFormVista .cursosFormCampo input::placeholder,
+.cursosFormVista .cursosFormCampo textarea::placeholder {
+  color: #8f9dc4;
+}
+
+.cursosFormVista .cursosFormCampo input:focus-visible,
+.cursosFormVista .cursosFormCampo textarea:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+  border-color: #2fc6ec;
+}
+
+.cursosFormVista .cursosFormCampo input[aria-invalid="true"],
+.cursosFormVista .cursosFormCampo textarea[aria-invalid="true"] {
+  border-color: #f26b8a;
+}
+
+.cursosFormError {
+  color: #ffb0be;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.cursosFormCampoFuturo {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px dashed rgba(168, 182, 215, 0.34);
+  border-radius: 12px;
+  background: rgba(19, 35, 67, 0.52);
+}
+
+.cursosFormCampoFuturoCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e4ecff;
+}
+
+.cursosFormCampoFuturo p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #a8b6d7;
+}
+
+.cursosFormEtapaFutura {
+  display: grid;
+  gap: 14px;
+}
+
+.cursosFormFuturaTexto {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #d6e0f5;
+}
+
+.cursosFormFuturaLista {
+  margin: 0;
+  padding: 12px 16px 12px 30px;
+  border: 1px solid rgba(52, 76, 120, 0.85);
+  border-radius: 12px;
+  background: rgba(19, 35, 67, 0.65);
+  display: grid;
+  gap: 8px;
+  color: #e5ecff;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.cursosFormFuturaNota {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #a8b6d7;
+}
+
+.cursosFormFuturaNav {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.cursosFormVista .cursosFormAlerta {
+  margin: 0;
+  font-size: 14px;
+}
+
+.cursosFormAcciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.cursosFormVista .cursosFormBotonSecundario {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid rgba(178, 75, 251, 0.55);
+  border-radius: 10px;
+  background: rgba(19, 35, 67, 0.72);
+  color: #f5f7ff;
+  font-size: 14.5px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.cursosFormVista .cursosFormBotonSecundario:hover {
+  border-color: #b24bfb;
+  background: rgba(136, 62, 255, 0.24);
+}
+
+.cursosFormVista .cursosFormBotonPrimario {
+  min-height: 42px;
+  padding: 0 22px;
+  border: 1px solid rgba(203, 152, 255, 0.5);
+  border-radius: 10px;
+  background: linear-gradient(90deg, #b54ef5 0%, #883eff 58%, #6d28e8 100%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(136, 62, 255, 0.34);
+}
+
+.cursosInfoPanel {
+  box-sizing: border-box;
+  padding: 22px 24px;
+  border: 1.5px solid #2fc6ec;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #153752 0%, #101d40 100%);
+  box-shadow: 0 12px 30px rgba(6, 10, 34, 0.34), 0 0 20px rgba(47, 198, 236, 0.14);
+  display: grid;
+  gap: 16px;
+}
+
+.cursosInfoCabeza {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cursosInfoIcono {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 12px;
+  background: #132343;
+  border: 1.5px solid rgba(47, 198, 236, 0.8);
+  display: grid;
+  place-items: center;
+}
+
+.cursosInfoIcono img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.cursosInfoCabeza h2 {
+  margin: 0 0 2px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+}
+
+.cursosInfoCabeza p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #a8b6d7;
+}
+
+.cursosInfoTexto {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #d6e2f7;
+}
+
+.cursosInfoDatos {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(47, 198, 236, 0.28);
+  border-radius: 12px;
+  background: rgba(19, 35, 67, 0.62);
+  display: grid;
+  gap: 10px;
+}
+
+.cursosInfoDatos div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cursosInfoDatos dt {
+  font-size: 13px;
+  color: #a8b6d7;
+}
+
+.cursosInfoDatos dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f5f7ff;
+}
+
+.cursosInfoBloque {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid rgba(47, 198, 236, 0.26);
+  border-radius: 12px;
+  background: rgba(16, 29, 64, 0.56);
+}
+
+.cursosInfoBloqueCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cursosInfoBloque h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f5f7ff;
+}
+
+.cursosInfoBloque p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #a8b6d7;
+}
+
+.cursosInfoLista {
+  margin: 0;
+  padding: 0 0 0 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #c7d6f2;
+}
+
+/* Compactación de Crear/Editar curso: neutraliza márgenes globales de `form label` (styles.css) y ajusta dimensiones */
+.cursosFormVista { gap: 16px; }
+.cursosFormVista .cursosFormCabecera { gap: 8px; }
+.cursosFormVista .cursosFormCampo { gap: 6px; }
+.cursosFormVista .cursosFormCampo label { display: block; margin: 0; line-height: 20px; }
+.cursosFormVista .cursosFormCampo small,
+.cursosFormVista .cursosFormError { margin: 0; }
+.cursosFormVista .cursosFormCampo input { min-height: 42px; padding: 0 14px; }
+.cursosFormVista .cursosFormCampo textarea { height: 90px; min-height: 90px; padding: 10px 14px; line-height: 1.4; }
+.cursosFormVista .cursosFormVolver { min-height: 40px; }
+.cursosFormVista .cursosStepperBoton { min-height: 60px; align-content: center; gap: 6px; padding: 8px 12px; }
+.cursosFormVista .cursosStepperLista { gap: 10px; }
+.cursosFormVista .cursosFormPanel,
+.cursosFormVista .cursosInfoPanel { padding: 20px 24px; gap: 16px; }
+.cursosFormVista .cursosFormCampos { gap: 16px; }
+.cursosFormVista .cursosFormCampoFuturo { padding: 10px 14px; }
+.cursosFormVista .cursosFormAcciones { padding-top: 0; }
+.cursosFormVista .cursosFormBotonSecundario,
+.cursosFormVista .cursosFormBotonPrimario { min-height: 42px; }
+.cursosFormVista .cursosInfoIcono { width: 44px; height: 44px; }
+.cursosFormVista .cursosInfoDatos { padding: 10px 14px; gap: 8px; }
+.cursosFormVista .cursosInfoBloque { padding: 12px 14px; }
+
+
+/* Flujo Crear/Editar curso: diseño compacto aprobado (etapas 1 y 2 reales) */
+.cursosFormVista .cursosFormTituloFila .cursosIndicador { width: 5px; height: 70px; align-self: center; }
+.cursosFormVista .cursosFormTituloFila h1 { font-size: 32px; line-height: 38px; }
+.cursosFormVista .cursosFormTituloFila p { font-size: 16px; line-height: 22px; }
+.cursosFormVista .cursosFormGrid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; }
+.cursosFormVista .cursosFormPanel { border-radius: 20px; box-shadow: 0 12px 30px rgba(6, 10, 34, 0.36), 0 0 14px rgba(178, 75, 251, 0.14); }
+.cursosFormVista .cursosInfoPanel { border-radius: 20px; }
+.cursosFormVista .cursosStepperBoton { min-height: 62px; border-radius: 12px; padding: 8px 12px; }
+.cursosFormVista .cursosStepperBarra { height: 3px; background: rgba(168, 182, 215, 0.28); }
+.cursosFormVista .cursosStepperBoton.activo .cursosStepperBarra { background: linear-gradient(90deg, #b24bfb 0%, #2fc6ec 100%); }
+.cursosFormVista .cursosStepperNombre { color: #f5f7ff; font-size: 14px; }
+.cursosFormVista .cursosStepperEtiqueta { font-size: 12px; color: #93a6ce; }
+.cursosFormVista .cursosStepperBoton.activo .cursosStepperEtiqueta { color: #84edff; }
+.cursosFormVista .cursosStepperBoton:disabled { cursor: progress; opacity: 0.8; }
+.cursosFormBadge.borrador { background: rgba(136, 62, 255, 0.22); border-color: rgba(178, 75, 251, 0.5); color: #e6d8ff; }
+.cursosFormDuracion { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 10px; align-items: center; }
+.cursosFormVista .cursosFormCampo input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.cursosFormUnidad { display: flex; align-items: center; min-height: 42px; padding: 0 14px; border: 1px solid #344c78; border-radius: 10px; background: #0f1c3a; color: #c1cbe5; font-size: 15px; box-sizing: border-box; }
+.cursosFormVista .cursosFormAcciones { justify-content: space-between; gap: 12px; padding-top: 2px; }
+.cursosFormVista .cursosFormCancelar { border-color: rgba(120, 140, 185, 0.6); }
+.cursosFormVista .cursosFormGuardar { display: inline-flex; align-items: center; gap: 8px; border-color: rgba(178, 75, 251, 0.75); }
+.cursosFormVista .cursosFormBotonPrimario { min-height: 42px; }
+.cursosFormVista .cursosFormBotonSecundario:disabled,
+.cursosFormVista .cursosFormBotonPrimario:disabled { opacity: 0.7; cursor: progress; }
+.cursosFormVista .cursosFormAviso { margin: 0; padding: 10px 14px; }
+.cursosFormEtapa { display: grid; gap: 14px; }
+.cursosFormNota { margin: 0; font-size: 13.5px; line-height: 1.45; color: #a8b6d7; }
+.cursosFormRevision { padding: 10px 14px; border: 1px solid rgba(47, 198, 236, 0.35); border-radius: 12px; background: rgba(47, 198, 236, 0.08); color: #cdeefa; }
+.cursosOrganos { display: grid; gap: 10px; }
+.cursosOrgano { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid #344c78; border-radius: 12px; background: rgba(19, 35, 67, 0.72); color: #f5f7ff; text-align: left; font: inherit; cursor: pointer; }
+.cursosOrgano.activo { border-color: #b24bfb; background: rgba(136, 62, 255, 0.2); }
+.cursosOrgano:focus-visible { outline: 2px solid #2fc6ec; outline-offset: 2px; }
+.cursosOrgano strong { display: block; font-size: 15px; }
+.cursosOrgano small { display: block; margin: 2px 0 0; font-size: 13px; color: #a8b6d7; }
+.cursosOrganoMarca { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border: 1.5px solid #8ea0cf; border-radius: 6px; color: #fff; font-size: 14px; }
+.cursosOrgano.activo .cursosOrganoMarca { background: #883eff; border-color: #c9a6ff; }
+.cursosEstructuras { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 8px; }
+.cursosEstructuras:disabled { opacity: 0.55; }
+.cursosEstructuras legend { padding: 0; margin: 0 0 6px; font-size: 14px; font-weight: 600; color: #f5f7ff; }
+.cursosEstructurasAcciones { display: flex; gap: 14px; }
+.cursosEnlaceBoton { padding: 0; border: 0; background: none; color: #84edff; font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.cursosEnlaceBoton:disabled { color: #8f9dc4; cursor: not-allowed; }
+.cursosEstructurasLista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cursosEstructura { display: flex; align-items: center; gap: 10px; margin: 0; min-height: 40px; padding: 0 12px; border: 1px solid #344c78; border-radius: 10px; background: #132343; color: #f5f7ff; font-size: 14px; font-weight: 500; cursor: pointer; box-sizing: border-box; }
+.cursosEstructura.activa { border-color: #b24bfb; background: rgba(136, 62, 255, 0.2); }
+.cursosEstructura input { width: 16px; height: 16px; margin: 0; accent-color: #883eff; }
+.cursosEstructura:focus-within { outline: 2px solid #2fc6ec; outline-offset: 2px; }
+.cursosInfoSeparador { width: 100%; height: 1px; margin: 0; border: 0; background: rgba(47, 198, 236, 0.28); }
+.cursosPasosLista { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cursosPasosLista li { display: flex; align-items: center; gap: 12px; }
+.cursosPasoNumero { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border: 1.5px solid #2fc6ec; border-radius: 50%; color: #84edff; font-size: 13px; font-weight: 700; }
+.cursosPasosLista strong { display: block; font-size: 14px; color: #f5f7ff; }
+.cursosPasosLista small { display: block; font-size: 12.5px; color: #a8b6d7; }
+@media (max-width: 900px) {
+  .cursosFormVista .cursosFormGrid { grid-template-columns: minmax(0, 1fr); }
+  .cursosFormVista .cursosStepperLista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cursosEstructurasLista { grid-template-columns: minmax(0, 1fr); }
+}
+
+.cursosObligatorio { color: #ff9fb2; font-weight: 700; }
+
+/* Prompt 035.1B + 035.1C: Paso 2 Anatomía múltiple compacto, stepper completado y catálogo completo */
+.cursosFormVista .cursosFormPanel[hidden] { display: none; }
+.cursosFormVista .cursosFormGrid.cursosFormGridAncho { grid-template-columns: minmax(0, 1fr); }
+
+.cursosFormVista.cursosFormVistaCompacta { gap: 12px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormCabecera { gap: 6px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormVolver { min-height: 36px; height: 36px; padding: 0 12px; font-size: 13px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormTituloFila .cursosIndicador { height: 50px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormTituloFila h1 { font-size: 29px; line-height: 34px; margin: 0 0 2px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormTituloFila p { font-size: 14px; line-height: 19px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosStepperLista { gap: 8px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosStepperBoton { min-height: 52px; padding: 6px 10px; gap: 4px; border-radius: 10px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosStepperMeta { gap: 2px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosStepperNombre { font-size: 13px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosStepperEtiqueta { font-size: 11.5px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormPanel { padding: 16px 20px; gap: 12px; border-radius: 16px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosInfoPanel { padding: 16px 20px; gap: 12px; border-radius: 16px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormCampos { gap: 12px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormCampo input { min-height: 38px; font-size: 14px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormCampo textarea { height: 84px; min-height: 84px; font-size: 14px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormUnidad { min-height: 38px; font-size: 14px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormPanelCabeza h2 { font-size: 19px; line-height: 1.25; margin: 0 0 2px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormPanelCabeza p { font-size: 13px; line-height: 1.35; }
+.cursosFormVista.cursosFormVistaCompacta .cursosInfoCabeza h2 { font-size: 18px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosInfoCabeza p,
+.cursosFormVista.cursosFormVistaCompacta .cursosInfoTexto { font-size: 14px; }
+.cursosFormVista.cursosFormVistaCompacta .cursosFormBotonSecundario,
+.cursosFormVista.cursosFormVistaCompacta .cursosFormBotonPrimario { min-height: 38px; height: 38px; padding: 0 16px; font-size: 14px; }
+
+.cursosFormVista .cursosStepperBoton.completado {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: linear-gradient(125deg, rgba(16, 56, 62, 0.78) 0%, rgba(16, 30, 62, 0.9) 100%);
+  color: #ecfdf5;
+}
+.cursosFormVista .cursosStepperBoton.completado .cursosStepperBarra {
+  background: linear-gradient(90deg, #2ee59d 0%, #34d399 100%);
+}
+.cursosFormVista .cursosStepperBoton.completado .cursosStepperEtiqueta {
+  color: #6ee7b7;
+}
+.cursosFormVista .cursosStepperBoton.pendiente {
+  opacity: 0.78;
+}
+.cursosFormVista .cursosStepperNombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cursosStepperCheck {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(52, 211, 153, 0.22);
+  border: 1.5px solid #34d399;
+  color: #6ee7b7;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.cursosFormAccionesDerecha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.anatomiaPaso { display: grid; gap: 12px; }
+.anatomiaPasoCabeza { align-items: center; }
+.anatomiaCabezaAcciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.anatomiaErrorFila { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.anatomiaToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.anatomiaSubtitulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.anatomiaSubtituloIcono {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid rgba(47, 198, 236, 0.55);
+  background: rgba(19, 35, 67, 0.9);
+  color: #84edff;
+}
+.anatomiaSubtitulo h3,
+.anatomiaSeleccionadosCabeza h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+}
+.anatomiaBadgeCantidad {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(178, 75, 251, 0.48);
+  background: rgba(136, 62, 255, 0.18);
+  color: #e6d8ff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.anatomiaBadgeSeleccion {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 198, 236, 0.55);
+  background: rgba(47, 198, 236, 0.16);
+  color: #8ceeff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.anatomiaControles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cursosFormVista .anatomiaControlCampo {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #c1cbe5;
+}
+.cursosFormVista .anatomiaControlCampo input,
+.cursosFormVista .anatomiaControlCampo select {
+  min-height: 38px;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid #344c78;
+  border-radius: 9px;
+  background: #132343;
+  color: #f5f7ff;
+  font-size: 13.5px;
+  font-weight: 400;
+  box-sizing: border-box;
+}
+.cursosFormVista .anatomiaControles .anatomiaControlCampo input { width: 196px; }
+.cursosFormVista .anatomiaControles .anatomiaControlCampo select { width: 178px; }
+.cursosFormVista .anatomiaControlCampo input::placeholder { color: #8f9dc4; }
+.cursosFormVista .anatomiaControlCampo input:focus-visible,
+.cursosFormVista .anatomiaControlCampo select:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+  border-color: #2fc6ec;
+}
+
+.anatomiaGridCompacto {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.anatomiaCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-height: 164px;
+  padding: 10px;
+  border: 1.5px solid rgba(68, 92, 145, 0.72);
+  border-radius: 12px;
+  background: linear-gradient(155deg, rgba(19, 34, 72, 0.92) 0%, rgba(12, 22, 52, 0.96) 100%);
+  color: #f5f7ff;
+  text-align: left;
+  font: inherit;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+.anatomiaCard.disponible {
+  cursor: pointer;
+  border-color: rgba(47, 198, 236, 0.48);
+}
+.anatomiaCard.disponible:hover {
+  border-color: #2fc6ec;
+  box-shadow: 0 6px 18px rgba(6, 12, 36, 0.42), 0 0 14px rgba(47, 198, 236, 0.16);
+}
+.anatomiaCard.disponible:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+}
+.anatomiaCard.disponible.seleccionada {
+  border-color: #b24bfb;
+  background: linear-gradient(155deg, rgba(66, 36, 114, 0.92) 0%, rgba(22, 28, 72, 0.96) 100%);
+  box-shadow: 0 6px 20px rgba(10, 8, 36, 0.42), 0 0 16px rgba(178, 75, 251, 0.28);
+}
+.anatomiaCard.bloqueada,
+.anatomiaCard.bloqueada:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+  border-color: rgba(66, 82, 122, 0.48);
+  background: linear-gradient(155deg, rgba(16, 25, 55, 0.74) 0%, rgba(11, 18, 42, 0.82) 100%);
+}
+.anatomiaCard.bloqueada .anatomiaCardThumb img { opacity: 0.46; filter: saturate(0.65); }
+.anatomiaCard.bloqueada .anatomiaCardNombre { color: #b5c1de; }
+
+.anatomiaCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.anatomiaEstadoBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  border: 1px solid transparent;
+}
+.anatomiaEstadoBadge.disponible {
+  background: rgba(47, 198, 236, 0.16);
+  border-color: rgba(47, 198, 236, 0.52);
+  color: #8ceeff;
+}
+.anatomiaEstadoBadge.seleccionada {
+  background: rgba(178, 75, 251, 0.26);
+  border-color: rgba(211, 166, 255, 0.65);
+  color: #f3e8ff;
+}
+.anatomiaEstadoBadge.futuro {
+  background: rgba(148, 163, 204, 0.12);
+  border-color: rgba(148, 163, 204, 0.3);
+  color: #a8b6d7;
+}
+.anatomiaCardCheck {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 5px;
+  border: 1.5px solid #6e86ba;
+  background: rgba(11, 20, 48, 0.75);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.anatomiaCardCheck.activo {
+  border-color: #d3a6ff;
+  background: linear-gradient(135deg, #b24bfb, #7b35f0);
+}
+.anatomiaCardCandado {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.anatomiaCardCandado img { width: 14px; height: 14px; opacity: 0.72; }
+
+.anatomiaCardThumb {
+  height: 92px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: radial-gradient(circle at 50% 50%, rgba(56, 86, 158, 0.26), rgba(10, 17, 42, 0.74) 78%);
+  padding: 3px;
+}
+.anatomiaCardThumb img {
+  max-width: 100%;
+  max-height: 86px;
+  object-fit: contain;
+}
+.anatomiaCardInfo {
+  display: grid;
+  gap: 1px;
+}
+.anatomiaCardNombre {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f5f7ff;
+}
+.anatomiaCardSistema,
+.anatomiaCardMeta {
+  font-size: 12px;
+  color: #a8b6d7;
+  line-height: 1.25;
+}
+.anatomiaCard.disponible .anatomiaCardMeta {
+  color: #b7d7f4;
+}
+
+.anatomiaFiltroVacio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px dashed rgba(148, 163, 204, 0.38);
+  border-radius: 10px;
+  background: rgba(15, 26, 58, 0.56);
+  color: #c1cbe5;
+  font-size: 13.5px;
+}
+.anatomiaFiltroVacio p { margin: 0; }
+
+.anatomiaVerCatalogo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid rgba(47, 198, 236, 0.58);
+  border-radius: 9px;
+  background: rgba(19, 38, 76, 0.78);
+  color: #9ff3ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.anatomiaVerCatalogo:hover {
+  border-color: #2fc6ec;
+  background: rgba(47, 198, 236, 0.18);
+}
+.anatomiaVerCatalogo:focus-visible { outline: 2px solid #2fc6ec; outline-offset: 2px; }
+.anatomiaNotaFuturos {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #9fb0d6;
+}
+
+.anatomiaSeleccionados {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(178, 75, 251, 0.26);
+}
+.anatomiaSeleccionadosCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.anatomiaSeleccionVacia {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px dashed rgba(148, 163, 204, 0.34);
+  border-radius: 10px;
+  background: rgba(15, 26, 58, 0.48);
+  color: #b7c4e4;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.anatomiaSeleccionLista {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.anatomiaFila {
+  border: 1px solid rgba(148, 120, 235, 0.45);
+  border-radius: 11px;
+  background: rgba(15, 26, 58, 0.82);
+  transition: border-color 0.16s ease;
+}
+.anatomiaFila.expandida { border-color: #b24bfb; }
+.anatomiaFilaCabeza {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+}
+.anatomiaFilaToggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #f5f7ff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.anatomiaFilaToggle:hover { background: rgba(136, 62, 255, 0.12); }
+.anatomiaFilaToggle:focus-visible { outline: 2px solid #2fc6ec; outline-offset: 2px; }
+.anatomiaFilaThumb {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid rgba(47, 198, 236, 0.42);
+  background: #101d40;
+  display: grid;
+  place-items: center;
+  padding: 3px;
+}
+.anatomiaFilaThumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.anatomiaFilaTexto {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.anatomiaFilaTexto strong { font-size: 14px; font-weight: 700; color: #f5f7ff; }
+.anatomiaFilaTexto small { font-size: 12px; color: #a8b6d7; }
+.anatomiaFilaConteo {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 198, 236, 0.4);
+  background: rgba(47, 198, 236, 0.12);
+  color: #9ff3ff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.anatomiaChevron {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: #c9d4f2;
+  transition: transform 0.18s ease;
+}
+.anatomiaChevron.abierto { transform: rotate(180deg); color: #84edff; }
+
+.anatomiaFilaRetirar {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgba(242, 107, 138, 0.55);
+  border-radius: 8px;
+  background: rgba(190, 42, 76, 0.18);
+  color: #ffd7df;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: none;
+}
+.anatomiaFilaRetirar:hover {
+  background: rgba(204, 48, 84, 0.34);
+  border-color: #ff809e;
+}
+.anatomiaFilaRetirar:focus-visible { outline: 2px solid #2fc6ec; outline-offset: 2px; }
+
+.anatomiaFilaPanel {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgba(148, 120, 235, 0.28);
+  background: rgba(10, 18, 44, 0.56);
+}
+.anatomiaFilaHerramientas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cursosFormVista .anatomiaBuscarEstructura { flex: 1 1 200px; max-width: 260px; }
+.cursosFormVista .anatomiaBuscarEstructura input { width: 100%; min-height: 36px; height: 36px; font-size: 13px; }
+.anatomiaFilaBotones {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.anatomiaEstructurasGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.anatomiaEstructurasGrid.conScroll {
+  max-height: 184px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.cursosFormVista .anatomiaEstructurasGrid .cursosEstructura {
+  margin: 0;
+  min-height: 36px;
+  padding: 4px 10px;
+  gap: 8px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.cursosFormVista .anatomiaEstructurasGrid .cursosEstructura input {
+  width: 15px;
+  height: 15px;
+}
+
+/* Vista interna: Ver catálogo completo compacto */
+.anatomiaCatalogoPanel { display: grid; gap: 12px; }
+.anatomiaCatalogoTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.anatomiaCatalogoTituloGrupo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.anatomiaCatalogoTituloGrupo h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f5f7ff;
+}
+.anatomiaCatalogoTituloGrupo p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #a8b6d7;
+}
+.anatomiaCatalogoContadores {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.anatomiaCatalogoFiltros {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid rgba(147, 130, 255, 0.32);
+  border-radius: 12px;
+  background: rgba(13, 24, 56, 0.72);
+}
+.cursosFormVista .anatomiaCatalogoFiltros .anatomiaControlCampo { flex: 0 1 185px; min-width: 155px; }
+.cursosFormVista .anatomiaCatalogoFiltros .anatomiaCatalogoBuscar { flex: 1 1 240px; min-width: 200px; }
+.anatomiaLimpiarFiltros { min-height: 38px; height: 38px; padding: 0 12px; font-size: 13px; border-radius: 9px; }
+
+.anatomiaResumenBox {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(47, 198, 236, 0.34);
+  border-radius: 10px;
+  background: rgba(15, 29, 64, 0.68);
+}
+.anatomiaResumenTitulo {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f5f7ff;
+  white-space: nowrap;
+}
+.anatomiaResumenVacio { margin: 0; font-size: 12.5px; color: #a8b6d7; }
+.anatomiaResumenChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.anatomiaChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px 2px 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(178, 75, 251, 0.55);
+  background: rgba(136, 62, 255, 0.22);
+  color: #f5f7ff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.anatomiaChip img { width: 18px; height: 18px; object-fit: contain; border-radius: 50%; background: #101d40; padding: 2px; }
+.anatomiaChip small { color: #9ff3ff; font-size: 11.5px; }
+.anatomiaChip button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.anatomiaChip button:hover { background: rgba(242, 107, 138, 0.45); }
+
+.anatomiaGridCompleto {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.cursosFormVista .cursosFormAcciones.anatomiaCatalogoAcciones {
+  justify-content: flex-end;
+  padding-top: 4px;
+  border-top: 1px solid rgba(178, 75, 251, 0.24);
+}
+
+@media (max-width: 1180px) {
+  .anatomiaGridCompacto,
+  .anatomiaGridCompleto { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .anatomiaEstructurasGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .anatomiaGridCompacto,
+  .anatomiaGridCompleto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .anatomiaEstructurasGrid { grid-template-columns: minmax(0, 1fr); }
+  .cursosFormVista .anatomiaControles .anatomiaControlCampo input,
+  .cursosFormVista .anatomiaControles .anatomiaControlCampo select { width: 100%; }
+}
+
+/* Prompt 035.2 + 035.2A: Paso 3 Materiales y videos — fidelidad visual y densidad compacta */
+.cursosFormVista .cursosFormGrid.cursosFormGridPaso3 {
+  grid-template-columns: minmax(0, 1.9fr) minmax(270px, 0.92fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.cursosFormVista .cursosFormPanel.cursosFormPanelPaso3 {
+  padding: 18px 20px;
+  gap: 12px;
+  border-radius: 14px;
+  border: 1.25px solid rgba(176, 86, 255, 0.72);
+  background: linear-gradient(140deg, rgba(36, 24, 80, 0.92) 0%, rgba(16, 23, 60, 0.96) 52%, rgba(12, 19, 52, 0.98) 100%);
+  box-shadow: 0 10px 28px rgba(4, 8, 28, 0.38), 0 0 18px rgba(168, 85, 247, 0.14);
+}
+
+.cursosFormVista .cursosFormBotonProximamente:disabled {
+  background: rgba(54, 62, 102, 0.62);
+  border: 1px solid rgba(126, 140, 184, 0.34);
+  color: #92a0c4;
+  box-shadow: none;
+  opacity: 0.9;
+  cursor: not-allowed;
+}
+
+.materialesPaso {
+  display: grid;
+  gap: 12px;
+}
+
+.materialesCabeza {
+  position: relative;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.materialesToast {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(300px, 100%);
+  padding: 6px 10px;
+  border: 1px solid rgba(47, 198, 236, 0.55);
+  border-radius: 9px;
+  background: rgba(11, 38, 66, 0.96);
+  color: #cff8ff;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: 0 8px 20px rgba(3, 8, 26, 0.5);
+}
+
+.materialesToastCerrar {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #9ff3ff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.materialesToastCerrar:hover {
+  background: rgba(47, 198, 236, 0.2);
+}
+
+.materialesToastCerrar:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 1px;
+}
+
+.materialesToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cursosFormVista .materialesBuscador {
+  display: block;
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 200px;
+  margin: 0;
+}
+
+.materialesBuscadorIcono {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8c9cc4;
+  pointer-events: none;
+}
+
+.cursosFormVista .anatomiaControlCampo.materialesBuscador input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 12px 0 38px;
+  border: 1px solid rgba(114, 130, 186, 0.45);
+  border-radius: 9px;
+  background: rgba(10, 18, 48, 0.88);
+  color: #f5f7ff;
+  font-size: 13.5px;
+}
+
+.cursosFormVista .anatomiaControlCampo.materialesBuscador input[type="search"]:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+  border-color: #2fc6ec;
+}
+
+.cursosFormVista .anatomiaControlCampo.materialesBuscador input[type="search"]::placeholder {
+  color: #8b9bc4;
+}
+
+.materialesDropdown {
+  position: relative;
+  flex: none;
+}
+
+.cursosFormVista .materialesAgregarBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.materialesMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 25;
+  width: 268px;
+  padding: 6px;
+  border: 1px solid rgba(178, 75, 251, 0.65);
+  border-radius: 12px;
+  background: linear-gradient(145deg, #1b2259 0%, #0e1842 100%);
+  box-shadow: 0 16px 36px rgba(4, 7, 24, 0.65), 0 0 18px rgba(178, 75, 251, 0.18);
+  display: grid;
+  gap: 4px;
+}
+
+.materialesMenuItem {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #f5f7ff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.materialesMenuItem:hover,
+.materialesMenuItem:focus-visible {
+  background: rgba(136, 62, 255, 0.24);
+  border-color: rgba(178, 75, 251, 0.52);
+  outline: none;
+}
+
+.materialesMenuItem strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #f5f7ff;
+}
+
+.materialesMenuItem small {
+  font-size: 12px;
+  color: #a8b6d7;
+}
+
+.materialesListaCabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.materialesListaCabeza h3 {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #f5f7ff;
+}
+
+.materialesFiltroInfo {
+  font-size: 12.5px;
+  color: #8ceeff;
+  font-weight: 600;
+}
+
+.materialesVacio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px dashed rgba(148, 163, 204, 0.38);
+  border-radius: 10px;
+  background: rgba(13, 23, 56, 0.6);
+}
+
+.materialesVacio p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #c1cbe5;
+}
+
+.materialesLista {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.materialesLista.conScroll {
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.materialesFila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 1px solid rgba(100, 120, 180, 0.36);
+  border-radius: 10px;
+  background: rgba(13, 23, 58, 0.78);
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.materialesFila:hover {
+  border-color: rgba(178, 75, 251, 0.62);
+  background: rgba(19, 30, 68, 0.88);
+}
+
+.materialesIcono {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(11, 19, 48, 0.94);
+  border: 1px solid rgba(100, 120, 180, 0.24);
+}
+
+.materialesIcono.imagen {
+  color: #49d2f5;
+}
+
+.materialesFilaInfo {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+
+.materialesFilaTituloLinea {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.materialesFilaTituloLinea strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #f5f7ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.materialesAnatomiaTag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 198, 236, 0.42);
+  background: rgba(47, 198, 236, 0.12);
+  color: #9ff3ff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.materialesFilaMeta {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: #9db0d5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.materialesFilaAcciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  justify-content: flex-end;
+}
+
+.materialesIconBtn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(112, 130, 188, 0.42);
+  border-radius: 8px;
+  background: rgba(15, 27, 64, 0.72);
+  color: #d6e0fb;
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+  cursor: pointer;
+  flex: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.materialesIconBtn:hover {
+  border-color: rgba(178, 75, 251, 0.75);
+  background: rgba(136, 62, 255, 0.22);
+  color: #ffffff;
+}
+
+.materialesIconBtn:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+}
+
+.materialesIconBtn.peligro {
+  border-color: rgba(235, 72, 106, 0.56);
+  background: rgba(168, 26, 56, 0.14);
+  color: #f45d7b;
+}
+
+.materialesIconBtn.peligro:hover {
+  border-color: #ff6b8b;
+  background: rgba(204, 48, 84, 0.34);
+  color: #ffd9e2;
+}
+
+.materialesPaginas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #c1cbe5;
+}
+
+.materialesPaginaBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(112, 130, 188, 0.45);
+  border-radius: 8px;
+  background: rgba(15, 27, 64, 0.78);
+  color: #e9edff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.materialesPaginaBtn:hover:not(:disabled) {
+  border-color: #b24bfb;
+  background: rgba(136, 62, 255, 0.24);
+}
+
+.materialesPaginaBtn:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+}
+
+.materialesPaginaBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.materialesPrivacidad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid rgba(47, 198, 236, 0.5);
+  border-radius: 10px;
+  background: rgba(14, 40, 72, 0.52);
+  color: #d6ebfa;
+}
+
+.materialesPrivacidad svg {
+  flex: none;
+  color: #38d6f5;
+}
+
+.materialesPrivacidad p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #d6ebfa;
+}
+
+/* Resumen lateral compacto de Paso 3 */
+.cursosFormVista .cursosInfoPanel.materialesResumenPanel {
+  padding: 18px 20px;
+  gap: 14px;
+  border-radius: 14px;
+  border: 1.25px solid transparent;
+  background:
+    linear-gradient(145deg, #161d4c 0%, #0e1842 58%, #0c1b44 100%) padding-box,
+    linear-gradient(135deg, rgba(176, 86, 255, 0.78) 0%, rgba(76, 178, 240, 0.72) 55%, rgba(47, 212, 238, 0.84) 100%) border-box;
+  box-shadow: 0 10px 28px rgba(4, 8, 28, 0.34), 0 0 18px rgba(47, 198, 236, 0.12);
+}
+
+.materialesResumenCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.materialesResumenTitulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: #dce4ff;
+}
+
+.materialesResumenCabeza h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+}
+
+.materialesResumenModeloVacio {
+  padding: 10px 12px;
+  border: 1px solid rgba(102, 122, 184, 0.3);
+  border-radius: 10px;
+  background: rgba(13, 23, 58, 0.65);
+  font-size: 12.5px;
+  color: #9db0d5;
+}
+
+.materialesResumenModelos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.materialesResumenModelos.conScroll {
+  max-height: 176px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.materialesResumenModeloItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(102, 122, 184, 0.34);
+  border-radius: 10px;
+  background: rgba(13, 23, 58, 0.72);
+}
+
+.materialesResumenThumb {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 9px;
+  background: rgba(9, 19, 46, 0.92);
+  border: 1px solid rgba(82, 114, 172, 0.34);
+  display: grid;
+  place-items: center;
+  color: #8ceeff;
+  overflow: hidden;
+}
+
+.materialesResumenThumb img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.materialesResumenModeloTexto {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.materialesResumenModeloTexto strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.materialesResumenModeloTexto span {
+  font-size: 12px;
+  line-height: 1.3;
+  color: #9db0d5;
+}
+
+.materialesResumenDivisor {
+  width: 100%;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: rgba(102, 122, 184, 0.24);
+}
+
+.materialesResumenFila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.materialesResumenPrivacidad {
+  align-items: flex-start;
+}
+
+.materialesResumenFilaIcono {
+  flex: none;
+  color: #b9c7e8;
+  display: grid;
+  place-items: center;
+}
+
+.materialesResumenPrivacidad .materialesResumenFilaIcono {
+  margin-top: 2px;
+}
+
+.materialesResumenFilaTexto {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+}
+
+.materialesResumenFilaTexto strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #f5f7ff;
+}
+
+.materialesResumenFilaTexto span:not(.cursosFormBadge) {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #9db0d5;
+}
+
+.materialesResumenEstado {
+  margin-bottom: 2px;
+}
+
+/* Pie de navegación de Paso 3 fuera de la tarjeta principal */
+.materialesPieNavegacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  margin-top: 4px;
+  border-top: 1px solid rgba(102, 122, 184, 0.26);
+}
+
+.cursosFormVista .materialesPieBtn {
+  min-width: 196px;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 20px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.cursosFormVista .materialesPieBtn.cursosFormBotonSecundario {
+  border-color: rgba(142, 158, 206, 0.52);
+  background: rgba(14, 24, 58, 0.72);
+}
+
+.cursosFormVista .materialesPieBtn.cursosFormBotonSecundario:hover {
+  border-color: #b24bfb;
+  background: rgba(136, 62, 255, 0.22);
+}
+
+/* Modales compactos de Paso 3 (portaled en document.body, max 500 px) */
+.cursosDialogo.materialesModal {
+  width: min(calc(100vw - 32px), 500px);
+  max-width: 500px;
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.cursosDialogo.materialesModal:not([open]) {
+  display: none;
+}
+
+.materialesModalCabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.materialesModalCabeza h2 {
+  margin: 0 0 3px;
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.materialesModalCabeza p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #a8b6d7;
+}
+
+.materialesModalCerrar {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 1px solid rgba(148, 163, 204, 0.35);
+  border-radius: 8px;
+  background: rgba(19, 35, 67, 0.72);
+  color: #e5ebff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.materialesModalCerrar:hover {
+  border-color: #b24bfb;
+  background: rgba(136, 62, 255, 0.25);
+}
+
+.materialesModalCerrar:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+}
+
+.materialesModalForm {
+  display: grid;
+  gap: 12px;
+}
+
+.materialesModal .cursosFormCampo {
+  display: grid;
+  gap: 5px;
+}
+
+.materialesModal .cursosFormCampo label {
+  display: block;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #f5f7ff;
+}
+
+.materialesOpcional {
+  font-weight: 400;
+  color: #9aaad0;
+  font-size: 12.5px;
+}
+
+.cursosDialogo.materialesModal .cursosFormCampo input[type="text"],
+.cursosDialogo.materialesModal .cursosFormCampo input[type="url"],
+.cursosDialogo.materialesModal .cursosFormCampo textarea,
+.cursosDialogo.materialesModal .cursosFormCampo select,
+.cursosDialogo.materialesModal .materialesSelect {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #344c78;
+  border-radius: 10px;
+  background: #132343;
+  color: #f5f7ff;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.cursosDialogo.materialesModal .cursosFormCampo input[type="text"],
+.cursosDialogo.materialesModal .cursosFormCampo input[type="url"],
+.cursosDialogo.materialesModal .cursosFormCampo select,
+.cursosDialogo.materialesModal .materialesSelect {
+  min-height: 39px;
+  height: 39px;
+  padding: 0 12px;
+}
+
+.cursosDialogo.materialesModal .cursosFormCampo select,
+.cursosDialogo.materialesModal .materialesSelect {
+  padding-right: 32px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23b5c0e6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  cursor: pointer;
+}
+
+.cursosDialogo.materialesModal .cursosFormCampo select option,
+.cursosDialogo.materialesModal .materialesSelect option {
+  background: #0d163c;
+  color: #f5f7ff;
+}
+
+.cursosDialogo.materialesModal .cursosFormCampo textarea {
+  min-height: 68px;
+  padding: 9px 12px;
+  resize: vertical;
+}
+
+.cursosDialogo.materialesModal .cursosFormCampo input:focus-visible,
+.cursosDialogo.materialesModal .cursosFormCampo textarea:focus-visible,
+.cursosDialogo.materialesModal .cursosFormCampo select:focus-visible,
+.cursosDialogo.materialesModal .materialesSelect:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+  border-color: #2fc6ec;
+}
+
+.materialesModal .cursosFormCampo input[aria-invalid="true"],
+.materialesModal .cursosFormCampo textarea[aria-invalid="true"] {
+  border-color: #f26b8a;
+}
+
+.materialesFileInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px dashed rgba(148, 120, 235, 0.58);
+  border-radius: 10px;
+  background: rgba(15, 27, 60, 0.78);
+  color: #dbe4ff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.materialesFileInput::file-selector-button {
+  margin-right: 10px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(178, 75, 251, 0.6);
+  border-radius: 7px;
+  background: rgba(136, 62, 255, 0.25);
+  color: #f5f7ff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.materialesArchivoActual {
+  margin: 0;
+  font-size: 12.5px;
+  color: #9ff3ff;
+  overflow-wrap: anywhere;
+}
+
+.materialesAyuda {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #9aaad0;
+}
+
+.materialesAnatomiaCampos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.materialesAnatomiaCampos > :only-child {
+  grid-column: 1 / -1;
+}
+
+.materialesModal .materialesModalAcciones {
+  margin-top: 6px;
+}
+
+.materialesModal .materialesModalAcciones .docenteBoton {
+  min-height: 38px;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .cursosFormVista .cursosFormGrid.cursosFormGridPaso3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .materialesAnatomiaCampos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* Prompt 035.3: Paso 4 Prácticas del curso — tarjeta de ancho completo, cuadrícula de 2 columnas y densidad compacta */
+.cursosFormVista .cursosFormPanel.cursosFormPanelPaso4 {
+  padding: 18px 20px;
+  gap: 14px;
+  border-radius: 14px;
+  border: 1.25px solid rgba(176, 86, 255, 0.72);
+  background: linear-gradient(140deg, rgba(36, 24, 80, 0.92) 0%, rgba(16, 23, 60, 0.96) 52%, rgba(12, 19, 52, 0.98) 100%);
+  box-shadow: 0 10px 28px rgba(4, 8, 28, 0.38), 0 0 18px rgba(168, 85, 247, 0.14);
+}
+
+.practicasPaso {
+  display: grid;
+  gap: 14px;
+}
+
+.practicasCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+
+.practicasCabezaTitulo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.practicasCabezaIcono {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  border: 1px solid rgba(192, 132, 252, 0.55);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.34) 0%, rgba(109, 40, 217, 0.44) 100%);
+  color: #efe5ff;
+  display: grid;
+  place-items: center;
+}
+
+.practicasCabezaTexto {
+  min-width: 0;
+}
+
+.practicasCabezaTexto h2 {
+  margin: 0 0 2px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+}
+
+.practicasCabezaTexto p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #a8b6d7;
+}
+
+.practicasControles {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cursosFormVista .practicasControles .practicasBuscadorLabel,
+.cursosDialogo.practicasModalExistente .practicasBuscadorLabel {
+  display: block;
+  position: relative;
+  margin: 0;
+  flex: 1 1 190px;
+  min-width: 175px;
+}
+
+.practicasBuscadorIcono {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8c9cc4;
+  pointer-events: none;
+}
+
+.cursosFormVista .practicasControles .practicasBuscadorLabel input[type="search"],
+.cursosDialogo.practicasModalExistente .practicasBuscadorLabel input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 12px 0 38px;
+  border: 1px solid rgba(114, 130, 186, 0.45);
+  border-radius: 9px;
+  background: rgba(10, 18, 48, 0.88);
+  color: #f5f7ff;
+  font-size: 13.5px;
+}
+
+.cursosFormVista .practicasControles .practicasBuscadorLabel input[type="search"]:focus-visible,
+.cursosDialogo.practicasModalExistente .practicasBuscadorLabel input[type="search"]:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+  border-color: #2fc6ec;
+}
+
+.cursosFormVista .practicasControles .practicasBuscadorLabel input[type="search"]::placeholder,
+.cursosDialogo.practicasModalExistente .practicasBuscadorLabel input[type="search"]::placeholder {
+  color: #8b9bc4;
+}
+
+.cursosFormVista .practicasBtnCrear,
+.cursosFormVista .practicasBtnExistente {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cursosFormVista .practicasBtnExistente {
+  border-color: rgba(154, 170, 214, 0.56);
+  background: rgba(14, 24, 58, 0.78);
+  color: #f5f7ff;
+}
+
+.cursosFormVista .practicasBtnExistente:hover {
+  border-color: #b24bfb;
+  background: rgba(136, 62, 255, 0.22);
+}
+
+.practicasToastInline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(47, 198, 236, 0.52);
+  border-radius: 9px;
+  background: rgba(11, 38, 66, 0.85);
+  color: #cff8ff;
+  font-size: 13px;
+}
+
+.practicasBusquedaMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.practicasGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practicaCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 112px;
+  padding: 14px 16px;
+  border: 1px solid rgba(100, 120, 180, 0.38);
+  border-radius: 12px;
+  background: rgba(13, 23, 58, 0.82);
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.practicaCard:hover {
+  border-color: rgba(178, 75, 251, 0.68);
+  background: rgba(18, 29, 68, 0.9);
+  box-shadow: 0 6px 20px rgba(4, 8, 28, 0.32);
+}
+
+.practicaCardThumb {
+  width: 78px;
+  height: 78px;
+  flex: none;
+  border-radius: 10px;
+  border: 1px solid rgba(92, 122, 184, 0.34);
+  background: radial-gradient(circle at 50% 45%, rgba(47, 198, 236, 0.16), rgba(9, 17, 42, 0.94) 78%);
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.practicaCardThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.practicaCardInfo {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 6px;
+}
+
+.practicaCardTitulo {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.practicaCardBadges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.practicaTipoBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  border: 1px solid transparent;
+}
+
+.practicaTipoBadge.quiz {
+  background: rgba(136, 62, 255, 0.28);
+  border-color: rgba(178, 75, 251, 0.56);
+  color: #e6d6ff;
+}
+
+.practicaTipoBadge.vf {
+  background: rgba(14, 116, 178, 0.32);
+  border-color: rgba(47, 198, 236, 0.58);
+  color: #9beeff;
+}
+
+.practicaEstadoTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  border: 1px solid rgba(148, 163, 204, 0.36);
+  background: rgba(148, 163, 204, 0.14);
+  color: #cfd9f2;
+}
+
+.practicaEstadoTag.compartida {
+  border-color: rgba(47, 198, 236, 0.42);
+  background: rgba(47, 198, 236, 0.12);
+  color: #9ff3ff;
+}
+
+.practicaCardMeta {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: #b7c4e4;
+  min-width: 0;
+}
+
+.practicaCardMeta svg {
+  flex: none;
+  color: #8fa1cb;
+}
+
+.practicaCardMeta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.practicaCardAcciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.practicaIconBtn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(112, 130, 188, 0.48);
+  border-radius: 8px;
+  background: rgba(15, 27, 64, 0.78);
+  color: #dce4fb;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.practicaIconBtn:hover:not(:disabled) {
+  border-color: rgba(178, 75, 251, 0.78);
+  background: rgba(136, 62, 255, 0.24);
+  color: #ffffff;
+}
+
+.practicaIconBtn:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+}
+
+.practicaIconBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.practicaMenuWrap {
+  position: relative;
+}
+
+.practicaMenuContextual {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 210px;
+  padding: 6px;
+  border: 1px solid rgba(178, 75, 251, 0.65);
+  border-radius: 11px;
+  background: linear-gradient(145deg, #1b2259 0%, #0e1842 100%);
+  box-shadow: 0 16px 36px rgba(4, 7, 24, 0.68), 0 0 18px rgba(178, 75, 251, 0.18);
+  display: grid;
+  gap: 2px;
+}
+
+.practicaMenuItem {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #f5f7ff;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.practicaMenuItem:hover,
+.practicaMenuItem:focus-visible {
+  background: rgba(136, 62, 255, 0.24);
+  border-color: rgba(178, 75, 251, 0.48);
+  outline: none;
+}
+
+.practicaMenuItem.peligro {
+  color: #ff9cb0;
+}
+
+.practicaMenuItem.peligro:hover,
+.practicaMenuItem.peligro:focus-visible {
+  background: rgba(204, 48, 84, 0.28);
+  border-color: rgba(255, 107, 139, 0.52);
+  color: #ffd9e2;
+}
+
+.practicaMenuDivisor {
+  width: 100%;
+  height: 1px;
+  margin: 3px 0;
+  border: 0;
+  background: rgba(112, 130, 188, 0.28);
+}
+
+.practicaMenuNota {
+  display: block;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #96a8cf;
+}
+
+.practicasBanner {
+  margin-top: 2px;
+}
+
+.cursosDialogo.materialesModal.practicasModalEditor {
+  display: flex;
+  flex-direction: column;
+  width: min(calc(100vw - 32px), 700px);
+  max-width: 700px;
+  max-height: min(88vh, calc(100vh - 32px));
+  padding: 20px;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.cursosDialogo.materialesModal.practicasModalExistente {
+  width: min(calc(100vw - 32px), 640px);
+  max-width: 640px;
+}
+
+.cursosDialogo.materialesModal.practicasModalPreview {
+  display: flex;
+  flex-direction: column;
+  width: min(calc(100vw - 32px), 680px);
+  max-width: 680px;
+  max-height: min(88vh, calc(100vh - 32px));
+  padding: 20px;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.cursosDialogo.materialesModal.practicasModalEditor:not([open]),
+.cursosDialogo.materialesModal.practicasModalPreview:not([open]) {
+  display: none;
+}
+
+.practicasEditorForm {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 14px;
+}
+
+.practicasEditorScroll {
+  display: grid;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 6px 2px 2px;
+  align-content: start;
+}
+
+.cursosDialogo.practicasModalEditor .practicasModalForm {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 6px;
+  align-content: start;
+}
+
+.practicasEditorPie {
+  flex: none;
+  margin-top: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(112, 130, 188, 0.24);
+}
+
+.practicasFormGridDos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 205px 86px;
+  gap: 10px;
+  align-items: start;
+}
+
+.cursosDialogo.practicasModalEditor .cursosFormCampo input[type="number"],
+.cursosDialogo.practicasModalEditor .practicaOpcionInputWrap input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #344c78;
+  border-radius: 10px;
+  background: #132343;
+  color: #f5f7ff;
+  font: inherit;
+  font-size: 14px;
+}
+
+.cursosDialogo.practicasModalEditor .cursosFormCampo input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.practicasAnatomiaBloque {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(102, 122, 184, 0.34);
+  border-radius: 10px;
+  background: rgba(12, 22, 54, 0.65);
+}
+
+.practicasAnatomiaFila {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.practicasAnatomiaFila > .cursosFormCampo {
+  flex: 1 1 240px;
+}
+
+.practicasEstructurasToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid rgba(47, 198, 236, 0.5);
+  border-radius: 9px;
+  background: rgba(19, 38, 76, 0.78);
+  color: #9ff3ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.practicasEstructurasCaja {
+  display: grid;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(102, 122, 184, 0.24);
+}
+
+.practicasEstructurasAcciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.practicasEstructurasAcciones small {
+  font-size: 12px;
+  color: #9db0d5;
+}
+
+.practicasEstructurasAcciones > div {
+  display: flex;
+  gap: 12px;
+}
+
+.practicasEstructurasGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 136px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 2px 0 0;
+  list-style: none;
+}
+
+.cursosDialogo.practicasModalEditor .practicasEstructurasGrid label.practicasEstructuraChip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+.practicasPreguntasSeccion {
+  display: grid;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(112, 130, 188, 0.22);
+}
+
+.practicasPreguntasCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.practicasPreguntasCabeza > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.practicasPreguntasCabeza h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f5f7ff;
+}
+
+.practicasPreguntasCabeza p,
+.practicasPreguntasCabeza small {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #9db0d5;
+}
+
+.cursosDialogo .practicasAgregarPreguntaBtn {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+
+.practicasPreguntasLista {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practicaPreguntaItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(114, 134, 192, 0.34);
+  border-radius: 10px;
+  background: rgba(13, 23, 56, 0.78);
+  min-width: 0;
+}
+
+.practicaPreguntaInfo {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.practicaPreguntaInfo .examenPreguntaEnunciado {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: #f3f6ff;
+  overflow-wrap: anywhere;
+}
+
+.practicaPreguntaInfo .examenPreguntaMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.practicaPreguntaMiniAcciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.practicaMiniBtn {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(124, 142, 212, 0.32);
+  background: rgba(16, 26, 68, 0.84);
+  color: #dce4fb;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.practicaMiniBtn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.practicaPreguntaAcordeon {
+  border: 1px solid rgba(112, 130, 188, 0.42);
+  border-radius: 10px;
+  background: rgba(13, 23, 56, 0.8);
+  overflow: hidden;
+}
+
+.practicaPreguntaAcordeon.abierta {
+  border-color: rgba(178, 75, 251, 0.72);
+}
+
+.practicaPreguntaAcordeon.conError {
+  border-color: #f26b8a;
+}
+
+.practicaPreguntaCabeza {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.practicaPreguntaToggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #f5f7ff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.practicaPreguntaToggle:hover {
+  background: rgba(136, 62, 255, 0.14);
+}
+
+.practicaPreguntaNum {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(136, 62, 255, 0.34);
+  border: 1px solid rgba(178, 75, 251, 0.65);
+  color: #f5f7ff;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.practicaPreguntaResumen {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.practicaPreguntaPts {
+  flex: none;
+  font-size: 12px;
+  color: #9ff3ff;
+  font-weight: 600;
+}
+
+.practicaPreguntaFlecha {
+  flex: none;
+  font-size: 11px;
+  color: #9db0d5;
+}
+
+.practicaPreguntaMiniAcciones {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.practicaMiniBtn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgba(112, 130, 188, 0.42);
+  border-radius: 6px;
+  background: rgba(18, 30, 68, 0.85);
+  color: #dce4fb;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.practicaMiniBtn:hover:not(:disabled) {
+  border-color: #b24bfb;
+  background: rgba(136, 62, 255, 0.25);
+}
+
+.practicaMiniBtn.peligro:hover:not(:disabled) {
+  border-color: #ff6b8b;
+  background: rgba(204, 48, 84, 0.34);
+  color: #ffd9e2;
+}
+
+.practicaMiniBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.practicaPreguntaCuerpo {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgba(112, 130, 188, 0.26);
+  background: rgba(9, 17, 44, 0.6);
+}
+
+.practicasPreguntaFilaTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 10px;
+  align-items: start;
+}
+
+.practicaVfGrupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.practicaVfGrupo legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f5f7ff;
+}
+
+.practicaVfOpciones {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cursosDialogo.practicasModalEditor .practicaVfOpciones label.practicaVfOpcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #344c78;
+  border-radius: 9px;
+  background: #132343;
+  color: #f5f7ff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cursosDialogo.practicasModalEditor .practicaVfOpciones label.practicaVfOpcion.activa {
+  border-color: #2fc6ec;
+  background: rgba(47, 198, 236, 0.16);
+  color: #bff6ff;
+}
+
+.practicaVfOpcion input[type="radio"] {
+  accent-color: #2fc6ec;
+  margin: 0;
+}
+
+.practicaOpcionesBloque {
+  display: grid;
+  gap: 6px;
+}
+
+.practicaOpcionesCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f5f7ff;
+}
+
+.practicaOpcionesLista {
+  display: grid;
+  gap: 6px;
+}
+
+.practicaOpcionFila {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.practicaOpcionFila input[type="radio"] {
+  margin-top: 11px;
+  accent-color: #a855f7;
+  flex: none;
+}
+
+.practicaOpcionInputWrap {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+/* Selector Añadir existente */
+.practicasSelectorFiltros {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.practicasSelectorFiltro {
+  flex: 0 1 165px;
+  min-width: 145px;
+}
+
+.practicasDisponiblesLista {
+  display: grid;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 2px 0 0;
+  list-style: none;
+}
+
+.practicaDisponibleItem {
+  border: 1px solid rgba(100, 120, 180, 0.38);
+  border-radius: 10px;
+  background: rgba(13, 23, 58, 0.78);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.practicaDisponibleItem.seleccionada {
+  border-color: #b24bfb;
+  background: rgba(54, 30, 96, 0.56);
+}
+
+.practicaDisponibleItem.incompatible {
+  opacity: 0.65;
+}
+
+.cursosDialogo.practicasModalExistente .practicaDisponibleLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+
+.practicaDisponibleItem.incompatible .practicaDisponibleLabel {
+  cursor: not-allowed;
+}
+
+.practicaDisponibleLabel input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 0;
+  accent-color: #9333ea;
+}
+
+.practicaDisponibleThumb {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid rgba(92, 122, 184, 0.34);
+  background: rgba(9, 17, 42, 0.92);
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  box-sizing: border-box;
+}
+
+.practicaDisponibleThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.practicaDisponibleInfo {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.practicaDisponibleTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.practicaDisponibleTop strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f5f7ff;
+}
+
+.practicaDisponibleInfo small {
+  font-size: 12px;
+  color: #9db0d5;
+}
+
+.practicaIncompatibleNota {
+  color: #ffb0be !important;
+}
+
+.practicasExistentePie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px solid rgba(102, 122, 184, 0.24);
+}
+
+.practicasSeleccionConteo {
+  font-size: 13px;
+  font-weight: 600;
+  color: #9ff3ff;
+}
+
+/* Modal Previsualizar práctica */
+.practicaPreviewBadges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.practicaPreviewAnatomia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 8px 12px;
+  border: 1px solid rgba(47, 198, 236, 0.34);
+  border-radius: 9px;
+  background: rgba(14, 38, 70, 0.52);
+  font-size: 12.5px;
+  color: #cdeefa;
+}
+
+.practicaPreviewLista {
+  display: grid;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin: 0;
+  padding: 2px 8px 8px 2px;
+  list-style: none;
+  align-content: start;
+}
+
+.practicaPreviewPregunta {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(112, 130, 188, 0.36);
+  border-radius: 10px;
+  background: rgba(13, 23, 58, 0.78);
+}
+
+.practicaPreviewPreguntaTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.practicaPreviewPreguntaTop strong {
+  font-size: 14px;
+  color: #f5f7ff;
+}
+
+.practicaPreviewPreguntaTop span {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #9ff3ff;
+}
+
+.practicaPreviewOpciones {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practicaPreviewOpciones li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(10, 18, 46, 0.72);
+  font-size: 13px;
+  color: #d6e0f5;
+}
+
+.practicaPreviewOpciones li.correcta {
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  background: rgba(16, 68, 62, 0.55);
+  color: #d1fae5;
+  font-weight: 600;
+}
+
+.practicaPreviewMarca {
+  flex: none;
+  font-weight: 700;
+}
+
+.practicaPreviewFeedback {
+  margin: 0;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: rgba(47, 198, 236, 0.1);
+  border-left: 2px solid #2fc6ec;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #d2f1fc;
+}
+
+@media (max-width: 900px) {
+  .practicasGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .practicasFormGridDos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .practicasEstructurasGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* ============================================================================
+   Prompt 035.4: Motor común de preguntas interactivas, Paso 5 Examen final
+   e integración en Paso 4 Prácticas (densidad compacta 1366x768 / 1440x900)
+   ============================================================================ */
+
+/* Paso 4 Prácticas: ajustes de integración sin rediseñar el panel principal */
+.practicaTipoBadge.mixta {
+  background: rgba(168, 85, 247, 0.22);
+  border-color: rgba(47, 198, 236, 0.52);
+  color: #dff5ff;
+}
+
+.practicasFormGridSimple {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.practicasTipoResumenBox {
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+  padding-bottom: 4px;
+}
+
+.practicasTipoResumenLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: #9db0d5;
+}
+
+.practicasPreguntasVacio {
+  padding: 16px;
+}
+
+.practicaDragHandle,
+.examenDragHandle {
+  flex: none;
+  color: #7c8eb8;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: -1px;
+  cursor: grab;
+  user-select: none;
+  padding: 2px;
+}
+
+.practicaCard[draggable="true"]:active .practicaDragHandle,
+.examenPreguntaFila[draggable="true"]:active .examenDragHandle {
+  cursor: grabbing;
+}
+
+.practicaCard.arrastrando,
+.examenPreguntaFila.arrastrando {
+  opacity: 0.45;
+}
+
+.practicaCard.sobreDrop,
+.examenPreguntaFila.sobreDrop {
+  border-color: #2fc6ec;
+  box-shadow: 0 0 0 1px rgba(47, 198, 236, 0.55), 0 0 16px rgba(47, 198, 236, 0.2);
+}
+
+.practicaOrdenFlechas {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.practicaPreviewNota {
+  margin: 0;
+  font-size: 12.5px;
+  color: #9bb0d8;
+  flex: none;
+}
+
+.practicaPreviewPreguntaInteractiva {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.practicaPreviewAccionFila {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 2px 2px;
+}
+
+.cursosDialogo.practicasModalPreview .practicaPreviewCheckBtn {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+
+.cursosDialogo.practicasModalPreview .materialesModalAcciones {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(112, 130, 188, 0.24);
+}
+
+.cursosDialogo.practicasModalPreview .materialesModalAcciones > :only-child {
+  margin-left: auto;
+}
+
+/* Paso 5 Examen final: diseño en dos columnas fiel a referencia (1366x768 y 1440x900) */
+.cursosFormVista.cursosFormVistaCompacta .cursosFormGrid.cursosFormGridPaso5 {
+  grid-template-columns: minmax(0, 1fr) 304px;
+  gap: 16px;
+  align-items: start;
+}
+
+.cursosFormVista.cursosFormVistaCompacta .cursosFormPanel.cursosFormPanelPaso5 {
+  padding: 18px 20px;
+  gap: 14px;
+  border-radius: 14px;
+  border: 1.25px solid rgba(176, 86, 255, 0.72);
+  background: linear-gradient(140deg, rgba(34, 22, 78, 0.92) 0%, rgba(15, 22, 58, 0.96) 55%, rgba(11, 18, 50, 0.98) 100%);
+  box-shadow: 0 10px 28px rgba(4, 8, 28, 0.38), 0 0 18px rgba(168, 85, 247, 0.14);
+}
+
+.examenPaso {
+  display: grid;
+  gap: 12px;
+}
+
+.examenCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 14px;
+  flex-wrap: wrap;
+}
+
+.examenCabezaTitulo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.examenCabezaIcono {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  border: 1px solid rgba(192, 132, 252, 0.58);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.36) 0%, rgba(109, 40, 217, 0.48) 100%);
+  color: #efe5ff;
+  display: grid;
+  place-items: center;
+}
+
+.examenCabezaTexto {
+  min-width: 0;
+}
+
+.examenCabezaTexto h2 {
+  margin: 0 0 2px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+}
+
+.examenCabezaTexto p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #a8b6d7;
+}
+
+.examenCabezaControles {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  flex: 0 1 auto;
+}
+
+.cursosFormVista .examenCabezaControles .examenBuscadorLabel {
+  display: block;
+  position: relative;
+  margin: 0;
+  width: 196px;
+  min-width: 150px;
+  flex: 1 1 170px;
+}
+
+.cursosFormVista .examenCabezaControles .examenBuscadorLabel input[type="search"] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 12px 0 36px;
+  border: 1px solid rgba(114, 130, 186, 0.45);
+  border-radius: 9px;
+  background: rgba(10, 18, 48, 0.88);
+  color: #f5f7ff;
+  font-size: 13.5px;
+}
+
+.cursosFormVista .examenCabezaControles .examenBuscadorLabel input[type="search"]::placeholder {
+  color: #8b9bc4;
+}
+
+.cursosFormVista .examenCabezaControles .examenBuscadorLabel input[type="search"]:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+  border-color: #2fc6ec;
+}
+
+.cursosFormVista .examenBtnAgregar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+
+.examenBloqueoAviso {
+  margin: 0;
+}
+
+/* Fila horizontal de 3 selectores compactos (Duración, Intentos, Aprobación mínima) */
+.examenParametrosBloque {
+  display: grid;
+  gap: 8px;
+}
+
+.examenSelectoresFila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr) minmax(0, 1.18fr);
+  gap: 10px;
+}
+
+.examenSelectorBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid rgba(114, 134, 192, 0.42);
+  border-radius: 10px;
+  background: rgba(11, 19, 52, 0.86);
+  box-sizing: border-box;
+  min-width: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.examenSelectorBox:hover {
+  border-color: rgba(178, 75, 251, 0.58);
+}
+
+.examenSelectorBox:focus-within {
+  border-color: #2fc6ec;
+  box-shadow: 0 0 0 1px rgba(47, 198, 236, 0.35);
+}
+
+.examenSelectorBox.conError {
+  border-color: #f26b8a;
+}
+
+.examenSelectorIcono {
+  flex: none;
+  color: #9bb2df;
+}
+
+.cursosFormVista .examenSelectorEtiqueta {
+  margin: 0;
+  display: inline;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #a8b6d7;
+  white-space: nowrap;
+  flex: none;
+  cursor: pointer;
+}
+
+.cursosFormVista .examenSelectorSelect {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 18px 0 2px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: #f5f7ff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239bb2df' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 2px center;
+}
+
+.cursosFormVista .examenSelectorSelect:focus-visible {
+  outline: none;
+}
+
+.cursosFormVista .examenSelectorSelect:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cursosFormVista .examenSelectorSelect option {
+  background: #0e1840;
+  color: #f5f7ff;
+  font-weight: 500;
+}
+
+.examenPersonalizadoFila {
+  display: flex;
+  align-items: center;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border: 1px solid rgba(47, 198, 236, 0.36);
+  border-radius: 10px;
+  background: rgba(11, 24, 58, 0.85);
+}
+
+.examenPersonalizadoItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cursosFormVista .examenPersonalizadoItem label {
+  margin: 0;
+  display: inline;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #cdeefa;
+}
+
+.cursosFormVista .examenPersonalizadoItem input[type="number"] {
+  width: 82px;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #344c78;
+  border-radius: 8px;
+  background: #132343;
+  color: #f5f7ff;
+  font-size: 13.5px;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  box-sizing: border-box;
+}
+
+.examenPersonalizadoAplicar {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(47, 198, 236, 0.55);
+  border-radius: 8px;
+  background: rgba(47, 198, 236, 0.16);
+  color: #9ff3ff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.examenPersonalizadoAplicar:hover:not(:disabled) {
+  background: rgba(47, 198, 236, 0.28);
+  border-color: #2fc6ec;
+}
+
+.examenParametrosErrores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+/* Configuración secundaria desplegable compacta (Título e instrucciones) */
+.examenSecundariaBox {
+  border: 1px solid rgba(104, 124, 184, 0.28);
+  border-radius: 10px;
+  background: rgba(10, 18, 48, 0.56);
+  overflow: hidden;
+}
+
+.examenSecundariaCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px 2px 2px;
+}
+
+.examenSecundariaToggle {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #b8c6e6;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.examenSecundariaToggle:hover {
+  color: #f5f7ff;
+  background: rgba(136, 62, 255, 0.12);
+}
+
+.examenSecundariaTag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(136, 62, 255, 0.22);
+  border: 1px solid rgba(178, 75, 251, 0.36);
+  color: #e4d4ff;
+  font-size: 11px;
+  font-weight: 600;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.examenSecundariaFlecha {
+  margin-left: auto;
+  font-size: 10px;
+  color: #8c9ec4;
+}
+
+.cursosFormVista .examenSecundariaCabeza .examenGuardarConfigBtn {
+  min-height: 30px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+  white-space: nowrap;
+}
+
+.examenSecundariaCuerpo {
+  display: grid;
+  gap: 10px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgba(104, 124, 184, 0.22);
+}
+
+.examenSecundariaCampo {
+  display: grid;
+  gap: 4px;
+}
+
+.cursosFormVista .examenSecundariaCampo label {
+  display: block;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #dce4fb;
+}
+
+.cursosFormVista .examenSecundariaCampo input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid #344c78;
+  border-radius: 8px;
+  background: #132343;
+  color: #f5f7ff;
+  font-size: 14px;
+}
+
+.cursosFormVista .examenSecundariaCampo textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 56px;
+  height: auto;
+  padding: 8px 11px;
+  border: 1px solid #344c78;
+  border-radius: 8px;
+  background: #132343;
+  color: #f5f7ff;
+  font-size: 14px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.cursosFormVista .examenSecundariaCampo input:focus-visible,
+.cursosFormVista .examenSecundariaCampo textarea:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+  border-color: #2fc6ec;
+}
+
+.examenPreguntasSeccion {
+  display: grid;
+  gap: 10px;
+}
+
+.examenPreguntasBarra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.examenPreguntasTitulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #c59cff;
+}
+
+.examenPreguntasTitulo h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f5f7ff;
+}
+
+.examenPuntajePill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 198, 236, 0.45);
+  background: rgba(47, 198, 236, 0.14);
+  color: #9ff3ff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.examenFiltroMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: #9db0d5;
+}
+
+.examenVacio {
+  padding: 16px;
+}
+
+.examenPreguntasLista {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Filas compactas de 56-64 px por pregunta individual */
+.examenPreguntaFila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 1px solid rgba(104, 124, 184, 0.36);
+  border-radius: 11px;
+  background: rgba(13, 23, 58, 0.84);
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.examenPreguntaFila:hover {
+  border-color: rgba(178, 75, 251, 0.65);
+  background: rgba(19, 30, 72, 0.92);
+}
+
+.examenPreguntaFila.practicaPreguntaCompacta {
+  min-height: 56px;
+  padding: 7px 10px;
+}
+
+.examenPreguntaIcono {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+}
+
+.examenPreguntaIcono.violeta {
+  background: rgba(136, 62, 255, 0.24);
+  border-color: rgba(178, 75, 251, 0.56);
+  color: #e6d2ff;
+}
+
+.examenPreguntaIcono.cian {
+  background: rgba(14, 116, 178, 0.26);
+  border-color: rgba(47, 198, 236, 0.56);
+  color: #8cf0ff;
+}
+
+.examenPreguntaInfo {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.examenPreguntaEnunciado {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #f5f7ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.examenPreguntaIndice {
+  color: #9db0d5;
+  margin-right: 3px;
+}
+
+.examenPreguntaMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.examenTipoTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.examenTipoTag.violeta {
+  background: rgba(136, 62, 255, 0.24);
+  color: #e4d4ff;
+}
+
+.examenTipoTag.cian {
+  background: rgba(47, 198, 236, 0.16);
+  color: #96f0ff;
+}
+
+.examenPreguntaPts {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b7c6e8;
+}
+
+.examenPreguntaAcciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* Resumen lateral del examen (Paso 5) */
+.cursosFormVista.cursosFormVistaCompacta .cursosInfoPanel.examenResumenPanel {
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1.25px solid rgba(154, 114, 238, 0.52);
+  background: linear-gradient(155deg, rgba(24, 25, 70, 0.94) 0%, rgba(12, 19, 52, 0.97) 100%);
+  box-shadow: 0 10px 26px rgba(4, 8, 28, 0.34);
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+}
+
+.examenResumenCabeza {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.examenResumenIcono {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid rgba(178, 75, 251, 0.56);
+  background: rgba(136, 62, 255, 0.24);
+  color: #e4d4ff;
+  display: grid;
+  place-items: center;
+}
+
+.examenResumenCabeza h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+}
+
+.examenResumenLista {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.examenResumenItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 7px 11px;
+  border: 1px solid rgba(100, 120, 180, 0.3);
+  border-radius: 10px;
+  background: rgba(10, 18, 48, 0.72);
+  box-sizing: border-box;
+}
+
+.examenResumenItemIcono {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 7px;
+  background: rgba(24, 38, 82, 0.78);
+  color: #9bb2df;
+  display: grid;
+  place-items: center;
+}
+
+.examenResumenItemTexto {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.examenResumenItemTexto span {
+  font-size: 12px;
+  line-height: 1.25;
+  color: #98abd4;
+}
+
+.examenResumenItemTexto strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #f5f7ff;
+  overflow-wrap: anywhere;
+}
+
+.examenResumenEstadoPie {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(104, 124, 184, 0.26);
+  font-size: 12px;
+  line-height: 1.35;
+  color: #a8b6d7;
+}
+
+/* ============================================================================
+   Modales compartidos del motor de preguntas (Selector 4x2 y Editores)
+   ============================================================================ */
+.cursosDialogo.motorSelectorModal {
+  width: min(calc(100vw - 32px), 760px);
+  max-width: 760px;
+  padding: 20px;
+  border: 1.5px solid rgba(190, 96, 255, 0.85);
+  border-radius: 18px;
+  background: linear-gradient(155deg, #171449 0%, #0e143c 55%, #090f2e 100%);
+  box-shadow: 0 24px 64px rgba(2, 5, 20, 0.84), 0 0 32px rgba(178, 75, 251, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
+}
+
+.cursosDialogo.motorEditorModal {
+  width: min(calc(100vw - 32px), 540px);
+  max-width: 540px;
+  padding: 18px 20px;
+  border: 1.5px solid rgba(190, 96, 255, 0.85);
+  border-radius: 18px;
+  background: linear-gradient(155deg, #171449 0%, #0e143c 55%, #090f2e 100%);
+  box-shadow: 0 24px 64px rgba(2, 5, 20, 0.84), 0 0 32px rgba(178, 75, 251, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
+}
+
+.cursosDialogo.motorSelectorModal:not([open]),
+.cursosDialogo.motorEditorModal:not([open]) {
+  display: none;
+}
+
+.motorModalCabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+}
+
+.motorModalCabezaIzq {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.motorModalIconoBadge {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+}
+
+.motorModalIconoBadge.violeta {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.38) 0%, rgba(109, 40, 217, 0.52) 100%);
+  border-color: rgba(196, 140, 255, 0.68);
+  color: #f3e8ff;
+}
+
+.motorModalIconoBadge.cian {
+  background: linear-gradient(135deg, rgba(47, 198, 236, 0.28) 0%, rgba(14, 116, 178, 0.46) 100%);
+  border-color: rgba(47, 198, 236, 0.68);
+  color: #a5f3fc;
+}
+
+.motorModalCabeza h2 {
+  margin: 0 0 2px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+}
+
+.motorModalCabeza p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #a8b6d7;
+}
+
+/* Cuadrícula 4x2 del selector */
+.motorSelectorGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 2px;
+}
+
+.motorSelectorCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  min-height: 134px;
+  padding: 22px 10px 14px;
+  border: 1.25px solid rgba(114, 134, 192, 0.36);
+  border-radius: 12px;
+  background: rgba(15, 24, 62, 0.8);
+  color: #f5f7ff;
+  font: inherit;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.motorSelectorCard:hover:not(:disabled) {
+  border-color: rgba(190, 96, 255, 0.82);
+  background: rgba(44, 26, 90, 0.86);
+}
+
+.motorSelectorCard:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+}
+
+.motorSelectorCard.activa {
+  border-color: #c653ff;
+  background: linear-gradient(155deg, rgba(96, 36, 168, 0.62) 0%, rgba(30, 24, 80, 0.92) 100%);
+  box-shadow: 0 0 0 1px rgba(198, 83, 255, 0.6), 0 0 22px rgba(178, 75, 251, 0.34);
+}
+
+.cursosDialogo.motorSelectorModal .motorSelectorCard.proximamente,
+.cursosDialogo.motorSelectorModal .motorSelectorCard.proximamente:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+  background: rgba(11, 18, 46, 0.68);
+  border-color: rgba(96, 114, 166, 0.3);
+}
+
+.motorSelectorCheck {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #b94ef5;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 10px rgba(185, 78, 245, 0.55);
+}
+
+.motorSelectorProxBadge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 204, 0.34);
+  background: rgba(15, 24, 58, 0.92);
+  color: #9cb0d6;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.motorSelectorCardIcono {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+  flex: none;
+}
+
+.motorSelectorCardIcono.violeta {
+  background: rgba(136, 62, 255, 0.24);
+  border: 1px solid rgba(178, 75, 251, 0.56);
+  color: #e4c6ff;
+}
+
+.motorSelectorCardIcono.cian {
+  background: rgba(14, 116, 178, 0.22);
+  border: 1px solid rgba(47, 198, 236, 0.52);
+  color: #6eeaff;
+}
+
+.motorSelectorCardIcono.apagado {
+  filter: saturate(0.8);
+}
+
+.motorSelectorCardTitulo {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.22;
+  color: #f5f7ff;
+}
+
+.motorSelectorCardDesc {
+  font-size: 12px;
+  line-height: 1.3;
+  color: #a8b6d7;
+}
+
+/* Pie compartido de modales del motor */
+.motorModalPie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(112, 130, 188, 0.26);
+  flex: none;
+}
+
+.motorModalPieDerecha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.motorBtnSecundario,
+.motorBtnPrimario,
+.motorBtnPreview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.motorBtnPreview {
+  border-color: rgba(124, 144, 200, 0.48);
+  background: rgba(16, 26, 64, 0.78);
+  color: #dce4fb;
+}
+
+.motorBtnPreview:hover:not(:disabled) {
+  border-color: #2fc6ec;
+  color: #ffffff;
+}
+
+/* Formulario modal de pregunta (cabecera y acciones siempre visibles con scroll interno) */
+.motorEditorForm {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  gap: 12px;
+}
+
+.motorEditorScroll {
+  display: grid;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  align-content: start;
+}
+
+.motorEditorFilaTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 86px;
+  gap: 10px;
+  align-items: start;
+}
+
+.cursosDialogo.motorEditorModal .cursosFormCampo {
+  display: grid;
+  gap: 5px;
+}
+
+.cursosDialogo.motorEditorModal .cursosFormCampo label {
+  display: block;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f5f7ff;
+}
+
+.cursosDialogo.motorEditorModal textarea,
+.cursosDialogo.motorEditorModal input[type="number"],
+.cursosDialogo.motorEditorModal .motorOpcionInput {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #344c78;
+  border-radius: 9px;
+  background: rgba(13, 24, 58, 0.9);
+  color: #f5f7ff;
+  font: inherit;
+  font-size: 14px;
+}
+
+.cursosDialogo.motorEditorModal textarea {
+  min-height: 54px;
+  padding: 8px 11px;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.cursosDialogo.motorEditorModal input[type="number"],
+.cursosDialogo.motorEditorModal .motorOpcionInput {
+  min-height: 38px;
+  height: 38px;
+  padding: 0 11px;
+}
+
+.cursosDialogo.motorEditorModal input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  text-align: center;
+}
+
+.cursosDialogo.motorEditorModal textarea:focus-visible,
+.cursosDialogo.motorEditorModal input:not([type="checkbox"]):not([type="radio"]):focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+  border-color: #2fc6ec;
+}
+
+/* Protección estricta: checkbox y radio siempre 16-18 px, nunca heredan tamaño de texto */
+.cursosDialogo.motorEditorModal input[type="checkbox"],
+.cursosDialogo.motorEditorModal input[type="radio"],
+.motorRespCard input[type="checkbox"],
+.motorRespCard input[type="radio"] {
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  min-height: 17px;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  box-sizing: border-box;
+}
+
+.motorOpcionesSeccion {
+  display: grid;
+  gap: 8px;
+}
+
+.motorSwitchFila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #e6ecff;
+}
+
+.motorSwitch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(114, 134, 192, 0.55);
+  border-radius: 999px;
+  background: rgba(20, 32, 72, 0.9);
+  cursor: pointer;
+  flex: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.motorSwitch.activo {
+  background: linear-gradient(90deg, #16a8c7 0%, #2fc6ec 100%);
+  border-color: #67e8f9;
+}
+
+.motorSwitchThumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: left 0.16s ease;
+}
+
+.motorSwitch.activo .motorSwitchThumb {
+  left: 20px;
+}
+
+.motorOpcionesLista {
+  display: grid;
+  gap: 7px;
+}
+
+.motorOpcionItem {
+  display: grid;
+  gap: 3px;
+}
+
+.motorOpcionRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px 3px 10px;
+  border: 1px solid rgba(90, 112, 170, 0.42);
+  border-radius: 9px;
+  background: rgba(11, 20, 52, 0.85);
+  box-sizing: border-box;
+}
+
+.motorOpcionRow.correcta {
+  border-color: rgba(47, 198, 236, 0.78);
+  background: rgba(13, 38, 68, 0.65);
+}
+
+.motorOpcionRow .motorOpcionInput {
+  border: 0;
+  background: transparent;
+  padding: 0 4px;
+  min-height: 34px;
+  height: 34px;
+}
+
+.motorOpcionRow .motorOpcionInput:focus-visible {
+  outline: none;
+}
+
+.motorEditorForm label.motorOpcionCheckLabel {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.motorEditorForm label.motorOpcionCheckLabel input {
+  position: absolute;
+  inset: 0;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.motorOpcionCheckVisual {
+  width: 17px;
+  height: 17px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid rgba(136, 156, 210, 0.72);
+  background: rgba(10, 18, 46, 0.9);
+  color: #061327;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.motorOpcionCheckVisual.cuadrado {
+  border-radius: 4px;
+}
+
+.motorOpcionCheckVisual.activo {
+  border-color: #2fc6ec;
+  background: #2fc6ec;
+}
+
+.motorEditorForm label.motorOpcionCheckLabel input:focus-visible + .motorOpcionCheckVisual {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+}
+
+.motorOpcionEliminar {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #f47290;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.motorOpcionEliminar:hover:not(:disabled) {
+  background: rgba(204, 48, 84, 0.24);
+  border-color: rgba(244, 114, 144, 0.5);
+  color: #ffc2d0;
+}
+
+.motorOpcionEliminar:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.motorAgregarOpcionBtn {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px dashed rgba(178, 75, 251, 0.56);
+  border-radius: 8px;
+  background: rgba(136, 62, 255, 0.12);
+  color: #e4d4ff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.motorAgregarOpcionBtn:hover:not(:disabled) {
+  background: rgba(136, 62, 255, 0.24);
+  border-color: #c653ff;
+}
+
+/* Verdadero / Falso radio cards */
+.motorVfSeccion {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.cursosDialogo.motorEditorModal label.motorVfCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1.25px solid rgba(98, 118, 178, 0.42);
+  border-radius: 10px;
+  background: rgba(12, 22, 56, 0.85);
+  color: #f5f7ff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.cursosDialogo.motorEditorModal label.motorVfCard.activa {
+  border-color: #2fc6ec;
+  background: rgba(16, 42, 74, 0.72);
+  color: #dffaff;
+}
+
+.cursosDialogo.motorEditorModal label.motorVfCard:focus-within {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+}
+
+.motorVfCard input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.motorVfRadio {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(136, 156, 210, 0.68);
+  box-sizing: border-box;
+  position: relative;
+}
+
+.motorVfRadio.activo {
+  border-color: #2fc6ec;
+}
+
+.motorVfRadio.activo::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: #2fc6ec;
+}
+
+.motorFeedbackCampo textarea {
+  min-height: 54px;
+}
+
+/* Componente compartido de vista previa / respuesta estudiantil */
+.motorPreviewContenedor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  gap: 12px;
+}
+
+.motorPreviewAcciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.motorRespCard {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid rgba(114, 134, 192, 0.42);
+  border-radius: 12px;
+  background: rgba(10, 18, 48, 0.84);
+  display: grid;
+  gap: 10px;
+}
+
+.motorRespCabeza {
+  display: grid;
+  gap: 6px;
+}
+
+.motorRespTituloWrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.motorRespTipoChip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(136, 62, 255, 0.24);
+  color: #e4d4ff;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.motorRespPuntosChip {
+  font-size: 12px;
+  font-weight: 700;
+  color: #9ff3ff;
+}
+
+.motorRespEnunciado {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #f5f7ff;
+}
+
+.motorRespIndicacion {
+  font-size: 12px;
+  color: #9db0d5;
+}
+
+.motorRespOpciones {
+  display: grid;
+  gap: 7px;
+}
+
+.motorRespCard label.motorRespOpcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid rgba(100, 120, 180, 0.38);
+  border-radius: 9px;
+  background: rgba(15, 25, 62, 0.8);
+  color: #eef2ff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.motorRespCard label.motorRespOpcion input[type="radio"],
+.motorRespCard label.motorRespOpcion input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  min-height: 17px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  border: 1.5px solid rgba(144, 162, 220, 0.68);
+  background: rgba(8, 16, 44, 0.92);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.motorRespCard label.motorRespOpcion input[type="radio"] {
+  border-radius: 50%;
+}
+
+.motorRespCard label.motorRespOpcion input[type="checkbox"] {
+  border-radius: 5px;
+}
+
+.motorRespCard label.motorRespOpcion input[type="radio"]:checked {
+  border-color: #2fc6ec;
+  background: radial-gradient(circle, #2fc6ec 0 42%, rgba(8, 16, 44, 0.96) 48% 100%);
+  box-shadow: 0 0 8px rgba(47, 198, 236, 0.35);
+}
+
+.motorRespCard label.motorRespOpcion input[type="checkbox"]:checked {
+  border-color: #b24bfb;
+  background: linear-gradient(135deg, #9d4eff 0%, #2fc6ec 100%);
+  box-shadow: 0 0 8px rgba(157, 78, 255, 0.35);
+}
+
+.motorRespCard label.motorRespOpcion input[type="checkbox"]:checked::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.5 4.8 9.2 10 3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.motorRespCard label.motorRespOpcion input[type="radio"]:focus-visible,
+.motorRespCard label.motorRespOpcion input[type="checkbox"]:focus-visible {
+  outline: 2px solid #2fc6ec;
+  outline-offset: 2px;
+}
+
+.cursosDialogo,
+.practicasEditorScroll,
+.practicaPreviewLista,
+.motorEditorScroll,
+.motorSelectorGrid,
+.practicasEstructurasGrid {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(142, 114, 235, 0.55) rgba(10, 17, 46, 0.65);
+}
+
+.cursosDialogo::-webkit-scrollbar,
+.practicasEditorScroll::-webkit-scrollbar,
+.practicaPreviewLista::-webkit-scrollbar,
+.motorEditorScroll::-webkit-scrollbar,
+.motorSelectorGrid::-webkit-scrollbar,
+.practicasEstructurasGrid::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.cursosDialogo::-webkit-scrollbar-track,
+.practicasEditorScroll::-webkit-scrollbar-track,
+.practicaPreviewLista::-webkit-scrollbar-track,
+.motorEditorScroll::-webkit-scrollbar-track,
+.motorSelectorGrid::-webkit-scrollbar-track,
+.practicasEstructurasGrid::-webkit-scrollbar-track {
+  background: rgba(10, 17, 46, 0.65);
+  border-radius: 999px;
+}
+
+.cursosDialogo::-webkit-scrollbar-thumb,
+.practicasEditorScroll::-webkit-scrollbar-thumb,
+.practicaPreviewLista::-webkit-scrollbar-thumb,
+.motorEditorScroll::-webkit-scrollbar-thumb,
+.motorSelectorGrid::-webkit-scrollbar-thumb,
+.practicasEstructurasGrid::-webkit-scrollbar-thumb {
+  background: rgba(142, 114, 235, 0.55);
+  border-radius: 999px;
+}
+
+.cursosDialogo::-webkit-scrollbar-thumb:hover,
+.practicasEditorScroll::-webkit-scrollbar-thumb:hover,
+.practicaPreviewLista::-webkit-scrollbar-thumb:hover,
+.motorEditorScroll::-webkit-scrollbar-thumb:hover,
+.motorSelectorGrid::-webkit-scrollbar-thumb:hover,
+.practicasEstructurasGrid::-webkit-scrollbar-thumb:hover {
+  background: rgba(178, 128, 255, 0.78);
+}
+
+.motorRespCard label.motorRespOpcion.marcada {
+  border-color: #b24bfb;
+  background: rgba(84, 34, 148, 0.34);
+}
+
+.motorRespCard label.motorRespOpcion.correcta {
+  border-color: rgba(52, 211, 153, 0.72);
+  background: rgba(16, 72, 62, 0.56);
+  color: #d1fae5;
+}
+
+.motorRespCard label.motorRespOpcion.incorrecta {
+  border-color: rgba(242, 107, 138, 0.72);
+  background: rgba(120, 26, 48, 0.46);
+  color: #ffd7df;
+}
+
+.motorRespTexto {
+  flex: 1;
+  min-width: 0;
+}
+
+.motorRespMarca {
+  flex: none;
+  font-weight: 800;
+}
+
+.motorRespMarca.ok {
+  color: #6ee7b7;
+}
+
+.motorRespMarca.err {
+  color: #fda4af;
+}
+
+.motorRespFeedback {
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.4;
+  display: grid;
+  gap: 4px;
+}
+
+.motorRespFeedback.ok {
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  background: rgba(16, 72, 62, 0.42);
+  color: #d1fae5;
+}
+
+.motorRespFeedback.err {
+  border: 1px solid rgba(242, 107, 138, 0.48);
+  background: rgba(120, 26, 48, 0.38);
+  color: #ffd7df;
+}
+
+.motorRespFeedback p {
+  margin: 0;
+  color: #e6ecff;
+}
+
+@media (max-width: 980px) {
+  .cursosFormVista.cursosFormVistaCompacta .cursosFormGrid.cursosFormGridPaso5 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .examenSelectoresFila {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .motorSelectorGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,577 @@
+.papVista {
+  width: 100%;
+  max-width: 1120px;
+  display: grid;
+  gap: 14px;
+  color: #f5f7ff;
+}
+
+.papEncabezado {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.papAcento {
+  width: 4px;
+  flex: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #c66cff 0%, #7d4dff 100%);
+  box-shadow: 0 0 14px rgba(173, 92, 255, 0.78);
+}
+
+.papEncabezado h1 {
+  margin: 0;
+  font-size: 29px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: #ffffff;
+}
+
+.papEncabezado p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #b8c2e2;
+}
+
+/* Banner informativo 7 días */
+.papBannerPlazo {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1.25px solid rgba(49, 214, 237, 0.62);
+  background: linear-gradient(95deg, rgba(12, 46, 76, 0.68) 0%, rgba(13, 30, 66, 0.72) 100%);
+  box-shadow: 0 0 18px rgba(49, 214, 237, 0.12);
+}
+
+.papBannerIcono {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: #36def5;
+  display: grid;
+  place-items: center;
+}
+
+.papBannerIcono svg {
+  width: 20px;
+  height: 20px;
+}
+
+.papBannerPlazo p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #e6f2ff;
+}
+
+.papBannerPlazo strong {
+  color: #4be8ff;
+  font-weight: 700;
+}
+
+/* Filtros */
+.papFiltros {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.7fr) minmax(200px, 0.95fr);
+  gap: 14px;
+  align-items: end;
+}
+
+.papCampoFiltro {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  min-width: 0;
+}
+
+.papCampoFiltro > span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #d6ddf7;
+}
+
+.papBuscadorWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.papBuscadorIcono {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ba7cf;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.papBuscadorIcono svg {
+  width: 15px;
+  height: 15px;
+}
+
+.papVista .papBuscadorWrap input.papInput[type="search"],
+.papVista select.papSelect {
+  width: 100%;
+  height: 39px;
+  min-height: 39px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid rgba(118, 138, 214, 0.36);
+  background: rgba(11, 20, 56, 0.88);
+  color: #f3f6ff;
+  font: inherit;
+  font-size: 13.5px;
+}
+
+.papVista .papBuscadorWrap input.papInput[type="search"] {
+  padding: 0 12px 0 38px;
+}
+
+.papVista .papBuscadorWrap input.papInput[type="search"]::placeholder {
+  color: #8f9bc4;
+}
+
+.papVista select.papSelect {
+  padding: 0 32px 0 12px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23b5c0e6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  cursor: pointer;
+}
+
+.papVista select.papSelect option {
+  background: #0d163c;
+  color: #f3f6ff;
+}
+
+.papVista .papBuscadorWrap input.papInput[type="search"]:focus,
+.papVista select.papSelect:focus {
+  outline: none;
+  border-color: rgba(164, 102, 255, 0.85);
+  box-shadow: 0 0 0 2px rgba(154, 92, 255, 0.24);
+}
+
+.papAviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(64, 224, 168, 0.45);
+  background: rgba(16, 86, 74, 0.32);
+  color: #a9fbe0;
+  font-size: 13.5px;
+}
+
+.papAviso button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.papError {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+/* Tabla */
+.papTablaCard {
+  border: 1.25px solid rgba(154, 98, 255, 0.56);
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(18, 25, 68, 0.94) 0%, rgba(10, 17, 48, 0.96) 100%);
+  box-shadow: 0 12px 30px rgba(5, 8, 30, 0.36), inset 0 0 24px rgba(146, 86, 255, 0.06);
+  overflow: hidden;
+}
+
+.papTablaScroll {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(142, 114, 235, 0.52) rgba(10, 17, 46, 0.65);
+}
+
+.papTablaScroll::-webkit-scrollbar {
+  height: 7px;
+  width: 7px;
+}
+
+.papTablaScroll::-webkit-scrollbar-track {
+  background: rgba(10, 17, 46, 0.65);
+}
+
+.papTablaScroll::-webkit-scrollbar-thumb {
+  background: rgba(142, 114, 235, 0.52);
+  border-radius: 999px;
+}
+
+.papTabla {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.papTabla thead th {
+  padding: 11px 18px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #aebae0;
+  background: rgba(24, 34, 84, 0.56);
+  border-bottom: 1px solid rgba(134, 148, 206, 0.2);
+  white-space: nowrap;
+}
+
+.papTabla tbody tr {
+  height: 66px;
+  border-bottom: 1px solid rgba(124, 138, 196, 0.14);
+  transition: background 0.14s ease;
+}
+
+.papTabla tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.papTabla tbody tr:hover {
+  background: rgba(136, 62, 255, 0.08);
+}
+
+.papTabla tbody td {
+  padding: 10px 18px;
+  vertical-align: middle;
+  font-size: 13.5px;
+  color: #e6ebff;
+}
+
+.papCeldaCurso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 240px;
+}
+
+.papCursoIcono {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background: rgba(112, 74, 218, 0.28);
+  border: 1px solid rgba(164, 118, 255, 0.48);
+  color: #dfd0ff;
+  display: grid;
+  place-items: center;
+}
+
+.papCursoIcono svg {
+  width: 19px;
+  height: 19px;
+}
+
+.papCursoTexto {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.papCursoTexto strong {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.papCursoTexto p {
+  margin: 0;
+  font-size: 12.5px;
+  color: #9ba8d4;
+  line-height: 1.3;
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.papCeldaFecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+}
+
+.papFechaIcono {
+  width: 16px;
+  height: 16px;
+  color: #9ba8d4;
+  display: grid;
+  place-items: center;
+}
+
+.papFechaIcono svg {
+  width: 15px;
+  height: 15px;
+}
+
+.papFechaTexto {
+  display: grid;
+  gap: 1px;
+}
+
+.papFechaTexto span {
+  font-size: 13px;
+  font-weight: 500;
+  color: #e6ebff;
+}
+
+.papFechaTexto small {
+  font-size: 12px;
+  color: #9ba8d4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tiempo restante */
+.papPlazoNormal {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 205px;
+}
+
+.papPlazoNormal strong {
+  font-size: 13px;
+  font-weight: 650;
+  color: #f5f7ff;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.papPlazoProximo,
+.papPlazoVencido {
+  display: grid;
+  gap: 5px;
+  min-width: 205px;
+}
+
+.papPlazoAlertaTexto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.papPlazoAlertaTexto svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.papPlazoAlertaTexto.proximo {
+  color: #fbbf24;
+}
+
+.papPlazoAlertaTexto.vencido {
+  color: #ff8e9e;
+}
+
+.papPlazoVencido small {
+  font-size: 11.5px;
+  color: #c2a0ae;
+}
+
+.papBarraTrack {
+  width: 120px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(74, 92, 152, 0.42);
+  overflow: hidden;
+  flex: none;
+}
+
+.papBarraFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.papBarraFill.normal {
+  background: linear-gradient(90deg, #28d7f5 0%, #3ce8e0 100%);
+}
+
+.papBarraFill.proximo {
+  background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
+}
+
+.papColAccion {
+  width: 146px;
+  text-align: right;
+}
+
+.papBtnRestaurar {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 15px;
+  border-radius: 10px;
+  border: 1px solid rgba(176, 128, 255, 0.62);
+  background: linear-gradient(90deg, rgba(114, 70, 212, 0.72) 0%, rgba(92, 54, 182, 0.68) 100%);
+  color: #ffffff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.15s ease, border-color 0.15s ease;
+}
+
+.papBtnRestaurar svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.papBtnRestaurar:hover:not(:disabled) {
+  filter: brightness(1.1);
+  border-color: rgba(206, 166, 255, 0.85);
+}
+
+.papBtnRestaurar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.papBtnRestaurar:focus-visible,
+.papPagBtn:focus-visible {
+  outline: 2px solid #47d6ff;
+  outline-offset: 2px;
+}
+
+/* Paginación */
+.papPaginacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 18px;
+  background: rgba(14, 21, 56, 0.6);
+  border-top: 1px solid rgba(124, 138, 196, 0.14);
+}
+
+.papPaginacionInfo {
+  font-size: 12.5px;
+  color: #aebae0;
+}
+
+.papPaginacionBotones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.papPagBtn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(124, 138, 196, 0.34);
+  background: rgba(16, 26, 68, 0.78);
+  color: #dce3fb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.papPagBtn.activa {
+  border-color: rgba(196, 132, 255, 0.75);
+  background: linear-gradient(135deg, #9d4eff, #7a35ec);
+  color: #ffffff;
+}
+
+.papPagBtn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* Vacío */
+.papVacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 40px 24px;
+  border-radius: 16px;
+  border: 1.25px solid rgba(134, 110, 232, 0.42);
+  background: linear-gradient(140deg, rgba(20, 26, 70, 0.9) 0%, rgba(11, 18, 52, 0.94) 100%);
+}
+
+.papVacioIcono {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(136, 62, 255, 0.22);
+  border: 1px solid rgba(178, 75, 251, 0.5);
+  color: #d9b8ff;
+  display: grid;
+  place-items: center;
+}
+
+.papVacioIcono svg {
+  width: 22px;
+  height: 22px;
+}
+
+.papVacio h2 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.papVacio p {
+  margin: 0;
+  max-width: 480px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #aebae0;
+}
+
+/* Nota inferior */
+.papNotaInferior {
+  margin: 2px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #aebae0;
+}
+
+.papNotaInferior svg {
+  width: 16px;
+  height: 16px;
+  color: #9ba8d4;
+  flex: none;
+}
+
+.papSrOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

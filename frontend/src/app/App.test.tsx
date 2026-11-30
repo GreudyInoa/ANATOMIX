@@ -1,12 +1,230 @@
-import { render, screen } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from './App'
+import { borrarCsrf } from '../lib/api'
+
+beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn())
+})
+
+afterEach(() => {
+  cleanup()
+  borrarCsrf()
+  sessionStorage.clear()
+  vi.unstubAllGlobals()
+})
+
+it('presenta el registro aprobado sin opciones de roles privilegiados', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) }))
+  history.replaceState(null, '', '/registro')
+  render(<App />)
+
+  expect(await screen.findByRole('heading', { name: 'Crear cuenta' })).toBeDefined()
+  expect(screen.getByLabelText('Nombre completo')).toBeDefined()
+  expect(screen.getByLabelText('Correo electrónico')).toBeDefined()
+  expect(screen.getByLabelText('Contraseña')).toBeDefined()
+  expect(screen.getByLabelText('Confirmar contraseña')).toBeDefined()
+  expect(screen.getByText('Para solicitar rol docente, primero crea tu cuenta.')).toBeDefined()
+  expect(screen.getByRole('link', { name: '¿Ya tienes cuenta? Inicia sesión' }).getAttribute('href')).toBe('/login')
+  expect(screen.queryByRole('button', { name: 'Docente' })).toBeNull()
+})
+
+it('rechaza contraseñas diferentes antes de enviar el registro', async () => {
+  const fetch = vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) })
+  vi.stubGlobal('fetch', fetch)
+  history.replaceState(null, '', '/registro')
+  render(<App />)
+
+  fireEvent.change(await screen.findByLabelText('Nombre completo'), { target: { value: 'Estudiante sintético' } })
+  fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'estudiante@example.test' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Clave-segura-024' } })
+  fireEvent.change(screen.getByLabelText('Confirmar contraseña'), { target: { value: 'Otra-clave-024' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Las contraseñas no coinciden.')
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+it('registra solo datos públicos y redirige al login sin autenticar automáticamente', async () => {
+  const fetch = vi.fn()
+    .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({}) })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) })
+    .mockResolvedValueOnce({ ok: true, status: 201, json: async () => ({ usuarioId: '00000000-0000-0000-0000-000000000024' }) })
+  vi.stubGlobal('fetch', fetch)
+  sessionStorage.setItem('anatomix-retorno', '/explorador/ojo')
+  history.replaceState(null, '', '/registro')
+  render(<App />)
+
+  fireEvent.change(await screen.findByLabelText('Nombre completo'), { target: { value: 'Estudiante sintético' } })
+  fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'estudiante@example.test' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Clave-segura-024' } })
+  fireEvent.change(screen.getByLabelText('Confirmar contraseña'), { target: { value: 'Clave-segura-024' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+
+  await waitFor(() => expect(location.pathname).toBe('/login'))
+  expect(sessionStorage.getItem('anatomix-retorno')).toBe('/explorador/ojo')
+  expect(fetch).toHaveBeenCalledTimes(3)
+  const cuerpo = JSON.parse(String((fetch.mock.calls[2]?.[1] as RequestInit | undefined)?.body)) as Record<string, string>
+  expect(cuerpo).toEqual({ nombre: 'Estudiante sintético', email: 'estudiante@example.test', password: 'Clave-segura-024' })
+  expect(cuerpo).not.toHaveProperty('rol')
+  expect(cuerpo).not.toHaveProperty('confirmarPassword')
+})
+
+it('explica el conflicto cuando el correo de registro no está disponible', async () => {
+  const fetch = vi.fn()
+    .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({}) })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) })
+    .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ detail: 'No se pudo crear la cuenta con esos datos.' }) })
+  vi.stubGlobal('fetch', fetch)
+  history.replaceState(null, '', '/registro')
+  render(<App />)
+
+  fireEvent.change(await screen.findByLabelText('Nombre completo'), { target: { value: 'Estudiante sintético' } })
+  fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'estudiante@example.test' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Clave-segura-024' } })
+  fireEvent.change(screen.getByLabelText('Confirmar contraseña'), { target: { value: 'Clave-segura-024' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }))
+
+  expect((await screen.findByRole('alert')).textContent).toContain('El correo ya está registrado o no está disponible.')
+})
 
 it('presenta la portada pública y acceso a catálogo', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) }))
   history.replaceState(null, '', '/')
-  render(<App />)
+  const { container } = render(<App />)
   expect(await screen.findByRole('heading', { name: /Explora el cuerpo humano/i })).toBeDefined()
-  expect(screen.getByRole('link', { name: /Comenzar a explorar/i })).toBeDefined()
-  vi.unstubAllGlobals()
+  expect(screen.getByRole('link', { name: /Explorar anatomía/i })).toBeDefined()
+  expect(screen.getByRole('link', { name: /Iniciar sesión/i })).toBeDefined()
+  expect(container.querySelector('.portadaAnatomia')).toBeInstanceOf(HTMLImageElement)
+})
+
+it('presenta el login de Figma y cambia el perfil solo como preferencia visual', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) }))
+  history.replaceState(null, '', '/login')
+  render(<App />)
+
+  expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeDefined()
+  expect(screen.getByRole('heading', { name: /Tu experiencia de anatomía, a tu ritmo/i })).toBeDefined()
+  const estudiante = screen.getByRole('button', { name: 'Estudiante / público' })
+  const docente = screen.getByRole('button', { name: 'Docente' })
+  expect(estudiante.getAttribute('aria-pressed')).toBe('true')
+  expect(docente.getAttribute('aria-pressed')).toBe('false')
+
+  fireEvent.click(docente)
+
+  expect(estudiante.getAttribute('aria-pressed')).toBe('false')
+  expect(docente.getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('link', { name: /Regístrate/i }).getAttribute('href')).toBe('/registro')
+})
+
+it('limpia correo y clave al cambiar el acceso elegido', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({}) }))
+  history.replaceState(null, '', '/login')
+  render(<App />)
+  fireEvent.change(await screen.findByLabelText('Correo electrónico'), { target: { value: 'anterior@example.test' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Clave-anterior-024' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Docente' }))
+  expect((screen.getByLabelText('Correo electrónico') as HTMLInputElement).value).toBe('')
+  expect((screen.getByLabelText('Contraseña') as HTMLInputElement).value).toBe('')
+})
+
+it('abre el perfil educativo y explica que el acceso docente requiere volver a iniciar sesión', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ usuarioId: '00000000-0000-0000-0000-000000000030', nombre: 'Estudiante sintético', capacidades: ['ESTUDIANTE'] }) }))
+  history.replaceState(null, '', '/perfil')
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Mi perfil' })).toBeDefined()
+  expect(screen.getByRole('heading', { name: 'Estudiante sintético' })).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Solicitar rol docente' }))
+  expect(await screen.findByRole('dialog', { name: 'Acceso docente' })).toBeDefined()
+  expect(screen.getByText(/vuelve a ingresar seleccionando Docente/i)).toBeDefined()
+  expect(location.pathname).toBe('/perfil')
+})
+
+it('conserva el modo docente y redirige una URL educativa sin cambiar la experiencia', async () => {
+  sessionStorage.setItem('anatomix-experiencia', 'docente')
+  const fetch = vi.fn()
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ usuarioId: '00000000-0000-0000-0000-000000000031', nombre: 'Docente sintético', capacidades: ['ESTUDIANTE'] }) })
+    .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({ detail: 'Sin solicitud.' }) })
+  vi.stubGlobal('fetch', fetch)
+  history.replaceState(null, '', '/catalogo')
+
+  render(<App />)
+
+  await waitFor(() => expect(location.pathname).toBe('/docente/solicitud'))
+  expect(sessionStorage.getItem('anatomix-experiencia')).toBe('docente')
+  expect(await screen.findByRole('heading', { name: 'Solicitud de acceso docente' })).toBeDefined()
+})
+
+it('impide volver a portada, login o registro con una sesión educativa', async () => {
+  sessionStorage.setItem('anatomix-experiencia', 'educativa')
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({
+    usuarioId: '00000000-0000-0000-0000-000000000032', nombre: 'Estudiante sintético', capacidades: ['ESTUDIANTE'],
+  }) }))
+  for (const ruta of ['/', '/login', '/registro']) {
+    history.replaceState(null, '', ruta)
+    const vista = render(<App />)
+    await waitFor(() => expect(location.pathname).toBe('/catalogo'))
+    expect(screen.getByRole('heading', { name: 'Módulos de aprendizaje' })).toBeDefined()
+    vista.unmount()
+  }
+})
+
+it('lleva una cuenta aprobada al inicio docente y permite elegir la experiencia educativa', async () => {
+  const sesionDocente = { usuarioId: '00000000-0000-0000-0000-000000000033', nombre: 'Docente sintético', capacidades: ['ESTUDIANTE', 'DOCENTE'] }
+  sessionStorage.setItem('anatomix-experiencia', 'docente')
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => sesionDocente }))
+  history.replaceState(null, '', '/catalogo')
+  const vistaDocente = render(<App />)
+  await waitFor(() => expect(location.pathname).toBe('/docente'))
+  expect(await screen.findByRole('heading', { name: 'Vista general' })).toBeDefined()
+  vistaDocente.unmount()
+
+  sessionStorage.setItem('anatomix-experiencia', 'educativa')
+  history.replaceState(null, '', '/catalogo')
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Módulos de aprendizaje' })).toBeDefined()
+  expect(location.pathname).toBe('/catalogo')
+})
+
+it('cierra la sesión hacia la portada, reemplaza el historial y limpia el contexto privado', async () => {
+  const sesion = { usuarioId: '00000000-0000-0000-0000-000000000034', nombre: 'Estudiante sintético', capacidades: ['ESTUDIANTE'] }
+  const fetch = vi.fn()
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => sesion })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...sesion, email: 'estudiante@example.test' }) })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) })
+    .mockResolvedValueOnce({ ok: true, status: 204 })
+  vi.stubGlobal('fetch', fetch)
+  sessionStorage.setItem('anatomix-experiencia', 'educativa')
+  sessionStorage.setItem('anatomix-retorno', '/explorador/ojo')
+  history.replaceState(null, '', '/perfil')
+  const reemplazar = vi.spyOn(history, 'replaceState')
+
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+  fireEvent.click(screen.getByRole('dialog', { name: '¿Cerrar sesión?' }).querySelector('.primario') as HTMLButtonElement)
+
+  await waitFor(() => expect(location.pathname).toBe('/'))
+  expect(await screen.findByRole('heading', { name: /Explora el cuerpo humano/i })).toBeDefined()
+  expect(sessionStorage.length).toBe(0)
+  expect(reemplazar).toHaveBeenCalledWith(null, '', '/')
+  expect(screen.queryByText('Sesión cerrada.')).toBeNull()
+})
+
+it('conserva la sesión y explica el error si el backend rechaza el logout', async () => {
+  const sesion = { usuarioId: '00000000-0000-0000-0000-000000000035', nombre: 'Estudiante sintético', capacidades: ['ESTUDIANTE'] }
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => sesion })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...sesion, email: 'estudiante@example.test' }) })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) })
+    .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({ detail: 'No se pudo cerrar la sesión.' }) }))
+  sessionStorage.setItem('anatomix-experiencia', 'educativa')
+  history.replaceState(null, '', '/perfil')
+
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+  fireEvent.click(screen.getByRole('dialog', { name: '¿Cerrar sesión?' }).querySelector('.primario') as HTMLButtonElement)
+
+  expect((await screen.findByRole('alert')).textContent).toContain('No se pudo cerrar la sesión.')
+  expect(location.pathname).toBe('/perfil')
+  expect(sessionStorage.getItem('anatomix-experiencia')).toBe('educativa')
 })

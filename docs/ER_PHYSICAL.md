@@ -1,5 +1,11 @@
 # Propuesta P1: modelo físico PostgreSQL y MongoDB
 
+## Estado de implementación frente al espacio docente · 27-11-2026
+
+Flyway V1 implementa identidad, roles, perfiles y solicitudes; V2 implementa `recurso_educativo` limitado por `CHECK` al tipo `ACTIVIDAD`, preguntas, opciones, intentos y respuestas. El diccionario de cursos, inscripciones, recursos delegados, auditoría y restauración que sigue en este documento continúa como **propuesta no migrada**. No existen todavía entidades JPA, repositorios, servicios, controladores ni tablas ejecutables de curso/inscripción.
+
+El espacio docente aprobado no cambia por sí solo el modelo físico. Antes del CRUD de cursos deben cerrarse: estados y transiciones, campos/duración, propiedad, invitación, asociación de inscripción, baja lógica, plazo y efecto de restauración, colisiones de título, versión optimista, historial y retención. La papelera de Figma requiere consultas que incluyan eliminados propios sin debilitar los filtros normales. El CRUD completo de cursos y recursos y la restauración son obligaciones oficiales de Unidad 3 (`Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf`, pp. 13–15), aunque sus columnas exactas no estén aprobadas.
+
 ## Esquema ejecutado del módulo educativo
 
 Flyway V2 añade `unidad_anatomica` con la fila sintética fija del ojo, `recurso_educativo` y `actividad` con herencia JPA `JOINED`, `pregunta`, `opcion_respuesta`, `intento_actividad` y `respuesta_intento`. V1 no se modifica. El recurso tiene estado BORRADOR/PUBLICADA/ELIMINADA, propietario docente, fechas, `@Version` y baja lógica. Una restricción parcial impide títulos activos repetidos por docente; el intento es único por cuenta y actividad. Las claves de respuestas solo salen en el detalle docente o después de entregar. Esta V2 se limita al modo público del ojo; las columnas de curso, estructura, historial y otros subtipos descritos abajo continúan como propuesta posterior.
@@ -137,3 +143,17 @@ Flyway es opcional para proyecto individual (OF p. 7), pero se recomienda para r
 ## Aprobaciones que preceden al DDL
 
 Herencia A/B; recurso delegado y permisos; unicidad de título/versión/restauración; documento docente 1:N o 1:1; categoría como texto controlado o tabla; retención/purga; estados/transiciones, corrección escrita, límites de campos y activos; política de eventos Mongo. Las columnas y tipos propuestos son para revisión, no valores aprobados del PDF.
+
+## Implementación física aplicada — Flyway V15 y MongoDB `evento_exploracion` (Prompt 054)
+
+### Relacional PostgreSQL (`V15__fichas_asignadas.sql`)
+
+- **`recurso_educativo`:** amplía `CHECK` de `tipo` para admitir `'FICHA_ASIGNADA'` bajo herencia JPA `JOINED`, conservando `@Version`, auditoría JPA (`creado_en`, `actualizado_en`, `creado_por`, `actualizado_por`), `eliminado_en`, `docente_id` (docente creador/propietario), `unidad_id` opcional y `estado` (`BORRADOR`, `PUBLICADA`, `ELIMINADA`).
+- **`ficha_asignada`:** clave primaria/foránea `id` → `recurso_educativo(id)`, `curso_id` → `curso(id)`, `inscripcion_id` → `inscripcion_curso(id)`, `titular_usuario_id` → `usuario(id)`, `estructura_id` opcional → `estructura_anatomica(id)` y `contenido TEXT NOT NULL` sanitizado. Índices compuestos para consulta docente por inscripción/estado y consulta estudiantil por `(curso_id, titular_usuario_id)` parcial sobre no eliminadas. Separada físicamente y en permisos de `apunte_personal`.
+- **`auditoria_ficha_asignada`:** bitácora inmutable de cambios (`CREADA`, `EDITADA`, `PUBLICADA`, `DESPUBLICADA`, `ELIMINADA_LOGICA`, `RESTAURADA_BORRADOR`) con `actor_usuario_id`, `titular_usuario_id`, `curso_id`, `estado_anterior`, `estado_nuevo`, `detalle_cambio` y `ocurrido_en`.
+
+### Documental MongoDB 8.0 (`evento_exploracion`)
+
+- **Justificación NoSQL:** telemetría técnica de interacción 3D de alta frecuencia y metadatos variables acotados por tipo de acción (`modoVisual`, `aislada`, `ampliado`, `grupoAnatomico`, `tiempoCargaMs`, `duracionSegundos`, `origenSeleccion`), desacoplada de las transacciones ACID de PostgreSQL para que una caída documental nunca degrade cursos, evaluaciones, apuntes ni sesiones.
+- **Campos persistidos:** `_id`, `eventoId` (UUID único idempotente), `usuarioId` (derivado exclusivamente de sesión autenticada), `sesionExploracionId` (UUID efímero de vista, nunca `JSESSIONID` ni CSRF), `unidadId`, `organoSlug`, `modeloVersion`, `estructuraMeshKey`, `cursoId` opcional validado, `tipoEvento`, `ocurridoEn` y `metadatos` validados por lista blanca sin datos personales.
+- **Índices reales creados:** `ux_evento_exploracion_evento_id` (único), `ix_evento_exploracion_unidad_fecha` (`unidadId` ASC, `ocurridoEn` DESC), `ix_evento_exploracion_usuario_fecha` (`usuarioId` ASC, `ocurridoEn` DESC) e `ix_evento_exploracion_sesion_fecha` (`sesionExploracionId` ASC, `ocurridoEn` ASC).

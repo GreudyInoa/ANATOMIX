@@ -106,16 +106,25 @@ public class SeguridadHttp {
                         .requestMatchers(HttpMethod.GET, "/api/estado", "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/api/estado").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/me/solicitud-docente").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/logout", "/api/solicitudes-docente").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/api/admin/solicitudes-docente",
-                                "/api/admin/solicitudes-docente/{id}", "/api/admin/solicitudes-docente/{id}/documento")
-                                .hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/admin/solicitudes-docente/{id}/aprobar",
-                                "/api/admin/solicitudes-docente/{id}/rechazar", "/api/admin/solicitudes-docente/{id}/correccion")
-                                .hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/me", "/api/me/solicitud-docente",
+                                "/api/me/inscripciones", "/api/me/cursos/{cursoId}",
+                                "/api/me/cursos/{cursoId}/fichas", "/api/me/cursos/{cursoId}/fichas/{fichaId}",
+                                "/api/me/cursos/{cursoId}/recursos/{recursoId}/archivo", "/api/invitaciones/{codigo}")
+                                .authenticated()
+                        .requestMatchers("/api/me/apuntes", "/api/me/apuntes/**").authenticated()
+                        .requestMatchers("/api/me/cursos/{cursoId}/practica/**", "/api/me/cursos/{cursoId}/practicas/**",
+                                "/api/me/cursos/{cursoId}/examen/**")
+                                .authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/me").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/me/password").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/logout", "/api/solicitudes-docente",
+                                "/api/me/inscripciones", "/api/exploracion/eventos").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs").hasAuthority("ADMIN")
+                        .requestMatchers("/api/admin/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/docente/**").hasAuthority("DOCENTE")
-                        .requestMatchers("/api/actividades/**").authenticated()
+                        .requestMatchers("/api/actividades/**", "/api/evaluaciones/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/videos/publicados").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/modelos/ojo/manifest", "/api/modelos/ojo/archivo").authenticated()
                         .requestMatchers(sinControlador(mvc)).permitAll()
                         .anyRequest().denyAll());
         return http.build();

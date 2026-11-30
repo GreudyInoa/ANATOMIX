@@ -4,6 +4,8 @@ import java.util.Optional;
 import java.util.UUID;
 import cl.anatomix.dto.CuentaAcceso;
 import cl.anatomix.dto.RegistroIn;
+import cl.anatomix.dto.PerfilIn;
+import cl.anatomix.dto.PerfilOut;
 import cl.anatomix.entity.PerfilEstudiante;
 import cl.anatomix.entity.ProvisionAdminInicial;
 import cl.anatomix.entity.Usuario;
@@ -71,9 +73,46 @@ public class IdentidadServiceImpl implements IdentidadService, ProvisionAdminSer
         return usuarios.findById(id).map(this::credencial);
     }
 
+    @Override
+    public PerfilOut consultarPerfil(UUID actor) {
+        return perfil(usuarios.findById(actor).filter(Usuario::estaActivo).orElseThrow(this::cuentaAusente));
+    }
+
+    @Override
+    @Transactional
+    public PerfilOut actualizarPerfil(UUID actor, PerfilIn datos) {
+        if (!validator.validate(datos).isEmpty() || datos.nombre().indexOf(0) >= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Revisa los datos del perfil.");
+        }
+        Usuario usuario = usuarios.bloquear(actor).filter(Usuario::estaActivo).orElseThrow(this::cuentaAusente);
+        usuarios.findByEmailNormalizado(datos.email()).filter(otra -> !otra.getId().equals(actor)).ifPresent(otra -> {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El correo ya está registrado o no está disponible.");
+        });
+        usuario.actualizarPerfil(datos.nombre(), datos.email());
+        return perfil(usuario);
+    }
+
+    @Override
+    @Transactional
+    public void cambiarPassword(UUID actor, String passwordActual, String passwordNueva) {
+        Usuario usuario = usuarios.bloquear(actor).filter(Usuario::estaActivo).orElseThrow(this::cuentaAusente);
+        if (!encoder.matches(passwordActual, usuario.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña actual no es correcta.");
+        }
+        usuario.cambiarPassword(encoder.encode(passwordNueva));
+    }
+
     private CuentaAcceso credencial(Usuario usuario) {
         return new CuentaAcceso(usuario.getId(), usuario.getNombre(), usuario.getPasswordHash(),
-                usuario.estaActivo(), usuario.getRoles());
+                usuario.estaActivo(), usuario.getRoles(), usuario.getEpocaSesion());
+    }
+
+    private PerfilOut perfil(Usuario usuario) {
+        return new PerfilOut(usuario.getId(), usuario.getNombre(), usuario.getEmailNormalizado(), usuario.getRoles());
+    }
+
+    private ResponseStatusException cuentaAusente() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "La cuenta no existe.");
     }
 
     private Usuario crearCuenta(String nombre, String email, String password) {

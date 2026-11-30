@@ -1,6 +1,20 @@
 # Plan de desarrollo por fases
 
-## Cierre de planificación posterior a la aprobación P1
+## Secuencia vigente tras aprobar el espacio docente · 27-11-2026
+
+La base técnica, identidad, solicitud docente, CRUD de actividades, portada/login/registro/catálogo y una vista previa del explorador ya existen en el árbol local. El siguiente camino corto al MVP reutiliza ese trabajo y no reinicia P0/P1:
+
+1. Espacio docente y estados de acceso: shell Desktop First, Vista general/Mi solicitud para autenticados elegibles y módulos bloqueados sin filtrar datos.
+2. Solicitud integrada: reutilizar endpoints actuales, consultar todos los estados y cerrar el contrato de corrección/reenvío y comprobantes.
+3. CRUD de cursos y papelera: cerrar DTO/ER, migración, propiedad, baja lógica y restauración; obligación de Unidad 3 según OF pp. 13–15.
+4. Integrar el CRUD de actividades existente al nuevo shell sin cambiar sus reglas de negocio.
+5. Estudiantes e inscripciones de cursos propios.
+6. Refinamiento del explorador 3D según sus bloqueos anatómicos y de licencia.
+7. Adaptación móvil obligatoria y cierre académico con pruebas 360/768/1280.
+
+Esta secuencia es de planificación; Prompt 026A no autoriza implementación. Los apartados históricos inferiores conservan trazabilidad, pero sus afirmaciones de «sin proyectos» o «próximo incremento base» quedaron superadas por el estado real descrito en [PROJECT_STATUS](PROJECT_STATUS.md).
+
+## Cierre histórico de planificación posterior a la aprobación P1
 
 El estudiante aprobó los enfoques principales de identidad, herencia, ficha asignada, PostgreSQL/MongoDB/Flyway, retorno al catálogo, Three.js/R3F/Drei, [ANATOMIX Eye V1](ANATOMIX_EYE_V1_STRATEGY.md) y WebXR posterior al MVP. [TECHNICAL_CONSISTENCY](TECHNICAL_CONSISTENCY.md) verifica el encaje de los flujos académicos con los ocho casos oficiales. Dos GLB se [inspeccionaron](ASSET_3D_EVALUATION.md); ninguno cumple todavía la aceptación visual/anatómica ni se probó en móvil físico. El próximo encargo puede iniciar implementación **por incrementos**, cerrando antes de cada flujo sus columnas/rutas/políticas concretas. La sección «Estado tras propuesta P1» inferior es histórica y queda superada en lo relativo a aprobación y existencia de candidatos.
 

@@ -1,0 +1,144 @@
+package cl.anatomix.service.impl;
+
+import cl.anatomix.config.MaterialesCursoProperties;
+import cl.anatomix.service.AlmacenamientoMaterialesService;
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.DirectoryNotEmptyException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * Implementación de almacenamiento privado en disco local controlado para desarrollo.
+ * Genera claves opacas {@code <cursoId>/<uuid>.bin}, impide traversal y escribe de forma atómica.
+ */
+@Service
+public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMaterialesService {
+    private static final Logger LOG = LoggerFactory.getLogger(AlmacenamientoMaterialesServiceImpl.class);
+    private final Path raiz;
+
+    public AlmacenamientoMaterialesServiceImpl(MaterialesCursoProperties propiedades) {
+        this.raiz = propiedades.raizNormalizada();
+    }
+
+    @Override
+    public String guardar(UUID cursoId, byte[] contenido) {
+        String clave = cursoId.toString() + "/" + UUID.randomUUID() + ".bin";
+        Path destino = resolverSeguro(clave);
+        Path temporal = null;
+        try {
+            Path carpeta = destino.getParent();
+            if (carpeta == null || !carpeta.startsWith(raiz)) {
+                throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo preparar el almacenamiento privado.");
+            }
+            Files.createDirectories(carpeta);
+            temporal = Files.createTempFile(carpeta, "upload-", ".tmp");
+            Files.write(temporal, contenido);
+            try {
+                Files.move(temporal, destino, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(temporal, destino, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return clave;
+        } catch (IOException ex) {
+            if (temporal != null) {
+                try {
+                    Files.deleteIfExists(temporal);
+                } catch (IOException ignored) {
+                    LOG.warn("No se pudo limpiar archivo temporal de carga.");
+                }
+            }
+            LOG.error("Fallo de escritura en almacenamiento privado de materiales: {}", ex.getClass().getSimpleName());
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo almacenar el archivo.");
+        }
+    }
+
+    @Override
+    public Resource cargar(String claveRelativa) {
+        if (claveRelativa == null || claveRelativa.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Archivo no disponible.");
+        }
+        Path archivo = resolverSeguro(claveRelativa);
+        if (!Files.isRegularFile(archivo) || !Files.isReadable(archivo)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Archivo no disponible.");
+        }
+        return new FileSystemResource(archivo);
+    }
+
+    @Override
+    public void eliminarSilencioso(String claveRelativa) {
+        if (claveRelativa == null || claveRelativa.isBlank()) {
+            return;
+        }
+        try {
+            eliminarVerificado(claveRelativa);
+        } catch (RuntimeException | IOException ex) {
+            LOG.warn("No se pudo eliminar archivo privado en limpieza: {}", ex.getClass().getSimpleName());
+        }
+    }
+
+    @Override
+    public boolean eliminarVerificado(String claveRelativa) throws IOException {
+        if (claveRelativa == null || claveRelativa.isBlank()) {
+            return true;
+        }
+        Path archivo = resolverSeguro(claveRelativa);
+        if (Files.isSymbolicLink(archivo)) {
+            throw new IOException("Enlace simbólico no permitido en almacenamiento privado.");
+        }
+        if (Files.exists(raiz)) {
+            Path raizReal = raiz.toRealPath();
+            Path padre = archivo.getParent();
+            if (padre != null && Files.exists(padre)) {
+                Path padreReal = padre.toRealPath();
+                if (!padreReal.startsWith(raizReal)) {
+                    throw new IOException("Ruta resuelta fuera del almacenamiento autorizado.");
+                }
+            }
+        }
+        if (Files.isDirectory(archivo)) {
+            throw new IOException("La clave apunta a un directorio en lugar de un archivo.");
+        }
+        return Files.deleteIfExists(archivo);
+    }
+
+    @Override
+    public void eliminarDirectorioCursoSiVacio(UUID cursoId) {
+        if (cursoId == null) return;
+        try {
+            Path carpeta = resolverSeguro(cursoId.toString());
+            if (!Files.isDirectory(carpeta) || Files.isSymbolicLink(carpeta)) {
+                return;
+            }
+            if (Files.exists(raiz) && !carpeta.toRealPath().startsWith(raiz.toRealPath())) {
+                return;
+            }
+            Files.deleteIfExists(carpeta);
+        } catch (DirectoryNotEmptyException ignored) {
+            // Quedan archivos pendientes o activos: se conserva el directorio hasta completar limpieza.
+        } catch (RuntimeException | IOException ex) {
+            LOG.warn("No se pudo limpiar directorio vacío de curso: {}", ex.getClass().getSimpleName());
+        }
+    }
+
+    private Path resolverSeguro(String claveRelativa) {
+        if (claveRelativa.indexOf('\0') >= 0 || claveRelativa.contains("..")
+                || claveRelativa.contains("\\") || claveRelativa.startsWith("/")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Clave de almacenamiento inválida.");
+        }
+        Path resuelto = raiz.resolve(claveRelativa).normalize();
+        if (!resuelto.startsWith(raiz) || resuelto.equals(raiz)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ruta de almacenamiento fuera de la raíz permitida.");
+        }
+        return resuelto;
+    }
+}

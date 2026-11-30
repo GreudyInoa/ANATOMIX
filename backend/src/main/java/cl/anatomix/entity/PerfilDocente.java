@@ -21,4 +21,9 @@ public class PerfilDocente {
         aprobadoEn = aprobada.getDecididoEn();
         solicitudAprobadaId = aprobada.getId();
     }
+
+    public UUID getUsuarioId() { return usuarioId; }
+    public String getInstitucion() { return institucion; }
+    public Instant getAprobadoEn() { return aprobadoEn; }
+    public UUID getSolicitudAprobadaId() { return solicitudAprobadaId; }
 }

@@ -75,6 +75,20 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
         return Problemas.crear(HttpStatus.BAD_REQUEST);
     }
 
+    @ExceptionHandler(ServicioDocumentalNoDisponibleException.class)
+    public ResponseEntity<ProblemDetail> servicioDocumentalNoDisponible(
+            ServicioDocumentalNoDisponibleException ex, HttpServletRequest request) {
+        ProblemDetail problema = Problemas.crear(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "SERVICIO_DOCUMENTAL_NO_DISPONIBLE",
+                "Registro temporalmente no disponible",
+                ex.getMessage());
+        problema.setInstance(URI.create(request.getRequestURI()));
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problema);
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail errorInesperado(Exception error, HttpServletRequest request) {
         ProblemDetail problema = Problemas.crear(HttpStatus.INTERNAL_SERVER_ERROR);

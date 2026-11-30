@@ -16,18 +16,41 @@ public class Pregunta {
     @Column(nullable = false) private String explicacion;
     @Column(nullable = false) private BigDecimal puntos;
     @Column(nullable = false) private int orden;
+    @Column(name = "tipo", nullable = false, length = 30) private String tipo = TipoPregunta.ALTERNATIVAS.name();
+    @Column(name = "seleccion_multiple", nullable = false) private boolean seleccionMultiple;
     @OneToMany(mappedBy = "pregunta", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 32)
     @OrderBy("orden ASC") private List<OpcionRespuesta> opciones = new ArrayList<>();
 
     protected Pregunta() {}
     public Pregunta(String enunciado, String explicacion, BigDecimal puntos, int orden) {
-        id = UUID.randomUUID(); this.enunciado = enunciado.trim(); this.explicacion = explicacion.trim();
-        this.puntos = puntos; this.orden = orden;
+        this(TipoPregunta.ALTERNATIVAS.name(), enunciado, explicacion, puntos, orden, false);
+    }
+    public Pregunta(String tipo, String enunciado, String explicacion, BigDecimal puntos, int orden,
+            boolean seleccionMultiple) {
+        id = UUID.randomUUID();
+        this.tipo = tipo;
+        this.enunciado = enunciado.trim();
+        this.explicacion = explicacion == null ? "" : explicacion.trim();
+        this.puntos = puntos;
+        this.orden = orden;
+        this.seleccionMultiple = TipoPregunta.ALTERNATIVAS.name().equals(tipo) && seleccionMultiple;
     }
     public void asignar(Actividad actividad) { this.actividad = actividad; }
     public void agregar(OpcionRespuesta opcion) { opcion.asignar(this); opciones.add(opcion); }
+    public void actualizarContenido(String tipo, String enunciado, String explicacion, BigDecimal puntos,
+            boolean seleccionMultiple) {
+        this.tipo = tipo;
+        this.enunciado = enunciado.trim();
+        this.explicacion = explicacion == null ? "" : explicacion.trim();
+        this.puntos = puntos;
+        this.seleccionMultiple = TipoPregunta.ALTERNATIVAS.name().equals(tipo) && seleccionMultiple;
+    }
+    public void actualizarOrden(int nuevoOrden) { this.orden = nuevoOrden; }
+    public void limpiarOpciones() { this.opciones.clear(); }
     public UUID getId() { return id; }
+    public String getTipo() { return tipo; }
+    public boolean isSeleccionMultiple() { return seleccionMultiple; }
     public String getEnunciado() { return enunciado; }
     public String getExplicacion() { return explicacion; }
     public BigDecimal getPuntos() { return puntos; }

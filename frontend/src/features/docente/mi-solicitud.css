@@ -1,0 +1,444 @@
+/* Panel docente · Mi solicitud — fiel a referencia y densidad compacta */
+.solVista {
+  width: 100%;
+  max-width: 1120px;
+  display: grid;
+  gap: 16px;
+  color: #f5f7ff;
+}
+
+.solEncabezado {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.solAcento {
+  width: 4px;
+  flex: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #c66cff 0%, #7d4dff 100%);
+  box-shadow: 0 0 14px rgba(173, 92, 255, 0.78);
+}
+
+.solEncabezado h1 {
+  margin: 0;
+  font-size: 29px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: #ffffff;
+}
+
+.solEncabezado p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #b8c2e2;
+}
+
+/* Tarjeta superior única de estado */
+.solBannerEstado {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: linear-gradient(105deg, rgba(28, 25, 78, 0.94) 0%, rgba(13, 21, 58, 0.96) 100%);
+  border: 1.4px solid rgba(154, 98, 255, 0.65);
+  box-shadow: 0 10px 26px rgba(6, 8, 34, 0.36), inset 0 0 24px rgba(146, 86, 255, 0.08);
+}
+
+.solBannerEstado.ambar {
+  border-color: rgba(245, 178, 62, 0.62);
+}
+
+.solBannerEstado.rojo {
+  border-color: rgba(238, 102, 122, 0.62);
+}
+
+.solBannerEstado.violeta {
+  border-color: rgba(132, 114, 255, 0.72);
+}
+
+.solDocIconoBanner {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #e6ecff;
+}
+
+.solDocHojaSvg {
+  width: 40px;
+  height: 40px;
+}
+
+.solDocInsignia {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #131c4c;
+  color: #07122a;
+}
+
+.solDocInsignia svg {
+  width: 12px;
+  height: 12px;
+}
+
+.solDocInsignia.verde { background: #34d399; }
+.solDocInsignia.ambar { background: #fbbf24; }
+.solDocInsignia.rojo { background: #f87171; color: #fff; }
+.solDocInsignia.violeta { background: #38bdf8; }
+
+.solIconoCandado {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.solIconoCandado img {
+  width: 32px;
+  height: 32px;
+}
+
+.solBannerDivisor {
+  width: 1px;
+  height: 42px;
+  flex: none;
+  background: rgba(148, 158, 214, 0.24);
+}
+
+.solBannerTexto {
+  min-width: 0;
+  flex: 1;
+}
+
+.solBannerTexto h2 {
+  margin: 0 0 3px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.solBannerTexto p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #bcc6e4;
+}
+
+/* Píldora semántica */
+.solPildora {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  flex: none;
+}
+
+.solPildora svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.solPildora.verde {
+  background: rgba(16, 168, 114, 0.18);
+  border: 1.25px solid rgba(46, 214, 152, 0.72);
+  color: #5ef0b8;
+}
+
+.solPildora.ambar {
+  background: rgba(212, 144, 24, 0.18);
+  border: 1.25px solid rgba(251, 191, 36, 0.68);
+  color: #fcd36a;
+}
+
+.solPildora.rojo {
+  background: rgba(196, 48, 72, 0.2);
+  border: 1.25px solid rgba(244, 108, 128, 0.68);
+  color: #ff99a8;
+}
+
+.solPildora.violeta {
+  background: rgba(96, 82, 234, 0.22);
+  border: 1.25px solid rgba(86, 204, 242, 0.68);
+  color: #9be7ff;
+}
+
+/* Grid inferior 2 columnas */
+.solTarjetasGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.solTarjeta {
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: linear-gradient(145deg, rgba(20, 25, 70, 0.94) 0%, rgba(11, 18, 52, 0.96) 100%);
+}
+
+.solTarjeta.violeta {
+  border: 1.4px solid rgba(146, 94, 255, 0.65);
+  box-shadow: 0 10px 26px rgba(6, 8, 34, 0.34), inset 0 0 24px rgba(146, 86, 255, 0.07);
+}
+
+.solTarjeta.cian {
+  border: 1.4px solid rgba(45, 206, 232, 0.68);
+  box-shadow: 0 10px 26px rgba(6, 8, 34, 0.34), inset 0 0 24px rgba(45, 206, 232, 0.07);
+}
+
+.solTarjetaCabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(134, 148, 206, 0.18);
+}
+
+.solTarjetaIcono {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+
+.solTarjetaIcono svg {
+  width: 19px;
+  height: 19px;
+}
+
+.solTarjetaIcono.violeta {
+  background: rgba(136, 62, 255, 0.25);
+  border: 1px solid rgba(178, 75, 251, 0.55);
+  color: #dfd0ff;
+}
+
+.solTarjetaIcono.cian {
+  background: rgba(24, 168, 202, 0.22);
+  border: 1px solid rgba(56, 214, 240, 0.58);
+  color: #6eeeff;
+}
+
+.solTarjetaCabecera h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+/* Lista antecedentes */
+.solDatosLista {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.solDatoFila {
+  display: grid;
+  grid-template-columns: minmax(140px, 180px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.solDatoFila dt {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: #9ba7d0;
+}
+
+.solDatoFila dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #f5f7ff;
+  overflow-wrap: anywhere;
+}
+
+/* Revisión administrativa */
+.solRevisionCuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+.solRevisionCampo {
+  display: grid;
+  gap: 6px;
+}
+
+.solCampoEtiqueta {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9ba7d0;
+}
+
+.solObservacionTexto,
+.solObservacionFecha {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #f3f6ff;
+  overflow-wrap: anywhere;
+}
+
+.solCallout {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(45, 206, 232, 0.55);
+  background: rgba(14, 48, 76, 0.48);
+}
+
+.solCallout.ambar {
+  border-color: rgba(251, 191, 36, 0.52);
+  background: rgba(128, 86, 16, 0.24);
+}
+
+.solCallout.rojo {
+  border-color: rgba(244, 108, 128, 0.5);
+  background: rgba(154, 34, 58, 0.22);
+}
+
+.solCallout.violeta {
+  border-color: rgba(132, 114, 255, 0.56);
+  background: rgba(68, 48, 146, 0.26);
+}
+
+.solCalloutIcono {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: #4be8ff;
+  display: grid;
+  place-items: center;
+}
+
+.solCallout.ambar .solCalloutIcono { color: #fcd36a; }
+.solCallout.rojo .solCalloutIcono { color: #ff99a8; }
+.solCallout.violeta .solCalloutIcono { color: #9be7ff; }
+
+.solCalloutIcono svg {
+  width: 18px;
+  height: 18px;
+}
+
+.solCallout p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #e6f0ff;
+}
+
+.solAccionReenvio {
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* Formulario compacto cuando no hay solicitud o se presenta nueva */
+.solFormularioCompacto {
+  width: 100%;
+  max-width: 960px;
+  margin-inline: 0;
+  padding: 18px 20px;
+  gap: 14px;
+  border-radius: 16px;
+}
+
+.solFormularioCompacto input,
+.solFormularioCompacto textarea {
+  min-height: 39px;
+  height: 39px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+.solFormularioCompacto textarea {
+  height: 88px;
+  min-height: 88px;
+}
+
+.solFormularioAcciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.solBtnPrimario,
+.solBtnSecundario {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.solBtnPrimario {
+  border: 1px solid rgba(204, 152, 255, 0.5);
+  background: linear-gradient(90deg, #9d4eff 0%, #7a35ec 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(136, 62, 255, 0.34);
+}
+
+.solBtnPrimario:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.solBtnSecundario {
+  border: 1px solid rgba(134, 148, 206, 0.44);
+  background: rgba(16, 26, 68, 0.72);
+  color: #e4e9fc;
+}
+
+.solBtnPrimario:focus-visible,
+.solBtnSecundario:focus-visible {
+  outline: 2px solid #47d6ff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 960px) {
+  .solTarjetasGrid {
+    grid-template-columns: 1fr;
+  }
+  .solDatoFila {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}

@@ -6,7 +6,7 @@ import org.springframework.data.domain.Pageable;
 
 /** Contrato de edición docente y realización estudiantil con permisos por recurso. */
 public interface ActividadService {
-    PageDto<ActividadOut> propias(UUID actor, String q, String estado, Pageable pagina);
+    PageDto<ActividadOut> propias(UUID actor, String q, String estado, String tipo, UUID modeloId, Pageable pagina);
     ActividadOut crear(UUID actor, ActividadIn entrada);
     ActividadOut detalleDocente(UUID actor, UUID id);
     ActividadOut editar(UUID actor, UUID id, ActividadIn entrada);

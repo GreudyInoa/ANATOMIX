@@ -2,10 +2,20 @@ package cl.anatomix.config;
 
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.core.env.Environment;
+import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 @Configuration(proxyBeanMethods = false)
+@EnableJpaAuditing
+@EnableJpaRepositories(
+        basePackages = "cl.anatomix.repository",
+        excludeFilters = @ComponentScan.Filter(
+                type = FilterType.REGEX,
+                pattern = "cl\\.anatomix\\.repository\\.mongo\\..*"))
 class ConfiguracionPersistencia {
 
     /** Detecta configuración incompleta antes de iniciar Flyway o abrir conexiones. */

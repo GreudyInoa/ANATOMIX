@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="492.237" height="138.82" viewBox="0 0 492.237 138.82" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="Curva izquierda &#194;&#183; luz n&#195;&#173;tida" opacity="0.94" d="M0.776965 66.6038C110.777 -15.3962 235.777 -25.3962 374.777 66.6038C428.777 102.604 454.777 123.604 491.777 137.604" stroke-width="2.6" stroke="url(#paint0_linear_0_26)"/>
+<defs>
+<linearGradient id="paint0_linear_0_26" x1="0.776965" y1="1.30001" x2="491.777" y2="1.30001" gradientUnits="userSpaceOnUse">
+<stop stop-color="#BE39FF"/>
+<stop offset="0.44" stop-color="#874CFF"/>
+<stop offset="0.73" stop-color="#22D3EE"/>
+<stop offset="1" stop-color="#5BEFFF" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>

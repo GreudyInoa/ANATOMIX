@@ -1,0 +1,66 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1440" height="816" viewBox="0 0 1440 816" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Luz ambiental intensa y arcos violeta/cian &#194;&#183; vectores" clip-path="url(#clip0_0_13)">
+<g id="Vector" opacity="0.6" filter="url(#filter0_f_0_13)">
+<path d="M900 650C970 550 1045 455 1130 400C1230 210 1386.67 116.667 1600 120" stroke-width="26" stroke="url(#paint0_linear_0_13)"/>
+</g>
+<path id="Vector_2" opacity="0.6" d="M900 650C970 550 1045 455 1130 400C1230 210 1386.67 116.667 1600 120" stroke-width="3" stroke="url(#paint1_linear_0_13)"/>
+<g id="Vector_3" opacity="0.92" filter="url(#filter1_f_0_13)">
+<path d="M-120 658C33.3333 652.667 193.333 721.333 360 864" stroke-width="29" stroke="url(#paint2_linear_0_13)"/>
+</g>
+<path id="Vector_4" d="M-120 658C33.3333 652.667 193.333 721.333 360 864" stroke-width="3.4" stroke="url(#paint3_linear_0_13)"/>
+<g id="D01 &#194;&#183; Arco interior detr&#195;&#161;s del t&#195;&#173;tulo &#194;&#183; resplandor" opacity="0.36" filter="url(#filter2_f_0_13)">
+<path d="M-85 225.288C68.3333 219.955 228.333 288.622 395 431.288" stroke-width="20" stroke="url(#paint4_linear_0_13)"/>
+</g>
+<path id="D01 &#194;&#183; Arco interior detr&#195;&#161;s del t&#195;&#173;tulo &#194;&#183; l&#195;&#173;nea" opacity="0.56" d="M-85 225.288C68.3333 219.955 228.333 288.622 395 431.288" stroke-width="2" stroke="url(#paint5_linear_0_13)"/>
+</g>
+<defs>
+<filter id="filter0_f_0_13" x="850" y="70" width="790" height="650" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="16" result="effect1_foregroundBlur_0_13"/>
+</filter>
+<filter id="filter1_f_0_13" x="-138.504" y="625.211" width="525.933" height="267.804" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="9" result="effect1_foregroundBlur_0_13"/>
+</filter>
+<filter id="filter2_f_0_13" x="-101.348" y="199" width="518.851" height="255.885" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="8" result="effect1_foregroundBlur_0_13"/>
+</filter>
+<linearGradient id="paint0_linear_0_13" x1="1130" y1="119.914" x2="1600" y2="119.914" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A855F7"/>
+<stop offset="0.58" stop-color="#C44EFF"/>
+<stop offset="1" stop-color="#22D3EE"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_13" x1="1130" y1="119.914" x2="1600" y2="119.914" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A855F7"/>
+<stop offset="0.58" stop-color="#C44EFF"/>
+<stop offset="1" stop-color="#22D3EE"/>
+</linearGradient>
+<linearGradient id="paint2_linear_0_13" x1="-120" y1="657.712" x2="360" y2="657.712" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A855F7"/>
+<stop offset="0.58" stop-color="#C44EFF"/>
+<stop offset="1" stop-color="#22D3EE"/>
+</linearGradient>
+<linearGradient id="paint3_linear_0_13" x1="-120" y1="657.712" x2="360" y2="657.712" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A855F7"/>
+<stop offset="0.58" stop-color="#C44EFF"/>
+<stop offset="1" stop-color="#22D3EE"/>
+</linearGradient>
+<linearGradient id="paint4_linear_0_13" x1="-85" y1="225" x2="395" y2="225" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A855F7"/>
+<stop offset="0.58" stop-color="#C44EFF" stop-opacity="0.85"/>
+<stop offset="1" stop-color="#22D3EE" stop-opacity="0.06"/>
+</linearGradient>
+<linearGradient id="paint5_linear_0_13" x1="-85" y1="225" x2="395" y2="225" gradientUnits="userSpaceOnUse">
+<stop stop-color="#A855F7"/>
+<stop offset="0.58" stop-color="#C44EFF" stop-opacity="0.85"/>
+<stop offset="1" stop-color="#22D3EE" stop-opacity="0.06"/>
+</linearGradient>
+<clipPath id="clip0_0_13">
+<rect width="1440" height="816" fill="white"/>
+</clipPath>
+</defs>
+</svg>

@@ -18,5 +18,29 @@ services:
       timeout: 3s
       retries: 20
       start_period: 5s
+
+  mongodb:
+    image: mongo:8.0
+    labels:
+      cl.anatomix.proyecto: "ANATOMIX"
+      cl.anatomix.componente: "eventos-exploracion"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: anatomix_mongo_root
+      MONGO_INITDB_ROOT_PASSWORD: ${ANATOMIX_MONGO_ROOT_PASSWORD:?Falta la clave raíz local de MongoDB}
+      MONGO_INITDB_DATABASE: anatomix
+      ANATOMIX_MONGO_APP_PASSWORD: ${ANATOMIX_MONGO_APP_PASSWORD:?Falta la clave de aplicación de MongoDB}
+    ports:
+      - "127.0.0.1:${ANATOMIX_MONGO_PORT:-57017}:27017"
+    volumes:
+      - mongodb_data:/data/db
+      - ./init-mongo.js:/docker-entrypoint-initdb.d/10-anatomix-mongo.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "mongodb://127.0.0.1:27017/admin", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 8s
+
 volumes:
   postgres_data:
+  mongodb_data:
