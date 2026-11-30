@@ -30,7 +30,7 @@ El alcance actual se centra íntegramente en la primera unidad anatómica: el **
 
 - **Prototipo oficial:** [ANATOMIX · Prototipo UX/UI V1 · Desktop y Móvil](https://www.figma.com/design/L97lgJecBmppXw7ThA23RX/ANATOMIX-%C2%B7-Prototipo-UX-UI-V1-%C2%B7-Desktop---M%C3%B3vil?node-id=3-2&t=dg39LhaA68KPAAmR-1)
 
-**Diferencia entre prototipo e implementación:** las maquetas Figma incluyen órganos futuros (corazón, oído, sistema respiratorio y sistema óseo), módulos administrativos generales y controles ilustrativos. El producto implementado cubre de extremo a extremo el **ojo humano**, la autenticación real con sesiones Spring Security/CSRF/BCrypt, la persistencia políglota (PostgreSQL + MongoDB), los CRUD docente y estudiantil, fichas educativas asignadas y adaptación responsive.
+**Diferencia entre prototipo e implementación:** la **versión de escritorio** es la versión funcional priorizada para esta entrega. Las maquetas móviles están diseñadas en Figma, pero la **implementación responsive funcional (incluido el CRUD móvil) quedó pendiente** por falta de tiempo. Asimismo, las maquetas Figma contemplan órganos futuros (corazón, oído, sistema respiratorio y sistema óseo) y módulos administrativos generales aplazados para futuras actualizaciones. El producto implementado cubre de extremo a extremo el **ojo humano** en escritorio, la autenticación real con sesiones Spring Security/CSRF/BCrypt, la persistencia políglota (PostgreSQL + MongoDB), los CRUD docente y estudiantil y las fichas educativas asignadas.
 
 ## Capturas de la aplicación
 
@@ -77,10 +77,11 @@ Capturas reales obtenidas desde la aplicación en ejecución (sin datos personal
 - **Panel administrativo (`/admin`):** vista general con datos reales, aprobación/rechazo/corrección de solicitudes docentes con descarga protegida del comprobante, gestión de usuarios, catálogo anatómico e historial de auditoría.
 - **Persistencia documental (`POST /api/exploracion/eventos`):** registro técnico en MongoDB (`evento_exploracion`) con 4 índices reales, deduplicación por `eventoId`, lista blanca de metadatos y degradación controlada (`HTTP 503`) sin afectar PostgreSQL ni la sesión.
 
-### Funcionalidades explícitamente aplazadas
-- Módulos futuros del catálogo: corazón, oído, sistema respiratorio y sistema óseo («Próximamente»).
-- Módulos administrativos generales de actividades, videos y papelera global («Próximamente»).
-- WebXR experimental y MediaPipe (fuera del MVP).
+### Funcionalidades explícitamente aplazadas o pendientes
+- **Adaptación móvil funcional (responsive y CRUD móvil):** diseñada en Figma, pero pendiente de implementación y validación completa por restricción de tiempo.
+- **Órganos futuros del catálogo:** corazón, oído, sistema respiratorio y sistema óseo («Próximamente»).
+- **Contenidos administrativos generales:** actividades globales, videos globales y papelera administrativa («Próximamente»).
+- **WebXR y MediaPipe:** WebXR permanece experimental y MediaPipe queda fuera del MVP.
 
 ## Tecnologías
 
@@ -109,11 +110,26 @@ ANATOMIX/
 ├── backend/    API Spring Boot 3, Flyway V1–V15, pruebas Testcontainers y Maven Wrapper
 ├── frontend/   SPA React + TypeScript + Three.js/R3F y lockfile npm
 ├── infra/      compose.yaml (PostgreSQL + MongoDB), init-mongo.js y .env.example
-├── docs/       Documentación técnica, PDF oficiales, evidencias y capturas
+├── docs/       Documentación técnica, PDF oficiales, diagramas y capturas
 ├── design/     Inventario Figma y manifiesto de procedencia 3D
 ├── AGENTS.md   Reglas permanentes de desarrollo
 └── README.md
 ```
+
+### Diagramas de bases de datos
+
+<table>
+  <tr>
+    <td align="center" width="54%">
+      <img src="docs/images/diagrama-entidad-relacion.png" alt="Diagrama Entidad-Relación resumido de PostgreSQL" width="100%" /><br />
+      <sub>Diagrama Entidad-Relación resumido (PostgreSQL 17 · Flyway V1–V15)</sub>
+    </td>
+    <td align="center" width="46%">
+      <img src="docs/images/diagrama-mongodb.png" alt="Esquema documental de evento_exploracion en MongoDB" width="100%" /><br />
+      <sub>Colección documental <code>evento_exploracion</code> (MongoDB 8.0)</sub>
+    </td>
+  </tr>
+</table>
 
 ## Instalación desde cero
 
@@ -180,7 +196,7 @@ El binario GLB (`15.600.272` bytes) no se aloja en `frontend/public/` ni en Git;
 
 - **Paquete distribuible:** `anatomix-eye-v1-1.1.0-review-pack.zip` (`manifest.json`, `exports/anatomix-eye-v1-1.1.0-review.glb`, `provenance.json`, `ATTRIBUTION_AND_LICENSE.txt`, `SHA256SUMS.txt`).
 - **SHA-256 del GLB:** `497227fd63f86b95b5bce8cee63b00e275a5871f064fa161ca1af9c0fad734af`
-- **Publicación del activo:** disponible en la sección *Releases* del repositorio privado (`v1.0.0-eva2`) una vez adjuntado por el propietario desde la interfaz de GitHub. Ver guía completa en [docs/EYE_V1_DISTRIBUTION.md](docs/EYE_V1_DISTRIBUTION.md).
+- **Publicación del Release académico:** la etiqueta designada para la Parte 2 es **`v0.2`**. El propietario publicará manualmente el Release en el repositorio privado y adjuntará el paquete ZIP del modelo anatómico. Ver guía de instalación en [docs/EYE_V1_DISTRIBUTION.md](docs/EYE_V1_DISTRIBUTION.md).
 
 ## Pruebas y calidad
 
@@ -193,13 +209,13 @@ cd backend
 
 Resultados reales comprobados (29-11-2026):
 
-| Métrica / Validación | Resultado real | Alcance |
+| Métrica / Validación | Resultado real | Alcance real y aclaración |
 |---|---|---|
 | Suite backend (`.\mvnw.cmd verify`) | **33/33 aprobadas** (`0` fallos, `0` errores, `0` omitidas) | 10 clases de integración HTTP/JPA/MongoDB |
 | Cobertura JaCoCo capa `service` (`cl.anatomix.service.impl`) | **64,73 % líneas** (`3.340/5.160`) · **61,58 % instrucciones** | Meta académica individual ≥ 50 % |
 | Build producción frontend (`npm run build`) | `tsc --noEmit` + `vite build` sin errores | Bundle SPA completo |
-| Lighthouse móvil (`frontend/dist`) | **Accesibilidad 100** · **Buenas prácticas 96** | Vistas públicas (`/`, `/catalogo`, `/login`); no sustituye auditoría de vistas autenticadas |
-| Playwright responsive (emulación Chromium) | **24/24** sin desbordamiento horizontal | `360×800`, `390×844`, `430×932`, `768×1024`, `1280×800`, `1440×900` sobre vistas públicas |
+| Lighthouse móvil (`frontend/dist`, solo pantallas públicas) | **Accesibilidad 100** · **Buenas prácticas 96** | Medido únicamente en `/`, `/catalogo` y `/login`; **no acredita** adaptación móvil funcional |
+| Playwright de ancho (emulación, solo pantallas públicas) | **24/24** sin desbordamiento horizontal | Medido únicamente en `/`, `/catalogo`, `/login` y `/registro`; **no acredita** CRUD móvil ni adaptación móvil funcional |
 | Indisponibilidad MongoDB (`HTTP 503`) | Respuesta `503` controlada + reconexión automática | `FichasYMongoEva2Tests` |
 | Rollback transaccional y purga D18 aislada | `0` filas parciales tras fallo; D18 preserva compartidos y auditoría | `RollbackYPurgaD18Eva2Tests` |
 
