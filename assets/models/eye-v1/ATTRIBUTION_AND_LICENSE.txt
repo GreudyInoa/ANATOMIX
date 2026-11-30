@@ -1,0 +1,13 @@
+﻿ANATOMIX Eye V1 (1.1.0-review) — Attribution and License Notice
+
+Base 3D Asset:
+- Human Reference Atlas (HRA) 3D Reference Object Library — eye-female-right v1.3
+- Author: Human Reference Atlas / HuBMAP Consortium (Visible Human Dataset, National Library of Medicine)
+- Source: https://humanatlas.io/3d-reference-library
+- Original License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+- License URL: https://creativecommons.org/licenses/by/4.0/
+
+Modifications (ANATOMIX Eye V1 1.1.0-review):
+- Re-oriented coordinate system, separated and refined 16 anatomical meshes (+ pupil aperture), added procedural PBR textures and anatomical cutaway support for educational exploration in ANATOMIX.
+- No OrganUI / BodyParts3D CC BY-SA 2.1 Japan meshes are included in this package.
+- Educational preview only; not clinically validated.

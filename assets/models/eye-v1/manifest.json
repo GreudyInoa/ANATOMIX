@@ -1,0 +1,755 @@
+{
+  "schemaVersion": "1.0.0-draft",
+  "organId": "ojo-derecho",
+  "modelVersion": "1.1.0-review",
+  "reviewStatus": "technical-preview; anatomical and license review pending",
+  "units": "metre",
+  "coordinateSystem": {
+    "handedness": "right",
+    "up": "+Y",
+    "front": "+Z",
+    "sourceUp": "+Z",
+    "sourceFront": "-Y"
+  },
+  "glb": {
+    "high": {
+      "file": "exports/anatomix-eye-v1-1.1.0-review.glb",
+      "bytes": 15600272,
+      "sha256": "497227fd63f86b95b5bce8cee63b00e275a5871f064fa161ca1af9c0fad734af"
+    },
+    "previous": {
+      "modelVersion": "1.0.1-review",
+      "file": "exports/anatomix-eye-v1-review2.glb",
+      "backupFile": "backups/1.0.1-review/anatomix-eye-v1-review2.glb",
+      "bytes": 12251328,
+      "sha256": "87d5fb52d4ee8b25e6f03ddabe1683a69da9111170017844a305e92dcc0608f9"
+    }
+  },
+  "landmarks": {
+    "globeCenter": [
+      0,
+      0,
+      0
+    ],
+    "anteriorCornealApex": [
+      0,
+      0,
+      0.0135
+    ],
+    "posteriorOpticDiscApprox": [
+      0.0037,
+      -0.0002,
+      -0.0095
+    ]
+  },
+  "structures": [
+    {
+      "structureId": "esclerotica",
+      "label": "esclerotica",
+      "meshKeys": [
+        "esclerotica"
+      ],
+      "group": "outer",
+      "visibleByDefault": true,
+      "material": "Sclera organic vascular PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0,
+        0
+      ],
+      "sourceNode": "VH_F_sclera_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "cornea",
+      "label": "cornea",
+      "meshKeys": [
+        "cornea"
+      ],
+      "group": "outer",
+      "visibleByDefault": true,
+      "material": "Cornea wet tear-film PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0,
+        0.004
+      ],
+      "sourceNode": "VH_F_cornea_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "iris",
+      "label": "iris",
+      "meshKeys": [
+        "iris"
+      ],
+      "group": "anterior",
+      "visibleByDefault": true,
+      "material": "Iris fibrous stroma PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0,
+        0.006
+      ],
+      "sourceNode": "VH_F_iris_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "cristalino",
+      "label": "cristalino",
+      "meshKeys": [
+        "cristalino"
+      ],
+      "group": "anterior",
+      "visibleByDefault": true,
+      "material": "Crystalline lens biconvex PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0,
+        0.007
+      ],
+      "sourceNode": "VH_F_lens_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "retina",
+      "label": "retina",
+      "meshKeys": [
+        "retina"
+      ],
+      "group": "inner",
+      "visibleByDefault": true,
+      "material": "Retina vascular fundus PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0,
+        -0.005
+      ],
+      "sourceNode": "VH_F_retina_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "coroides",
+      "label": "coroides",
+      "meshKeys": [
+        "coroides"
+      ],
+      "group": "inner",
+      "visibleByDefault": true,
+      "material": "Choroid vortex plexus PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0,
+        -0.007
+      ],
+      "sourceNode": "VH_F_optic_choroid_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "humor_vitreo",
+      "label": "humor vitreo",
+      "meshKeys": [
+        "humor_vitreo"
+      ],
+      "group": "media",
+      "visibleByDefault": true,
+      "material": "Vitreous body gel PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0.007,
+        0
+      ],
+      "sourceNode": "VH_F_vitreous_humor_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "humor_acuoso",
+      "label": "humor acuoso",
+      "meshKeys": [
+        "humor_acuoso"
+      ],
+      "group": "media",
+      "visibleByDefault": true,
+      "material": "Aqueous humor clear PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0,
+        0.009
+      ],
+      "sourceNode": "VH_F_aqueous_humor_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "cuerpo_ciliar",
+      "label": "cuerpo ciliar",
+      "meshKeys": [
+        "cuerpo_ciliar"
+      ],
+      "group": "anterior",
+      "visibleByDefault": true,
+      "material": "Ciliary body striated PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0.004,
+        0.007
+      ],
+      "sourceNode": "VH_F_ciliary_body_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "procesos_ciliares",
+      "label": "procesos ciliares",
+      "meshKeys": [
+        "procesos_ciliares"
+      ],
+      "group": "anterior",
+      "visibleByDefault": true,
+      "material": "Ciliary processes plicae PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0.006,
+        0.009
+      ],
+      "sourceNode": "VH_F_ciliary_processes_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "ligamentos_suspensorios",
+      "label": "ligamentos suspensorios",
+      "meshKeys": [
+        "ligamentos_suspensorios"
+      ],
+      "group": "anterior",
+      "visibleByDefault": true,
+      "material": "Suspensory zonular fibers PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0.006,
+        0.01
+      ],
+      "sourceNode": "VH_F_suspensory_ligament_of_lens_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "disco_optico",
+      "label": "disco optico",
+      "meshKeys": [
+        "disco_optico"
+      ],
+      "group": "inner",
+      "visibleByDefault": true,
+      "material": "Optic disc papilla PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0.004,
+        0,
+        -0.007
+      ],
+      "sourceNode": "VH_F_optic_disc_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "macula",
+      "label": "macula",
+      "meshKeys": [
+        "macula"
+      ],
+      "group": "inner",
+      "visibleByDefault": true,
+      "material": "Macula lutea pigmented PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0,
+        -0.007
+      ],
+      "sourceNode": "VH_F_macula_lutea_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "fovea",
+      "label": "fovea",
+      "meshKeys": [
+        "fovea"
+      ],
+      "group": "inner",
+      "visibleByDefault": true,
+      "material": "Fovea centralis PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0,
+        -0.008
+      ],
+      "sourceNode": "VH_F_fovea_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "limbo",
+      "label": "limbo",
+      "meshKeys": [
+        "limbo"
+      ],
+      "group": "outer",
+      "visibleByDefault": true,
+      "material": "Corneoscleral limbus transition PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0,
+        0,
+        0.004
+      ],
+      "sourceNode": "VH_F_corneo_scleral_junction_R",
+      "provenanceId": "hra-eye-female-right-v1.3"
+    },
+    {
+      "structureId": "nervio_optico",
+      "label": "nervio optico",
+      "meshKeys": [
+        "nervio_optico"
+      ],
+      "group": "posterior",
+      "visibleByDefault": true,
+      "material": "Optic nerve dural sheath PBR",
+      "assembledTransform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "explodeVector": [
+        0.004,
+        0,
+        -0.011
+      ],
+      "sourceNode": null,
+      "provenanceId": "anatomix-own-nerve"
+    }
+  ],
+  "modes": {
+    "assembled": {
+      "supported": true
+    },
+    "exploded": {
+      "supported": true
+    },
+    "anatomicalSection": {
+      "supported": true,
+      "planeNormal": [
+        1,
+        0,
+        0
+      ],
+      "planeConstant": 0.00065,
+      "note": "Sagittal plane clipping temporal half (x < -0.65 mm) with solid cross-section caps; preserves pupil, fovea, macula, optic disc and optic nerve."
+    }
+  },
+  "interactions": {
+    "meshSelection": true,
+    "perStructureVisibility": true,
+    "isolation": true,
+    "opacity": true,
+    "anatomicalSectionSelection": true
+  },
+  "camera": {
+    "position": [
+      0,
+      0.004,
+      0.048
+    ],
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "minDistance": 0.018,
+    "maxDistance": 0.16,
+    "polarAngleLimitsRadians": [
+      0.15,
+      2.99
+    ]
+  },
+  "provenance": [
+    {
+      "id": "hra-eye-female-right-v1.3",
+      "author": "Human Reference Atlas / HuBMAP Consortium",
+      "source": "https://humanatlas.io/3d-reference-library",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceSha256": "d7929a4abbda66813af99761c9c328826248188294f69c2e22b29704f9beabfa",
+      "modifications": [
+        "selected 15 verified ocular meshes and excluded flat pupil disc to preserve real 1.38 mm iris aperture",
+        "opened and sealed anterior scleral rim, welded duplicate vertices and recomputed smooth normals",
+        "unwrapped custom spherical, annular and iris-centered UVs",
+        "created 15 procedural PBR textures (baseColor, normal, roughness, limbal alpha) as educational visual approximations"
+      ]
+    },
+    {
+      "id": "anatomix-own-nerve",
+      "author": "ANATOMIX",
+      "license": "original geometry and procedural PBR textures; distribution and anatomical review pending",
+      "modifications": [
+        "reconstructed retrobulbar optic nerve with dural-scleral collar, physiological intraorbital S-curve, fascicular cut face and vasa nervorum PBR maps"
+      ],
+      "anatomicalReview": "pending"
+    }
+  ]
+}

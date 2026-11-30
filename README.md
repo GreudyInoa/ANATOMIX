@@ -88,6 +88,7 @@ La plataforma registra además eventos técnicos de exploración 3D en MongoDB d
 
 ```text
 ANATOMIX/
+├── assets/     Modelo anatómico 3D protegido (Eye V1, manifiesto, procedencia y licencias)
 ├── backend/    API REST en Spring Boot, migraciones Flyway, pruebas automatizadas y Maven Wrapper
 ├── frontend/   Aplicación web en React, TypeScript y visor 3D
 ├── infra/      Docker Compose (PostgreSQL y MongoDB), script de inicialización y variables de ejemplo
@@ -103,7 +104,6 @@ ANATOMIX/
 - JDK 21.
 - Node.js 24+ y npm 11+.
 - Docker Desktop (o Docker Engine con Docker Compose v2).
-- Paquete del modelo anatómico **ANATOMIX Eye V1 (`1.1.0-review`)**.
 
 ### 1. Clonar el repositorio
 
@@ -114,13 +114,13 @@ cd ANATOMIX
 
 ### 2. Configurar las variables de entorno
 
-Copia el archivo de ejemplo a `infra/.env` (excluido de Git) y asigna contraseñas seguras propias para PostgreSQL y MongoDB, además de la ruta local del modelo 3D en `ANATOMIX_EYE_MODEL_DIR`:
+Copia el archivo de ejemplo a `infra/.env` (excluido de Git) y asigna contraseñas seguras propias para PostgreSQL y MongoDB:
 
 ```powershell
 Copy-Item infra\.env.example infra\.env
 ```
 
-Docker Compose lee `infra/.env` automáticamente al estar en la misma carpeta que `infra/compose.yaml`, y el backend de Spring Boot lo importa desde `../infra/.env` cuando se ejecuta dentro de `backend/`.
+Docker Compose lee `infra/.env` automáticamente al estar en la misma carpeta que `infra/compose.yaml`, y el backend de Spring Boot lo importa desde `../infra/.env` cuando se ejecuta dentro de `backend/`. El modelo 3D ya viene incluido en `assets/models/eye-v1/` (protegido por autenticación en el backend; `ANATOMIX_EYE_MODEL_DIR` solo es necesario si deseas usar otra ruta).
 
 ### 3. Levantar PostgreSQL y MongoDB
 
@@ -132,17 +132,9 @@ docker compose -f infra/compose.yaml up -d --wait
 
 PostgreSQL quedará disponible en `127.0.0.1:55432` y MongoDB en `127.0.0.1:57017` (inicializado con usuario de aplicación de privilegio mínimo e índices creados).
 
-### 4. Descargar y configurar el paquete Eye V1
+### 4. Compilar y ejecutar el backend
 
-El modelo 3D no se incluye dentro de Git ni en carpetas públicas del frontend; el backend lo entrega únicamente a usuarios autenticados.
-
-1. Obtén el paquete `anatomix-eye-v1-1.1.0-review-pack.zip` (preparado para distribución junto a la entrega académica bajo etiqueta `v0.2`) y descomprímelo en una carpeta local externa al frontend.
-2. Verifica la integridad del archivo `exports/anatomix-eye-v1-1.1.0-review.glb` (SHA-256: `497227fd63f86b95b5bce8cee63b00e275a5871f064fa161ca1af9c0fad734af`).
-3. Configura `ANATOMIX_EYE_MODEL_DIR` en `infra/.env` apuntando a la carpeta descomprimida (ver detalles en [docs/EYE_V1_DISTRIBUTION.md](docs/EYE_V1_DISTRIBUTION.md)).
-
-### 5. Compilar y ejecutar el backend
-
-Desde la carpeta `backend/`, compila el proyecto e inicia el servidor (las migraciones Flyway se aplican automáticamente al arrancar):
+Desde la carpeta `backend/`, compila el proyecto e inicia el servidor (las migraciones Flyway se aplican automáticamente al arrancar y el backend carga automáticamente el modelo 3D desde `assets/models/eye-v1/`):
 
 ```powershell
 cd backend
@@ -152,7 +144,7 @@ java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar
 
 La API quedará operativa en `http://127.0.0.1:8080`.
 
-### 6. Ejecutar el frontend
+### 5. Ejecutar el frontend
 
 En una segunda terminal, instala las dependencias e inicia la interfaz web:
 
@@ -162,7 +154,7 @@ npm ci
 npm run dev
 ```
 
-### 7. Acceder a la aplicación
+### 6. Acceder a la aplicación
 
 Abre `http://localhost:5173` en tu navegador.
 

@@ -17,17 +17,33 @@ import org.springframework.web.server.ResponseStatusException;
 /** Resuelve rutas configuradas por el operador; ninguna petición aporta rutas de disco. */
 @Service
 public class ModeloOjoServiceImpl implements ModeloOjoService {
+    private static final String RUTA_POR_DEFECTO = "../assets/models/eye-v1";
+
     private final Path directorio;
     private final String archivoRespaldo;
     private final ObjectMapper mapper;
 
     public ModeloOjoServiceImpl(
-            @Value("${anatomix.modelo.ojo.directorio:../../ANATOMIX-EYE-WORK}") String ruta,
+            @Value("${anatomix.modelo.ojo.directorio:../assets/models/eye-v1}") String ruta,
             @Value("${anatomix.modelo.ojo.archivo:exports/anatomix-eye-v1-review2.glb}") String archivoRespaldo,
             ObjectMapper mapper) {
-        this.directorio = Path.of(ruta).toAbsolutePath().normalize();
+        this.directorio = resolverDirectorio(ruta);
         this.archivoRespaldo = archivoRespaldo;
         this.mapper = mapper;
+    }
+
+    private static Path resolverDirectorio(String ruta) {
+        Path configurada = Path.of(ruta).toAbsolutePath().normalize();
+        if (Files.isRegularFile(configurada.resolve("manifest.json"))) {
+            return configurada;
+        }
+        if (RUTA_POR_DEFECTO.equals(ruta)) {
+            Path desdeRaiz = Path.of("assets/models/eye-v1").toAbsolutePath().normalize();
+            if (Files.isRegularFile(desdeRaiz.resolve("manifest.json"))) {
+                return desdeRaiz;
+            }
+        }
+        return configurada;
     }
 
     public Resource manifest() throws IOException { return recurso("manifest.json"); }
