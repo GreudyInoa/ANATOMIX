@@ -200,9 +200,3 @@ Las comprobaciones técnicas adicionales, diagramas de bases de datos (`docs/ima
 ## Alcance actual
 
 ANATOMIX es una primera versión académica centrada en el ojo humano y la experiencia de escritorio. La adaptación móvil, los demás órganos, los contenidos generales aplazados y WebXR quedan para futuras iteraciones.
-
-## Licencias y autoría
-
-- **Código fuente:** propiedad intelectual reservada al autor dentro de este repositorio académico privado.
-- **Modelo anatómico 3D (`ANATOMIX Eye V1 1.1.0-review`):** adaptado a partir de *Human Reference Atlas (HRA) 3D Reference Object Library — eye-female-right v1.3* (HuBMAP Consortium / National Library of Medicine) bajo licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), complementado con geometrías y texturas propias. Recurso educativo en revisión, no validado para uso clínico.
-- **Autor:** Greudy Inoa — Proyecto académico individual de Desarrollo de Software Web II.

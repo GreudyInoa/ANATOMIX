@@ -329,28 +329,45 @@
   top: 259px;
 }
 
-.loginCampo input:not([type=radio]):not([type=file]) {
+.loginFormulario .loginCampo input:not([type=radio]):not([type=checkbox]):not([type=file]) {
   width: 100%;
   height: 48px;
   padding: 0 14px;
   border: 1.2px solid rgba(111, 121, 205, .72);
   border-radius: 11px;
-  background: #132343;
+  background-color: #132343;
   box-shadow: 0 0 10px rgba(109, 60, 248, .11);
   color: #f5f7ff;
+  caret-color: #f5f7ff;
+  color-scheme: dark;
   font-size: 14px;
   font-weight: 400;
   outline: none;
 }
 
-.loginCampo input::placeholder {
+.loginFormulario .loginCampo input::placeholder {
   color: #a8b6d7;
   opacity: 1;
 }
 
-.loginCampo input:focus {
+.loginFormulario .loginCampo input:focus {
   border-color: #a857fc;
+  background-color: #16284c;
+  color: #f5f7ff;
   box-shadow: 0 0 0 2px rgba(168, 87, 252, .24), 0 0 14px rgba(109, 60, 248, .3);
+}
+
+.loginFormulario .loginCampo input:-webkit-autofill,
+.loginFormulario .loginCampo input:-webkit-autofill:hover,
+.loginFormulario .loginCampo input:-webkit-autofill:focus,
+.loginFormulario .loginCampo input:-webkit-autofill:active,
+.loginFormulario .loginCampo input:autofill {
+  -webkit-box-shadow: 0 0 0 1000px #132343 inset;
+  box-shadow: 0 0 0 1000px #132343 inset;
+  -webkit-text-fill-color: #f5f7ff;
+  caret-color: #f5f7ff;
+  border-color: rgba(111, 121, 205, .72);
+  transition: background-color 9999s ease-out 0s;
 }
 
 .loginCampo small {

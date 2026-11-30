@@ -68,69 +68,10 @@ function ModalAcceso({ cerrar, registro, login }: { cerrar: () => void; registro
   </dialog>
 }
 
-function ModalCreditosModelo({ cerrar }: { cerrar: () => void }) {
-  const dialogo = useRef<HTMLDialogElement>(null)
-  const botonCerrar = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    const elemento = dialogo.current
-    if (!elemento) return
-    elemento.showModal()
-    botonCerrar.current?.focus()
-    return () => { if (elemento.open) elemento.close() }
-  }, [])
-
-  return <dialog
-    ref={dialogo}
-    className="catalogoDialogo catalogoDialogoCreditos"
-    aria-labelledby="catalogoCreditosTitulo"
-    onCancel={evento => { evento.preventDefault(); cerrar() }}
-    onClick={evento => { if (evento.target === evento.currentTarget) cerrar() }}
-  >
-    <button ref={botonCerrar} type="button" className="catalogoCerrarModal" aria-label="Cerrar créditos del modelo" onClick={cerrar}>×</button>
-    <h2 id="catalogoCreditosTitulo">Créditos y licencia del modelo 3D</h2>
-    <p className="catalogoCreditosSub">Procedencia y trazabilidad técnica del módulo Ojo humano (ANATOMIX Eye V1).</p>
-    <dl className="catalogoCreditosDl">
-      <div>
-        <dt>Base geométrica</dt>
-        <dd>
-          <a href="https://humanatlas.io/3d-reference-library" target="_blank" rel="noopener noreferrer">
-            Human Reference Atlas (HRA) / HuBMAP Consortium
-          </a>{' '}
-          — Eye Female Right v1.3
-        </dd>
-      </div>
-      <div>
-        <dt>Licencia</dt>
-        <dd>CC BY 4.0 (Human Reference Atlas); nervio óptico con revisión de distribución pendiente.</dd>
-      </div>
-      <div>
-        <dt>Versión del activo</dt>
-        <dd>1.1.0-review (respaldo 1.0.1-review conservado)</dd>
-      </div>
-      <div>
-        <dt>Modificaciones realizadas</dt>
-        <dd>
-          Soldado topológico y suavizado de normales, apertura sellada del borde esclerocorneal, mapeo UV anatómico, 16 materiales PBR con texturas procedurales propias (aproximación visual educativa para estroma del iris, esclerótica, limbo, coroides y arcadas vasculares retinianas) y geometría propia reconstruida del nervio óptico retrobulbar.
-        </dd>
-      </div>
-      <div>
-        <dt>Estado de validación</dt>
-        <dd>Modelo candidato en revisión técnica (pendiente de validación anatómica experta, revisión definitiva de licencia del derivado y pruebas en móvil físico).</dd>
-      </div>
-    </dl>
-    <div className="catalogoCreditosPie">
-      <button type="button" className="catalogoVolverModal" onClick={cerrar}>Cerrar</button>
-    </div>
-  </dialog>
-}
-
 export function Catalogo({ ir, acceso, salir, sesion }: Props) {
   const [posicion, setPosicion] = useState(0)
   const [modalAbierto, setModalAbierto] = useState(false)
-  const [creditosAbierto, setCreditosAbierto] = useState(false)
   const botonOjo = useRef<HTMLButtonElement>(null)
-  const botonCreditos = useRef<HTMLButtonElement>(null)
   const posicionVisual = useRef(0)
   const destinoPendiente = useRef(0)
   const animando = useRef(false)
@@ -172,10 +113,6 @@ export function Catalogo({ ir, acceso, salir, sesion }: Props) {
   function cerrarModal() {
     setModalAbierto(false)
     setTimeout(() => botonOjo.current?.focus(), 0)
-  }
-  function cerrarCreditos() {
-    setCreditosAbierto(false)
-    setTimeout(() => botonCreditos.current?.focus(), 0)
   }
   function irRegistro() {
     sessionStorage.setItem('anatomix-retorno', '/explorador/ojo')
@@ -230,18 +167,7 @@ export function Catalogo({ ir, acceso, salir, sesion }: Props) {
         </div>
         <span className="sr-only" role="status">Posición {posicion + 1} de {maximo + 1}. {modulos.slice(posicion + 1, posicion + 4).map(modulo => modulo.nombre).join(', ')}.</span>
       </div>
-      <div className="catalogoPieCreditos">
-        <button
-          ref={botonCreditos}
-          type="button"
-          className="catalogoCreditosBtn"
-          onClick={() => setCreditosAbierto(true)}
-        >
-          Créditos y licencia del modelo 3D
-        </button>
-      </div>
     </div>
     {modalAbierto && <ModalAcceso cerrar={cerrarModal} registro={irRegistro} login={() => acceso('/explorador/ojo')} />}
-    {creditosAbierto && <ModalCreditosModelo cerrar={cerrarCreditos} />}
   </section>
 }
