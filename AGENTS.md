@@ -60,7 +60,7 @@ Prioridad: PDF oficial y rúbrica del profesor > actualización V11 y decisiones
 - Backend: paquetes por capa `controller`, `dto`, `service` (interfaces), `service/impl`, `repository`, `entity`, `security`, `validation`, `exception`, `config`. Los controladores delegan en servicios; nunca inyectan repositorios. El negocio, permisos, puntuación y transacciones pertenecen a Spring.
 - Frontend: `app` para router/proveedores, `features` por capacidad, `components` compartidos, `lib` para HTTP/utilidades y `types` para contratos. Separar escena 3D, selección y contenido educativo. No publicar GLB protegidos en `public/`.
 - No exponer entidades JPA en JSON. Usar DTO, Bean Validation, `ProblemDetail`, mensajes en español y OpenAPI con springdoc. Listados con búsqueda, filtros, `Pageable` y orden; evitar N+1 y SQL nativo injustificado.
-- Mantener las 22 entidades de V11 como inventario conceptual. **Decisión posterior aprobada:** `Usuario` permanente con roles/perfiles; herencia `JOINED` en `RecursoEducativo`→Actividad/Ficha asignada. El diccionario de [ER físico](docs/ER_PHYSICAL.md) y las rutas de [API](docs/API_CONTRACTS.md) aún contienen detalles por cerrar; ver [revisión de coherencia](docs/TECHNICAL_CONSISTENCY.md). No crear tablas para pantallas o variables de Figma.
+- Mantener las 22 entidades de V11 como inventario conceptual. **Decisión posterior aprobada:** `Usuario` permanente con roles/perfiles; herencia `JOINED` en `RecursoEducativo`→Actividad/Ficha asignada. Consultar [ER físico](docs/ER_PHYSICAL.md) y [API](docs/API_CONTRACTS.md). No crear tablas para pantallas o variables de Figma.
 
 ## Convenciones
 
@@ -80,17 +80,17 @@ Código y nombres técnicos claros; conservar los nombres de dominio documentado
 
 Leer las skills locales relevantes, sin cargar todas para cada tarea: `anatomix-frontend`, `anatomix-backend`, `anatomix-database`, `anatomix-security`, `anatomix-3d`, `anatomix-testing`, `anatomix-devops`, `anatomix-figma`, `anatomix-documentation` y `anatomix-code-review`. Son guías subordinadas a las fuentes y al alcance del usuario. No instalar skills ni modificar las globales sin necesidad autorizada.
 
-Figma oficial: <https://www.figma.com/design/L97lgJecBmppXw7ThA23RX/ANATOMIX?node-id=3-3>. Usar MCP para consultar nodos y capturas; editar solo por petición expresa. No confundir capas ocultas, imágenes o variables demo con funciones reales. Consultar [referencia visual](docs/FIGMA_REFERENCE.md).
+Figma oficial: <https://www.figma.com/design/L97lgJecBmppXw7ThA23RX/ANATOMIX-%C2%B7-Prototipo-UX-UI-V1-%C2%B7-Desktop---M%C3%B3vil?node-id=3-2&t=dg39LhaA68KPAAmR-1>. Usar MCP para consultar nodos y capturas; editar solo por petición expresa. No confundir capas ocultas, imágenes o variables demo con funciones reales.
 
 Context7 sirve para verificar APIs y compatibilidad antes de cambios dependientes de versiones; usar documentación primaria si no basta y registrar limitaciones. Playwright sirve para comprobar interfaces reales cuando existan; una exploración MCP no sustituye pruebas persistentes ni pruebas físicas de WebXR.
 
 ## Calidad y entrega
 
-Preservar fondo azul oscuro, violetas/cian, tipografía de la referencia, bordes redondeados y anatomía realista. Diseñar mobile-first y comprobar 360, 768 y 1280 px sin desplazamiento horizontal. El CRUD docente obligatorio debe funcionar en móvil. HTML semántico, teclado, foco visible, etiquetas, errores junto al campo y modales accesibles; proporcionar alternativa textual a la selección 3D. Seguir la [estrategia ANATOMIX Eye V1](docs/ANATOMIX_EYE_V1_STRATEGY.md): HRA como posible base, OrganUI/BodyParts3D como complementos solo si anatomía, técnica y licencia lo permiten; construir partes propias cuando sea necesario. El visor futuro usará un manifiesto genérico por órgano. Los GLB de [evaluación](docs/ASSET_3D_EVALUATION.md) no son definitivos; no inventar mallas, un corte anatómico ni rendimiento móvil. Mantener licencias y originales separados, y almacenar el activo aceptado fuera de `frontend/public/`.
+Preservar fondo azul oscuro, violetas/cian, tipografía de la referencia, bordes redondeados y anatomía realista. HTML semántico, teclado, foco visible, etiquetas, errores junto al campo y modales accesibles; proporcionar alternativa textual a la selección 3D. El modelo anatómico activo `ANATOMIX Eye V1 1.1.0-review` se distribuye fuera de `frontend/public/` según [EYE_V1_DISTRIBUTION.md](docs/EYE_V1_DISTRIBUTION.md), manteniendo licencias y atribuciones separadas.
 
-Validar en cliente y servidor, conservar entradas inválidas y mostrar resultado de cada operación. Mantener validadores de unicidad y puntaje como propuestas hasta cerrar sus reglas. Proteger integridad con restricciones de BD además de validación.
+Validar en cliente y servidor, conservar entradas inválidas y mostrar resultado de cada operación. Proteger integridad con restricciones de BD además de validación.
 
-Aplicar [estrategia de pruebas](docs/TESTING_STRATEGY.md): JUnit/Mockito, integración HTTP/seguridad/persistencia, Vitest/Testing Library y Playwright según el cambio. Meta individual: JaCoCo ≥50 % en servicios y Lighthouse móvil ≥80 en accesibilidad y buenas prácticas. No atribuir mediciones a Figma ni exigir herramientas de trío como requisito individual. Usar Maven Wrapper en Windows (`.\mvnw.cmd verify` desde backend) cuando exista; ejecutar comprobaciones proporcionadas al cambio.
+Pruebas: JUnit/Mockito, integración HTTP/seguridad/persistencia con Testcontainers, Vitest/Testing Library y Playwright según el cambio. Meta individual: JaCoCo ≥50 % en servicios y Lighthouse móvil ≥80 en accesibilidad y buenas prácticas. Usar Maven Wrapper en Windows (`.\mvnw.cmd verify` desde backend) cuando exista; ejecutar comprobaciones proporcionadas al cambio.
 
 Antes de editar, revisar Git y proteger trabajo existente. No borrar archivos ajenos ni revertir cambios del usuario. Conventional Commits cuando se autoricen commits; preservar historial real distribuido en tres semanas por parte. No fabricar fechas, entrevistas, pruebas, resultados, avances ni registros de IA. Push, publicación y cambios remotos requieren estar dentro del encargo. Nunca incluir secretos o artefactos de compilación.
 
@@ -100,6 +100,6 @@ Actualizar documentación, trazabilidad, estado y [bitácora IA](docs/AI_LOG.md)
 
 Toda nueva pantalla de ANATOMIX debe utilizar dimensiones compactas, coherentes con las interfaces aprobadas. Priorizar 1440×900 y 1366×768 al 100 % de zoom. Evitar tarjetas sobredimensionadas, encabezados gigantes, botones innecesariamente grandes, información repetitiva y espacios verticales excesivos. Utilizar componentes reutilizables, desplegables y divulgación progresiva. No aplicar zoom CSS, transform: scale ni recortar contenido artificialmente para evitar desplazamientos. Conservar accesibilidad y futura adaptación móvil. Aplicar en incrementos posteriores sin modificar retroactivamente pantallas aprobadas.
 
-## Estado y límite del cierre de planificación
+## Estado de entrega
 
-Las decisiones principales de P1 y la estrategia híbrida Eye V1 quedaron aprobadas por el estudiante el 25-11-2026; no se aprobaron automáticamente todos los límites, columnas y rutas propuestos. Este cierre prepara documentación, evaluación de GLB y herramientas aisladas, con primer commit/push autorizado expresamente. No inicializa frontend/backend/BD, contenedores ni edita Figma/PDF. Una conversación posterior inicia programación por incrementos según [handoff](docs/ANATOMIX_HANDOFF.md), resolviendo primero los detalles de cada flujo. WebXR continúa después del MVP y MediaPipe fuera de él.
+Las decisiones principales de arquitectura, persistencia políglota (PostgreSQL + MongoDB), seguridad y distribución del modelo Eye V1 están implementadas y documentadas en [README.md](README.md), [DECISIONS.md](docs/DECISIONS.md) y [AI_LOG.md](docs/AI_LOG.md). WebXR continúa experimental y MediaPipe fuera del MVP.
