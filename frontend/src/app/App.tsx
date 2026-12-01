@@ -1,3 +1,4 @@
+import './como-funciona.css'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { api, ApiError, borrarCsrf, EVENTO_SESION_EXPIRADA, type Sesion } from '../lib/api'
@@ -173,6 +174,7 @@ export function App() {
   if (cargando) contenido = <section className="panel" role="status">Comprobando sesión…</section>
   else if (destinoIncompatible) contenido = <Redireccion destino={destinoIncompatible} reemplazar={reemplazar} />
   else if (ruta === '/') contenido = <Portada ir={ir} />
+  else if (ruta === '/como-funciona') contenido = <ComoFunciona ir={ir} />
   else if (ruta === '/catalogo') contenido = <Catalogo ir={ir} sesion={sesion} acceso={acceso} salir={salir} />
   else if (ruta === '/perfil') contenido = sesion ? <Perfil sesion={sesion} contexto="educativo" ir={ir} salir={salir} actualizarSesion={actualizarSesion} /> : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
   else if (ruta === '/login' || ruta === '/registro') contenido = <Acceso key={ruta} registro={ruta === '/registro'} ir={ir} entrar={completarAcceso} expiracion={expiracion} />
@@ -200,6 +202,7 @@ export function App() {
   else if (ruta === '/500') contenido = <ErrorPagina codigo="500" texto="Ocurrió un error. Reintenta en unos momentos." />
   else contenido = <ErrorPagina codigo="404" texto="No encontramos esta página." />
   if (ruta === '/' && !cargando) return <div className="portadaViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
+  if (ruta === '/como-funciona' && !cargando) return <div className="comoViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
   if (ruta === '/catalogo' && !cargando) return <div className="catalogoViewport"><a className="saltar" href="#contenido">Saltar al contenido</a>{aviso && <div role="status" className="aviso">{aviso}<button aria-label="Cerrar aviso" onClick={() => setAviso('')}>×</button></div>}<main id="contenido">{contenido}</main></div>
   if (ruta === '/perfil' && sesion) return <div className="perfilEducativo"><NavbarEstudiante ruta={ruta} sesion={sesion} ir={ir} salir={salir} /><main id="contenido">{contenido}</main></div>
   if (['/login', '/registro'].includes(ruta)) return <div className="loginViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
@@ -266,13 +269,33 @@ function Portada({ ir }: { ir: (a: string) => void }) {
           <Enlace a="/catalogo" ir={ir} className="portadaBotonPrimario portadaExplorar flex items-center justify-center font-semibold no-underline">
             Explorar anatomía <span aria-hidden="true" className="portadaFlecha">→</span>
           </Enlace>
-          <button type="button" className="portadaComo flex items-center justify-center font-semibold">
+          <button type="button" className="portadaComo flex items-center justify-center font-semibold" onClick={() => ir('/como-funciona')}>
             <span aria-hidden="true" className="portadaPlay">▶</span>Ver cómo funciona
           </button>
         </div>
       </div>
       <div className="portadaReservaTorso pointer-events-none flex" aria-hidden="true">
         <img className="portadaAnatomia max-h-full max-w-full object-contain" src={anatomiaPortada} alt="" />
+      </div>
+    </div>
+  </section>
+}
+function ComoFunciona({ ir }: { ir: (a: string) => void }) {
+  const video = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const reproductor = video.current
+    return () => { reproductor?.pause() }
+  }, [])
+  return <section className="comoCanvas" aria-labelledby="como-titulo">
+    <img className="comoDecoracion" src={curvasPortada} alt="" aria-hidden="true" />
+    <img className="comoDecoracion comoDecoracionLuz" src={luzPortada} alt="" aria-hidden="true" />
+    <Enlace a="/" ir={ir} className="comoVolver"><span aria-hidden="true">←</span> Volver al inicio</Enlace>
+    <Enlace a="/catalogo" ir={ir} className="portadaBotonPrimario comoCta">Comenzar a explorar <span aria-hidden="true">→</span></Enlace>
+    <div className="comoContenido">
+      <h1 id="como-titulo">El aprendizaje cobra vida</h1>
+      <p className="comoSubtitulo">Descubre una nueva manera de explorar el cuerpo humano</p>
+      <div className="comoMarcoVideo">
+        <video ref={video} className="comoVideo" controls preload="metadata" playsInline src="/media/anatomix-demo.mp4" aria-label="Video promocional de ANATOMIX">Tu navegador no admite video HTML5.</video>
       </div>
     </div>
   </section>
