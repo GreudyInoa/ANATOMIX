@@ -97,7 +97,96 @@ ANATOMIX/
 └── README.md
 ```
 
-## Instalación y ejecución
+## Instalación y ejecución rápida con Docker Compose (recomendado para evaluación)
+
+ANATOMIX ofrece cuatro modos de ejecución independientes y compatibles entre sí:
+
+| Modo | Archivo Compose / comando | Acceso web | Bases de datos y volúmenes |
+|---|---|---|---|
+| **1. Demostración completamente dockerizada** | `infra/compose.app.demo.yaml` + `infra/.env.app.demo` | `http://localhost:8090` | Aisladas en red interna (`anatomix_demo`, `demo_*_data`), carga explícita vía `demo-init` |
+| **2. Aplicación completamente dockerizada (sin datos ficticios)** | `infra/compose.app.yaml` + `infra/.env.app` | `http://localhost:8088` | Aisladas en red interna (`anatomix`, `app_*_data`), base vacía |
+| **3. Desarrollo habitual (ejecución local)** | `infra/compose.yaml` + `backend/` + `frontend/` | `http://localhost:5173` (API `127.0.0.1:8080`) | `anatomix-i12` (`55432`/`57017`, `postgres_data`, `mongodb_data`) |
+| **4. Demostración con ejecución local** | `infra/compose.demo.yaml` + `backend/` (`--spring.profiles.active=demo`) + `frontend/` | `http://localhost:5173` (API `127.0.0.1:8080`) | `anatomix-demo` (`55433`/`57018`, `postgres_demo_data`, `mongodb_demo_data`) |
+
+Los modos **1 y 2** permiten ejecutar los cuatro componentes (**Frontend React/Nginx**, **Backend Spring Boot**, **PostgreSQL 17.12** y **MongoDB 8.0**) sin instalar Java, Maven ni Node.js en el equipo anfitrión (solo requieren **Docker Desktop** o Docker Engine con Docker Compose v2).
+
+### Opción A — Demostración académica completa en Docker (`infra/compose.app.demo.yaml`)
+
+Incluye redes internas aisladas (`demo_edge` y `demo_datos` interna), volúmenes propios (`demo_postgres_data`, `demo_mongodb_data`, `demo_materiales_data`) y expone únicamente el proxy Nginx en `127.0.0.1:8090` (sin exponer bases de datos ni backend al exterior y sin alterar las bases habituales de desarrollo).
+
+1. **Clonar el repositorio y copiar variables de entorno** (excluido de Git):
+
+```powershell
+git clone https://github.com/GreudyInoa/ANATOMIX.git
+cd ANATOMIX
+Copy-Item infra\.env.app.demo.example infra\.env.app.demo
+```
+
+Completa en `infra/.env.app.demo` tus claves locales propias para `ANATOMIX_DEMO_PG_PASSWORD`, `ANATOMIX_DEMO_DB_PASSWORD`, `ANATOMIX_DEMO_MONGO_ROOT_PASSWORD` y `ANATOMIX_DEMO_MONGO_APP_PASSWORD`.
+
+2. **Construir e iniciar los cuatro servicios** (no inserta datos ficticios automáticamente):
+
+```powershell
+docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml up -d --build --wait
+```
+
+3. **Inicializar explícitamente los datos de demostración** (comando de un solo uso `demo-init` con contraseñas suministradas solo en tiempo de ejecución; si omites `ANATOMIX_DEMO_PASSWORD_COMUN`, el proceso solicitará cada clave de forma oculta en consola):
+
+```powershell
+$env:ANATOMIX_DEMO_SEED_HABILITADA="SI"
+$env:ANATOMIX_DEMO_PASSWORD_COMUN="<tu-clave-demo-minimo-12-caracteres>"
+docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml --profile init run --rm -e ANATOMIX_DEMO_SEED_HABILITADA -e ANATOMIX_DEMO_PASSWORD_COMUN demo-init
+Remove-Item Env:ANATOMIX_DEMO_SEED_HABILITADA, Env:ANATOMIX_DEMO_PASSWORD_COMUN
+```
+
+*(Opcional en Windows/PowerShell: el script auxiliar `.\infra\iniciar-demo.ps1 -InicializarDemo` ejecuta los pasos 2 y 3 sin ocultar errores, sin crear claves predeterminadas y sin borrar datos).*
+
+4. **Acceder en el navegador:** abre `http://localhost:8090/login` e inicia sesión con las cuentas ficticias `@demo.anatomix.cl` listadas en la sección de demostración más abajo. Swagger UI queda disponible para `ADMIN` en `http://localhost:8090/swagger-ui/index.html`.
+
+### Opción B — Aplicación completa sin datos ficticios (`infra/compose.app.yaml`)
+
+Usa el proyecto `anatomix-app`, volúmenes propios (`app_postgres_data`, `app_mongodb_data`, `app_materiales_data`) y expone únicamente `127.0.0.1:8088`:
+
+```powershell
+Copy-Item infra\.env.app.example infra\.env.app
+# Completa ANATOMIX_PG_PASSWORD, ANATOMIX_DB_PASSWORD, ANATOMIX_MONGO_ROOT_PASSWORD y ANATOMIX_MONGO_APP_PASSWORD
+docker compose --env-file infra/.env.app -f infra/compose.app.yaml up -d --build --wait
+```
+
+Para crear la primera cuenta administrativa en este entorno normal:
+
+```powershell
+$env:ANATOMIX_ADMIN_EMAIL="admin@institucion.cl"
+$env:ANATOMIX_ADMIN_PASSWORD="<clave-segura-minimo-12-caracteres>"
+docker compose --env-file infra/.env.app -f infra/compose.app.yaml run --rm -e ANATOMIX_ADMIN_EMAIL -e ANATOMIX_ADMIN_PASSWORD backend provisionar-admin
+Remove-Item Env:ANATOMIX_ADMIN_EMAIL, Env:ANATOMIX_ADMIN_PASSWORD
+```
+
+### Operación diaria de los entornos Docker (sin perder datos)
+
+```powershell
+# Verificar estado y healthchecks
+docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml ps
+
+# Consultar logs (agrega el nombre de servicio: backend-demo, frontend-demo, postgres-demo, mongodb-demo)
+docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml logs -f --tail 100
+
+# Detener conservando todos los volúmenes y materiales (no usar down -v si deseas conservar datos)
+docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml stop
+
+# Reiniciar sin reconstruir ni perder datos
+docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml up -d --wait
+
+# Volver al entorno habitual de desarrollo local (infra/compose.yaml en 55432/57017, backend 8080, Vite 5173)
+docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml stop
+docker compose -f infra/compose.yaml up -d --wait
+```
+
+> **Sesiones en memoria al reiniciar el backend:** ANATOMIX gestiona las sesiones HTTP en la memoria del servidor Spring Boot (sin almacén externo de sesiones). Al detener, reiniciar o recrear el contenedor `backend`/`backend-demo`, todos los datos persistidos en PostgreSQL, MongoDB y volúmenes de materiales se conservan íntegros, pero las personas conectadas deberán iniciar sesión nuevamente.
+
+> **Tiempos reales medidos y alcance (Windows + Docker Desktop, Prompt 071):** descarga de 4 imágenes base (`eclipse-temurin:21-jdk-alpine`, `eclipse-temurin:21-jre-alpine`, `node:24-alpine`, `nginxinc/nginx-unprivileged:1.27-alpine`) **33,56 s** (`postgres:17.12-alpine` y `mongo:8.0` ya estaban en caché local); construcción inicial backend (incluyendo descarga de Maven Wrapper y dependencias) **~75 s**; construcción inicial frontend (`npm ci` 23,0 s + `npm run build` 23,8 s + empaquetado Nginx) **56,27 s**; arranque de los 4 servicios hasta `healthy` con imágenes construidas **32,76 s** (demo) / **34,32 s** (normal); inicialización explícita `demo-init` **15,53 s** (2.ª corrida idempotente **13,11 s**). Total medido en esas condiciones: **~213 s (~3 min 33 s)** con 2 imágenes de BD ya cacheadas y **48,29 s** con imágenes ya construidas. **Limitaciones conocidas:** en una instalación sin ninguna caché previa debe sumarse la descarga de red de `postgres:17.12-alpine` y `mongo:8.0`; la adaptación móvil permanece pendiente para una iteración posterior; y el frontend mantiene errores preexistentes de ESLint/Vitest documentados fuera del alcance de la dockerización (`npm run build` compila limpio).
+
+## Instalación y ejecución local de desarrollo (sin contenerizar backend/frontend)
 
 ### Requisitos previos
 
@@ -307,9 +396,9 @@ Las pruebas automatizadas del backend se ejecutan sobre contenedores aislados co
 
 | Indicador | Resultado verificado |
 |---|---|
-| Pruebas automatizadas backend (`mvnw verify`) | **52 / 52 aprobadas** |
-| Cobertura JaCoCo de líneas en servicios | **77,33 %** (mínimo exigido: 50 %) |
-| Cobertura JaCoCo de instrucciones en servicios | **75,70 %** (mínimo exigido: 50 %) |
+| Pruebas automatizadas backend (`mvnw verify`) | **57 / 57 aprobadas** |
+| Cobertura JaCoCo de líneas en servicios | **76,98 %** (mínimo exigido: 50 %) |
+| Cobertura JaCoCo de instrucciones en servicios | **75,88 %** (mínimo exigido: 50 %) |
 
 Las comprobaciones técnicas adicionales, diagramas de bases de datos (`docs/images/`), contratos y bitácora de IA se conservan en la carpeta `docs/`.
 

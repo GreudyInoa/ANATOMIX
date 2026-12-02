@@ -73,7 +73,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
-import java.net.URI;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.sql.Connection;
@@ -151,6 +152,7 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
     private final boolean demoHabilitado;
     private final String seedHabilitada;
     private final String mongoUri;
+    private final Set<String> hostsDemoPermitidos;
 
     private final ProvisionAdminService provisionAdminService;
     private final IdentidadService identidadService;
@@ -188,6 +190,7 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
             PapeleraD18Properties propiedadesPapelera,
             @Value("${anatomix.demo.habilitado:false}") boolean demoHabilitado,
             @Value("${anatomix.demo.seed-habilitada:false}") String seedHabilitada,
+            @Value("${anatomix.demo.hosts-permitidos:}") String hostsDemoPermitidosCsv,
             @Value("${spring.data.mongodb.uri:}") String mongoUri,
             ProvisionAdminService provisionAdminService,
             IdentidadService identidadService,
@@ -222,6 +225,7 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
         this.propiedadesPapelera = propiedadesPapelera;
         this.demoHabilitado = demoHabilitado;
         this.seedHabilitada = seedHabilitada;
+        this.hostsDemoPermitidos = ValidadorHostDemo.parsearHostsPermitidos(hostsDemoPermitidosCsv);
         this.mongoUri = mongoUri;
         this.provisionAdminService = provisionAdminService;
         this.identidadService = identidadService;
@@ -342,7 +346,7 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
                     "La purga automática D18 debe permanecer deshabilitada en el entorno de demostración.");
         }
         String urlJdbc = jdbc.execute((Connection con) -> con.getMetaData().getURL());
-        validarJdbcLoopback(urlJdbc);
+        validarConexionPostgresDemo(urlJdbc);
         String baseDatos = jdbc.queryForObject("SELECT current_database()", String.class);
         if (baseDatos == null || baseDatos.isBlank()) {
             throw new IllegalStateException("No se pudo verificar el nombre de la base PostgreSQL activa.");
@@ -356,35 +360,25 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
         return baseDatos.trim();
     }
 
-    private static void validarJdbcLoopback(String urlJdbc) {
-        if (urlJdbc == null || !urlJdbc.toLowerCase(Locale.ROOT).startsWith("jdbc:postgresql://")) {
-            throw new IllegalStateException("URL JDBC no reconocida para demostración local.");
-        }
-        URI uri = URI.create(urlJdbc.substring("jdbc:".length()));
-        String host = uri.getHost();
-        if (!esHostLoopback(host)) {
+    private void validarConexionPostgresDemo(String urlJdbc) {
+        String host = ValidadorHostDemo.extraerHostJdbcPostgres(urlJdbc);
+        if (!ValidadorHostDemo.esHostAutorizado(host, hostsDemoPermitidos)) {
             throw new IllegalStateException(
-                    "La base PostgreSQL de demostración debe estar vinculada exclusivamente a localhost/127.0.0.1.");
+                    "La base PostgreSQL de demostración debe estar vinculada a localhost/127.0.0.1 o a un "
+                            + "servicio privado *-demo explícitamente autorizado.");
         }
-    }
-
-    private static boolean esHostLoopback(String host) {
-        if (host == null || host.isBlank()) {
-            return false;
-        }
-        String h = host.trim().toLowerCase(Locale.ROOT);
-        return "127.0.0.1".equals(h) || "localhost".equals(h) || "::1".equals(h) || "[::1]".equals(h);
-    }
-
-    private static boolean esMongoUriLoopback(String uriTexto) {
-        if (uriTexto == null || uriTexto.isBlank()) {
-            return false;
-        }
-        try {
-            URI uri = URI.create(uriTexto.trim());
-            return esHostLoopback(uri.getHost());
-        } catch (IllegalArgumentException ex) {
-            return false;
+        String ipServidor = jdbc.queryForObject("SELECT host(inet_server_addr())", String.class);
+        if (ipServidor != null && !ipServidor.isBlank()) {
+            try {
+                InetAddress direccion = InetAddress.getByName(ipServidor.trim());
+                if (!ValidadorHostDemo.esDireccionPrivadaOLocal(direccion)) {
+                    throw new IllegalStateException(
+                            "El servidor PostgreSQL activo no responde en una red local o privada autorizada.");
+                }
+            } catch (UnknownHostException ex) {
+                throw new IllegalStateException(
+                        "No se pudo verificar la dirección privada del servidor PostgreSQL activo.");
+            }
         }
     }
 
@@ -1163,8 +1157,10 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
 
     private ResultadoMongo registrarEventosDemoMongo(UUID estudianteId, UUID cursoId, CatalogoOjo ojo) {
         String mongoDb = mongoTemplate.getDb().getName();
-        if (mongoDb == null || !mongoDb.toLowerCase(Locale.ROOT).endsWith("_demo") || !esMongoUriLoopback(mongoUri)) {
-            LOG.warn("MongoDB activo ({}) fuera de base *_demo local; se omiten eventos de exploración de demostración.", mongoDb);
+        if (mongoDb == null
+                || !mongoDb.toLowerCase(Locale.ROOT).endsWith("_demo")
+                || !ValidadorHostDemo.esMongoUriAutorizada(mongoUri, hostsDemoPermitidos)) {
+            LOG.warn("MongoDB activo ({}) fuera de base *_demo autorizada; se omiten eventos de exploración de demostración.", mongoDb);
             return new ResultadoMongo(mongoDb, 0, false);
         }
         UUID sesionDemoId = UUID.nameUUIDFromBytes("anatomix-demo-sesion-ojo-1".getBytes(StandardCharsets.UTF_8));

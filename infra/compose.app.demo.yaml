@@ -1,0 +1,161 @@
+name: anatomix-app-demo
+
+services:
+  postgres-demo:
+    image: postgres:17.12-alpine
+    command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
+    labels:
+      cl.anatomix.proyecto: "ANATOMIX"
+      cl.anatomix.entorno: "demo-docker"
+    environment:
+      POSTGRES_DB: anatomix_demo
+      POSTGRES_PASSWORD: ${ANATOMIX_DEMO_PG_PASSWORD:?Falta ANATOMIX_DEMO_PG_PASSWORD en infra/.env.app.demo}
+      ANATOMIX_DEMO_DB_PASSWORD: ${ANATOMIX_DEMO_DB_PASSWORD:?Falta ANATOMIX_DEMO_DB_PASSWORD en infra/.env.app.demo}
+    volumes:
+      - demo_postgres_data:/var/lib/postgresql/data
+      - ./init-app-demo.sh:/docker-entrypoint-initdb.d/10-anatomix-demo.sh:ro
+    networks:
+      - demo_datos
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U anatomix_app -d anatomix_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  mongodb-demo:
+    image: mongo:8.0
+    labels:
+      cl.anatomix.proyecto: "ANATOMIX"
+      cl.anatomix.entorno: "demo-docker"
+      cl.anatomix.componente: "eventos-exploracion-demo"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: anatomix_mongo_root
+      MONGO_INITDB_ROOT_PASSWORD: ${ANATOMIX_DEMO_MONGO_ROOT_PASSWORD:?Falta ANATOMIX_DEMO_MONGO_ROOT_PASSWORD en infra/.env.app.demo}
+      MONGO_INITDB_DATABASE: anatomix_demo
+      ANATOMIX_MONGO_APP_PASSWORD: ${ANATOMIX_DEMO_MONGO_APP_PASSWORD:?Falta ANATOMIX_DEMO_MONGO_APP_PASSWORD en infra/.env.app.demo}
+    volumes:
+      - demo_mongodb_data:/data/db
+      - ./init-mongo.js:/docker-entrypoint-initdb.d/10-anatomix-mongo.js:ro
+    networks:
+      - demo_datos
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "mongodb://127.0.0.1:27017/admin", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 8s
+
+  backend-demo:
+    image: anatomix/backend:local
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    labels:
+      cl.anatomix.proyecto: "ANATOMIX"
+      cl.anatomix.entorno: "demo-docker"
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SPRING_PROFILES_ACTIVE: demo
+      ANATOMIX_FORWARD_HEADERS_STRATEGY: framework
+      ANATOMIX_DEMO_DB_HOST: postgres-demo
+      ANATOMIX_DEMO_DB_PORT: 5432
+      ANATOMIX_DEMO_DB_NAME: anatomix_demo
+      ANATOMIX_DEMO_DB_PASSWORD: ${ANATOMIX_DEMO_DB_PASSWORD:?Falta ANATOMIX_DEMO_DB_PASSWORD en infra/.env.app.demo}
+      ANATOMIX_DEMO_MONGO_HOST: mongodb-demo
+      ANATOMIX_DEMO_MONGO_PORT: 27017
+      ANATOMIX_DEMO_MONGO_DB: anatomix_demo
+      ANATOMIX_DEMO_MONGO_AUTH_DB: anatomix_demo
+      ANATOMIX_DEMO_MONGO_APP_PASSWORD: ${ANATOMIX_DEMO_MONGO_APP_PASSWORD:?Falta ANATOMIX_DEMO_MONGO_APP_PASSWORD en infra/.env.app.demo}
+      ANATOMIX_ORIGEN: ${ANATOMIX_DEMO_ORIGEN:-http://localhost:8090}
+      ANATOMIX_COOKIE_SECURE: ${ANATOMIX_DEMO_COOKIE_SECURE:-false}
+      ANATOMIX_OPENAPI_ENABLED: ${ANATOMIX_DEMO_OPENAPI_ENABLED:-true}
+      ANATOMIX_SWAGGER_UI_ENABLED: ${ANATOMIX_DEMO_SWAGGER_UI_ENABLED:-true}
+      ANATOMIX_PAPELERA_PURGA_HABILITADA: "false"
+      ANATOMIX_DEMO_SEED_HABILITADA: "false"
+      ANATOMIX_DEMO_HOSTS_PERMITIDOS: ""
+      ANATOMIX_EYE_MODEL_DIR: /app/assets/models/eye-v1
+      ANATOMIX_DEMO_MATERIALES_DIR: /app/uploads/materiales-cursos-demo
+    volumes:
+      - demo_materiales_data:/app/uploads/materiales-cursos-demo
+    networks:
+      - demo_edge
+      - demo_datos
+    depends_on:
+      postgres-demo:
+        condition: service_healthy
+      mongodb-demo:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 25s
+
+  demo-init:
+    profiles: ["init"]
+    image: anatomix/backend:local
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    labels:
+      cl.anatomix.proyecto: "ANATOMIX"
+      cl.anatomix.entorno: "demo-docker"
+      cl.anatomix.componente: "inicializar-demo"
+    command: ["inicializar-demo", "--spring.profiles.active=demo"]
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      ANATOMIX_DEMO_DB_HOST: postgres-demo
+      ANATOMIX_DEMO_DB_PORT: 5432
+      ANATOMIX_DEMO_DB_NAME: anatomix_demo
+      ANATOMIX_DEMO_DB_PASSWORD: ${ANATOMIX_DEMO_DB_PASSWORD:?Falta ANATOMIX_DEMO_DB_PASSWORD en infra/.env.app.demo}
+      ANATOMIX_DEMO_MONGO_HOST: mongodb-demo
+      ANATOMIX_DEMO_MONGO_PORT: 27017
+      ANATOMIX_DEMO_MONGO_DB: anatomix_demo
+      ANATOMIX_DEMO_MONGO_AUTH_DB: anatomix_demo
+      ANATOMIX_DEMO_MONGO_APP_PASSWORD: ${ANATOMIX_DEMO_MONGO_APP_PASSWORD:?Falta ANATOMIX_DEMO_MONGO_APP_PASSWORD en infra/.env.app.demo}
+      ANATOMIX_PAPELERA_PURGA_HABILITADA: "false"
+      ANATOMIX_DEMO_SEED_HABILITADA: ${ANATOMIX_DEMO_SEED_HABILITADA:-false}
+      ANATOMIX_DEMO_HOSTS_PERMITIDOS: postgres-demo,mongodb-demo
+      ANATOMIX_EYE_MODEL_DIR: /app/assets/models/eye-v1
+      ANATOMIX_DEMO_MATERIALES_DIR: /app/uploads/materiales-cursos-demo
+    volumes:
+      - demo_materiales_data:/app/uploads/materiales-cursos-demo
+    networks:
+      - demo_datos
+    depends_on:
+      postgres-demo:
+        condition: service_healthy
+      mongodb-demo:
+        condition: service_healthy
+    restart: "no"
+
+  frontend-demo:
+    image: anatomix/frontend:local
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    labels:
+      cl.anatomix.proyecto: "ANATOMIX"
+      cl.anatomix.entorno: "demo-docker"
+    ports:
+      - "127.0.0.1:${ANATOMIX_DEMO_WEB_PORT:-8090}:8080"
+    environment:
+      ANATOMIX_BACKEND_UPSTREAM: backend-demo:8080
+    networks:
+      - demo_edge
+    depends_on:
+      backend-demo:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  demo_edge:
+    driver: bridge
+  demo_datos:
+    driver: bridge
+    internal: true
+
+volumes:
+  demo_postgres_data:
+  demo_mongodb_data:
+  demo_materiales_data:
