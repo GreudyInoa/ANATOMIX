@@ -1,0 +1,50 @@
+name: anatomix-demo
+services:
+  postgres-demo:
+    image: postgres:17.12-alpine
+    command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
+    labels:
+      cl.anatomix.proyecto: "ANATOMIX"
+      cl.anatomix.entorno: "demo-academica"
+    environment:
+      POSTGRES_DB: anatomix_demo
+      POSTGRES_PASSWORD: ${ANATOMIX_DEMO_PG_PASSWORD:?Falta ANATOMIX_DEMO_PG_PASSWORD en infra/.env.demo}
+      ANATOMIX_DEMO_DB_PASSWORD: ${ANATOMIX_DEMO_DB_PASSWORD:?Falta ANATOMIX_DEMO_DB_PASSWORD en infra/.env.demo}
+    ports:
+      - "127.0.0.1:${ANATOMIX_DEMO_DB_PORT:-55433}:5432"
+    volumes:
+      - postgres_demo_data:/var/lib/postgresql/data
+      - ./init-app-demo.sh:/docker-entrypoint-initdb.d/10-anatomix-demo.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U anatomix_app -d anatomix_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  mongodb-demo:
+    image: mongo:8.0
+    labels:
+      cl.anatomix.proyecto: "ANATOMIX"
+      cl.anatomix.entorno: "demo-academica"
+      cl.anatomix.componente: "eventos-exploracion-demo"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: anatomix_mongo_root
+      MONGO_INITDB_ROOT_PASSWORD: ${ANATOMIX_DEMO_MONGO_ROOT_PASSWORD:?Falta ANATOMIX_DEMO_MONGO_ROOT_PASSWORD en infra/.env.demo}
+      MONGO_INITDB_DATABASE: anatomix_demo
+      ANATOMIX_MONGO_APP_PASSWORD: ${ANATOMIX_DEMO_MONGO_APP_PASSWORD:?Falta ANATOMIX_DEMO_MONGO_APP_PASSWORD en infra/.env.demo}
+    ports:
+      - "127.0.0.1:${ANATOMIX_DEMO_MONGO_PORT:-57018}:27017"
+    volumes:
+      - mongodb_demo_data:/data/db
+      - ./init-mongo.js:/docker-entrypoint-initdb.d/10-anatomix-mongo.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "mongodb://127.0.0.1:27017/admin", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 8s
+
+volumes:
+  postgres_demo_data:
+  mongodb_demo_data:

@@ -1,6 +1,7 @@
 package cl.anatomix;
 
 import java.util.Arrays;
+import cl.anatomix.config.InicializarDemoComando;
 import cl.anatomix.config.RecuperacionAdminComando;
 import cl.anatomix.service.ProvisionAdminService;
 import org.springframework.boot.SpringApplication;
@@ -21,6 +22,9 @@ public class AnatomixApplication {
         if (Arrays.asList(args).contains(RecuperacionAdminComando.COMANDO)) {
             // Proceso de un solo uso: termina siempre con código explícito y sin dejar servidor activo.
             System.exit(RecuperacionAdminComando.ejecutar(args, AnatomixApplication.class));
+        }
+        if (Arrays.asList(args).contains(InicializarDemoComando.COMANDO)) {
+            System.exit(InicializarDemoComando.ejecutar(args, AnatomixApplication.class));
         }
         if (Arrays.asList(args).contains("provisionar-admin")) {
             if (args.length != 1) {

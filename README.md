@@ -187,7 +187,7 @@ La especificación OpenAPI 3.1 y la interfaz interactiva Swagger UI están dispo
 
 ### Uso seguro con sesión y CSRF
 
-1. Inicia sesión en `http://localhost:5173/iniciar-sesion` con una cuenta con autoridad `ADMIN`. El navegador guarda la cookie HttpOnly `JSESSIONID` y la envía automáticamente en peticiones al mismo origen.
+1. Inicia sesión en `http://localhost:5173/login` con una cuenta con autoridad `ADMIN`. El navegador guarda la cookie HttpOnly `JSESSIONID` y la envía automáticamente en peticiones al mismo origen.
 2. Abre `http://localhost:5173/swagger-ui/index.html`.
 3. Las consultas `GET` autorizadas se ejecutan directamente con **Execute** sin copiar cookies ni credenciales.
 4. Para probar operaciones de escritura (`POST`, `PUT`, `PATCH`, `DELETE`): ejecuta `GET /api/auth/csrf` dentro de Swagger UI, copia únicamente el campo `token`, abre **Authorize** e ingrésalo en `csrf (X-CSRF-TOKEN)` (se mantiene solo en memoria; no se persiste en `localStorage`). Renueva el token tras cualquier `login` o `logout`.
@@ -199,15 +199,117 @@ Controlada explícitamente mediante variables de entorno:
 - `ANATOMIX_OPENAPI_ENABLED` (`true` en desarrollo, `false` en perfil `prod`)
 - `ANATOMIX_SWAGGER_UI_ENABLED` (`true` en desarrollo, `false` en perfil `prod`)
 
+## Entorno seguro de demostración académica
+
+ANATOMIX incluye un entorno de demostración académica **independiente, deshabilitado por defecto y prohibido en producción (`prod`)** que permite evaluar todos los roles y flujos de la unidad del ojo humano sin alterar las bases de datos habituales de desarrollo (`anatomix`).
+
+> [!WARNING]
+> Las cuentas ficticias `@demo.anatomix.cl` y la variable de conveniencia `ANATOMIX_DEMO_PASSWORD_COMUN` están diseñadas **exclusivamente para demostración académica local** (`127.0.0.1` / `localhost`). **Nunca deben utilizarse en producción ni en entornos compartidos o expuestos públicamente.**
+
+- **Aislamiento de infraestructura y conexión real:** utiliza un proyecto Docker Compose propio (`infra/compose.demo.yaml`, proyecto `anatomix-demo`), volúmenes separados (`postgres_demo_data` y `mongodb_demo_data`), puertos vinculados exclusivamente a `127.0.0.1` (`127.0.0.1:55433` y `127.0.0.1:57018`), bases de datos dedicadas (`anatomix_demo`) y carpeta separada de archivos adjuntos (`backend/uploads/materiales-cursos-demo`). En tiempo de ejecución verifica sobre las conexiones activas que tanto el host (`localhost`/`127.0.0.1`) como el nombre real de la base (`*_demo`, distinto de `anatomix`) correspondan al entorno aislado, no solo el nombre del perfil Spring.
+- **Activación explícita y salvaguardas:** el arranque normal del servidor nunca inserta datos ficticios. La carga exige ejecutar el comando CLI de un solo uso `inicializar-demo` con perfil `--spring.profiles.active=demo` y `ANATOMIX_DEMO_SEED_HABILITADA=SI`. La purga automática D18 permanece apagada (`false`) y Swagger UI sigue restringido a `ADMIN`.
+- **Idempotencia, recuperación parcial y no sobrescritura:** si el comando se ejecuta más de una vez o se reanuda tras una interrupción parcial, converge los recursos pendientes a su estado objetivo sin duplicar registros, sin sobrescribir usuarios ni contraseñas existentes y sin realizar eliminaciones masivas.
+
+### 1. Configurar variables del entorno de demostración
+
+Desde la raíz del repositorio (`ANATOMIX/`), copia la plantilla de ejemplo a `infra/.env.demo` (excluido de Git) y asigna contraseñas locales propias para PostgreSQL y MongoDB demo:
+
+```powershell
+Copy-Item infra\.env.demo.example infra\.env.demo
+```
+
+Completa en `infra/.env.demo` las claves `ANATOMIX_DEMO_PG_PASSWORD`, `ANATOMIX_DEMO_DB_PASSWORD`, `ANATOMIX_DEMO_MONGO_ROOT_PASSWORD` y `ANATOMIX_DEMO_MONGO_APP_PASSWORD` antes de continuar.
+
+### 2. Iniciar las bases de datos de demostración
+
+Desde la raíz del repositorio (`ANATOMIX/`):
+
+```powershell
+docker compose --env-file infra/.env.demo -f infra/compose.demo.yaml up -d --wait
+```
+
+*(Las bases habituales de desarrollo en `55432`/`57017` pueden permanecer encendidas sin conflicto, ya que la demo usa `55433`/`57018` y volúmenes propios).*
+
+### 3. Compilar el backend y suministrar contraseñas de demostración
+
+> **Evitar conflictos con el puerto `8080` y el JAR en Windows:** tanto el backend habitual como el backend demo utilizan por defecto `127.0.0.1:8080` (para que el proxy de Vite en `http://localhost:5173` funcione directamente sin editar configuración) y comparten `backend/target/anatomix-backend-0.0.1-SNAPSHOT.jar`. Si tienes el backend habitual en ejecución, detenlo primero con `Ctrl + C` antes de compilar e iniciar el modo demostración.
+
+No existen contraseñas predeterminadas en el código ni en Git. Desde la raíz del repositorio, entra a `backend/` y define contraseñas individuales por cuenta (`ANATOMIX_DEMO_ADMIN_PASSWORD`, `ANATOMIX_DEMO_DOCENTE_PASSWORD`, `ANATOMIX_DEMO_ESTUDIANTE_1_PASSWORD`, `ANATOMIX_DEMO_ESTUDIANTE_2_PASSWORD`, `ANATOMIX_DEMO_SOLICITANTE_PASSWORD`) o una contraseña temporal común exclusivamente para el entorno demo local (`ANATOMIX_DEMO_PASSWORD_COMUN`, mínimo 12 caracteres), o bien omite las variables para ingresarlas de forma oculta en una consola interactiva:
+
+```powershell
+cd backend
+.\mvnw.cmd package -DskipTests
+$env:ANATOMIX_DEMO_SEED_HABILITADA="SI"
+$env:ANATOMIX_DEMO_PASSWORD_COMUN="<tu-clave-demo-minimo-12-caracteres>"
+java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar inicializar-demo --spring.profiles.active=demo
+Remove-Item Env:ANATOMIX_DEMO_SEED_HABILITADA, Env:ANATOMIX_DEMO_PASSWORD_COMUN
+```
+
+El comando aplica Flyway (`V1–V16`) sobre `anatomix_demo`, crea las cuentas mediante BCrypt y los servicios reales del dominio, imprime en consola el código de invitación vigente del curso publicado (sin mostrar contraseñas) y finaliza sin abrir puertos.
+
+### 4. Iniciar backend y frontend en modo demostración
+
+En la misma terminal ubicada en `backend/` (con el puerto `8080` libre):
+
+```powershell
+java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo
+```
+
+En una segunda terminal, desde la raíz del repositorio (`ANATOMIX/`) —si Vite no estaba ya en ejecución—:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Abre `http://localhost:5173/login` en tu navegador.
+
+### 5. Cuentas ficticias disponibles para evaluación
+
+Todas las cuentas usan correos ficticios en `@demo.anatomix.cl` con la contraseña establecida por el evaluador en el paso 3:
+
+| Perfil | Correo ficticio | Roles | Acceso en `/login` y recorrido sugerido |
+|---|---|---|---|
+| **Administrador** | `admin.demo@demo.anatomix.cl` | `ADMIN` | Ingresar en `/login` → `/admin`: solicitudes docentes (1 pendiente con comprobante PNG de prueba y 1 aprobada), usuarios, catálogo anatómico, auditoría real y `/swagger-ui/index.html`. |
+| **Docente aprobado** | `docente.demo@demo.anatomix.cl` | `ESTUDIANTE`, `DOCENTE` | Seleccionar pestaña **Docente** → `/docente`: curso publicado, curso borrador, curso en papelera recuperable (D18), actividades (2 publicadas y 1 borrador), examen final y fichas asignadas con historial. |
+| **Estudiante inscrito** | `estudiante1.demo@demo.anatomix.cl` | `ESTUDIANTE` | Pestaña **Estudiante / público** → `/explorador/ojo`, `/mis-cursos` (curso publicado, práctica unificada, examen aprobado con 1 intento restante y ficha asignada publicada), `/actividades` y `/apuntes` (con categoría, «Sin categoría» y papelera). |
+| **Estudiante secundario** | `estudiante2.demo@demo.anatomix.cl` | `ESTUDIANTE` | Pestaña **Estudiante / público** → verifica aislamiento (`403` sobre recursos del Estudiante 1, apunte privado propio) y permite probar la inscripción en vivo con el código de invitación del curso publicado. |
+| **Solicitante docente** | `solicitante.demo@demo.anatomix.cl` | `ESTUDIANTE` | Pestaña **Docente** → `/docente/solicitud`: muestra postulación `PENDIENTE` y módulos docentes bloqueados hasta aprobación administrativa. |
+
+### 6. Detener servicios sin perder datos y volver al entorno habitual
+
+- **Detener el backend demo (y el frontend si deseas cerrarlo):** presiona `Ctrl + C` en su terminal para liberar `127.0.0.1:8080`.
+- **Detener las bases de demostración conservando todos los datos y volúmenes** (ejecutar desde la raíz del repositorio `ANATOMIX/`):
+
+```powershell
+docker compose --env-file infra/.env.demo -f infra/compose.demo.yaml stop
+```
+
+- **Volver al entorno habitual de desarrollo:** con el backend demo detenido (`8080` libre) y `infra/compose.yaml` activo (`55432` / `57017`), inicia el backend desde `backend/` sin el perfil `demo`:
+
+```powershell
+cd backend
+java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar
+```
+
+- **Reiniciar la demostración desde cero (opcional, borra únicamente los volúmenes demo; ejecutar desde la raíz `ANATOMIX/`):**
+
+```powershell
+docker compose --env-file infra/.env.demo -f infra/compose.demo.yaml down -v
+```
+
+> **Tiempo de preparación medido:** con imágenes Docker (`postgres:17.12-alpine`, `mongo:8.0`) y dependencias Maven/npm ya en caché local, la secuencia completa (compilación JAR + arranque de contenedores demo + inicialización `inicializar-demo` + arranque backend demo + arranque Vite) tomó **145,89 s (~2 min 26 s)** en entorno Windows local. En una instalación inicial desde cero debe sumarse el tiempo de descarga de red de las imágenes Docker, dependencias Maven y `npm ci`, el cual depende de la conexión del equipo evaluador y no fue cronometrado en esa medición.
+
 ## Resultados de pruebas
 
 Las pruebas automatizadas del backend se ejecutan sobre contenedores aislados con `.\mvnw.cmd verify` desde `backend/` sin alterar bases de datos locales:
 
 | Indicador | Resultado verificado |
 |---|---|
-| Pruebas automatizadas backend (`mvnw verify`) | **45 / 45 aprobadas** |
-| Cobertura JaCoCo de líneas en servicios | **66,27 %** (mínimo exigido: 50 %) |
-| Cobertura JaCoCo de instrucciones en servicios | **63,30 %** (mínimo exigido: 50 %) |
+| Pruebas automatizadas backend (`mvnw verify`) | **52 / 52 aprobadas** |
+| Cobertura JaCoCo de líneas en servicios | **77,33 %** (mínimo exigido: 50 %) |
+| Cobertura JaCoCo de instrucciones en servicios | **75,70 %** (mínimo exigido: 50 %) |
 
 Las comprobaciones técnicas adicionales, diagramas de bases de datos (`docs/images/`), contratos y bitácora de IA se conservan en la carpeta `docs/`.
 
