@@ -34,6 +34,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Implementación JPA de {@link SolicitudDocenteService}.
+ *
+ * <p>Combina guardas {@code @PreAuthorize} vinculadas al identificador de la sesión con validación
+ * directa del usuario activo en base de datos, bloqueos pesimistas ({@code bloquear}) para serializar
+ * postulaciones y decisiones concurrentes, recodificación PNG sin metadatos vía
+ * {@link ComprobantePng#recodificar} y auditoría administrativa atómica.
+ */
 @Service
 @Transactional(readOnly = true)
 public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
@@ -56,7 +64,12 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
         this.auditoria = auditoria;
     }
 
-    /** La fila del estudiante serializa la comprobación de expediente abierto con la promoción. */
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Bloquea la fila del estudiante en la transacción para serializar la comprobación de
+     * expediente pendiente frente a promociones o reenvíos concurrentes.
+     */
     @Override
     @Transactional
     @PreAuthorize(COMO_ESTUDIANTE)
@@ -78,6 +91,7 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
         return SolicitudDocenteOut.de(solicitud);
     }
 
+    /** {@inheritDoc} */
     @Override
     @PreAuthorize(COMO_ESTUDIANTE)
     public SolicitudDocenteOut ultimaPropia(UUID actor) {
@@ -86,6 +100,7 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
                 .map(SolicitudDocenteOut::de).orElseThrow(this::ausente);
     }
 
+    /** {@inheritDoc} */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public AdminDtos.ResumenSolicitudesOut resumen(UUID actor) {
@@ -102,6 +117,11 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
                 rechazadas);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Resuelve por lotes los usuarios solicitantes y revisores de la página consultada.
+     */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public PageDto<SolicitudDocenteOut> listar(UUID actor, EstadoSolicitud estado, String q, int page, int size,
@@ -124,6 +144,7 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
         return PageDto.de(pagina.map(s -> mapearEnriquecida(s, mapaUsuarios, List.of())));
     }
 
+    /** {@inheritDoc} */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public SolicitudDocenteOut detalle(UUID actor, UUID solicitudId) {
@@ -145,6 +166,7 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
         return mapearEnriquecida(solicitud, mapaUsuarios, historial);
     }
 
+    /** {@inheritDoc} */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public byte[] documento(UUID actor, UUID solicitudId) {
@@ -152,7 +174,12 @@ public class SolicitudDocenteServiceImpl implements SolicitudDocenteService {
         return documentos.findById(solicitudId).map(DocumentoDocente::getContenido).orElseThrow(this::ausente);
     }
 
-    /** El bloqueo del expediente permite una decisión única. Perfil, capacidad, decisión y auditoría comparten commit. */
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Bloquea el expediente (y la fila del solicitante al aprobar) para garantizar una única
+     * resolución; perfil docente, rol, decisión y registro de {@link AuditoriaAdmin} comparten commit.
+     */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)

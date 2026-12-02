@@ -26,8 +26,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Implementación docente para consultar/regenerar invitaciones privadas y listar participantes.
- * Verifica capacidad DOCENTE vigente y propiedad del curso en cada operación.
+ * Implementación JPA de {@link InvitacionCursoService}.
+ *
+ * <p>Verifica rol {@code DOCENTE} vigente y propiedad del curso, genera códigos únicos almacenando
+ * su digest SHA-256 mediante {@link CodigosInvitacion} y construye el enlace completo utilizando
+ * el origen configurado en {@code anatomix.origen}.
  */
 @Service
 @Transactional(readOnly = true)
@@ -54,6 +57,11 @@ public class InvitacionCursoServiceImpl implements InvitacionCursoService {
                 ? "http://localhost:5173" : origenAplicacion.trim()).replaceAll("/+$", "");
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Abre transacción de escritura porque puede crear la invitación inicial para un curso publicado.
+     */
     @Override
     @Transactional
     public InvitacionCursoOut obtener(UUID actor, UUID cursoId) {
@@ -80,6 +88,7 @@ public class InvitacionCursoServiceImpl implements InvitacionCursoService {
         return salida(curso, vigente, cantidadInscritos);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public InvitacionCursoOut regenerar(UUID actor, UUID cursoId) {
@@ -101,6 +110,7 @@ public class InvitacionCursoServiceImpl implements InvitacionCursoService {
         return salida(curso, nueva, cantidadInscritos);
     }
 
+    /** {@inheritDoc} */
     @Override
     public PageDto<ParticipanteCursoOut> participantes(UUID actor, UUID cursoId, String q, String orden,
             Pageable pagina) {

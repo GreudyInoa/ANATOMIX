@@ -22,7 +22,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Consulta y gestión docente de estudiantes inscritos en cursos propios. */
+/**
+ * Controlador REST del módulo docente para consultar y gestionar estudiantes inscritos en cursos propios.
+ *
+ * <p>Atiende las rutas bajo {@code /api/docente/estudiantes}, restringidas a usuarios con
+ * autoridad {@code DOCENTE}, emitiendo respuestas con {@code Cache-Control: no-store} y delegando
+ * control de propiedad del curso y métricas de desempeño en {@link EstudianteDocenteService}.
+ */
 @RestController
 @Validated
 @RequestMapping("/api/docente/estudiantes")
@@ -33,6 +39,17 @@ public class EstudianteDocenteController {
         this.servicio = servicio;
     }
 
+    /**
+     * Lista paginadamente los estudiantes inscritos en los cursos del docente autenticado.
+     *
+     * @param actor docente autenticado.
+     * @param q término opcional de búsqueda por nombre o correo.
+     * @param cursoId filtro opcional por curso propio del docente.
+     * @param estado filtro opcional por estado de inscripción.
+     * @param page número de página basado en cero.
+     * @param size cantidad de registros por página (entre 1 y 50).
+     * @return respuesta HTTP 200 sin caché con la página de estudiantes y métricas de avance.
+     */
     @Operation(summary = "Listar estudiantes inscritos en los cursos propios con métricas reales")
     @GetMapping
     public ResponseEntity<EstudiantesDocentePaginaOut> listar(
@@ -47,6 +64,13 @@ public class EstudianteDocenteController {
                 .body(servicio.listar(id(actor), q, cursoId, estado, PageRequest.of(page, size)));
     }
 
+    /**
+     * Consulta el detalle de inscripción y desempeño de un estudiante dentro de un curso del docente.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param inscripcionId identificador de la inscripción del estudiante.
+     * @return respuesta HTTP 200 sin caché con el detalle de la inscripción y progreso real.
+     */
     @Operation(summary = "Consultar detalle real de la inscripción y desempeño de un estudiante en un curso propio")
     @GetMapping("/{inscripcionId}")
     public ResponseEntity<EstudianteDetalleOut> detalle(Principal actor, @PathVariable UUID inscripcionId) {
@@ -55,6 +79,14 @@ public class EstudianteDocenteController {
                 .body(servicio.detalle(id(actor), inscripcionId));
     }
 
+    /**
+     * Actualiza el estado de una inscripción ({@code ACTIVA} o {@code CANCELADA}) en un curso propio.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param inscripcionId identificador de la inscripción a actualizar.
+     * @param entrada estado destino validado.
+     * @return respuesta HTTP 200 sin caché con el detalle actualizado de la inscripción.
+     */
     @Operation(summary = "Cambiar el estado de una inscripción (ACTIVA o CANCELADA) dentro de un curso propio")
     @PatchMapping("/{inscripcionId}/estado")
     public ResponseEntity<EstudianteDetalleOut> cambiarEstado(

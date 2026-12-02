@@ -5,7 +5,15 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Sanitizador de lista blanca estricta para apuntes enriquecidos (sin atributos, sin scripts ni XSS). */
+/**
+ * Sanitizador HTML basado en lista blanca estricta para apuntes personales y fichas asignadas.
+ *
+ * <p>Elimina bytes nulos, comentarios HTML y bloques peligrosos ({@code script}, {@code style},
+ * {@code iframe}, {@code svg}, etc.), descarta cualquier atributo en etiquetas y permite
+ * exclusivamente etiquetas de formato estructural seguro ({@code p}, {@code br}, {@code strong},
+ * {@code b}, {@code em}, {@code i}, {@code u}, {@code ul}, {@code ol}, {@code li}, {@code h2},
+ * {@code h3}, {@code h4}), normalizando {@code div} a {@code p} y {@code h1} a {@code h2}.
+ */
 public final class SanitizadorApunteHtml {
     private static final Set<String> ETIQUETAS_PERMITIDAS = Set.of(
             "p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "h2", "h3", "h4");
@@ -19,6 +27,12 @@ public final class SanitizadorApunteHtml {
 
     private SanitizadorApunteHtml() {}
 
+    /**
+     * Sanitiza una cadena HTML conservando solo texto escapado y etiquetas estructurales permitidas sin atributos.
+     *
+     * @param entrada contenido HTML o texto plano recibido desde el cliente.
+     * @return cadena HTML segura (vacía si {@code entrada} es {@code null}).
+     */
     public static String sanitizar(String entrada) {
         if (entrada == null) return "";
         String limpio = entrada.replace("\0", "");
@@ -50,6 +64,12 @@ public final class SanitizadorApunteHtml {
         return salida.toString().trim();
     }
 
+    /**
+     * Extrae el texto plano visible eliminando etiquetas HTML y decodificando entidades básicas.
+     *
+     * @param html contenido HTML previamente sanitizado.
+     * @return texto visible con espacios colapsados y recortados.
+     */
     public static String extraerTextoVisible(String html) {
         if (html == null || html.isBlank()) return "";
         String sinTags = TAG_GENERICO.matcher(html).replaceAll(" ");

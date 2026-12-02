@@ -42,6 +42,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Implementación JPA de {@link FichaAsignadaService}.
+ *
+ * <p>Coordina transacciones de solo lectura para consultas paginadas (con precarga por lotes de
+ * unidades y estructuras mediante {@code findAllById}) y transacciones atómicas de escritura que
+ * persisten la entidad {@link FichaAsignada} junto con su registro de {@link AuditoriaFichaAsignada}.
+ * Sanitiza el contenido HTML mediante {@link SanitizadorApunteHtml} y verifica la coherencia de la
+ * jerarquía anatómica unidad-modelo-estructura.
+ */
 @Service
 public class FichaAsignadaServiceImpl implements FichaAsignadaService {
     private final FichaAsignadaRepository fichas;
@@ -78,6 +87,11 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
     private static final Set<String> ESTADOS_ACTIVOS_FILTRO = Set.of(
             FichaAsignada.ESTADO_BORRADOR, FichaAsignada.ESTADO_PUBLICADA);
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Ejecuta paginación en base de datos y precarga por lotes los nombres de unidades y estructuras.
+     */
     @Override
     @Transactional(readOnly = true)
     public PageDto<FichaDocenteResumenOut> listarActivasPorInscripcion(
@@ -90,6 +104,11 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
         return mapearPaginaDocente(pagina, ctx);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Ejecuta en transacción de solo lectura con precarga por lotes de nombres anatómicos.
+     */
     @Override
     @Transactional(readOnly = true)
     public PageDto<FichaDocenteResumenOut> listarEliminadasPorInscripcion(
@@ -101,6 +120,11 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
         return mapearPaginaDocente(pagina, ctx);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Persiste la ficha y su evento inicial {@code CREADA} o {@code PUBLICADA} en la misma transacción.
+     */
     @Override
     @Transactional
     public FichaDocenteDetalleOut crear(UUID docenteActorId, UUID inscripcionId, FichaAsignadaCrearIn entrada) {
@@ -137,6 +161,7 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
         return construirDetalleDocente(guardada, ctx);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public FichaDocenteDetalleOut detalleDocente(UUID docenteActorId, UUID fichaId) {
@@ -145,6 +170,11 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
         return construirDetalleDocente(ficha, ctx);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Registra en la misma transacción el evento de auditoría {@code EDITADA} resumiendo cambios de título o anatomía.
+     */
     @Override
     @Transactional
     public FichaDocenteDetalleOut editar(UUID docenteActorId, UUID fichaId, FichaAsignadaEditarIn entrada) {
@@ -184,6 +214,11 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
         return construirDetalleDocente(guardada, ctx);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Solo persiste y audita si existe transición efectiva entre {@code BORRADOR} y {@code PUBLICADA}.
+     */
     @Override
     @Transactional
     public FichaDocenteDetalleOut cambiarPublicacion(UUID docenteActorId, UUID fichaId, FichaAsignadaPublicarIn entrada) {
@@ -214,6 +249,7 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
         return construirDetalleDocente(ficha, ctx);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void eliminarLogicamente(UUID docenteActorId, UUID fichaId, Long versionEsperada) {
@@ -236,6 +272,7 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
                 "Eliminación lógica de ficha asignada."));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public FichaDocenteDetalleOut restaurarABorrador(UUID docenteActorId, UUID fichaId, Long versionEsperada) {
@@ -262,6 +299,11 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
         return construirDetalleDocente(guardada, ctx);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Resuelve por lotes los nombres de unidades y estructuras de la página actual.
+     */
     @Override
     @Transactional(readOnly = true)
     public PageDto<FichaEstudianteResumenOut> listarPublicadasEstudiante(
@@ -290,6 +332,7 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
                 f.getActualizadoEn())));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public FichaEstudianteDetalleOut detallePublicadaEstudiante(UUID estudianteId, UUID cursoId, UUID fichaId) {

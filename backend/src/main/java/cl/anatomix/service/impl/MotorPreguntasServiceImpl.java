@@ -27,12 +27,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Implementación única del motor de preguntas compartida por Prácticas y Examen final.
- * Soporta exclusivamente {@link TipoPregunta#ALTERNATIVAS} y {@link TipoPregunta#VERDADERO_FALSO}.
+ * Implementación de dominio sin estado de {@link MotorPreguntasService} compartida por actividades
+ * generales, prácticas de curso y examen final.
+ *
+ * <p>Soporta exclusivamente {@link TipoPregunta#ALTERNATIVAS} (2 a 6 opciones, selección única o
+ * múltiple) y {@link TipoPregunta#VERDADERO_FALSO} (opciones canónicas «Verdadero» y «Falso»).
  */
 @Service
 public class MotorPreguntasServiceImpl implements MotorPreguntasService {
 
+    /** {@inheritDoc} */
     @Override
     public void validarPregunta(PreguntaMotorIn p) {
         if (p == null) {
@@ -102,6 +106,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void validarListaPreguntas(List<PreguntaMotorIn> preguntas, int min, int max) {
         if (preguntas == null || preguntas.size() < min || preguntas.size() > max) {
@@ -118,6 +123,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public Pregunta construirPregunta(PreguntaMotorIn entrada, int orden) {
         TipoPregunta tipo = resolverTipo(entrada.tipo());
@@ -133,6 +139,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
         return pregunta;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<Pregunta> construirPreguntas(List<PreguntaMotorIn> entradas) {
         List<Pregunta> resultado = new ArrayList<>(entradas.size());
@@ -142,6 +149,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
         return resultado;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void aplicarCambiosEnPregunta(Pregunta destino, PreguntaMotorIn entrada) {
         TipoPregunta tipo = resolverTipo(entrada.tipo());
@@ -155,6 +163,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
         poblarOpciones(destino, tipo, entrada.opciones());
     }
 
+    /** {@inheritDoc} */
     @Override
     public String derivarTipoPractica(List<PreguntaMotorIn> entradas, String fallback) {
         if (entradas == null || entradas.isEmpty()) {
@@ -179,6 +188,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
         return Actividad.PRACTICA_QUIZ;
     }
 
+    /** {@inheritDoc} */
     @Override
     public PreguntaMotorOut mapearSalida(Pregunta p, boolean incluirSolucion) {
         List<PreguntaMotorOut.OpcionOut> opcionesOut = p.getOpciones().stream()
@@ -200,6 +210,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
                 opcionesOut);
     }
 
+    /** {@inheritDoc} */
     @Override
     public BigDecimal calcularPuntajeMaximo(Actividad actividad) {
         return actividad.getPreguntas().stream()
@@ -207,6 +218,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    /** {@inheritDoc} */
     @Override
     public ResultadoCorreccion corregirRespuestas(Actividad actividad, List<RespuestaEvaluacionIn> respuestasIn,
             boolean exigirTodasRespondidas) {
@@ -290,6 +302,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
         return new ResultadoCorreccion(totalObtenido, totalMaximo, entidades);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void verificarEnunciadoUnicoEnActividad(Actividad actividad, String enunciado, UUID preguntaIdExcluida) {
         String objetivo = enunciado.trim().toLowerCase(Locale.ROOT);

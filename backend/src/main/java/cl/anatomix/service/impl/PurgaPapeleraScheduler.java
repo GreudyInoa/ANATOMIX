@@ -15,8 +15,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Tarea programada independiente del navegador que ejecuta la purga definitiva D18 en lotes acotados,
- * detecta vencidos tras reinicios y coordina la limpieza física post-commit con reintentos recuperables.
+ * Planificador en segundo plano de la purga definitiva D18 de cursos vencidos en papelera.
+ *
+ * <p>Se ejecuta periódicamente de forma independiente del navegador mediante {@link Scheduled},
+ * evita solapamientos en proceso mediante {@link AtomicBoolean} y coordina cada lote de purga
+ * transaccional en {@link PurgaPapeleraService} con la limpieza física post-commit y reintentos
+ * recuperables de archivos pendientes.
  */
 @Component
 public class PurgaPapeleraScheduler {
@@ -36,6 +40,13 @@ public class PurgaPapeleraScheduler {
         this.almacenamiento = almacenamiento;
     }
 
+    /**
+     * Ejecuta un ciclo no solapado de purga D18 si la propiedad {@code purgaHabilitada} está activa.
+     *
+     * <p>Primero procesa el lote acotado de cursos cuyo plazo de retención ya venció (registrando
+     * errores controlados por curso sin detener el resto del lote) y luego reintenta la eliminación
+     * física de archivos encolados pendientes.
+     */
     @Scheduled(
             fixedDelayString = "${anatomix.papelera.intervalo-ms:900000}",
             initialDelayString = "${anatomix.papelera.retraso-inicial-ms:60000}")

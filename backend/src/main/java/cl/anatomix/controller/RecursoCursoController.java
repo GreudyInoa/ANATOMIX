@@ -39,7 +39,15 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-/** CRUD y descarga privada autorizada de materiales y videos de un curso docente. */
+/**
+ * Controlador REST del módulo docente para gestionar materiales adjuntos y videos de YouTube
+ * pertenecientes a un curso propio.
+ *
+ * <p>Opera bajo {@code /api/docente/cursos/{cursoId}/recursos} con autoridad {@code DOCENTE} y
+ * entrega archivos privados con cabeceras {@code Cache-Control: no-store},
+ * {@code X-Content-Type-Options: nosniff} y {@code Content-Security-Policy: default-src 'none'; sandbox}.
+ * Delega validaciones de archivo, enlaces de YouTube y propiedad en {@link RecursoCursoService}.
+ */
 @RestController
 @Validated
 @RequestMapping("/api/docente/cursos/{cursoId}/recursos")
@@ -53,6 +61,19 @@ public class RecursoCursoController {
         this.servicio = servicio;
     }
 
+    /**
+     * Lista paginadamente los materiales y videos asociados a un curso propio del docente.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param q término opcional de búsqueda textual.
+     * @param subtipo filtro opcional por subtipo de recurso.
+     * @param page número de página basado en cero.
+     * @param size cantidad de registros por página (entre 1 y 50).
+     * @param sort criterio {@code campo,direccion} permitido ({@code creadoEn}, {@code actualizadoEn}, {@code titulo} o {@code subtipo}).
+     * @return página de recursos del curso.
+     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
+     */
     @Operation(summary = "Listar y buscar materiales y videos del curso")
     @GetMapping
     public PageDto<RecursoCursoOut> listar(
@@ -66,12 +87,28 @@ public class RecursoCursoController {
         return servicio.listar(id(actor), cursoId, q, subtipo, pagina(page, size, sort));
     }
 
+    /**
+     * Consulta el detalle de un recurso perteneciente a un curso propio.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param recursoId identificador del recurso.
+     * @return detalle del recurso solicitado.
+     */
     @Operation(summary = "Consultar detalle de un recurso del curso")
     @GetMapping("/{recursoId}")
     public RecursoCursoOut detalle(Principal actor, @PathVariable UUID cursoId, @PathVariable UUID recursoId) {
         return servicio.detalle(id(actor), cursoId, recursoId);
     }
 
+    /**
+     * Agrega un enlace validado de video de YouTube como recurso del curso.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param entrada metadatos y URL validada del video.
+     * @return respuesta HTTP 201 con cabecera {@code Location} y el recurso creado.
+     */
     @Operation(summary = "Agregar un enlace de video de YouTube al curso")
     @PostMapping(path = "/videos", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<RecursoCursoOut> crearVideo(
@@ -83,6 +120,15 @@ public class RecursoCursoController {
                 .body(salida);
     }
 
+    /**
+     * Edita un recurso de video del curso verificando el control optimista de versión.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param recursoId identificador del recurso de video.
+     * @param entrada nuevos datos validados del video.
+     * @return recurso de video actualizado.
+     */
     @Operation(summary = "Editar un video de YouTube del curso con control de versión")
     @PutMapping(path = "/{recursoId}/video", consumes = MediaType.APPLICATION_JSON_VALUE)
     public RecursoCursoOut editarVideo(
@@ -93,6 +139,15 @@ public class RecursoCursoController {
         return servicio.editarVideo(id(actor), cursoId, recursoId, entrada);
     }
 
+    /**
+     * Carga un archivo privado (PDF, PNG o JPG/JPEG) y lo asocia al curso.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param datos metadatos validados del material adjunto.
+     * @param archivo parte multipart con el contenido binario del material.
+     * @return respuesta HTTP 201 con cabecera {@code Location} y el recurso creado.
+     */
     @Operation(summary = "Subir un archivo privado (PDF, PNG o JPG/JPEG) al curso")
     @PostMapping(path = "/archivos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<RecursoCursoOut> crearArchivo(
@@ -105,6 +160,16 @@ public class RecursoCursoController {
                 .body(salida);
     }
 
+    /**
+     * Actualiza los metadatos de un material adjunto y opcionalmente reemplaza su archivo binario.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param recursoId identificador del recurso adjunto.
+     * @param datos nuevos metadatos validados y versión esperada.
+     * @param archivo nuevo archivo binario opcional; si es {@code null}, conserva el archivo actual.
+     * @return recurso actualizado.
+     */
     @Operation(summary = "Editar metadatos y opcionalmente reemplazar el archivo de un material del curso")
     @PutMapping(path = "/{recursoId}/archivo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public RecursoCursoOut editarArchivo(
@@ -116,6 +181,14 @@ public class RecursoCursoController {
         return servicio.editarArchivo(id(actor), cursoId, recursoId, datos, archivo);
     }
 
+    /**
+     * Elimina un material o video del curso verificando la versión optimista.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param recursoId identificador del recurso a eliminar.
+     * @param version versión esperada del recurso.
+     */
     @Operation(summary = "Eliminar un material o video del curso con control de versión")
     @DeleteMapping("/{recursoId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -127,6 +200,17 @@ public class RecursoCursoController {
         servicio.eliminar(id(actor), cursoId, recursoId, version);
     }
 
+    /**
+     * Entrega un archivo privado del curso al docente propietario para descarga o previsualización segura.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param recursoId identificador del recurso adjunto.
+     * @param disposicion modo de entrega admitido: {@code attachment} o {@code inline}.
+     * @return respuesta HTTP 200 sin caché con el archivo y cabeceras de seguridad.
+     * @throws IOException si falla la lectura de longitud del recurso.
+     * @throws ResponseStatusException con estado 400 si {@code disposicion} no es válida.
+     */
     @Operation(summary = "Descargar o previsualizar un archivo privado autorizado del curso")
     @GetMapping("/{recursoId}/archivo")
     public ResponseEntity<Resource> descargarArchivo(

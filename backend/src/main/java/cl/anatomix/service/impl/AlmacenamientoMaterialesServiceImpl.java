@@ -18,8 +18,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Implementación de almacenamiento privado en disco local controlado para desarrollo.
- * Genera claves opacas {@code <cursoId>/<uuid>.bin}, impide traversal y escribe de forma atómica.
+ * Implementación en sistema de archivos local de {@link AlmacenamientoMaterialesService}.
+ *
+ * <p>Genera claves opacas {@code <cursoId>/<uuid>.bin}, rechaza bytes nulos, separadores invertidos,
+ * referencias {@code ..} y enlaces simbólicos, valida contención contra la raíz canónica
+ * ({@code toRealPath}) y persiste mediante archivo temporal + movimiento atómico cuando el sistema
+ * de archivos lo soporta.
  */
 @Service
 public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMaterialesService {
@@ -30,6 +34,12 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         this.raiz = propiedades.raizNormalizada();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Escribe en un archivo temporal dentro de la carpeta del curso e intenta
+     * {@link StandardCopyOption#ATOMIC_MOVE} con respaldo a movimiento estándar.
+     */
     @Override
     public String guardar(UUID cursoId, byte[] contenido) {
         String clave = cursoId.toString() + "/" + UUID.randomUUID() + ".bin";
@@ -62,6 +72,7 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public Resource cargar(String claveRelativa) {
         if (claveRelativa == null || claveRelativa.isBlank()) {
@@ -74,6 +85,7 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         return new FileSystemResource(archivo);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void eliminarSilencioso(String claveRelativa) {
         if (claveRelativa == null || claveRelativa.isBlank()) {
@@ -86,6 +98,7 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean eliminarVerificado(String claveRelativa) throws IOException {
         if (claveRelativa == null || claveRelativa.isBlank()) {
@@ -111,6 +124,7 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         return Files.deleteIfExists(archivo);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void eliminarDirectorioCursoSiVacio(UUID cursoId) {
         if (cursoId == null) return;

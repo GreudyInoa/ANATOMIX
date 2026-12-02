@@ -35,9 +35,27 @@ public final class ValidadorArchivoMaterial {
 
     private ValidadorArchivoMaterial() {}
 
+    /**
+     * Resultado de un archivo de material validado en servidor listo para almacenamiento privado.
+     *
+     * @param nombreOriginal nombre seguro sin rutas ni nombres reservados del sistema.
+     * @param mimeCanonico tipo MIME canónico derivado del contenido verificado.
+     * @param tamanoBytes tamaño exacto leído en bytes.
+     * @param sha256 huella criptográfica SHA-256 hexadecimal del contenido.
+     * @param contenido bytes validados del archivo.
+     */
     public record ArchivoValidado(String nombreOriginal, String mimeCanonico, long tamanoBytes,
             String sha256, byte[] contenido) {}
 
+    /**
+     * Valida en servidor un archivo multipart contra límites configurados, rechaza ejecutables o
+     * scripts incrustados y comprueba la cabecera mágica y estructura real (PDF, PNG o JPEG).
+     *
+     * @param archivo archivo multipart recibido.
+     * @param config propiedades de tamaño máximo, extensiones permitidas y resolución máxima.
+     * @return descriptor del archivo validado junto con su hash SHA-256.
+     * @throws ResponseStatusException 400 si falta archivo o nombre inválido; 413 si excede tamaño o resolución máxima; 415 si el formato, MIME o firma mágica no corresponden.
+     */
     public static ArchivoValidado validar(MultipartFile archivo, MaterialesCursoProperties config) {
         if (archivo == null || archivo.isEmpty() || archivo.getSize() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Adjunta un archivo válido y no vacío.");

@@ -41,8 +41,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Servicio docente de estudiantes reutilizando {@link InscripcionCurso}, {@link Usuario}, {@link Curso},
- * {@link Actividad} e {@link IntentoActividad}. Comprueba DOCENTE vigente y propiedad estricta en cada operación.
+ * Implementación JPA de {@link EstudianteDocenteService}.
+ *
+ * <p>Consolida por lotes las prácticas activas, exámenes, puntajes máximos, intentos individuales
+ * e intentos de práctica unificada correspondientes a la página consultada para evitar consultas
+ * N+1 por estudiante, verificando rol {@code DOCENTE} vigente y propiedad del curso en cada operación.
  */
 @Service
 @Transactional(readOnly = true)
@@ -82,6 +85,12 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
         this.intentosPractica = intentosPractica;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Resuelve el contexto de evaluación por lotes para la página actual y calcula el resumen
+     * global del docente incluyendo aprobaciones reales en exámenes finales.
+     */
     @Override
     public EstudiantesDocentePaginaOut listar(UUID actor, String q, UUID cursoId, String estado, Pageable pagina) {
         docenteVigente(actor);
@@ -119,6 +128,7 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
                 cursosDisponibles);
     }
 
+    /** {@inheritDoc} */
     @Override
     public EstudianteDetalleOut detalle(UUID actor, UUID inscripcionId) {
         docenteVigente(actor);
@@ -128,6 +138,11 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
         return construirDetalle(fila);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Persiste el cambio con {@code saveAndFlush} traduciendo {@link OptimisticLockingFailureException} a HTTP 409.
+     */
     @Override
     @Transactional
     public EstudianteDetalleOut cambiarEstadoInscripcion(UUID actor, UUID inscripcionId, EstadoInscripcionIn entrada) {

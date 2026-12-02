@@ -14,7 +14,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Conserva UUID, roles y datos personales; solo cambia el hash y la época de sesión de la cuenta. */
+/**
+ * Implementación JPA de {@link RecuperacionAdminService}.
+ *
+ * <p>Conserva UUID, roles y datos personales de la cuenta administrativa; adquiere bloqueo
+ * pesimista sobre el usuario, valida la nueva contraseña reutilizando las restricciones de
+ * {@link RegistroIn}, actualiza hash BCrypt y época de sesión, y guarda
+ * {@link AuditoriaRecuperacionAdmin} en la misma transacción.
+ */
 @Service
 @Transactional(readOnly = true)
 public class RecuperacionAdminServiceImpl implements RecuperacionAdminService {
@@ -33,6 +40,7 @@ public class RecuperacionAdminServiceImpl implements RecuperacionAdminService {
         this.validator = validator;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public UUID recuperar(String email, String operador, String passwordNueva) {

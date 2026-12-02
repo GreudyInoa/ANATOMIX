@@ -28,6 +28,14 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Controlador REST para la gestión administrativa de videos educativos y su consulta autenticada.
+ *
+ * <p>Las operaciones bajo {@code /api/admin/videos} requieren autoridad {@code ADMIN}, mientras
+ * que {@code GET /api/videos/publicados} admite cualquier usuario autenticado para alimentar el
+ * explorador anatómico. Delega la lógica de negocio y validación de enlaces YouTube en
+ * {@link AdminVideoService}.
+ */
 @RestController
 @Validated
 public class AdminVideosController {
@@ -37,6 +45,20 @@ public class AdminVideosController {
         this.servicio = servicio;
     }
 
+    /**
+     * Lista paginadamente los videos educativos generales para el panel administrativo.
+     *
+     * @param principal usuario administrador autenticado.
+     * @param q término opcional de búsqueda por título o descripción.
+     * @param estado filtro opcional de estado editorial.
+     * @param unidadId filtro opcional por unidad anatómica.
+     * @param estructuraId filtro opcional por estructura anatómica.
+     * @param page número de página basado en cero.
+     * @param size cantidad de registros por página (entre 1 y 50).
+     * @param sort criterio de ordenamiento {@code campo,direccion} ({@code actualizadoEn}, {@code creadoEn} o {@code titulo}).
+     * @return página de videos educativos coincidentes.
+     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no es válido.
+     */
     @Operation(summary = "Listar videos educativos generales")
     @GetMapping("/api/admin/videos")
     public PageDto<AdminDtos.VideoOut> listar(
@@ -52,6 +74,13 @@ public class AdminVideosController {
                 UUID.fromString(principal.getName()), q, estado, unidadId, estructuraId, pagina(page, size, sort));
     }
 
+    /**
+     * Crea un nuevo video educativo general con enlace YouTube autorizado.
+     *
+     * @param principal usuario administrador autenticado.
+     * @param entrada datos validados del video educativo.
+     * @return respuesta HTTP 201 con cabecera {@code Location} y el video registrado.
+     */
     @Operation(summary = "Crear un video educativo general con enlace YouTube autorizado")
     @PostMapping("/api/admin/videos")
     public ResponseEntity<AdminDtos.VideoOut> crear(Principal principal, @Valid @RequestBody AdminDtos.VideoIn entrada) {
@@ -59,12 +88,27 @@ public class AdminVideosController {
         return ResponseEntity.created(URI.create("/api/admin/videos/" + salida.id())).body(salida);
     }
 
+    /**
+     * Consulta el detalle de un video educativo general.
+     *
+     * @param principal usuario administrador autenticado.
+     * @param id identificador del video educativo.
+     * @return detalle del video solicitado.
+     */
     @Operation(summary = "Consultar detalle de un video educativo general")
     @GetMapping("/api/admin/videos/{id}")
     public AdminDtos.VideoOut detalle(Principal principal, @PathVariable UUID id) {
         return servicio.detalle(UUID.fromString(principal.getName()), id);
     }
 
+    /**
+     * Actualiza los datos de un video educativo general existente.
+     *
+     * @param principal usuario administrador autenticado.
+     * @param id identificador del video a modificar.
+     * @param entrada nuevos datos validados del video.
+     * @return video educativo actualizado.
+     */
     @Operation(summary = "Editar un video educativo general")
     @PutMapping("/api/admin/videos/{id}")
     public AdminDtos.VideoOut editar(Principal principal, @PathVariable UUID id,
@@ -72,6 +116,14 @@ public class AdminVideosController {
         return servicio.editar(UUID.fromString(principal.getName()), id, entrada);
     }
 
+    /**
+     * Ejecuta una transición de estado editorial sobre un video educativo usando control optimista de versión.
+     *
+     * @param principal usuario administrador autenticado.
+     * @param id identificador del video educativo.
+     * @param entrada versión esperada y acción de cambio de estado.
+     * @return video educativo con su nuevo estado.
+     */
     @Operation(summary = "Cambiar estado de publicación o archivo de un video educativo")
     @PatchMapping("/api/admin/videos/{id}/estado")
     public AdminDtos.VideoOut cambiarEstado(Principal principal, @PathVariable UUID id,
@@ -79,6 +131,12 @@ public class AdminVideosController {
         return servicio.cambiarEstado(UUID.fromString(principal.getName()), id, entrada.version(), entrada.accion());
     }
 
+    /**
+     * Envía un video educativo general a la papelera administrativa mediante baja lógica.
+     *
+     * @param principal usuario administrador autenticado.
+     * @param id identificador del video a dar de baja.
+     */
     @Operation(summary = "Enviar video educativo a papelera administrativa")
     @DeleteMapping("/api/admin/videos/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -86,6 +144,21 @@ public class AdminVideosController {
         servicio.eliminar(UUID.fromString(principal.getName()), id);
     }
 
+    /**
+     * Consulta paginadamente los videos educativos publicados disponibles para usuarios autenticados.
+     *
+     * @param principal usuario autenticado que realiza la consulta.
+     * @param unidadId filtro opcional por unidad anatómica.
+     * @param estructuraId filtro opcional por identificador de estructura anatómica.
+     * @param estructuraMeshKey filtro opcional por clave de malla 3D de la estructura.
+     * @param soloGenerales si es {@code true}, restringe el resultado a videos sin estructura específica.
+     * @param q término opcional de búsqueda textual.
+     * @param page número de página basado en cero.
+     * @param size cantidad de registros por página (entre 1 y 50).
+     * @param sort criterio de ordenamiento {@code campo,direccion} con desempate determinista por {@code id}.
+     * @return página de videos publicados coincidentes.
+     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no es válido.
+     */
     @Operation(summary = "Consultar videos educativos publicados por unidad o estructura para consumo autenticado")
     @GetMapping("/api/videos/publicados")
     public PageDto<AdminDtos.VideoOut> publicados(

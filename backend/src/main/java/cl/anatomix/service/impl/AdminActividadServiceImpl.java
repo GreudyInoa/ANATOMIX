@@ -45,6 +45,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Implementación JPA de {@link AdminActividadService}.
+ *
+ * <p>Restringe todas las operaciones con {@code @PreAuthorize} y verificación de usuario activo con
+ * rol {@code ADMIN}, aislando estrictamente actividades generales ({@code ORIGEN_ADMIN},
+ * {@code MODO_PUBLICA}, {@code cursoId == null}). Carga contexto de unidades, modelos, conteos de
+ * preguntas e intentos por lotes y registra cada mutación en {@link AuditoriaAdmin} dentro de la
+ * misma transacción.
+ */
 @Service
 @Transactional(readOnly = true)
 public class AdminActividadServiceImpl implements AdminActividadService {
@@ -82,6 +91,11 @@ public class AdminActividadServiceImpl implements AdminActividadService {
         this.auditoria = auditoria;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Resuelve en bloque unidades, modelos, conteos de preguntas e indicador de intentos previos.
+     */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public PageDto<ActividadOut> listar(UUID actor, String q, String estado, UUID unidadId, Pageable pagina) {
@@ -93,6 +107,11 @@ public class AdminActividadServiceImpl implements AdminActividadService {
         return PageDto.de(resultado.map(a -> salida(a, ctx, false)));
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Persiste la actividad y el registro {@code ACTIVIDAD_CREADA} en una misma transacción.
+     */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)
@@ -130,6 +149,7 @@ public class AdminActividadServiceImpl implements AdminActividadService {
         return salida(guardada, ctx, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public ActividadOut detalle(UUID actor, UUID id) {
@@ -139,6 +159,12 @@ public class AdminActividadServiceImpl implements AdminActividadService {
         return salida(actividad, ctx, true);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Fuerza {@code flush()} al limpiar preguntas previas antes de insertar el nuevo conjunto
+     * para evitar colisiones de orden único y audita {@code ACTIVIDAD_EDITADA}.
+     */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)
@@ -178,6 +204,7 @@ public class AdminActividadServiceImpl implements AdminActividadService {
         return salida(guardada, ctx, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)
@@ -235,6 +262,7 @@ public class AdminActividadServiceImpl implements AdminActividadService {
         return salida(guardada, ctx, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)

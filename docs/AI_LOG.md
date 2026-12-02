@@ -1,5 +1,20 @@
 # Bitácora de uso de inteligencia artificial
 
+## Prompt 068 · Documentación Javadoc del backend (Post-EVA2 / preparación EVA3) · 02-12-2026
+
+Previo al inicio del encargo y con autorización expresa del propietario, se revisaron y publicaron los incrementos 067 y 067.1 en `origin/main` mediante el commit `3e7e6f1` (`perf: eliminate JPA N+1 queries and optimize database pagination`, 37 archivos publicados), dejando el árbol de trabajo limpio y preservando íntegro el historial de EVA2.
+
+A continuación, Antigravity ejecutó un incremento estrictamente documental sobre el backend Java 21 / Spring Boot 3 consultando las skills `anatomix-backend` y `anatomix-documentation`:
+- **Estado inicial auditado sobre el código vigente:** `cl.anatomix.controller` tenía 16/24 archivos con algún Javadoc (16/24 clases, 3/131 métodos públicos); `cl.anatomix.service` tenía 15/25 archivos (15/25 interfaces, 27/142 métodos públicos); `cl.anatomix.service.impl` tenía 16/25 archivos (15/25 clases, 2/144 métodos públicos). En conjunto, 31/50 archivos en servicios (coincidente con la auditoría histórica EVA2) y 32/417 métodos públicos documentados en los tres paquetes principales.
+- **Cobertura alcanzada (91 archivos Java intervenidos):** 24/24 controladores (`131/131` métodos públicos y registros internos), 25/25 interfaces de servicio (`142/142` métodos públicos y registros de salida), 25/25 implementaciones (`144/144` métodos públicos usando `{@inheritDoc}` y notas reales de transaccionalidad, bloqueos, lotes, MongoDB y purga D18) y 17 componentes técnicos complementarios (`SeguridadHttp`, `ActualizarSesionFilter`, `ManejadorErrores`, `ComprobantePng`, `SanitizadorApunteHtml`, `ValidadorArchivoMaterial`, `ValidadorYoutube`, `AuditoriaConsolidada`, `AuditoriaConsolidadaConsulta`, `AuditoriaConsolidadaConsultaImpl`, `AuditoriaConsolidadaRepository`, `RecursoEducativo`, `RecursoEducativoRepository`, `ModeloAnatomicoRepository`, `EstructuraAnatomicaRepository`, `UsuarioRepository` y `ConfiguracionMongo`).
+- **Incidencia detectada y corregida durante la validación:** la primera ejecución de `.\mvnw.cmd javadoc:javadoc` advirtió 7 etiquetas `@param` faltantes en los `record` internos públicos (`RegistroOut`, `LoginOut`, `CsrfOut`) de `AuthController.java`; se completaron y se volvió a validar con 0 errores y 0 avisos en los paquetes intervenidos.
+- **Verificaciones ejecutadas:** `.\mvnw.cmd -DskipTests clean compile` y `.\mvnw.cmd -DskipTests compile` (`BUILD SUCCESS`, 224 fuentes Java 21), `.\mvnw.cmd javadoc:javadoc` sin modificar `pom.xml` (`BUILD SUCCESS`, sitio generado en `backend/target/reports/apidocs/index.html`), `git diff --check` sin incidencias y comprobación automatizada de 0 líneas funcionales alteradas fuera de comentarios Javadoc. No se ejecutaron suites Testcontainers ni cambios de código por restricción expresa del encargo.
+- **Hallazgos técnicos registrados como pendientes de EVA3 (sin modificar código en este incremento):**
+  1. Advertencias Javadoc (`doclint`) pendientes por ausencia de `@param` en `record` de `cl.anatomix.dto.*`.
+  2. Posible inconsistencia del endpoint legado `ActividadServiceImpl.responder()` (`POST /api/actividades/{id}/intentos`, restringido a una única opción correcta por pregunta) respecto al motor unificado de preguntas (`EvaluacionIntentoServiceImpl` + `MotorPreguntasServiceImpl`).
+  3. Ausencia de expulsión de entradas inactivas en el limitador de frecuencia en memoria (`ventanasPorUsuario`) de `EventoExploracionServiceImpl`.
+- **Cierre (Prompt 068.1):** verificados los 91 archivos Java y la bitácora sin cambios funcionales ni artefactos generados (`git diff --check` limpio), y publicados en `origin/main`.
+
 ## Prompt 067.1 · Cierre y validación de optimización JPA (Post-EVA2 / preparación EVA3) · 02-12-2026
 
 Antigravity cerró los puntos pendientes del Prompt 067 conservando el árbol de trabajo sin commit ni push:

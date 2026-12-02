@@ -33,7 +33,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Gestión docente de fichas educativas asignadas a nombre de estudiantes inscritos. */
+/**
+ * Controlador REST del módulo docente para crear y gestionar fichas educativas asignadas a
+ * estudiantes inscritos en cursos propios.
+ *
+ * <p>Opera bajo {@code /api/docente} con autoridad {@code DOCENTE}, respuestas {@code no-store}
+ * y validación de criterios de ordenamiento permitidos. La distinción entre docente actor y
+ * estudiante titular, el bloqueo optimista y la auditoría se aplican en {@link FichaAsignadaService}.
+ */
 @RestController
 @Validated
 @RequestMapping("/api/docente")
@@ -47,6 +54,19 @@ public class FichaAsignadaDocenteController {
         this.servicio = servicio;
     }
 
+    /**
+     * Lista paginadamente las fichas asignadas activas de un estudiante inscrito en un curso propio.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param inscripcionId identificador de la inscripción del estudiante.
+     * @param q término opcional de búsqueda textual.
+     * @param estado filtro opcional por estado editorial ({@code BORRADOR} o {@code PUBLICADA}).
+     * @param page número de página basado en cero.
+     * @param size cantidad de registros por página (entre 1 y 50).
+     * @param sort criterio {@code campo,direccion} permitido ({@code actualizadoEn}, {@code creadoEn}, {@code titulo} o {@code estado}).
+     * @return respuesta HTTP 200 sin caché con la página de fichas activas.
+     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
+     */
     @Operation(summary = "Listar fichas asignadas activas de un estudiante inscrito")
     @GetMapping("/estudiantes/{inscripcionId}/fichas")
     public ResponseEntity<PageDto<FichaDocenteResumenOut>> listarActivas(
@@ -63,6 +83,18 @@ public class FichaAsignadaDocenteController {
                         id(actor), inscripcionId, q, estado, pagina(page, size, sort, ORDENES_ACTIVAS, false)));
     }
 
+    /**
+     * Lista paginadamente las fichas asignadas en papelera lógica para un estudiante inscrito.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param inscripcionId identificador de la inscripción del estudiante.
+     * @param q término opcional de búsqueda textual.
+     * @param page número de página basado en cero.
+     * @param size cantidad de registros por página (entre 1 y 50).
+     * @param sort criterio {@code campo,direccion} permitido ({@code eliminadoEn}, {@code actualizadoEn}, {@code creadoEn} o {@code titulo}).
+     * @return respuesta HTTP 200 sin caché con la página de fichas eliminadas lógicamente.
+     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
+     */
     @Operation(summary = "Listar fichas asignadas eliminadas lógicamente para su recuperación")
     @GetMapping("/estudiantes/{inscripcionId}/fichas/papelera")
     public ResponseEntity<PageDto<FichaDocenteResumenOut>> listarEliminadas(
@@ -78,6 +110,14 @@ public class FichaAsignadaDocenteController {
                         id(actor), inscripcionId, q, pagina(page, size, sort, ORDENES_ELIMINADAS, true)));
     }
 
+    /**
+     * Crea una ficha educativa asignada a nombre de un estudiante inscrito en un curso propio.
+     *
+     * @param actor docente autenticado creador de la ficha.
+     * @param inscripcionId identificador de la inscripción del estudiante destinatario.
+     * @param entrada contenido y metadatos validados de la ficha.
+     * @return respuesta HTTP 201 sin caché con el detalle de la ficha creada.
+     */
     @Operation(summary = "Crear una ficha educativa a nombre de un estudiante inscrito en curso propio")
     @PostMapping("/estudiantes/{inscripcionId}/fichas")
     public ResponseEntity<FichaDocenteDetalleOut> crear(
@@ -89,6 +129,13 @@ public class FichaAsignadaDocenteController {
                 .body(servicio.crear(id(actor), inscripcionId, entrada));
     }
 
+    /**
+     * Consulta el detalle y el historial de auditoría de una ficha asignada del docente.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param fichaId identificador de la ficha asignada.
+     * @return respuesta HTTP 200 sin caché con el detalle y la traza de auditoría.
+     */
     @Operation(summary = "Consultar detalle e historial de auditoría de una ficha asignada")
     @GetMapping("/fichas/{fichaId}")
     public ResponseEntity<FichaDocenteDetalleOut> detalle(
@@ -99,6 +146,14 @@ public class FichaAsignadaDocenteController {
                 .body(servicio.detalleDocente(id(actor), fichaId));
     }
 
+    /**
+     * Actualiza título, contenido educativo o vinculación anatómica de una ficha asignada.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param fichaId identificador de la ficha a editar.
+     * @param entrada datos actualizados y versión esperada.
+     * @return respuesta HTTP 200 sin caché con la ficha actualizada.
+     */
     @Operation(summary = "Editar título, contenido educativo o vinculación anatómica de una ficha")
     @PutMapping("/fichas/{fichaId}")
     public ResponseEntity<FichaDocenteDetalleOut> editar(
@@ -110,6 +165,14 @@ public class FichaAsignadaDocenteController {
                 .body(servicio.editar(id(actor), fichaId, entrada));
     }
 
+    /**
+     * Publica una ficha asignada para el estudiante titular o la retira nuevamente a borrador.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param fichaId identificador de la ficha asignada.
+     * @param entrada versión esperada e indicador de publicación objetivo.
+     * @return respuesta HTTP 200 sin caché con el estado de publicación actualizado.
+     */
     @Operation(summary = "Publicar o retirar a borrador una ficha asignada")
     @PatchMapping("/fichas/{fichaId}/publicacion")
     public ResponseEntity<FichaDocenteDetalleOut> cambiarPublicacion(
@@ -121,6 +184,14 @@ public class FichaAsignadaDocenteController {
                 .body(servicio.cambiarPublicacion(id(actor), fichaId, entrada));
     }
 
+    /**
+     * Aplica baja lógica a una ficha asignada perteneciente a un curso propio.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param fichaId identificador de la ficha a eliminar lógicamente.
+     * @param version versión opcional para validación optimista de concurrencia.
+     * @return respuesta HTTP 204 sin cuerpo.
+     */
     @Operation(summary = "Eliminar lógicamente una ficha asignada")
     @DeleteMapping("/fichas/{fichaId}")
     public ResponseEntity<Void> eliminar(
@@ -131,6 +202,14 @@ public class FichaAsignadaDocenteController {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * Restaura una ficha eliminada lógicamente dejándola nuevamente en estado borrador.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param fichaId identificador de la ficha en papelera.
+     * @param entrada carga útil opcional con la versión esperada para control optimista.
+     * @return respuesta HTTP 200 sin caché con la ficha restaurada en borrador.
+     */
     @Operation(summary = "Restaurar una ficha eliminada lógicamente regresando a estado borrador")
     @PostMapping("/fichas/{fichaId}/restaurar")
     public ResponseEntity<FichaDocenteDetalleOut> restaurar(

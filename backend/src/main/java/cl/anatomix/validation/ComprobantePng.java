@@ -13,13 +13,26 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Conserva solo píxeles. Comprueba dimensiones antes de reservar la imagen para decodificarla. */
+/**
+ * Utilidad de validación y recodificación defensiva de comprobantes PNG para solicitudes docentes.
+ *
+ * <p>Verifica tamaño (máximo 2 MiB), tipo {@code image/png} y resolución (máximo 4 millones de
+ * píxeles) antes de decodificar, y redibuja la imagen en un {@link BufferedImage} limpio para
+ * descartar metadatos o chunks auxiliares potencialmente maliciosos.
+ */
 public final class ComprobantePng {
     private static final int MAX_BYTES = 2 * 1024 * 1024;
     private static final int MAX_PIXELES = 4_000_000;
 
     private ComprobantePng() {}
 
+    /**
+     * Valida un archivo multipart PNG y lo recodifica conservando únicamente sus píxeles ARGB.
+     *
+     * @param archivo archivo multipart enviado en la solicitud docente.
+     * @return bytes del PNG recodificado sin metadatos originales.
+     * @throws ResponseStatusException 400 si falta el archivo; 413 si excede 2 MiB o 4 millones de píxeles; 415 si no es un PNG decodificable válido.
+     */
     public static byte[] recodificar(MultipartFile archivo) {
         if (archivo == null || archivo.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Adjunta el comprobante.");

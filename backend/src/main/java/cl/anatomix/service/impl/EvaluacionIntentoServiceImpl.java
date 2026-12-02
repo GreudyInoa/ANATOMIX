@@ -49,6 +49,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Implementación JPA de {@link EvaluacionIntentoService} para el ciclo de vida de intentos de
+ * evaluación.
+ *
+ * <p>Aplica umbral por defecto de 70 % y 1 intento para exámenes sin límite explícito, margen de
+ * gracia de red de 10 segundos en entregas vencidas y política diferenciada de visibilidad de
+ * soluciones (siempre visibles tras entrega en actividades/prácticas; en exámenes únicamente tras
+ * aprobar o agotar intentos). Las operaciones que pueden cerrar intentos expirados abren
+ * transacción de escritura, mientras que {@link #resultado} permanece {@code readOnly = true}.
+ */
 @Service
 @Transactional(readOnly = true)
 public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
@@ -80,6 +90,12 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         this.motorPreguntas = motorPreguntas;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Ejecuta en transacción de escritura porque cierra automáticamente cualquier intento
+     * activo cuyo plazo {@code expiraEn} ya haya vencido.
+     */
     @Override
     @Transactional
     public EvaluacionResumenEstudianteOut resumen(UUID actor, UUID actividadId, UUID cursoId, boolean soloExamen) {
@@ -169,6 +185,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
                 historial);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public EvaluacionResumenEstudianteOut resumenExamenCurso(UUID actor, UUID cursoId) {
@@ -177,12 +194,19 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         return resumen(actor, examen.getId(), cursoId, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public IntentoEvaluacionActivoOut iniciar(UUID actor, UUID actividadId) {
         return iniciarOReanudar(actor, actividadId, null, false);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Si existía un intento activo vencido lo cierra antes de crear uno nuevo y traduce
+     * colisiones concurrentes de unicidad ({@link DataIntegrityViolationException}) a HTTP 409.
+     */
     @Override
     @Transactional
     public IntentoEvaluacionActivoOut iniciarOReanudar(UUID actor, UUID actividadId, UUID cursoId, boolean soloExamen) {
@@ -224,6 +248,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         return construirActivoOut(guardado, actividad);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public IntentoEvaluacionActivoOut iniciarOReanudarExamenCurso(UUID actor, UUID cursoId) {
@@ -232,6 +257,12 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         return iniciarOReanudar(actor, examen.getId(), cursoId, true);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Si el intento ya venció al intentar guardar, finaliza la evaluación con el borrador previo
+     * y responde HTTP 409; también captura {@link OptimisticLockingFailureException}.
+     */
     @Override
     @Transactional
     public GuardarRespuestasOut guardarRespuestas(UUID actor, UUID actividadId, UUID intentoId, UUID cursoId,
@@ -269,6 +300,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public IntentoEvaluacionResultadoOut entregar(UUID actor, UUID actividadId, UUID intentoId,
@@ -276,6 +308,12 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         return entregarEnContexto(actor, actividadId, intentoId, null, entrada);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Aplica la ventana de gracia de 10 segundos, corrige mediante {@link MotorPreguntasService}
+     * y persiste el resultado con {@code saveAndFlush} dentro de la transacción.
+     */
     @Override
     @Transactional
     public IntentoEvaluacionResultadoOut entregarEnContexto(UUID actor, UUID actividadId, UUID intentoId,
@@ -309,6 +347,11 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         return persistirYMapearEntrega(intento, actividad, correccion, vencido);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Hereda la transacción de solo lectura definida a nivel de clase.
+     */
     @Override
     public IntentoEvaluacionResultadoOut resultado(UUID actor, UUID actividadId, UUID intentoId, UUID cursoId) {
         ContextoAcceso ctx = verificarAccesoContexto(actor, actividadId, cursoId, false);

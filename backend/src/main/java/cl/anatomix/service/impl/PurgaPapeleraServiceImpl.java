@@ -27,9 +27,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Implementación transaccional, idempotente y segura ante concurrencia de la purga definitiva D18.
- * Elimina únicamente dependencias exclusivas del curso en orden bottom-up y preserva usuarios, roles,
- * catálogo anatómico, actividades/biblioteca reutilizable y registros de auditoría obligatoria.
+ * Implementación JPA/SQL de {@link PurgaPapeleraService} para la purga definitiva D18.
+ *
+ * <p>Serializa la purga frente a restauraciones docentes mediante bloqueo pesimista
+ * ({@code bloquearPorId}), limpia el contexto JPA ({@code em.clear()}) antes de ejecutar borrados
+ * nativos ordenados bottom-up sobre las dependencias exclusivas del curso (exámenes, materiales,
+ * fichas asignadas, inscripciones, invitaciones y vínculos anatómicos), desvincula actividades
+ * reutilizables de la biblioteca, preserva auditorías inmutables y encola el borrado físico de
+ * archivos exclusivos en {@link ArchivoPendientePurga}.
  */
 @Service
 public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
@@ -64,6 +69,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
         this.em = em;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<UUID> buscarCursosVencidos(Instant corte, int limite) {
@@ -71,6 +77,12 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
         return cursos.findIdsVencidosParaPurga(corte, PageRequest.of(0, tamano));
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Ejecuta la secuencia de desvinculación y borrado bottom-up en una única transacción SQL y
+     * deja el registro {@code PURGADO_D18} en {@link AuditoriaPapeleraCurso}.
+     */
     @Override
     @Transactional
     public ResultadoPurgaCurso purgarCursoSiVencido(UUID cursoId, Instant corte) {
@@ -228,6 +240,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
         return new ResultadoPurgaCurso(true, cursoId, pendientesIds);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void registrarErrorPurga(UUID cursoId, String motivoSanitizado) {
@@ -246,6 +259,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
                 "Fallo controlado al intentar purga D18 (" + motivo + "). El curso se reintentará en el próximo ciclo."));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<UUID> buscarArchivosPendientes(Instant ahora, int limite) {
@@ -253,6 +267,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
         return archivosPendientes.findIdsPendientesParaReintento(ahora, PageRequest.of(0, tamano));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public boolean procesarArchivoPendiente(UUID pendienteId) {

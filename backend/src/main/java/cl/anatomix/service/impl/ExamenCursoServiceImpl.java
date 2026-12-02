@@ -34,9 +34,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Servicio transaccional del examen final del curso reutilizando {@link Actividad} (JOINED)
- * y el motor común {@link MotorPreguntasService}. Verifica DOCENTE vigente, propiedad del curso,
- * control optimista {@code @Version}, ausencia de entregas previas y compatibilidad D18.
+ * Implementación JPA de {@link ExamenCursoService} reutilizando {@link Actividad} (herencia
+ * {@code JOINED}) y {@link MotorPreguntasService}.
+ *
+ * <p>Verifica rol {@code DOCENTE} vigente, propiedad del curso, bloqueo optimista {@code @Version}
+ * y ausencia de entregas previas. Al eliminar o reordenar preguntas aplica renumeración en dos
+ * fases (desplazamiento temporal {@code +500} + {@code flush}) para evitar colisiones con la
+ * restricción única {@code UNIQUE(actividad_id, orden)} en PostgreSQL.
  */
 @Service
 @Transactional(readOnly = true)
@@ -67,6 +71,7 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
         this.motorPreguntas = motorPreguntas;
     }
 
+    /** {@inheritDoc} */
     @Override
     public ExamenCursoOut obtener(UUID actor, UUID cursoId) {
         docenteVigente(actor);
@@ -76,6 +81,7 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
                 .orElseGet(() -> salidaPorDefecto(cursoId));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public ExamenCursoOut guardarConfiguracion(UUID actor, UUID cursoId, ExamenConfigIn entrada) {
@@ -111,6 +117,7 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
         return salida(guardarExamen(examen));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public ExamenCursoOut agregarPregunta(UUID actor, UUID cursoId, PreguntaMotorIn entrada) {
@@ -148,6 +155,11 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
         return salida(guardarExamen(examen));
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Fuerza {@code flush()} al limpiar las opciones anteriores antes de persistir las nuevas.
+     */
     @Override
     @Transactional
     public ExamenCursoOut editarPregunta(UUID actor, UUID cursoId, UUID preguntaId, PreguntaExamenUpdateIn entrada) {
@@ -172,6 +184,11 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
         return salida(guardarExamen(examen));
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Normaliza el orden en dos fases para respetar {@code UNIQUE(actividad_id, orden)}.
+     */
     @Override
     @Transactional
     public ExamenCursoOut eliminarPregunta(UUID actor, UUID cursoId, UUID preguntaId, long version) {
@@ -197,6 +214,11 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
         return salida(guardarExamen(examen));
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Aplica desplazamiento temporal y reasignación secuencial {@code 0..n-1} dentro de la transacción.
+     */
     @Override
     @Transactional
     public ExamenCursoOut reordenarPreguntas(UUID actor, UUID cursoId, ReordenarExamenPreguntasIn entrada) {
@@ -235,6 +257,7 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
         return salida(guardarExamen(examen));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public ExamenCursoOut finalizar(UUID actor, UUID cursoId, ExamenConfigIn entrada) {

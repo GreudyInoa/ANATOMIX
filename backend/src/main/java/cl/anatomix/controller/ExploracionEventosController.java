@@ -15,7 +15,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Registro protegido de eventos técnicos de exploración anatómica en MongoDB. */
+/**
+ * Controlador REST del módulo de exploración anatómica para registrar telemetría técnica en MongoDB.
+ *
+ * <p>Expone {@code POST /api/exploracion/eventos} solo para usuarios autenticados, delegando
+ * deduplicación, validación de referencia anatómica y almacenamiento documental no sensible en
+ * {@link EventoExploracionService}.
+ */
 @RestController
 @RequestMapping("/api/exploracion/eventos")
 public class ExploracionEventosController {
@@ -25,6 +31,13 @@ public class ExploracionEventosController {
         this.servicio = servicio;
     }
 
+    /**
+     * Registra un evento técnico no sensible de interacción en el explorador anatómico 3D.
+     *
+     * @param actor usuario autenticado que genera el evento.
+     * @param entrada datos técnicos validados del evento de exploración.
+     * @return respuesta HTTP 201 sin caché si se creó el evento, o HTTP 200 si fue reconocido como duplicado.
+     */
     @Operation(summary = "Registrar evento técnico no sensible de exploración anatómica")
     @PostMapping
     public ResponseEntity<EventoExploracionOut> registrar(

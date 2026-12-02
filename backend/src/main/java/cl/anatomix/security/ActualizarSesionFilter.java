@@ -12,7 +12,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Relee estado y capacidades antes de autorizar. Evita compartir un contexto mutable entre peticiones. */
+/**
+ * Filtro servlet ejecutado una vez por petición tras restaurar el contexto de seguridad para
+ * sincronizar el estado, roles vigentes y época de sesión ({@code epocaSesion}) desde PostgreSQL.
+ *
+ * <p>Crea un nuevo {@code SecurityContext} inmutable por solicitud para evitar estados mutables
+ * compartidos. Si la cuenta dejó de estar activa o su {@code epocaSesion} cambió (por ejemplo,
+ * tras una recuperación administrativa de contraseña), cierra la sesión de inmediato mediante
+ * {@link SecurityContextLogoutHandler}.
+ */
 final class ActualizarSesionFilter extends OncePerRequestFilter {
     private final IdentidadService identidades;
     private final SecurityContextLogoutHandler logout;

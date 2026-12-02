@@ -23,7 +23,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Gestión docente de la invitación privada y participantes de un curso propio. */
+/**
+ * Controlador REST del módulo docente para administrar la invitación privada y el listado de
+ * participantes de un curso propio.
+ *
+ * <p>Opera bajo {@code /api/docente/cursos/{cursoId}} con autoridad {@code DOCENTE} y cabeceras
+ * {@code Cache-Control: no-store}, delegando verificación de propiedad del curso y generación
+ * segura de códigos en {@link InvitacionCursoService}.
+ */
 @RestController
 @Validated
 @RequestMapping("/api/docente/cursos/{cursoId}")
@@ -36,6 +43,13 @@ public class InvitacionCursoController {
         this.servicio = servicio;
     }
 
+    /**
+     * Consulta el código y enlace de invitación privado vigente del curso.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @return respuesta HTTP 200 sin caché con la invitación vigente.
+     */
     @Operation(summary = "Consultar la invitación privada vigente del curso")
     @GetMapping("/invitacion")
     public ResponseEntity<InvitacionCursoOut> obtener(Principal actor, @PathVariable UUID cursoId) {
@@ -44,6 +58,13 @@ public class InvitacionCursoController {
                 .body(servicio.obtener(id(actor), cursoId));
     }
 
+    /**
+     * Regenera el código de invitación del curso revocando el anterior sin afectar a estudiantes ya inscritos.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @return respuesta HTTP 200 sin caché con la nueva invitación activa.
+     */
     @Operation(summary = "Regenerar código y enlace de invitación revocando el anterior sin expulsar inscritos")
     @PostMapping("/invitacion/regenerar")
     public ResponseEntity<InvitacionCursoOut> regenerar(Principal actor, @PathVariable UUID cursoId) {
@@ -52,6 +73,18 @@ public class InvitacionCursoController {
                 .body(servicio.regenerar(id(actor), cursoId));
     }
 
+    /**
+     * Lista paginadamente los participantes inscritos en un curso del docente.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param q término opcional de búsqueda por nombre o correo.
+     * @param page número de página basado en cero.
+     * @param size cantidad de registros por página (entre 1 y 50).
+     * @param sort criterio permitido: {@code inscritoEn,desc} o {@code nombre,asc}.
+     * @return respuesta HTTP 200 sin caché con la página de participantes.
+     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
+     */
     @Operation(summary = "Listar estudiantes inscritos en el curso propio")
     @GetMapping("/participantes")
     public ResponseEntity<PageDto<ParticipanteCursoOut>> participantes(

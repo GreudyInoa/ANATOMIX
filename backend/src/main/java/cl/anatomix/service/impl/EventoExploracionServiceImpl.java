@@ -37,6 +37,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Implementación documental (MongoDB) de {@link EventoExploracionService} con validación relacional
+ * complementaria sobre PostgreSQL.
+ *
+ * <p>Aplica limitación de frecuencia en memoria por usuario (40 eventos cada 10 segundos), lista
+ * blanca estricta de tipos de evento, {@code meshKeys} y metadatos no sensibles, deduplicación por
+ * índice único {@code ux_evento_exploracion_evento_id} y tolerancia a indisponibilidad de MongoDB
+ * sin bloquear el arranque ni la operación transaccional en PostgreSQL.
+ */
 @Service
 public class EventoExploracionServiceImpl implements EventoExploracionService {
     private static final Logger LOG = LoggerFactory.getLogger(EventoExploracionServiceImpl.class);
@@ -97,11 +106,22 @@ public class EventoExploracionServiceImpl implements EventoExploracionService {
         this.inscripciones = inscripciones;
     }
 
+    /**
+     * Intenta asegurar los cuatro índices declarados en la colección {@code evento_exploracion} al
+     * completar el arranque de Spring, registrando advertencia sin abortar si MongoDB no responde.
+     */
     @EventListener(ApplicationReadyEvent.class)
     public void inicializarIndicesAlArrancar() {
         intentarAsegurarIndices();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Reintenta asegurar los índices bajo demanda si no quedaron inicializados en el arranque,
+     * traduce {@link DuplicateKeyException} a respuesta idempotente y encapsula fallos de
+     * conectividad de MongoDB en {@link ServicioDocumentalNoDisponibleException}.
+     */
     @Override
     public EventoExploracionOut registrar(UUID actorId, EventoExploracionIn entrada) {
         aplicarLimitadorFrecuencia(actorId);

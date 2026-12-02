@@ -14,7 +14,13 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Resuelve rutas configuradas por el operador; ninguna petición aporta rutas de disco. */
+/**
+ * Implementación de sistema de archivos de {@link ModeloOjoService}.
+ *
+ * <p>Resuelve exclusivamente rutas configuradas por el operador bajo el directorio base del modelo
+ * ocular verificando contención de ruta ({@code Path.startsWith}) y presencia de autenticación
+ * activa en {@link SecurityContextHolder}; ninguna petición externa aporta rutas de disco.
+ */
 @Service
 public class ModeloOjoServiceImpl implements ModeloOjoService {
     private static final String RUTA_POR_DEFECTO = "../assets/models/eye-v1";
@@ -46,8 +52,14 @@ public class ModeloOjoServiceImpl implements ModeloOjoService {
         return configurada;
     }
 
+    /** {@inheritDoc} */
     public Resource manifest() throws IOException { return recurso("manifest.json"); }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Lee la ruta {@code glb.high.file} del manifiesto si es accesible o recurre al archivo de respaldo configurado.
+     */
     public Resource archivo() throws IOException {
         validarSesion();
         String objetivo = resolverArchivoDesdeManifest();

@@ -10,6 +10,14 @@ import org.springframework.data.mongodb.repository.config.EnableMongoRepositorie
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+/**
+ * Configuración de integración documental con MongoDB y resolución del actor autenticado para
+ * auditoría Spring Data ({@link AuditorAware}).
+ *
+ * <p>Aísla el escaneo de repositorios MongoDB exclusivamente al paquete
+ * {@code cl.anatomix.repository.mongo} para evitar conflictos con los repositorios JPA de
+ * PostgreSQL en la persistencia políglota de ANATOMIX.
+ */
 @Configuration(proxyBeanMethods = false)
 @EnableMongoRepositories(basePackages = "cl.anatomix.repository.mongo")
 public class ConfiguracionMongo {

@@ -22,6 +22,15 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Controlador REST del módulo de evaluación estudiantil para gestionar intentos de actividades
+ * públicas, prácticas de curso y exámenes finales de curso.
+ *
+ * <p>Todos los endpoints requieren autenticación en {@code SeguridadHttp} y responden con
+ * {@code Cache-Control: no-store} para evitar el almacenamiento en caché de preguntas activas o
+ * resultados. Delega la verificación de inscripción, reglas de intentos y corrección determinista
+ * en {@link EvaluacionIntentoService}.
+ */
 @RestController
 @Validated
 public class EvaluacionIntentoController {
@@ -31,6 +40,13 @@ public class EvaluacionIntentoController {
         this.servicio = servicio;
     }
 
+    /**
+     * Consulta la presentación y el historial de intentos del estudiante para una actividad pública.
+     *
+     * @param actor usuario autenticado que consulta la evaluación.
+     * @param actividadId identificador de la actividad educativa pública.
+     * @return respuesta HTTP 200 sin caché con el resumen e historial del estudiante.
+     */
     @Operation(summary = "Consultar presentación e historial de una actividad pública")
     @GetMapping("/api/evaluaciones/{actividadId}/resumen")
     public ResponseEntity<EvaluacionResumenEstudianteOut> resumenPublica(
@@ -38,6 +54,13 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.resumen(id(actor), actividadId, null, false));
     }
 
+    /**
+     * Inicia un nuevo intento o reanuda el intento activo del estudiante para una actividad pública.
+     *
+     * @param actor usuario autenticado que realiza el intento.
+     * @param actividadId identificador de la actividad educativa pública.
+     * @return respuesta HTTP 201 sin caché con las preguntas sin claves correctas y cabecera {@code Location}.
+     */
     @Operation(summary = "Iniciar o reanudar un intento de actividad pública sin exponer soluciones")
     @PostMapping("/api/evaluaciones/{actividadId}/intentos/iniciar")
     public ResponseEntity<IntentoEvaluacionActivoOut> iniciar(
@@ -49,6 +72,15 @@ public class EvaluacionIntentoController {
                 .body(salida);
     }
 
+    /**
+     * Guarda temporalmente las respuestas en borrador de un intento activo de actividad pública.
+     *
+     * @param actor usuario autenticado propietario del intento.
+     * @param actividadId identificador de la actividad educativa pública.
+     * @param intentoId identificador del intento en curso.
+     * @param entrada conjunto validado de respuestas parciales.
+     * @return respuesta HTTP 200 sin caché con el estado del guardado.
+     */
     @Operation(summary = "Guardar borrador de respuestas de un intento activo de actividad pública")
     @PutMapping("/api/evaluaciones/{actividadId}/intentos/{intentoId}/respuestas")
     public ResponseEntity<GuardarRespuestasOut> guardarPublica(
@@ -59,6 +91,15 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.guardarRespuestas(id(actor), actividadId, intentoId, null, entrada));
     }
 
+    /**
+     * Entrega un intento activo de actividad pública para su corrección y puntuación en el servidor.
+     *
+     * @param actor usuario autenticado propietario del intento.
+     * @param actividadId identificador de la actividad educativa pública.
+     * @param intentoId identificador del intento en curso.
+     * @param entrada respuestas finales validadas para evaluación.
+     * @return respuesta HTTP 200 sin caché con el resultado corregido y retroalimentación.
+     */
     @Operation(summary = "Entregar respuestas de un intento activo para corrección determinista en backend")
     @PostMapping("/api/evaluaciones/{actividadId}/intentos/{intentoId}/entregar")
     public ResponseEntity<IntentoEvaluacionResultadoOut> entregar(
@@ -69,6 +110,14 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.entregarEnContexto(id(actor), actividadId, intentoId, null, entrada));
     }
 
+    /**
+     * Consulta el resultado detallado de un intento ya entregado de una actividad pública.
+     *
+     * @param actor usuario autenticado propietario del intento.
+     * @param actividadId identificador de la actividad educativa pública.
+     * @param intentoId identificador del intento entregado.
+     * @return respuesta HTTP 200 sin caché con el resultado y detalle por pregunta.
+     */
     @Operation(summary = "Consultar resultado de un intento entregado de actividad pública")
     @GetMapping("/api/evaluaciones/{actividadId}/intentos/{intentoId}/resultado")
     public ResponseEntity<IntentoEvaluacionResultadoOut> resultadoPublica(
@@ -78,6 +127,14 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.resultado(id(actor), actividadId, intentoId, null));
     }
 
+    /**
+     * Consulta la presentación e historial de una práctica asociada a un curso en el que el usuario está inscrito.
+     *
+     * @param actor usuario autenticado inscrito en el curso.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la práctica vinculada al curso.
+     * @return respuesta HTTP 200 sin caché con el resumen e historial de intentos.
+     */
     @Operation(summary = "Consultar presentación e historial de una práctica dentro de un curso inscrito")
     @GetMapping("/api/me/cursos/{cursoId}/practicas/{actividadId}/resumen")
     public ResponseEntity<EvaluacionResumenEstudianteOut> resumenPracticaCurso(
@@ -85,6 +142,14 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.resumen(id(actor), actividadId, cursoId, false));
     }
 
+    /**
+     * Inicia o reanuda un intento de práctica dentro de un curso inscrito.
+     *
+     * @param actor usuario autenticado inscrito en el curso.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la práctica del curso.
+     * @return respuesta HTTP 201 sin caché con el intento activo sin soluciones y cabecera {@code Location}.
+     */
     @Operation(summary = "Iniciar o reanudar una práctica dentro de un curso inscrito")
     @PostMapping("/api/me/cursos/{cursoId}/practicas/{actividadId}/intentos/iniciar")
     public ResponseEntity<IntentoEvaluacionActivoOut> iniciarPracticaCurso(
@@ -96,6 +161,16 @@ public class EvaluacionIntentoController {
                 .body(salida);
     }
 
+    /**
+     * Guarda el borrador de respuestas de un intento activo de práctica dentro de un curso.
+     *
+     * @param actor usuario autenticado propietario del intento.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la práctica del curso.
+     * @param intentoId identificador del intento activo.
+     * @param entrada respuestas parciales validadas.
+     * @return respuesta HTTP 200 sin caché con confirmación de guardado.
+     */
     @Operation(summary = "Guardar borrador de respuestas de una práctica activa del curso")
     @PutMapping("/api/me/cursos/{cursoId}/practicas/{actividadId}/intentos/{intentoId}/respuestas")
     public ResponseEntity<GuardarRespuestasOut> guardarPracticaCurso(
@@ -107,6 +182,16 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.guardarRespuestas(id(actor), actividadId, intentoId, cursoId, entrada));
     }
 
+    /**
+     * Entrega un intento activo de práctica de curso para su corrección en backend.
+     *
+     * @param actor usuario autenticado propietario del intento.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la práctica del curso.
+     * @param intentoId identificador del intento activo.
+     * @param entrada respuestas finales validadas.
+     * @return respuesta HTTP 200 sin caché con el resultado corregido.
+     */
     @Operation(summary = "Entregar intento activo de práctica del curso para corrección en backend")
     @PostMapping("/api/me/cursos/{cursoId}/practicas/{actividadId}/intentos/{intentoId}/entregar")
     public ResponseEntity<IntentoEvaluacionResultadoOut> entregarPracticaCurso(
@@ -118,6 +203,15 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.entregarEnContexto(id(actor), actividadId, intentoId, cursoId, entrada));
     }
 
+    /**
+     * Consulta el resultado de un intento entregado de práctica dentro de un curso.
+     *
+     * @param actor usuario autenticado propietario del intento.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la práctica del curso.
+     * @param intentoId identificador del intento entregado.
+     * @return respuesta HTTP 200 sin caché con el resultado del intento.
+     */
     @Operation(summary = "Consultar resultado de un intento entregado de práctica del curso")
     @GetMapping("/api/me/cursos/{cursoId}/practicas/{actividadId}/intentos/{intentoId}/resultado")
     public ResponseEntity<IntentoEvaluacionResultadoOut> resultadoPracticaCurso(
@@ -128,6 +222,13 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.resultado(id(actor), actividadId, intentoId, cursoId));
     }
 
+    /**
+     * Consulta la presentación e historial del examen final de un curso en el que el estudiante está inscrito.
+     *
+     * @param actor usuario autenticado inscrito en el curso.
+     * @param cursoId identificador del curso.
+     * @return respuesta HTTP 200 sin caché con el resumen del examen final.
+     */
     @Operation(summary = "Consultar presentación e historial del examen final de un curso inscrito")
     @GetMapping("/api/me/cursos/{cursoId}/examen/resumen")
     public ResponseEntity<EvaluacionResumenEstudianteOut> resumenExamenCurso(
@@ -135,6 +236,13 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.resumenExamenCurso(id(actor), cursoId));
     }
 
+    /**
+     * Inicia o reanuda el intento del examen final de un curso inscrito.
+     *
+     * @param actor usuario autenticado inscrito en el curso.
+     * @param cursoId identificador del curso.
+     * @return respuesta HTTP 201 sin caché con el intento activo del examen y cabecera {@code Location}.
+     */
     @Operation(summary = "Iniciar o reanudar el examen final de un curso inscrito")
     @PostMapping("/api/me/cursos/{cursoId}/examen/intentos/iniciar")
     public ResponseEntity<IntentoEvaluacionActivoOut> iniciarExamenCurso(
@@ -146,6 +254,16 @@ public class EvaluacionIntentoController {
                 .body(salida);
     }
 
+    /**
+     * Guarda las respuestas en borrador de un intento activo del examen final del curso.
+     *
+     * @param actor usuario autenticado propietario del intento.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la actividad de examen.
+     * @param intentoId identificador del intento activo.
+     * @param entrada respuestas parciales validadas.
+     * @return respuesta HTTP 200 sin caché con el estado del guardado.
+     */
     @Operation(summary = "Guardar respuestas en curso del examen final del curso")
     @PutMapping("/api/me/cursos/{cursoId}/examen/{actividadId}/intentos/{intentoId}/respuestas")
     public ResponseEntity<GuardarRespuestasOut> guardarExamenCurso(
@@ -157,6 +275,16 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.guardarRespuestas(id(actor), actividadId, intentoId, cursoId, entrada));
     }
 
+    /**
+     * Entrega el intento activo del examen final del curso para su calificación en backend.
+     *
+     * @param actor usuario autenticado propietario del intento.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la actividad de examen.
+     * @param intentoId identificador del intento activo.
+     * @param entrada respuestas finales validadas.
+     * @return respuesta HTTP 200 sin caché con el resultado corregido del examen.
+     */
     @Operation(summary = "Entregar el examen final del curso para corrección determinista en backend")
     @PostMapping("/api/me/cursos/{cursoId}/examen/{actividadId}/intentos/{intentoId}/entregar")
     public ResponseEntity<IntentoEvaluacionResultadoOut> entregarExamenCurso(
@@ -168,6 +296,15 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.entregarEnContexto(id(actor), actividadId, intentoId, cursoId, entrada));
     }
 
+    /**
+     * Consulta el resultado de un intento entregado del examen final de un curso.
+     *
+     * @param actor usuario autenticado propietario del intento.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la actividad de examen.
+     * @param intentoId identificador del intento entregado.
+     * @return respuesta HTTP 200 sin caché con el resultado y retroalimentación del examen.
+     */
     @Operation(summary = "Consultar resultado de un intento entregado del examen final del curso")
     @GetMapping("/api/me/cursos/{cursoId}/examen/{actividadId}/intentos/{intentoId}/resultado")
     public ResponseEntity<IntentoEvaluacionResultadoOut> resultadoExamenCurso(

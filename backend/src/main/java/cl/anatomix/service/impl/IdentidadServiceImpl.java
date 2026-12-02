@@ -21,7 +21,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Crea la cuenta y su capacidad inicial de forma indivisible, con unicidad garantizada por PostgreSQL. */
+/**
+ * Implementación JPA de {@link IdentidadService} y {@link ProvisionAdminService}.
+ *
+ * <p>Crea la cuenta y su capacidad inicial en una única transacción con inserción condicional en
+ * PostgreSQL ({@code insertarSiDisponible}) para garantizar unicidad de correo sin condiciones de
+ * carrera, utiliza bloqueo pesimista ({@code bloquear}) en provisión administrativa, actualización
+ * de perfil y cambio de contraseña, y codifica credenciales mediante {@link PasswordEncoder}.
+ */
 @Service
 @Transactional(readOnly = true)
 public class IdentidadServiceImpl implements IdentidadService, ProvisionAdminService {
@@ -40,6 +47,7 @@ public class IdentidadServiceImpl implements IdentidadService, ProvisionAdminSer
         this.validator = validator;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public UUID registrar(String nombre, String email, String password) {
@@ -49,6 +57,12 @@ public class IdentidadServiceImpl implements IdentidadService, ProvisionAdminSer
         return estudiante.getId();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Bloquea el registro único de {@link ProvisionAdminInicial} en PostgreSQL para garantizar
+     * que la provisión inicial se complete una sola vez.
+     */
     @Override
     @Transactional
     public UUID provisionar(String email, String password) {
@@ -62,22 +76,26 @@ public class IdentidadServiceImpl implements IdentidadService, ProvisionAdminSer
         return admin.getId();
     }
 
+    /** {@inheritDoc} */
     @Override
     public Optional<CuentaAcceso> buscarPorCorreo(String email) {
         return Optional.ofNullable(RegistroIn.normalizarCorreo(email))
                 .flatMap(usuarios::findByEmailNormalizado).map(this::credencial);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Optional<CuentaAcceso> buscarPorId(UUID id) {
         return usuarios.findById(id).map(this::credencial);
     }
 
+    /** {@inheritDoc} */
     @Override
     public PerfilOut consultarPerfil(UUID actor) {
         return perfil(usuarios.findById(actor).filter(Usuario::estaActivo).orElseThrow(this::cuentaAusente));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public PerfilOut actualizarPerfil(UUID actor, PerfilIn datos) {
@@ -92,6 +110,7 @@ public class IdentidadServiceImpl implements IdentidadService, ProvisionAdminSer
         return perfil(usuario);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void cambiarPassword(UUID actor, String passwordActual, String passwordNueva) {

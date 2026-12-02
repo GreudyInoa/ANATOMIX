@@ -4,7 +4,15 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Identidad editorial y versión compartida por los recursos educativos. */
+/**
+ * Entidad raíz abstracta de la jerarquía de herencia JPA {@link InheritanceType#JOINED} sobre la
+ * tabla {@code recurso_educativo}.
+ *
+ * <p>Centraliza identidad, tipo, metadatos editoriales, pertenencia opcional a curso
+ * ({@code curso_id}), auditoría de modificación/baja lógica y control de concurrencia optimista
+ * {@link Version} compartidos por las subclases {@link Actividad}, {@link RecursoCurso},
+ * {@link VideoEducativo} y {@link FichaAsignada}.
+ */
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
 @Table(name = "recurso_educativo")

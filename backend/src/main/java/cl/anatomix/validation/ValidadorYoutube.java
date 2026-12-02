@@ -24,8 +24,23 @@ public final class ValidadorYoutube {
 
     private ValidadorYoutube() {}
 
+    /**
+     * Resultado de una URL de YouTube validada y normalizada a formato canónico.
+     *
+     * @param videoId identificador alfanumérico de 11 caracteres del video.
+     * @param urlNormalizada enlace canónico {@code https://www.youtube.com/watch?v=<videoId>}.
+     */
     public record ResultadoYoutube(String videoId, String urlNormalizada) {}
 
+    /**
+     * Valida una URL HTTPS perteneciente a dominios autorizados de YouTube ({@code youtube.com},
+     * {@code www.youtube.com}, {@code m.youtube.com} o {@code youtu.be}) sin credenciales ni
+     * puertos explícitos y extrae su identificador de video.
+     *
+     * @param urlEntrada cadena de enlace proporcionada por el usuario.
+     * @return identificador del video y URL canónica normalizada.
+     * @throws ResponseStatusException 400 si la URL es nula, usa un esquema/host no admitido o no contiene un identificador de video válido.
+     */
     public static ResultadoYoutube parsear(String urlEntrada) {
         if (urlEntrada == null || urlEntrada.isBlank()) {
             throw invalido("Ingresa un enlace HTTPS de YouTube.");

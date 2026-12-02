@@ -19,10 +19,17 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
+/**
+ * Implementación JPA {@link CriteriaBuilder} de {@link AuditoriaConsolidadaConsulta}.
+ *
+ * <p>Construye los predicados dinámicos, ordenamiento y conteo total en dos consultas tipadas
+ * ejecutadas con {@code LIMIT/OFFSET} real sobre {@code v_auditoria_consolidada}.
+ */
 public class AuditoriaConsolidadaConsultaImpl implements AuditoriaConsolidadaConsulta {
     @PersistenceContext
     private EntityManager em;
 
+    /** {@inheritDoc} */
     @Override
     public Page<AuditoriaConsolidada> buscar(
             String texto,

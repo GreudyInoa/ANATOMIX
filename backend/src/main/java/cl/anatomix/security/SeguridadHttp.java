@@ -41,6 +41,20 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.servlet.handler.HandlerMappingIntrospector;
 
+/**
+ * Configuración central de Spring Security para la API HTTP de ANATOMIX.
+ *
+ * <p>Implementa autenticación basada en sesión HTTP con cookie ({@code HttpSessionSecurityContextRepository}
+ * sin reescritura de URL), protección CSRF exigida estrictamente por cabecera ({@code X-CSRF-TOKEN}),
+ * CORS restringido al origen configurado en {@code anatomix.origen}, sincronización de sesión por
+ * petición mediante {@link ActualizarSesionFilter}, respuestas de error en formato RFC 7807
+ * ({@code application/problem+json}) y política de cierre por defecto ({@code anyRequest().denyAll()}).
+ *
+ * <p>Separa rutas públicas ({@code /api/estado}, {@code /api/auth/csrf}, {@code /api/auth/registro},
+ * {@code /api/auth/login}), autenticadas generales, docentes ({@code /api/docente/**} con autoridad
+ * {@code DOCENTE}) y administrativas ({@code /api/admin/**} y {@code /v3/api-docs} con autoridad
+ * {@code ADMIN}).
+ */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class SeguridadHttp {

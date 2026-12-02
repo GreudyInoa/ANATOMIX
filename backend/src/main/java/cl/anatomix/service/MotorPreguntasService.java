@@ -11,48 +11,117 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Motor común de validación, construcción, serialización segura y corrección determinista de preguntas.
- * Compartido por Prácticas y Examen final para el alcance EVA2 (Alternativas y Verdadero/Falso).
+ * Contrato del motor común de validación, construcción, serialización segura y corrección
+ * determinista de preguntas.
+ *
+ * <p>Compartido por actividades generales, prácticas de curso y examen final para las modalidades
+ * soportadas ({@code ALTERNATIVAS} con selección única o múltiple y {@code VERDADERO_FALSO}).
  */
 public interface MotorPreguntasService {
 
-    /** Resultado determinista calculado en servidor para un conjunto de respuestas. */
+    /**
+     * Resultado determinista calculado en servidor para un conjunto de respuestas evaluadas.
+     *
+     * @param puntajeObtenido suma de puntos de las preguntas respondidas con exactitud.
+     * @param puntajeMaximo suma total de puntos posibles de la actividad.
+     * @param respuestas entidades {@link RespuestaIntento} ya calificadas en orden de pregunta.
+     */
     record ResultadoCorreccion(
             BigDecimal puntajeObtenido,
             BigDecimal puntajeMaximo,
             List<RespuestaIntento> respuestas) {}
 
-    /** Valida una pregunta individual del motor común. */
+    /**
+     * Valida la estructura, puntaje y alternativas de una pregunta individual del motor común.
+     *
+     * @param pregunta definición de entrada de la pregunta.
+     * @throws org.springframework.web.server.ResponseStatusException 400 si el tipo, enunciado, puntaje o conjunto de opciones incumplen las reglas del motor.
+     */
     void validarPregunta(PreguntaMotorIn pregunta);
 
-    /** Valida una lista completa de preguntas comprobando cantidad y ausencia de enunciados duplicados. */
+    /**
+     * Valida una lista completa de preguntas comprobando cardinalidad y unicidad de enunciados.
+     *
+     * @param preguntas lista de preguntas a validar.
+     * @param min cantidad mínima requerida.
+     * @param max cantidad máxima permitida.
+     * @throws org.springframework.web.server.ResponseStatusException 400 si la cantidad está fuera de rango, alguna pregunta es inválida o hay enunciados repetidos.
+     */
     void validarListaPreguntas(List<PreguntaMotorIn> preguntas, int min, int max);
 
-    /** Construye una entidad {@link Pregunta} y sus {@code OpcionRespuesta} validadas. */
+    /**
+     * Construye una entidad {@link Pregunta} y sus {@code OpcionRespuesta} en el orden indicado.
+     *
+     * @param entrada datos validados de la pregunta.
+     * @param orden índice secuencial de la pregunta dentro de la actividad.
+     * @return nueva instancia de {@link Pregunta} con sus opciones pobladas.
+     */
     Pregunta construirPregunta(PreguntaMotorIn entrada, int orden);
 
-    /** Construye una lista ordenada de preguntas con orden secuencial 0..n-1. */
+    /**
+     * Construye una lista de preguntas asignando orden secuencial desde {@code 0} hasta {@code n - 1}.
+     *
+     * @param entradas lista ordenada de preguntas de entrada.
+     * @return lista de entidades {@link Pregunta} listas para asociar a una actividad.
+     */
     List<Pregunta> construirPreguntas(List<PreguntaMotorIn> entradas);
 
-    /** Aplica cambios validados sobre una pregunta existente sin alterar su identidad ni su orden. */
+    /**
+     * Aplica cambios validados sobre una pregunta existente conservando su identificador y orden.
+     *
+     * @param destino entidad {@link Pregunta} a actualizar.
+     * @param entrada nuevos datos y opciones de la pregunta.
+     */
     void aplicarCambiosEnPregunta(Pregunta destino, PreguntaMotorIn entrada);
 
-    /** Deriva el tipo de práctica (QUIZ, VERDADERO_FALSO o MIXTA) a partir de sus preguntas. */
+    /**
+     * Deriva la modalidad de práctica ({@code QUIZ}, {@code VERDADERO_FALSO} o {@code MIXTA}) a partir de sus preguntas.
+     *
+     * @param entradas lista de preguntas configuradas.
+     * @param fallback valor de respaldo cuando la lista está vacía.
+     * @return modalidad práctica resultante.
+     */
     String derivarTipoPractica(List<PreguntaMotorIn> entradas, String fallback);
 
-    /** Mapea una pregunta ocultando claves y retroalimentación cuando {@code incluirSolucion} es {@code false}. */
+    /**
+     * Serializa una pregunta a DTO ocultando marcas de corrección y explicación cuando {@code incluirSolucion} es {@code false}.
+     *
+     * @param pregunta entidad {@link Pregunta} a mapear.
+     * @param incluirSolucion {@code true} para vista docente o retroalimentación autorizada; {@code false} durante intentos activos.
+     * @return representación DTO de la pregunta y sus opciones ordenadas.
+     */
     PreguntaMotorOut mapearSalida(Pregunta pregunta, boolean incluirSolucion);
 
-    /** Calcula el puntaje máximo total de una actividad a partir de sus preguntas. */
+    /**
+     * Calcula el puntaje máximo total sumando el puntaje configurado de todas las preguntas de la actividad.
+     *
+     * @param actividad actividad cuyas preguntas se suman.
+     * @return suma total en {@link BigDecimal} ({@code 0} si no tiene preguntas).
+     */
     BigDecimal calcularPuntajeMaximo(Actividad actividad);
 
     /**
-     * Corrige de manera determinista las respuestas de una actividad/examen en backend.
-     * No admite puntuación parcial arbitraria ni confía en datos de puntaje del frontend.
+     * Corrige de manera determinista en backend las respuestas enviadas para una actividad o examen.
+     *
+     * <p>Aplica coincidencia exacta con el conjunto de opciones correctas sin puntuación parcial
+     * arbitraria ni confianza en cálculos del cliente.
+     *
+     * @param actividad actividad evaluada con sus preguntas y claves cargadas.
+     * @param respuestasIn respuestas seleccionadas por el estudiante.
+     * @param exigirTodasRespondidas si es {@code true}, rechaza entregas con preguntas sin responder.
+     * @return resultado calificado con puntaje obtenido, máximo y detalle por pregunta.
+     * @throws org.springframework.web.server.ResponseStatusException 400 si hay preguntas ajenas, duplicadas, opciones inválidas o preguntas sin responder cuando son obligatorias.
      */
     ResultadoCorreccion corregirRespuestas(Actividad actividad, List<RespuestaEvaluacionIn> respuestasIn,
             boolean exigirTodasRespondidas);
 
-    /** Valida que no exista otro enunciado repetido en la actividad (excluyendo opcionalmente un ID). */
+    /**
+     * Comprueba que no exista otra pregunta con el mismo enunciado normalizado dentro de la actividad.
+     *
+     * @param actividad actividad donde se verifica la unicidad.
+     * @param enunciado enunciado propuesto.
+     * @param preguntaIdExcluida identificador opcional de pregunta a excluir (en edición).
+     * @throws org.springframework.web.server.ResponseStatusException 409 si ya existe otra pregunta con el mismo enunciado.
+     */
     void verificarEnunciadoUnicoEnActividad(Actividad actividad, String enunciado, UUID preguntaIdExcluida);
 }

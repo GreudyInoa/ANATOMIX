@@ -9,7 +9,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Catálogo anatómico para configurar cursos (solo docentes vigentes). */
+/**
+ * Controlador REST del módulo docente para consultar el catálogo anatómico habilitado en cursos.
+ *
+ * <p>Atiende {@code /api/docente/catalogo-anatomia}, restringido a usuarios con autoridad
+ * {@code DOCENTE}, y delega la carga optimizada de unidades, modelos y estructuras en
+ * {@link CatalogoAnatomiaService}.
+ */
 @RestController
 @RequestMapping("/api/docente/catalogo-anatomia")
 public class CatalogoAnatomiaController {
@@ -17,6 +23,12 @@ public class CatalogoAnatomiaController {
 
     public CatalogoAnatomiaController(CatalogoAnatomiaService servicio) { this.servicio = servicio; }
 
+    /**
+     * Obtiene las unidades, modelos y estructuras anatómicas habilitados para configurar cursos.
+     *
+     * @param actor docente autenticado.
+     * @return catálogo anatómico jerárquico vigente.
+     */
     @Operation(summary = "Unidades, modelos y estructuras habilitados para cursos")
     @GetMapping
     public CatalogoAnatomiaOut catalogo(Principal actor) {

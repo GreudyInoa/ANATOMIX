@@ -47,6 +47,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Implementación JPA de {@link AdminPanelService} optimizada para consultas paginadas en PostgreSQL
+ * sin cargas en memoria ni consultas N+1.
+ *
+ * <p>Integra la vista de solo lectura {@link AuditoriaConsolidada} ({@code v_auditoria_consolidada})
+ * para {@link #resumen} y {@link #listarAuditoria}, la consulta polimórfica sobre herencia
+ * {@code JOINED} en {@link RecursoEducativoRepository#buscarPapeleraAdmin} para
+ * {@link #listarPapelera}, la precarga por lotes de roles ({@code buscarRolesPorUsuarioIds}) para
+ * evitar avisos {@code HHH90003004} en {@link #listarUsuarios} y consultas por lotes ({@code IN})
+ * para {@link #catalogo}.
+ */
 @Service
 @Transactional(readOnly = true)
 public class AdminPanelServiceImpl implements AdminPanelService {
@@ -94,6 +105,11 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         this.auditoriaConsolidada = auditoriaConsolidada;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Obtiene la actividad reciente con {@code LIMIT 6} directo sobre {@code v_auditoria_consolidada}.
+     */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public AdminDtos.ResumenPanelOut resumen(UUID actor) {
@@ -134,6 +150,12 @@ public class AdminPanelServiceImpl implements AdminPanelService {
                 recientes);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Pagina en SQL sin fetch join de colecciones y precarga roles y última solicitud por lotes
+     * para mantener un número constante de consultas y evitar {@code HHH90003004}.
+     */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public PageDto<AdminDtos.UsuarioItemOut> listarUsuarios(UUID actor, String q, String rol, String estado,
@@ -179,6 +201,7 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         }));
     }
 
+    /** {@inheritDoc} */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public AdminDtos.UsuarioDetalleOut detalleUsuario(UUID actor, UUID usuarioId) {
@@ -210,6 +233,12 @@ public class AdminPanelServiceImpl implements AdminPanelService {
                 historial);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Carga unidades, conteos, modelos y estructuras en consultas por lotes constantes ({@code O(1)})
+     * sin incurrir en N+1 por unidad o modelo.
+     */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public AdminDtos.CatalogoAdminOut catalogo(UUID actor) {
@@ -266,6 +295,12 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         return new AdminDtos.CatalogoAdminOut(salida);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Aplica paginación polimórfica directa en PostgreSQL mediante
+     * {@link RecursoEducativoRepository#buscarPapeleraAdmin} y resuelve nombres de unidades y actores por lotes.
+     */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public PageDto<AdminDtos.PapeleraItemOut> listarPapelera(
@@ -318,6 +353,11 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         }));
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Ejecuta la restauración y el registro en {@link AuditoriaAdmin} en una sola transacción de escritura.
+     */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)
@@ -368,6 +408,11 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         throw error(HttpStatus.BAD_REQUEST, "Tipo de recurso no admitido en la papelera administrativa.");
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Delega el filtrado dinámico y la paginación SQL a {@link AuditoriaConsolidadaRepository#buscar}.
+     */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public PageDto<AdminDtos.AuditoriaItemOut> listarAuditoria(UUID actor, String q, String accion, String recursoTipo,

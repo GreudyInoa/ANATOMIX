@@ -45,9 +45,12 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Servicio transaccional de materiales y videos del curso.
- * Comprueba rol DOCENTE vigente y propiedad del curso en cada operación, coordina limpieza de
- * archivos privados con el resultado de la transacción y respeta D18.
+ * Implementación JPA de {@link RecursoCursoService} con almacenamiento privado en disco.
+ *
+ * <p>Verifica rol {@code DOCENTE} vigente y propiedad del curso, valida archivos mediante
+ * {@link ValidadorArchivoMaterial} y enlaces mediante {@link ValidadorYoutube}, y sincroniza la
+ * limpieza de disco con {@link TransactionSynchronizationManager}: borra archivos recién creados
+ * si ocurre rollback y elimina archivos reemplazados o dados de baja únicamente tras el commit.
  */
 @Service
 @Transactional(readOnly = true)
@@ -83,6 +86,7 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         this.propiedades = propiedades;
     }
 
+    /** {@inheritDoc} */
     @Override
     public PageDto<RecursoCursoOut> listar(UUID actor, UUID cursoId, String q, String subtipo, Pageable pagina) {
         docenteVigente(actor);
@@ -97,6 +101,7 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         return PageDto.de(resultado.map(r -> salida(r, nombres)));
     }
 
+    /** {@inheritDoc} */
     @Override
     public RecursoCursoOut detalle(UUID actor, UUID cursoId, UUID recursoId) {
         docenteVigente(actor);
@@ -105,6 +110,7 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         return salida(recurso, resolverNombres(List.of(recurso)));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public RecursoCursoOut crearVideo(UUID actor, UUID cursoId, VideoCursoIn entrada) {
@@ -128,6 +134,7 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         return salida(guardado, resolverNombres(List.of(guardado)));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public RecursoCursoOut editarVideo(UUID actor, UUID cursoId, UUID recursoId, VideoCursoIn entrada) {
@@ -153,6 +160,11 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         return salida(guardado, resolverNombres(List.of(guardado)));
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Registra sincronización de rollback para eliminar el archivo en disco si falla la transacción.
+     */
     @Override
     @Transactional
     public RecursoCursoOut crearArchivo(UUID actor, UUID cursoId, ArchivoCursoMetaIn datos, MultipartFile archivo) {
@@ -183,6 +195,11 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Si se reemplaza el archivo, limpia el nuevo en caso de rollback y elimina el anterior solo tras el commit.
+     */
     @Override
     @Transactional
     public RecursoCursoOut editarArchivo(UUID actor, UUID cursoId, UUID recursoId,
@@ -228,6 +245,11 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Difiere el borrado físico del archivo en disco al callback {@code afterCommit}.
+     */
     @Override
     @Transactional
     public void eliminar(UUID actor, UUID cursoId, UUID recursoId, long version) {
@@ -246,6 +268,7 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public DescargaMaterial descargarArchivo(UUID actor, UUID cursoId, UUID recursoId) {
         docenteVigente(actor);

@@ -49,7 +49,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Verifica DOCENTE vigente y propiedad en cada operación; las escrituras son transaccionales. */
+/**
+ * Implementación JPA de {@link CursoService}.
+ *
+ * <p>Verifica rol {@code DOCENTE} vigente y propiedad del curso en cada operación, consulta conteos
+ * de inscritos por lotes en los listados paginados, coordina invitaciones activas al publicar o
+ * despublicar, y utiliza bloqueo pesimista ({@code bloquearPorId}) al restaurar para serializar
+ * la recuperación docente frente a la purga diferida D18.
+ */
 @Service
 @Transactional(readOnly = true)
 public class CursoServiceImpl implements CursoService {
@@ -85,6 +92,7 @@ public class CursoServiceImpl implements CursoService {
         this.propiedadesPapelera = propiedadesPapelera;
     }
 
+    /** {@inheritDoc} */
     @Override
     public PageDto<CursoOut> propios(UUID actor, String q, String estado, Pageable pagina) {
         docente(actor);
@@ -94,12 +102,14 @@ public class CursoServiceImpl implements CursoService {
         return mapearPagina(cursos.buscarActivos(actor, limpiar(q), estado == null ? "" : estado, pagina));
     }
 
+    /** {@inheritDoc} */
     @Override
     public PageDto<CursoOut> papelera(UUID actor, String q, Pageable pagina) {
         docente(actor);
         return mapearPagina(cursos.buscarEliminados(actor, limpiar(q), pagina));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CursoOut crear(UUID actor, CursoIn entrada) {
@@ -111,6 +121,7 @@ public class CursoServiceImpl implements CursoService {
         return guardar(nuevo);
     }
 
+    /** {@inheritDoc} */
     @Override
     public CursoOut detalle(UUID actor, UUID id) {
         docente(actor);
@@ -118,6 +129,7 @@ public class CursoServiceImpl implements CursoService {
         return salida(curso, contarInscritos(curso.getId()));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CursoOut editar(UUID actor, UUID id, CursoIn entrada) {
@@ -131,6 +143,11 @@ public class CursoServiceImpl implements CursoService {
         return guardar(curso);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Genera o revoca invitaciones activas dentro de la misma transacción que actualiza el estado.
+     */
     @Override
     @Transactional
     public CursoOut cambiarEstado(UUID actor, UUID id, long version, String estado) {
@@ -151,6 +168,12 @@ public class CursoServiceImpl implements CursoService {
         return guardado;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Revoca invitaciones activas, aplica la baja lógica y persiste {@link AuditoriaPapeleraCurso}
+     * en una transacción atómica.
+     */
     @Override
     @Transactional
     public void eliminar(UUID actor, UUID id, long version) {
@@ -172,6 +195,12 @@ public class CursoServiceImpl implements CursoService {
                         + propiedadesPapelera.getRetencionHoras() + " h."));
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Adquiere bloqueo pesimista {@code bloquearPorId} sobre el curso para evitar condiciones de
+     * carrera con {@code PurgaPapeleraServiceImpl}.
+     */
     @Override
     @Transactional
     public CursoOut restaurar(UUID actor, UUID id, long version) {

@@ -51,9 +51,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Servicio transaccional de prácticas del curso reutilizando {@link Actividad} (JOINED sobre {@code recurso_educativo}).
- * Comprueba rol DOCENTE vigente, propiedad de curso y actividades, compatibilidad anatómica, control optimista
- * {@code @Version} y protección de actividades compartidas (D18).
+ * Implementación JPA de {@link PracticaCursoService} reutilizando {@link Actividad} (herencia
+ * {@code JOINED} sobre {@code recurso_educativo}) y el motor común {@link MotorPreguntasService}.
+ *
+ * <p>Precarga contexto de modelos, conteos de preguntas, cursos vinculados e intentos por lotes,
+ * valida compatibilidad anatómica con el curso, aplica bloqueo optimista {@code @Version} y
+ * desasocia {@code cursoId} en actividades compartidas o retiradas para protegerlas ante purga D18.
  */
 @Service
 @Transactional(readOnly = true)
@@ -89,6 +92,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         this.motorPreguntas = motorPreguntas;
     }
 
+    /** {@inheritDoc} */
     @Override
     public PageDto<PracticaCursoOut> listar(UUID actor, UUID cursoId, String q, String tipo, UUID modeloId,
             Pageable pagina) {
@@ -104,6 +108,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return PageDto.de(resultado.map(ca -> salida(actor, cursoId, ca, ca.getActividad(), ctx, false)));
     }
 
+    /** {@inheritDoc} */
     @Override
     public PracticaCursoOut detalle(UUID actor, UUID cursoId, UUID actividadId) {
         docenteVigente(actor);
@@ -118,6 +123,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return salida(actor, cursoId, vinculo, actividad, ctx, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public PracticaCursoOut crear(UUID actor, UUID cursoId, PracticaCursoIn entrada) {
@@ -156,6 +162,11 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return salida(actor, cursoId, vinculo, guardada, ctx, true);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Ejecuta {@code flush()} al limpiar preguntas anteriores antes de insertar el nuevo listado.
+     */
     @Override
     @Transactional
     public PracticaCursoOut editar(UUID actor, UUID cursoId, UUID actividadId, PracticaCursoIn entrada) {
@@ -206,6 +217,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return salida(actor, cursoId, vinculo, guardada, ctx, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public PracticaCursoOut actualizarOrden(UUID actor, UUID cursoId, UUID actividadId, OrdenPracticaIn entrada) {
@@ -222,6 +234,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return salida(actor, cursoId, guardado, actividad, ctx, false);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public List<PracticaCursoOut> reordenar(UUID actor, UUID cursoId, ReordenarIdsIn entrada) {
@@ -271,6 +284,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return respuesta;
     }
 
+    /** {@inheritDoc} */
     @Override
     public PageDto<ActividadDisponibleOut> disponibles(UUID actor, UUID cursoId, String q, String tipo, UUID modeloId,
             Pageable pagina) {
@@ -287,6 +301,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return PageDto.de(resultado.map(a -> salidaDisponible(a, anatomiaCurso, ctx)));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public List<PracticaCursoOut> asociarExistentes(UUID actor, UUID cursoId, AsociarPracticasIn entrada) {
@@ -345,6 +360,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return respuesta;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void retirarDelCurso(UUID actor, UUID cursoId, UUID actividadId) {
@@ -364,6 +380,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void eliminarExclusiva(UUID actor, UUID cursoId, UUID actividadId, long version) {

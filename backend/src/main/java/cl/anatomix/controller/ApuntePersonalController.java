@@ -30,6 +30,14 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Controlador REST del módulo estudiantil para gestionar apuntes personales privados.
+ *
+ * <p>Expone las operaciones CRUD, baja lógica y restauración bajo {@code /api/me/apuntes} para
+ * el usuario autenticado, emitiendo siempre {@code Cache-Control: no-store} para proteger el
+ * contenido privado. Toda validación de propiedad, sanitización HTML y concurrencia recae en
+ * {@link ApuntePersonalService}.
+ */
 @RestController
 @Validated
 @RequestMapping("/api/me/apuntes")
@@ -42,6 +50,19 @@ public class ApuntePersonalController {
         this.servicio = servicio;
     }
 
+    /**
+     * Lista y filtra paginadamente los apuntes personales del usuario autenticado.
+     *
+     * @param actor usuario autenticado propietario de los apuntes.
+     * @param q texto opcional de búsqueda.
+     * @param categoria filtro opcional por categoría de apunte (incluye el marcador de apuntes sin categoría).
+     * @param eliminados {@code true} para consultar la papelera de apuntes eliminados lógicamente; {@code false} para activos.
+     * @param page número de página basado en cero.
+     * @param size cantidad de registros por página (entre 1 y 50).
+     * @param sort criterio de ordenamiento {@code campo,direccion} ({@code actualizadoEn}, {@code creadoEn} o {@code titulo}).
+     * @return respuesta HTTP 200 sin caché con la página de apuntes propios.
+     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
+     */
     @Operation(summary = "Listar y buscar apuntes personales del estudiante autenticado")
     @GetMapping
     public ResponseEntity<PageDto<ApunteOut>> listar(
@@ -57,6 +78,13 @@ public class ApuntePersonalController {
                 .body(servicio.listar(id(actor), q, categoria, eliminados, pagina(page, size, sort)));
     }
 
+    /**
+     * Obtiene el detalle de un apunte personal perteneciente al usuario autenticado.
+     *
+     * @param actor usuario autenticado propietario del apunte.
+     * @param id identificador del apunte personal.
+     * @return respuesta HTTP 200 sin caché con el detalle del apunte.
+     */
     @Operation(summary = "Consultar un apunte personal propio")
     @GetMapping("/{id}")
     public ResponseEntity<ApunteOut> detalle(Principal actor, @PathVariable UUID id) {
@@ -65,6 +93,13 @@ public class ApuntePersonalController {
                 .body(servicio.detalle(id(actor), id));
     }
 
+    /**
+     * Crea un nuevo apunte personal privado para el usuario autenticado.
+     *
+     * @param actor usuario autenticado que crea el apunte.
+     * @param entrada datos validados del apunte.
+     * @return respuesta HTTP 201 sin caché con cabecera {@code Location} y el apunte creado.
+     */
     @Operation(summary = "Crear un apunte personal privado")
     @PostMapping
     public ResponseEntity<ApunteOut> crear(Principal actor, @Valid @RequestBody ApunteIn entrada) {
@@ -74,6 +109,14 @@ public class ApuntePersonalController {
                 .body(salida);
     }
 
+    /**
+     * Actualiza un apunte personal propio aplicando control optimista de versión.
+     *
+     * @param actor usuario autenticado propietario del apunte.
+     * @param id identificador del apunte a editar.
+     * @param entrada datos validados y versión esperada del apunte.
+     * @return respuesta HTTP 200 sin caché con el apunte actualizado.
+     */
     @Operation(summary = "Editar un apunte personal propio con control de versión")
     @PutMapping("/{id}")
     public ResponseEntity<ApunteOut> editar(
@@ -85,6 +128,13 @@ public class ApuntePersonalController {
                 .body(servicio.editar(id(actor), id, entrada));
     }
 
+    /**
+     * Aplica baja lógica a un apunte personal propio.
+     *
+     * @param actor usuario autenticado propietario del apunte.
+     * @param id identificador del apunte a eliminar lógicamente.
+     * @param version versión opcional para validación optimista de concurrencia.
+     */
     @Operation(summary = "Eliminar lógicamente un apunte personal propio")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -95,6 +145,14 @@ public class ApuntePersonalController {
         servicio.eliminar(id(actor), id, version);
     }
 
+    /**
+     * Restaura un apunte personal previamente eliminado de forma lógica.
+     *
+     * @param actor usuario autenticado propietario del apunte.
+     * @param id identificador del apunte a restaurar.
+     * @param version versión opcional para validación optimista de concurrencia.
+     * @return respuesta HTTP 200 sin caché con el apunte restaurado.
+     */
     @Operation(summary = "Restaurar un apunte personal eliminado lógicamente")
     @PostMapping("/{id}/restaurar")
     public ResponseEntity<ApunteOut> restaurar(

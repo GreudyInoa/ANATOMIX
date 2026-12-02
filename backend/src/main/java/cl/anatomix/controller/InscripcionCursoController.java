@@ -34,6 +34,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Controlador REST del módulo estudiantil para inscripciones por código de invitación y acceso
+ * autenticado a cursos privados.
+ *
+ * <p>Gestiona previsualización de invitaciones, registro de inscripciones, consulta del curso
+ * inscrito y entrega segura de archivos adjuntos con cabeceras {@code Cache-Control: no-store},
+ * {@code X-Content-Type-Options: nosniff} y {@code Content-Security-Policy}. Delega las reglas
+ * de validez de códigos, límites de intentos e inscripción activa en {@link InscripcionCursoService}.
+ */
 @RestController
 @Validated
 public class InscripcionCursoController {
@@ -45,6 +54,13 @@ public class InscripcionCursoController {
         this.servicio = servicio;
     }
 
+    /**
+     * Consulta la presentación básica de un curso privado a partir de su código de invitación.
+     *
+     * @param actor usuario autenticado que consulta el código.
+     * @param codigo código de invitación del curso.
+     * @return respuesta HTTP 200 sin caché con la presentación básica del curso.
+     */
     @Operation(summary = "Consultar la presentación básica de un curso privado mediante código de invitación")
     @GetMapping("/api/invitaciones/{codigo}")
     public ResponseEntity<PresentacionInvitacionOut> previsualizar(Principal actor, @PathVariable String codigo) {
@@ -53,6 +69,13 @@ public class InscripcionCursoController {
                 .body(servicio.previsualizar(id(actor), codigo));
     }
 
+    /**
+     * Confirma la inscripción del usuario autenticado en un curso privado publicado mediante código.
+     *
+     * @param actor usuario autenticado que solicita inscribirse.
+     * @param entrada carga útil validada con el código de invitación.
+     * @return respuesta HTTP 201 con {@code Location} si la inscripción es nueva, o HTTP 200 si ya existía, ambas sin caché.
+     */
     @Operation(summary = "Confirmar inscripción privada en un curso publicado mediante código de invitación")
     @PostMapping("/api/me/inscripciones")
     public ResponseEntity<InscripcionCursoOut> inscribirse(
@@ -69,6 +92,15 @@ public class InscripcionCursoController {
                 .body(resultado.inscripcion());
     }
 
+    /**
+     * Lista paginadamente los cursos privados publicados en los que el estudiante tiene inscripción activa.
+     *
+     * @param actor usuario autenticado.
+     * @param q término opcional de búsqueda sobre los cursos inscritos.
+     * @param page número de página basado en cero.
+     * @param size cantidad de registros por página (entre 1 y 50).
+     * @return respuesta HTTP 200 sin caché con la página de inscripciones.
+     */
     @Operation(summary = "Listar cursos privados publicados donde el estudiante está inscrito")
     @GetMapping("/api/me/inscripciones")
     public ResponseEntity<PageDto<InscripcionResumenOut>> misInscripciones(
@@ -81,6 +113,13 @@ public class InscripcionCursoController {
                 .body(servicio.misInscripciones(id(actor), q, PageRequest.of(page, size)));
     }
 
+    /**
+     * Consulta la vista completa de un curso privado en el que el estudiante está inscrito.
+     *
+     * @param actor usuario autenticado inscrito en el curso.
+     * @param cursoId identificador del curso.
+     * @return respuesta HTTP 200 sin caché con el contenido autorizado del curso.
+     */
     @Operation(summary = "Acceder al curso privado autorizado del estudiante inscrito")
     @GetMapping("/api/me/cursos/{cursoId}")
     public ResponseEntity<CursoEstudianteOut> detalleCurso(Principal actor, @PathVariable UUID cursoId) {
@@ -89,6 +128,20 @@ public class InscripcionCursoController {
                 .body(servicio.detalleCursoInscrito(id(actor), cursoId));
     }
 
+    /**
+     * Entrega un archivo privado de un curso inscrito para visualización en línea o descarga adjunta.
+     *
+     * <p>Aplica cabeceras defensivas ({@code nosniff}, {@code no-store} y {@code Content-Security-Policy}
+     * adaptada cuando el recurso es PDF en modo {@code inline}).
+     *
+     * @param actor usuario autenticado inscrito en el curso.
+     * @param cursoId identificador del curso.
+     * @param recursoId identificador del recurso adjunto.
+     * @param disposicion modo de entrega admitido: {@code attachment} o {@code inline}.
+     * @return respuesta HTTP 200 con el flujo binario del archivo y metadatos HTTP seguros.
+     * @throws IOException si falla la lectura de longitud del recurso subyacente.
+     * @throws ResponseStatusException con estado 400 si {@code disposicion} no es {@code attachment} ni {@code inline}.
+     */
     @Operation(summary = "Visualizar o descargar un archivo privado autorizado de un curso en el que el estudiante está inscrito")
     @GetMapping("/api/me/cursos/{cursoId}/recursos/{recursoId}/archivo")
     public ResponseEntity<Resource> descargarArchivo(

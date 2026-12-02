@@ -48,6 +48,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Implementación JPA de {@link PracticaUnificadaService}.
+ *
+ * <p>Consolida preguntas deduplicadas en orden global a partir de las actividades no-examen del
+ * curso, precarga las opciones de respuesta en bloque ({@code findPreguntasConOpciones}) para
+ * evitar cargas perezosas repetitivas y aplica control optimista de versión con {@code saveAndFlush}
+ * sobre {@link IntentoPracticaCurso}.
+ */
 @Service
 @Transactional(readOnly = true)
 public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
@@ -79,6 +87,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         this.motorPreguntas = motorPreguntas;
     }
 
+    /** {@inheritDoc} */
     @Override
     public PracticaUnificadaDtos.ResumenOut resumen(UUID actor, UUID cursoId) {
         Curso curso = verificarAccesoCurso(actor, cursoId);
@@ -179,6 +188,12 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
                 historialPrevio);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>En transacción de escritura; captura {@link DataIntegrityViolationException} si dos
+     * peticiones concurrentes intentan abrir simultáneamente un intento activo.
+     */
     @Override
     @Transactional
     public PracticaUnificadaDtos.ActivoOut iniciarOReanudar(UUID actor, UUID cursoId) {
@@ -223,6 +238,11 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         return mapearActivo(guardado, curso.getNombre());
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Precarga las opciones antes de validar la selección y traduce conflictos de versión a HTTP 409.
+     */
     @Override
     @Transactional
     public GuardarRespuestasOut guardarRespuestas(UUID actor, UUID cursoId, UUID intentoId, GuardarRespuestasIn entrada) {
@@ -261,6 +281,11 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Califica cada pregunta por igualdad exacta del conjunto de opciones correctas en transacción de escritura.
+     */
     @Override
     @Transactional
     public PracticaUnificadaDtos.ResultadoOut entregar(UUID actor, UUID cursoId, UUID intentoId,
@@ -318,6 +343,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         return mapearResultado(guardado, curso.getNombre());
     }
 
+    /** {@inheritDoc} */
     @Override
     public PracticaUnificadaDtos.ResultadoOut resultado(UUID actor, UUID cursoId, UUID intentoId) {
         Curso curso = verificarAccesoCurso(actor, cursoId);

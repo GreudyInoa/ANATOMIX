@@ -36,6 +36,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Implementación JPA de {@link AdminVideoService}.
+ *
+ * <p>Valida y normaliza enlaces mediante {@link ValidadorYoutube#parsear}, verifica que las
+ * unidades estén en estado {@code DISPONIBLE} y los modelos sean utilizables, precarga contexto
+ * anatómico por lotes ({@code findAllById}) y audita cada mutación administrativa en
+ * {@link AuditoriaAdmin} dentro de la misma transacción.
+ */
 @Service
 @Transactional(readOnly = true)
 public class AdminVideoServiceImpl implements AdminVideoService {
@@ -65,6 +73,11 @@ public class AdminVideoServiceImpl implements AdminVideoService {
         this.auditoria = auditoria;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Resuelve por lotes unidades, modelos y estructuras referenciados en la página actual.
+     */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public PageDto<AdminDtos.VideoOut> listar(UUID actor, String q, String estado, UUID unidadId, UUID estructuraId,
@@ -77,6 +90,7 @@ public class AdminVideoServiceImpl implements AdminVideoService {
         return PageDto.de(resultado.map(v -> mapear(v, ctx)));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)
@@ -114,6 +128,7 @@ public class AdminVideoServiceImpl implements AdminVideoService {
         return mapear(guardado, cargarContexto(List.of(guardado)));
     }
 
+    /** {@inheritDoc} */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public AdminDtos.VideoOut detalle(UUID actor, UUID id) {
@@ -122,6 +137,7 @@ public class AdminVideoServiceImpl implements AdminVideoService {
         return mapear(video, cargarContexto(List.of(video)));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)
@@ -156,6 +172,7 @@ public class AdminVideoServiceImpl implements AdminVideoService {
         return mapear(guardado, cargarContexto(List.of(guardado)));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)
@@ -208,6 +225,7 @@ public class AdminVideoServiceImpl implements AdminVideoService {
         return mapear(guardado, cargarContexto(List.of(guardado)));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)
@@ -223,6 +241,12 @@ public class AdminVideoServiceImpl implements AdminVideoService {
                 "Enviado a papelera administrativa."));
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Aplica paginación SQL directa mediante {@link VideoEducativoRepository#listarPublicados}
+     * y precarga el contexto anatómico de la página por lotes.
+     */
     @Override
     public PageDto<AdminDtos.VideoOut> listarPublicados(
             UUID actor,

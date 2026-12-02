@@ -63,6 +63,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/**
+ * Implementación JPA de {@link InscripcionCursoService} para el acceso estudiantil a cursos privados.
+ *
+ * <p>Ejecuta consultas en modo {@code readOnly = true} por defecto, resuelve por lotes modelos,
+ * conteos de materiales, prácticas, exámenes e intentos para evitar consultas repetitivas por curso
+ * en {@link #misInscripciones}, y utiliza {@link LimitadorIntentosInvitacion} junto con
+ * {@link CodigosInvitacion} para proteger la validación de códigos de invitación.
+ */
 @Service
 @Transactional(readOnly = true)
 public class InscripcionCursoServiceImpl implements InscripcionCursoService {
@@ -121,6 +129,7 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
         this.limitador = limitador;
     }
 
+    /** {@inheritDoc} */
     @Override
     public PresentacionInvitacionOut previsualizar(UUID actor, String codigoRaw) {
         usuarioActivo(actor);
@@ -153,6 +162,12 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
                 modelosResumen);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Se ejecuta en transacción de escritura y traduce {@link DataIntegrityViolationException}
+     * por inscripciones concurrentes a HTTP 409.
+     */
     @Override
     @Transactional
     public ResultadoInscripcion inscribirse(UUID actor, String codigoRaw) {
@@ -182,6 +197,12 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Agrupa en consultas por lotes los modelos, materiales, prácticas, exámenes e intentos
+     * correspondientes a los cursos de la página actual.
+     */
     @Override
     public PageDto<InscripcionResumenOut> misInscripciones(UUID actor, String q, Pageable pagina) {
         estudianteActivo(actor);
@@ -272,12 +293,14 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
                 resultado.getTotalElements(), resultado.getTotalPages());
     }
 
+    /** {@inheritDoc} */
     @Override
     public CursoEstudianteOut detalleCursoInscrito(UUID actor, UUID cursoId) {
         AccesoCursoAutorizado acceso = verificarAccesoCursoPublicado(actor, cursoId);
         return construirCursoEstudiante(actor, acceso.curso(), acceso.inscripcion());
     }
 
+    /** {@inheritDoc} */
     @Override
     public RecursoCursoService.DescargaMaterial descargarArchivoCursoInscrito(UUID actor, UUID cursoId, UUID recursoId) {
         verificarAccesoCursoPublicado(actor, cursoId);

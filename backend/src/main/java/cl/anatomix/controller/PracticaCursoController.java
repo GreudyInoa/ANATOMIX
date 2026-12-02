@@ -36,7 +36,15 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Gestión docente de prácticas educativas dentro de un curso privado. */
+/**
+ * Controlador REST del módulo docente para administrar las prácticas educativas asociadas a un
+ * curso privado.
+ *
+ * <p>Expone bajo {@code /api/docente/cursos/{cursoId}/practicas} (protegido por autoridad
+ * {@code DOCENTE}) el listado, catálogo de actividades propias disponibles, creación, asociación,
+ * edición, reordenamiento, desvinculación y baja lógica de prácticas exclusivas, delegando las
+ * reglas de dominio en {@link PracticaCursoService}.
+ */
 @RestController
 @Validated
 @RequestMapping("/api/docente/cursos/{cursoId}/practicas")
@@ -54,6 +62,20 @@ public class PracticaCursoController {
         this.servicio = servicio;
     }
 
+    /**
+     * Lista paginadamente las prácticas educativas asociadas al curso del docente.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param q término opcional de búsqueda.
+     * @param tipo filtro opcional por tipo de actividad.
+     * @param modeloId filtro opcional por modelo anatómico asociado.
+     * @param page número de página basado en cero.
+     * @param size cantidad de registros por página (entre 1 y 50).
+     * @param sort criterio {@code campo,direccion} permitido ({@code orden}, {@code agregadoEn}, {@code titulo} o {@code actualizadoEn}).
+     * @return página de prácticas asociadas al curso.
+     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
+     */
     @Operation(summary = "Listar y buscar prácticas asociadas al curso")
     @GetMapping
     public PageDto<PracticaCursoOut> listar(
@@ -68,6 +90,20 @@ public class PracticaCursoController {
         return servicio.listar(id(actor), cursoId, q, tipo, modeloId, paginaPracticas(page, size, sort));
     }
 
+    /**
+     * Lista paginadamente las actividades de la biblioteca docente disponibles para asociar al curso.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param q término opcional de búsqueda.
+     * @param tipo filtro opcional por tipo de actividad.
+     * @param modeloId filtro opcional por modelo anatómico asociado.
+     * @param page número de página basado en cero.
+     * @param size cantidad de registros por página (entre 1 y 50).
+     * @param sort criterio {@code campo,direccion} permitido ({@code actualizadoEn}, {@code creadoEn} o {@code titulo}).
+     * @return página de actividades disponibles para asociar.
+     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
+     */
     @Operation(summary = "Listar actividades propias disponibles para añadir al curso")
     @GetMapping("/disponibles")
     public PageDto<ActividadDisponibleOut> disponibles(
@@ -82,6 +118,14 @@ public class PracticaCursoController {
         return servicio.disponibles(id(actor), cursoId, q, tipo, modeloId, paginaDisponibles(page, size, sort));
     }
 
+    /**
+     * Consulta el detalle docente completo de una práctica asociada al curso.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la actividad práctica.
+     * @return detalle de la práctica en el contexto del curso.
+     */
     @Operation(summary = "Consultar detalle completo docente de una práctica del curso")
     @GetMapping("/{actividadId}")
     public PracticaCursoOut detalle(
@@ -91,6 +135,14 @@ public class PracticaCursoController {
         return servicio.detalle(id(actor), cursoId, actividadId);
     }
 
+    /**
+     * Crea una nueva práctica educativa y la asocia directamente al curso indicado.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param entrada definición validada de la práctica.
+     * @return respuesta HTTP 201 con cabecera {@code Location} y la práctica creada.
+     */
     @Operation(summary = "Crear una práctica educativa y asociarla al curso")
     @PostMapping
     public ResponseEntity<PracticaCursoOut> crear(
@@ -102,6 +154,14 @@ public class PracticaCursoController {
                 .body(salida);
     }
 
+    /**
+     * Asocia al curso una o más actividades propias existentes de la biblioteca del docente.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param entrada identificadores validados de actividades a asociar.
+     * @return lista resultante de prácticas asociadas al curso (HTTP 201).
+     */
     @Operation(summary = "Asociar una o más actividades propias existentes al curso")
     @PostMapping("/asociar")
     @ResponseStatus(HttpStatus.CREATED)
@@ -112,6 +172,15 @@ public class PracticaCursoController {
         return servicio.asociarExistentes(id(actor), cursoId, entrada);
     }
 
+    /**
+     * Edita una práctica asociada al curso aplicando control optimista de versión.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la práctica a editar.
+     * @param entrada datos actualizados de la práctica.
+     * @return práctica actualizada.
+     */
     @Operation(summary = "Editar una práctica del curso con control de versión")
     @PutMapping("/{actividadId}")
     public PracticaCursoOut editar(
@@ -122,6 +191,15 @@ public class PracticaCursoController {
         return servicio.editar(id(actor), cursoId, actividadId, entrada);
     }
 
+    /**
+     * Actualiza la posición de orden de una práctica específica dentro del curso.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la práctica.
+     * @param entrada nuevo índice de orden validado.
+     * @return práctica con el orden actualizado.
+     */
     @Operation(summary = "Actualizar el orden de una práctica dentro del curso")
     @PatchMapping("/{actividadId}/orden")
     public PracticaCursoOut actualizarOrden(
@@ -132,6 +210,14 @@ public class PracticaCursoController {
         return servicio.actualizarOrden(id(actor), cursoId, actividadId, entrada);
     }
 
+    /**
+     * Persiste el orden completo y sin duplicados de todas las prácticas del curso.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param entrada secuencia completa de identificadores en el orden deseado.
+     * @return lista ordenada de prácticas del curso.
+     */
     @Operation(summary = "Persistir el orden completo de prácticas del curso sin duplicados")
     @PutMapping("/orden")
     public List<PracticaCursoOut> reordenar(
@@ -141,6 +227,13 @@ public class PracticaCursoController {
         return servicio.reordenar(id(actor), cursoId, entrada);
     }
 
+    /**
+     * Desvincula una práctica del curso conservando la actividad en la biblioteca docente.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la práctica a retirar.
+     */
     @Operation(summary = "Retirar una práctica del curso sin eliminar la actividad")
     @DeleteMapping("/{actividadId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -151,6 +244,14 @@ public class PracticaCursoController {
         servicio.retirarDelCurso(id(actor), cursoId, actividadId);
     }
 
+    /**
+     * Aplica baja lógica a una práctica exclusiva del curso verificando su versión optimista.
+     *
+     * @param actor docente autenticado propietario del curso.
+     * @param cursoId identificador del curso.
+     * @param actividadId identificador de la práctica exclusiva.
+     * @param version versión esperada de la práctica.
+     */
     @Operation(summary = "Eliminar lógicamente una práctica exclusiva del curso")
     @DeleteMapping("/{actividadId}/eliminar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
