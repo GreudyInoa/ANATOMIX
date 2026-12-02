@@ -4,7 +4,16 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { host: 'localhost', port: 5173, strictPort: true,
-    proxy: { '/api': 'http://127.0.0.1:8080' } },
+  server: {
+    host: 'localhost',
+    port: 5173,
+    strictPort: true,
+    proxy: {
+      '/api': 'http://127.0.0.1:8080',
+      '/swagger-ui.html': 'http://127.0.0.1:8080',
+      '/swagger-ui': 'http://127.0.0.1:8080',
+      '/v3/api-docs': 'http://127.0.0.1:8080',
+    },
+  },
   test: { environment: 'jsdom' },
 })

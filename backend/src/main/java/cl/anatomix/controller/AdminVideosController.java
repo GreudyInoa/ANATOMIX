@@ -4,6 +4,9 @@ import cl.anatomix.dto.AdminDtos;
 import cl.anatomix.dto.PageDto;
 import cl.anatomix.service.AdminVideoService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -59,17 +62,25 @@ public class AdminVideosController {
      * @return página de videos educativos coincidentes.
      * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no es válido.
      */
-    @Operation(summary = "Listar videos educativos generales")
+    @Operation(summary = "Listar videos educativos generales",
+            description = "Requiere autoridad ADMIN.",
+            tags = {"Administración"})
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de videos educativos generales"),
+            @ApiResponse(responseCode = "400", description = "Parámetros de paginación o sort inválidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Se requiere autoridad ADMIN")
+    })
     @GetMapping("/api/admin/videos")
     public PageDto<AdminDtos.VideoOut> listar(
             Principal principal,
-            @RequestParam(required = false) String q,
-            @RequestParam(required = false) String estado,
-            @RequestParam(required = false) UUID unidadId,
-            @RequestParam(required = false) UUID estructuraId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
-            @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
+            @Parameter(description = "Búsqueda por título o descripción") @RequestParam(required = false) String q,
+            @Parameter(description = "Filtro por estado (BORRADOR, PUBLICADA, ARCHIVADA)") @RequestParam(required = false) String estado,
+            @Parameter(description = "Filtro por UUID de unidad anatómica") @RequestParam(required = false) UUID unidadId,
+            @Parameter(description = "Filtro por UUID de estructura anatómica") @RequestParam(required = false) UUID estructuraId,
+            @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
+            @Parameter(description = "Orden permitido: actualizadoEn, creadoEn o titulo con asc|desc") @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
         return servicio.listar(
                 UUID.fromString(principal.getName()), q, estado, unidadId, estructuraId, pagina(page, size, sort));
     }
@@ -81,7 +92,14 @@ public class AdminVideosController {
      * @param entrada datos validados del video educativo.
      * @return respuesta HTTP 201 con cabecera {@code Location} y el video registrado.
      */
-    @Operation(summary = "Crear un video educativo general con enlace YouTube autorizado")
+    @Operation(summary = "Crear video educativo general con enlace YouTube autorizado", tags = {"Administración"})
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Video educativo creado"),
+            @ApiResponse(responseCode = "400", description = "Datos o URL de YouTube inválidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad ADMIN o CSRF inválido"),
+            @ApiResponse(responseCode = "409", description = "Título o enlace de video duplicado")
+    })
     @PostMapping("/api/admin/videos")
     public ResponseEntity<AdminDtos.VideoOut> crear(Principal principal, @Valid @RequestBody AdminDtos.VideoIn entrada) {
         AdminDtos.VideoOut salida = servicio.crear(UUID.fromString(principal.getName()), entrada);
@@ -95,9 +113,16 @@ public class AdminVideosController {
      * @param id identificador del video educativo.
      * @return detalle del video solicitado.
      */
-    @Operation(summary = "Consultar detalle de un video educativo general")
+    @Operation(summary = "Consultar detalle de un video educativo general", tags = {"Administración"})
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Detalle del video educativo"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Se requiere autoridad ADMIN"),
+            @ApiResponse(responseCode = "404", description = "Video no encontrado")
+    })
     @GetMapping("/api/admin/videos/{id}")
-    public AdminDtos.VideoOut detalle(Principal principal, @PathVariable UUID id) {
+    public AdminDtos.VideoOut detalle(Principal principal,
+            @Parameter(description = "UUID del video educativo") @PathVariable UUID id) {
         return servicio.detalle(UUID.fromString(principal.getName()), id);
     }
 
@@ -109,9 +134,18 @@ public class AdminVideosController {
      * @param entrada nuevos datos validados del video.
      * @return video educativo actualizado.
      */
-    @Operation(summary = "Editar un video educativo general")
+    @Operation(summary = "Editar un video educativo general", tags = {"Administración"})
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Video actualizado"),
+            @ApiResponse(responseCode = "400", description = "Datos o URL de YouTube inválidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad ADMIN o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Video no encontrado"),
+            @ApiResponse(responseCode = "409", description = "Título/enlace duplicado o conflicto de versión")
+    })
     @PutMapping("/api/admin/videos/{id}")
-    public AdminDtos.VideoOut editar(Principal principal, @PathVariable UUID id,
+    public AdminDtos.VideoOut editar(Principal principal,
+            @Parameter(description = "UUID del video educativo") @PathVariable UUID id,
             @Valid @RequestBody AdminDtos.VideoIn entrada) {
         return servicio.editar(UUID.fromString(principal.getName()), id, entrada);
     }
@@ -124,9 +158,18 @@ public class AdminVideosController {
      * @param entrada versión esperada y acción de cambio de estado.
      * @return video educativo con su nuevo estado.
      */
-    @Operation(summary = "Cambiar estado de publicación o archivo de un video educativo")
+    @Operation(summary = "Cambiar estado editorial de un video educativo", tags = {"Administración"})
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Estado del video actualizado y auditado"),
+            @ApiResponse(responseCode = "400", description = "Acción o versión inválidas"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad ADMIN o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Video no encontrado"),
+            @ApiResponse(responseCode = "409", description = "Transición inválida o versión obsoleta")
+    })
     @PatchMapping("/api/admin/videos/{id}/estado")
-    public AdminDtos.VideoOut cambiarEstado(Principal principal, @PathVariable UUID id,
+    public AdminDtos.VideoOut cambiarEstado(Principal principal,
+            @Parameter(description = "UUID del video educativo") @PathVariable UUID id,
             @Valid @RequestBody AdminDtos.CambioEstadoRecursoIn entrada) {
         return servicio.cambiarEstado(UUID.fromString(principal.getName()), id, entrada.version(), entrada.accion());
     }
@@ -137,10 +180,17 @@ public class AdminVideosController {
      * @param principal usuario administrador autenticado.
      * @param id identificador del video a dar de baja.
      */
-    @Operation(summary = "Enviar video educativo a papelera administrativa")
+    @Operation(summary = "Enviar video educativo a papelera administrativa (baja lógica)", tags = {"Administración"})
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Video enviado a papelera administrativa"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad ADMIN o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Video no encontrado")
+    })
     @DeleteMapping("/api/admin/videos/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void eliminar(Principal principal, @PathVariable UUID id) {
+    public void eliminar(Principal principal,
+            @Parameter(description = "UUID del video educativo") @PathVariable UUID id) {
         servicio.eliminar(UUID.fromString(principal.getName()), id);
     }
 
@@ -159,18 +209,25 @@ public class AdminVideosController {
      * @return página de videos publicados coincidentes.
      * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no es válido.
      */
-    @Operation(summary = "Consultar videos educativos publicados por unidad o estructura para consumo autenticado")
+    @Operation(summary = "Consultar videos educativos publicados por unidad o estructura",
+            description = "Requiere sesión autenticada. Alimenta el explorador 3D con paginación real en PostgreSQL.",
+            tags = {"Catálogo anatómico"})
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de videos educativos publicados"),
+            @ApiResponse(responseCode = "400", description = "Parámetros de filtro, paginación o sort inválidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa")
+    })
     @GetMapping("/api/videos/publicados")
     public PageDto<AdminDtos.VideoOut> publicados(
             Principal principal,
-            @RequestParam(required = false) UUID unidadId,
-            @RequestParam(required = false) UUID estructuraId,
-            @RequestParam(required = false) String estructuraMeshKey,
-            @RequestParam(defaultValue = "false") boolean soloGenerales,
-            @RequestParam(required = false) String q,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "12") @Min(1) @Max(50) int size,
-            @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
+            @Parameter(description = "Filtro por UUID de unidad anatómica") @RequestParam(required = false) UUID unidadId,
+            @Parameter(description = "Filtro por UUID de estructura anatómica") @RequestParam(required = false) UUID estructuraId,
+            @Parameter(description = "Filtro por meshKey 3D de la estructura (ej. cornea, retina)") @RequestParam(required = false) String estructuraMeshKey,
+            @Parameter(description = "Si es true devuelve solo videos generales sin estructura específica") @RequestParam(defaultValue = "false") boolean soloGenerales,
+            @Parameter(description = "Búsqueda por título o descripción") @RequestParam(required = false) String q,
+            @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "12") @Min(1) @Max(50) int size,
+            @Parameter(description = "Orden permitido: actualizadoEn, creadoEn o titulo con asc|desc") @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
         return servicio.listarPublicados(
                 UUID.fromString(principal.getName()),
                 unidadId,

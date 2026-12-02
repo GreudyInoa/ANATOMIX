@@ -177,15 +177,37 @@ Remove-Item Env:ANATOMIX_ADMIN_EMAIL, Env:ANATOMIX_ADMIN_PASSWORD
 
 Para emergencias de acceso administrativo local existe además el comando interactivo auditado `recuperar-admin`.
 
+## Documentación OpenAPI y Swagger UI
+
+La especificación OpenAPI 3.1 y la interfaz interactiva Swagger UI están disponibles para desarrollo y demostración académica, **restringidas estrictamente al rol `ADMIN`** y **deshabilitadas por defecto en producción** (`application-prod.properties`).
+
+- **Swagger UI (vía frontend en desarrollo):** `http://localhost:5173/swagger-ui/index.html` (o `/swagger-ui.html`)
+- **Swagger UI (directo al backend):** `http://127.0.0.1:8080/swagger-ui/index.html`
+- **Documento OpenAPI JSON:** `/v3/api-docs`
+
+### Uso seguro con sesión y CSRF
+
+1. Inicia sesión en `http://localhost:5173/iniciar-sesion` con una cuenta con autoridad `ADMIN`. El navegador guarda la cookie HttpOnly `JSESSIONID` y la envía automáticamente en peticiones al mismo origen.
+2. Abre `http://localhost:5173/swagger-ui/index.html`.
+3. Las consultas `GET` autorizadas se ejecutan directamente con **Execute** sin copiar cookies ni credenciales.
+4. Para probar operaciones de escritura (`POST`, `PUT`, `PATCH`, `DELETE`): ejecuta `GET /api/auth/csrf` dentro de Swagger UI, copia únicamente el campo `token`, abre **Authorize** e ingrésalo en `csrf (X-CSRF-TOKEN)` (se mantiene solo en memoria; no se persiste en `localStorage`). Renueva el token tras cualquier `login` o `logout`.
+
+### Activar o desactivar la documentación
+
+Controlada explícitamente mediante variables de entorno:
+
+- `ANATOMIX_OPENAPI_ENABLED` (`true` en desarrollo, `false` en perfil `prod`)
+- `ANATOMIX_SWAGGER_UI_ENABLED` (`true` en desarrollo, `false` en perfil `prod`)
+
 ## Resultados de pruebas
 
 Las pruebas automatizadas del backend se ejecutan sobre contenedores aislados con `.\mvnw.cmd verify` desde `backend/` sin alterar bases de datos locales:
 
 | Indicador | Resultado verificado |
 |---|---|
-| Pruebas automatizadas backend (`mvnw verify`) | **33 / 33 aprobadas** |
-| Cobertura JaCoCo de líneas en servicios | **64,73 %** (mínimo exigido: 50 %) |
-| Cobertura JaCoCo de instrucciones en servicios | **61,58 %** (mínimo exigido: 50 %) |
+| Pruebas automatizadas backend (`mvnw verify`) | **45 / 45 aprobadas** |
+| Cobertura JaCoCo de líneas en servicios | **66,27 %** (mínimo exigido: 50 %) |
+| Cobertura JaCoCo de instrucciones en servicios | **63,30 %** (mínimo exigido: 50 %) |
 
 Las comprobaciones técnicas adicionales, diagramas de bases de datos (`docs/images/`), contratos y bitácora de IA se conservan en la carpeta `docs/`.
 

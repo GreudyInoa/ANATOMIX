@@ -9,6 +9,10 @@ import cl.anatomix.dto.FichaAsignadaDtos.FichaDocenteResumenOut;
 import cl.anatomix.dto.PageDto;
 import cl.anatomix.service.FichaAsignadaService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -41,6 +45,7 @@ import org.springframework.web.server.ResponseStatusException;
  * y validación de criterios de ordenamiento permitidos. La distinción entre docente actor y
  * estudiante titular, el bloqueo optimista y la auditoría se aplican en {@link FichaAsignadaService}.
  */
+@Tag(name = "Fichas asignadas")
 @RestController
 @Validated
 @RequestMapping("/api/docente")
@@ -67,16 +72,24 @@ public class FichaAsignadaDocenteController {
      * @return respuesta HTTP 200 sin caché con la página de fichas activas.
      * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
      */
-    @Operation(summary = "Listar fichas asignadas activas de un estudiante inscrito")
+    @Operation(summary = "Listar fichas asignadas activas de un estudiante inscrito",
+            description = "Requiere autoridad DOCENTE y propiedad del curso de la inscripción. Nunca abre apuntes privados del estudiante.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de fichas activas (BORRADOR y PUBLICADA)"),
+            @ApiResponse(responseCode = "400", description = "Parámetros de paginación o sort no admitidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE o inscripción de curso ajeno"),
+            @ApiResponse(responseCode = "404", description = "Inscripción no encontrada")
+    })
     @GetMapping("/estudiantes/{inscripcionId}/fichas")
     public ResponseEntity<PageDto<FichaDocenteResumenOut>> listarActivas(
             Principal actor,
-            @PathVariable UUID inscripcionId,
-            @RequestParam(required = false) String q,
-            @RequestParam(required = false) String estado,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
-            @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
+            @Parameter(description = "UUID de la inscripción del estudiante") @PathVariable UUID inscripcionId,
+            @Parameter(description = "Búsqueda textual por título") @RequestParam(required = false) String q,
+            @Parameter(description = "Filtro por estado (BORRADOR, PUBLICADA)") @RequestParam(required = false) String estado,
+            @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
+            @Parameter(description = "Orden permitido: actualizadoEn, creadoEn, titulo o estado con asc|desc") @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(servicio.listarActivasPorInscripcion(
@@ -95,15 +108,23 @@ public class FichaAsignadaDocenteController {
      * @return respuesta HTTP 200 sin caché con la página de fichas eliminadas lógicamente.
      * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
      */
-    @Operation(summary = "Listar fichas asignadas eliminadas lógicamente para su recuperación")
+    @Operation(summary = "Listar fichas asignadas eliminadas lógicamente para recuperación",
+            description = "Papelera exclusiva de fichas asignadas (ELIMINADA), independiente de la papelera de cursos D18.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de fichas en papelera"),
+            @ApiResponse(responseCode = "400", description = "Parámetros de paginación o sort no admitidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE o inscripción de curso ajeno"),
+            @ApiResponse(responseCode = "404", description = "Inscripción no encontrada")
+    })
     @GetMapping("/estudiantes/{inscripcionId}/fichas/papelera")
     public ResponseEntity<PageDto<FichaDocenteResumenOut>> listarEliminadas(
             Principal actor,
-            @PathVariable UUID inscripcionId,
-            @RequestParam(required = false) String q,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
-            @RequestParam(defaultValue = "eliminadoEn,desc") String sort) {
+            @Parameter(description = "UUID de la inscripción del estudiante") @PathVariable UUID inscripcionId,
+            @Parameter(description = "Búsqueda textual en papelera") @RequestParam(required = false) String q,
+            @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
+            @Parameter(description = "Orden permitido: eliminadoEn, actualizadoEn, creadoEn o titulo con asc|desc") @RequestParam(defaultValue = "eliminadoEn,desc") String sort) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(servicio.listarEliminadasPorInscripcion(
@@ -118,11 +139,20 @@ public class FichaAsignadaDocenteController {
      * @param entrada contenido y metadatos validados de la ficha.
      * @return respuesta HTTP 201 sin caché con el detalle de la ficha creada.
      */
-    @Operation(summary = "Crear una ficha educativa a nombre de un estudiante inscrito en curso propio")
+    @Operation(summary = "Crear una ficha educativa asignada a un estudiante inscrito",
+            description = "Separa docente actor de estudiante titular, sanitiza HTML en servidor y registra auditoría CREADA.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Ficha asignada creada"),
+            @ApiResponse(responseCode = "400", description = "Contenido educativo o metadatos inválidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, curso ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Inscripción no encontrada"),
+            @ApiResponse(responseCode = "409", description = "Inscripción inactiva o estado incompatible")
+    })
     @PostMapping("/estudiantes/{inscripcionId}/fichas")
     public ResponseEntity<FichaDocenteDetalleOut> crear(
             Principal actor,
-            @PathVariable UUID inscripcionId,
+            @Parameter(description = "UUID de la inscripción activa del estudiante") @PathVariable UUID inscripcionId,
             @Valid @RequestBody FichaAsignadaCrearIn entrada) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore())
@@ -137,10 +167,16 @@ public class FichaAsignadaDocenteController {
      * @return respuesta HTTP 200 sin caché con el detalle y la traza de auditoría.
      */
     @Operation(summary = "Consultar detalle e historial de auditoría de una ficha asignada")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Detalle sanitizado e historial de auditoría"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE o ficha de curso ajeno"),
+            @ApiResponse(responseCode = "404", description = "Ficha no encontrada")
+    })
     @GetMapping("/fichas/{fichaId}")
     public ResponseEntity<FichaDocenteDetalleOut> detalle(
             Principal actor,
-            @PathVariable UUID fichaId) {
+            @Parameter(description = "UUID de la ficha asignada") @PathVariable UUID fichaId) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(servicio.detalleDocente(id(actor), fichaId));
@@ -154,11 +190,20 @@ public class FichaAsignadaDocenteController {
      * @param entrada datos actualizados y versión esperada.
      * @return respuesta HTTP 200 sin caché con la ficha actualizada.
      */
-    @Operation(summary = "Editar título, contenido educativo o vinculación anatómica de una ficha")
+    @Operation(summary = "Editar título, contenido o vinculación anatómica de una ficha",
+            description = "Exige versión optimista (@Version), aplica sanitización XSS y registra auditoría EDITADA.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Ficha actualizada"),
+            @ApiResponse(responseCode = "400", description = "Datos o contenido inválidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, ficha ajena o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Ficha no encontrada"),
+            @ApiResponse(responseCode = "409", description = "Conflicto de versión optimista o ficha eliminada")
+    })
     @PutMapping("/fichas/{fichaId}")
     public ResponseEntity<FichaDocenteDetalleOut> editar(
             Principal actor,
-            @PathVariable UUID fichaId,
+            @Parameter(description = "UUID de la ficha asignada") @PathVariable UUID fichaId,
             @Valid @RequestBody FichaAsignadaEditarIn entrada) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
@@ -174,10 +219,18 @@ public class FichaAsignadaDocenteController {
      * @return respuesta HTTP 200 sin caché con el estado de publicación actualizado.
      */
     @Operation(summary = "Publicar o retirar a borrador una ficha asignada")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Estado de publicación actualizado y auditado"),
+            @ApiResponse(responseCode = "400", description = "Versión o bandera inválidas"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, ficha ajena o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Ficha no encontrada"),
+            @ApiResponse(responseCode = "409", description = "Conflicto de versión o ficha eliminada")
+    })
     @PatchMapping("/fichas/{fichaId}/publicacion")
     public ResponseEntity<FichaDocenteDetalleOut> cambiarPublicacion(
             Principal actor,
-            @PathVariable UUID fichaId,
+            @Parameter(description = "UUID de la ficha asignada") @PathVariable UUID fichaId,
             @Valid @RequestBody FichaAsignadaPublicarIn entrada) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
@@ -193,11 +246,18 @@ public class FichaAsignadaDocenteController {
      * @return respuesta HTTP 204 sin cuerpo.
      */
     @Operation(summary = "Eliminar lógicamente una ficha asignada")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Ficha enviada a papelera lógica con auditoría"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, ficha ajena o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Ficha no encontrada"),
+            @ApiResponse(responseCode = "409", description = "Conflicto de versión o ficha ya eliminada")
+    })
     @DeleteMapping("/fichas/{fichaId}")
     public ResponseEntity<Void> eliminar(
             Principal actor,
-            @PathVariable UUID fichaId,
-            @RequestParam(required = false) Long version) {
+            @Parameter(description = "UUID de la ficha asignada") @PathVariable UUID fichaId,
+            @Parameter(description = "Versión optimista opcional") @RequestParam(required = false) Long version) {
         servicio.eliminarLogicamente(id(actor), fichaId, version);
         return ResponseEntity.noContent().build();
     }
@@ -210,11 +270,19 @@ public class FichaAsignadaDocenteController {
      * @param entrada carga útil opcional con la versión esperada para control optimista.
      * @return respuesta HTTP 200 sin caché con la ficha restaurada en borrador.
      */
-    @Operation(summary = "Restaurar una ficha eliminada lógicamente regresando a estado borrador")
+    @Operation(summary = "Restaurar una ficha eliminada lógicamente a borrador",
+            description = "Restaura estrictamente a estado BORRADOR (nunca republica automáticamente) registrando auditoría RESTAURADA_BORRADOR.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Ficha restaurada en estado BORRADOR"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, ficha ajena o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Ficha no encontrada"),
+            @ApiResponse(responseCode = "409", description = "La ficha no está en papelera o conflicto de versión")
+    })
     @PostMapping("/fichas/{fichaId}/restaurar")
     public ResponseEntity<FichaDocenteDetalleOut> restaurar(
             Principal actor,
-            @PathVariable UUID fichaId,
+            @Parameter(description = "UUID de la ficha en papelera") @PathVariable UUID fichaId,
             @Valid @RequestBody(required = false) FichaAsignadaVersionIn entrada) {
         Long version = entrada != null ? entrada.version() : null;
         return ResponseEntity.ok()

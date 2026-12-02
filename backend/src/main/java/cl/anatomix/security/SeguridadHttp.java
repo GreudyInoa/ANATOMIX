@@ -52,8 +52,8 @@ import org.springframework.web.servlet.handler.HandlerMappingIntrospector;
  *
  * <p>Separa rutas públicas ({@code /api/estado}, {@code /api/auth/csrf}, {@code /api/auth/registro},
  * {@code /api/auth/login}), autenticadas generales, docentes ({@code /api/docente/**} con autoridad
- * {@code DOCENTE}) y administrativas ({@code /api/admin/**} y {@code /v3/api-docs} con autoridad
- * {@code ADMIN}).
+ * {@code DOCENTE}) y administrativas ({@code /api/admin/**}, {@code /v3/api-docs/**} y
+ * {@code /swagger-ui/**} con autoridad {@code ADMIN}).
  */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -133,7 +133,8 @@ public class SeguridadHttp {
                         .requestMatchers(HttpMethod.PATCH, "/api/me/password").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout", "/api/solicitudes-docente",
                                 "/api/me/inscripciones", "/api/exploracion/eventos").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/v3/api-docs").hasAuthority("ADMIN")
+                        .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml",
+                                "/swagger-ui.html", "/swagger-ui/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/admin/**").hasAuthority("ADMIN")
                         .requestMatchers("/api/docente/**").hasAuthority("DOCENTE")
                         .requestMatchers("/api/actividades/**", "/api/evaluaciones/**").authenticated()

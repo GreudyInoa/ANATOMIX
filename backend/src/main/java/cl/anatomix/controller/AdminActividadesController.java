@@ -6,6 +6,10 @@ import cl.anatomix.dto.AdminDtos;
 import cl.anatomix.dto.PageDto;
 import cl.anatomix.service.AdminActividadService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -38,6 +42,7 @@ import org.springframework.web.server.ResponseStatusException;
  * {@code ADMIN} en {@code SeguridadHttp}, delegando validación de dominio, transiciones de
  * estado y auditoría en {@link AdminActividadService}.
  */
+@Tag(name = "Administración")
 @RestController
 @RequestMapping("/api/admin/actividades")
 @Validated
@@ -61,16 +66,23 @@ public class AdminActividadesController {
      * @return página de actividades administrativas coincidentes.
      * @throws ResponseStatusException con estado 400 si el parámetro {@code sort} no está permitido.
      */
-    @Operation(summary = "Listar actividades educativas generales administradas")
+    @Operation(summary = "Listar actividades educativas generales administradas",
+            description = "Requiere autoridad ADMIN. Aísla actividades generales del catálogo respecto a cursos privados.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de actividades generales"),
+            @ApiResponse(responseCode = "400", description = "Parámetros de paginación o sort no admitidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Se requiere autoridad ADMIN")
+    })
     @GetMapping
     public PageDto<ActividadOut> listar(
             Principal principal,
-            @RequestParam(required = false) String q,
-            @RequestParam(required = false) String estado,
-            @RequestParam(required = false) UUID unidadId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
-            @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
+            @Parameter(description = "Búsqueda por título o descripción") @RequestParam(required = false) String q,
+            @Parameter(description = "Filtro por estado (BORRADOR, PUBLICADA, ARCHIVADA)") @RequestParam(required = false) String estado,
+            @Parameter(description = "Filtro por UUID de unidad anatómica") @RequestParam(required = false) UUID unidadId,
+            @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
+            @Parameter(description = "Orden permitido: actualizadoEn, creadoEn o titulo con asc|desc") @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
         return servicio.listar(UUID.fromString(principal.getName()), q, estado, unidadId, pagina(page, size, sort));
     }
 
@@ -81,7 +93,14 @@ public class AdminActividadesController {
      * @param entrada datos validados de la actividad y sus preguntas.
      * @return respuesta HTTP 201 con cabecera {@code Location} y la actividad creada.
      */
-    @Operation(summary = "Crear una actividad educativa general en borrador")
+    @Operation(summary = "Crear actividad educativa general en borrador")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Actividad general creada en BORRADOR"),
+            @ApiResponse(responseCode = "400", description = "Datos o preguntas inválidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad ADMIN o CSRF inválido"),
+            @ApiResponse(responseCode = "409", description = "Ya existe una actividad general activa con ese título")
+    })
     @PostMapping
     public ResponseEntity<ActividadOut> crear(Principal principal, @Valid @RequestBody ActividadIn entrada) {
         ActividadOut salida = servicio.crear(UUID.fromString(principal.getName()), entrada);
@@ -96,8 +115,15 @@ public class AdminActividadesController {
      * @return detalle de la actividad solicitada.
      */
     @Operation(summary = "Consultar detalle de una actividad educativa general")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Detalle completo de la actividad general"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Se requiere autoridad ADMIN"),
+            @ApiResponse(responseCode = "404", description = "Actividad general no encontrada")
+    })
     @GetMapping("/{id}")
-    public ActividadOut detalle(Principal principal, @PathVariable UUID id) {
+    public ActividadOut detalle(Principal principal,
+            @Parameter(description = "UUID de la actividad general") @PathVariable UUID id) {
         return servicio.detalle(UUID.fromString(principal.getName()), id);
     }
 
@@ -109,9 +135,19 @@ public class AdminActividadesController {
      * @param entrada nuevos datos validados de la actividad.
      * @return actividad actualizada.
      */
-    @Operation(summary = "Editar una actividad educativa general en borrador sin intentos previos")
+    @Operation(summary = "Editar una actividad general en borrador sin intentos previos")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Actividad general actualizada"),
+            @ApiResponse(responseCode = "400", description = "Datos o preguntas inválidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad ADMIN o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Actividad general no encontrada"),
+            @ApiResponse(responseCode = "409", description = "Actividad no en borrador, con intentos previos, título duplicado o versión obsoleta")
+    })
     @PutMapping("/{id}")
-    public ActividadOut editar(Principal principal, @PathVariable UUID id, @Valid @RequestBody ActividadIn entrada) {
+    public ActividadOut editar(Principal principal,
+            @Parameter(description = "UUID de la actividad general") @PathVariable UUID id,
+            @Valid @RequestBody ActividadIn entrada) {
         return servicio.editar(UUID.fromString(principal.getName()), id, entrada);
     }
 
@@ -123,9 +159,18 @@ public class AdminActividadesController {
      * @param entrada versión esperada y acción de transición ({@code PUBLICAR}, {@code BORRADOR}, {@code ARCHIVAR} o {@code RESTAURAR}).
      * @return actividad resultante tras aplicar la transición.
      */
-    @Operation(summary = "Ejecutar transición de estado autorizada (PUBLICAR, BORRADOR, ARCHIVAR, RESTAURAR)")
+    @Operation(summary = "Ejecutar transición de estado (PUBLICAR, BORRADOR, ARCHIVAR, RESTAURAR)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Transición de estado aplicada y auditada"),
+            @ApiResponse(responseCode = "400", description = "Acción o versión inválidas"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad ADMIN o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Actividad general no encontrada"),
+            @ApiResponse(responseCode = "409", description = "Transición inválida, sin preguntas válidas o versión obsoleta")
+    })
     @PatchMapping("/{id}/estado")
-    public ActividadOut cambiarEstado(Principal principal, @PathVariable UUID id,
+    public ActividadOut cambiarEstado(Principal principal,
+            @Parameter(description = "UUID de la actividad general") @PathVariable UUID id,
             @Valid @RequestBody AdminDtos.CambioEstadoRecursoIn entrada) {
         return servicio.cambiarEstado(UUID.fromString(principal.getName()), id, entrada.version(), entrada.accion());
     }
@@ -136,10 +181,17 @@ public class AdminActividadesController {
      * @param principal usuario administrador autenticado.
      * @param id identificador de la actividad a dar de baja.
      */
-    @Operation(summary = "Enviar a papelera administrativa mediante baja lógica")
+    @Operation(summary = "Enviar actividad general a papelera administrativa (baja lógica)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Actividad enviada a papelera administrativa"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad ADMIN o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Actividad general no encontrada")
+    })
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void eliminar(Principal principal, @PathVariable UUID id) {
+    public void eliminar(Principal principal,
+            @Parameter(description = "UUID de la actividad general") @PathVariable UUID id) {
         servicio.eliminar(UUID.fromString(principal.getName()), id);
     }
 

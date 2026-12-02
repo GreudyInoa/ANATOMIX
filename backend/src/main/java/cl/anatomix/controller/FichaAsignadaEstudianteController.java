@@ -5,6 +5,10 @@ import cl.anatomix.dto.FichaAsignadaDtos.FichaEstudianteResumenOut;
 import cl.anatomix.dto.PageDto;
 import cl.anatomix.service.FichaAsignadaService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.security.Principal;
@@ -30,6 +34,7 @@ import org.springframework.web.server.ResponseStatusException;
  * <p>Atiende {@code /api/me/cursos/{cursoId}/fichas} con respuestas {@code no-store} y delega la
  * verificación de inscripción activa y titularidad de la ficha en {@link FichaAsignadaService}.
  */
+@Tag(name = "Fichas asignadas")
 @RestController
 @Validated
 @RequestMapping("/api/me/cursos/{cursoId}/fichas")
@@ -54,15 +59,22 @@ public class FichaAsignadaEstudianteController {
      * @return respuesta HTTP 200 sin caché con la página de fichas publicadas.
      * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
      */
-    @Operation(summary = "Listar fichas educativas publicadas asignadas al estudiante autenticado en el curso")
+    @Operation(summary = "Listar fichas educativas publicadas asignadas al estudiante",
+            description = "Requiere inscripción ACTIVA en curso PUBLICADO. Solo expone fichas PUBLICADA dirigidas al titular en sesión.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de fichas publicadas propias"),
+            @ApiResponse(responseCode = "400", description = "Parámetros de paginación o sort no admitidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa en el curso")
+    })
     @GetMapping
     public ResponseEntity<PageDto<FichaEstudianteResumenOut>> listar(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @RequestParam(required = false) String q,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
-            @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
+            @Parameter(description = "UUID del curso inscrito") @PathVariable UUID cursoId,
+            @Parameter(description = "Búsqueda textual por título") @RequestParam(required = false) String q,
+            @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
+            @Parameter(description = "Orden permitido: actualizadoEn, creadoEn o titulo con asc|desc") @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(servicio.listarPublicadasEstudiante(
@@ -77,12 +89,19 @@ public class FichaAsignadaEstudianteController {
      * @param fichaId identificador de la ficha publicada.
      * @return respuesta HTTP 200 sin caché con el contenido de la ficha.
      */
-    @Operation(summary = "Consultar el contenido completo de una ficha publicada propia en el curso")
+    @Operation(summary = "Consultar contenido de una ficha publicada propia",
+            description = "Solo lectura. Devuelve 403 si pertenece a otro estudiante y 404 si está en BORRADOR o ELIMINADA.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Detalle completo de la ficha publicada"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa o ficha asignada a otro estudiante"),
+            @ApiResponse(responseCode = "404", description = "Ficha no encontrada o no publicada")
+    })
     @GetMapping("/{fichaId}")
     public ResponseEntity<FichaEstudianteDetalleOut> detalle(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID fichaId) {
+            @Parameter(description = "UUID del curso inscrito") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la ficha publicada") @PathVariable UUID fichaId) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(servicio.detallePublicadaEstudiante(UUID.fromString(actor.getName()), cursoId, fichaId));

@@ -9,6 +9,10 @@ import cl.anatomix.dto.PracticaCursoOut;
 import cl.anatomix.dto.ReordenarIdsIn;
 import cl.anatomix.service.PracticaCursoService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -45,6 +49,7 @@ import org.springframework.web.server.ResponseStatusException;
  * edición, reordenamiento, desvinculación y baja lógica de prácticas exclusivas, delegando las
  * reglas de dominio en {@link PracticaCursoService}.
  */
+@Tag(name = "Prácticas y evaluaciones")
 @RestController
 @Validated
 @RequestMapping("/api/docente/cursos/{cursoId}/practicas")
@@ -76,17 +81,25 @@ public class PracticaCursoController {
      * @return página de prácticas asociadas al curso.
      * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
      */
-    @Operation(summary = "Listar y buscar prácticas asociadas al curso")
+    @Operation(summary = "Listar y buscar prácticas asociadas al curso",
+            description = "Requiere autoridad DOCENTE y propiedad del curso.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de prácticas asociadas"),
+            @ApiResponse(responseCode = "400", description = "Parámetros de paginación o sort no admitidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE o curso ajeno"),
+            @ApiResponse(responseCode = "404", description = "Curso no encontrado")
+    })
     @GetMapping
     public PageDto<PracticaCursoOut> listar(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @RequestParam(required = false) String q,
-            @RequestParam(required = false) String tipo,
-            @RequestParam(required = false) UUID modeloId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size,
-            @RequestParam(defaultValue = "orden,asc") String sort) {
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "Búsqueda por título") @RequestParam(required = false) String q,
+            @Parameter(description = "Filtro por tipo de actividad") @RequestParam(required = false) String tipo,
+            @Parameter(description = "Filtro por UUID de modelo anatómico") @RequestParam(required = false) UUID modeloId,
+            @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size,
+            @Parameter(description = "Orden permitido: orden, agregadoEn, titulo o actualizadoEn con asc|desc") @RequestParam(defaultValue = "orden,asc") String sort) {
         return servicio.listar(id(actor), cursoId, q, tipo, modeloId, paginaPracticas(page, size, sort));
     }
 
@@ -104,17 +117,25 @@ public class PracticaCursoController {
      * @return página de actividades disponibles para asociar.
      * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
      */
-    @Operation(summary = "Listar actividades propias disponibles para añadir al curso")
+    @Operation(summary = "Listar actividades propias disponibles para añadir al curso",
+            description = "Requiere autoridad DOCENTE y propiedad del curso. Excluye actividades ya asociadas.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de actividades disponibles"),
+            @ApiResponse(responseCode = "400", description = "Parámetros de paginación o sort no admitidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE o curso ajeno"),
+            @ApiResponse(responseCode = "404", description = "Curso no encontrado")
+    })
     @GetMapping("/disponibles")
     public PageDto<ActividadDisponibleOut> disponibles(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @RequestParam(required = false) String q,
-            @RequestParam(required = false) String tipo,
-            @RequestParam(required = false) UUID modeloId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "12") @Min(1) @Max(50) int size,
-            @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "Búsqueda por título") @RequestParam(required = false) String q,
+            @Parameter(description = "Filtro por tipo de actividad") @RequestParam(required = false) String tipo,
+            @Parameter(description = "Filtro por UUID de modelo anatómico") @RequestParam(required = false) UUID modeloId,
+            @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "12") @Min(1) @Max(50) int size,
+            @Parameter(description = "Orden permitido: actualizadoEn, creadoEn o titulo con asc|desc") @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
         return servicio.disponibles(id(actor), cursoId, q, tipo, modeloId, paginaDisponibles(page, size, sort));
     }
 
@@ -126,12 +147,19 @@ public class PracticaCursoController {
      * @param actividadId identificador de la actividad práctica.
      * @return detalle de la práctica en el contexto del curso.
      */
-    @Operation(summary = "Consultar detalle completo docente de una práctica del curso")
+    @Operation(summary = "Consultar detalle docente de una práctica del curso",
+            description = "Requiere autoridad DOCENTE y propiedad del curso.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Detalle de la práctica en el curso"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE o curso ajeno"),
+            @ApiResponse(responseCode = "404", description = "Curso o práctica no encontrados")
+    })
     @GetMapping("/{actividadId}")
     public PracticaCursoOut detalle(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID actividadId) {
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la actividad práctica") @PathVariable UUID actividadId) {
         return servicio.detalle(id(actor), cursoId, actividadId);
     }
 
@@ -143,11 +171,20 @@ public class PracticaCursoController {
      * @param entrada definición validada de la práctica.
      * @return respuesta HTTP 201 con cabecera {@code Location} y la práctica creada.
      */
-    @Operation(summary = "Crear una práctica educativa y asociarla al curso")
+    @Operation(summary = "Crear una práctica educativa y asociarla al curso",
+            description = "Requiere autoridad DOCENTE, propiedad del curso y CSRF.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Práctica creada y asociada al curso"),
+            @ApiResponse(responseCode = "400", description = "Datos o preguntas inválidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, curso ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso no encontrado"),
+            @ApiResponse(responseCode = "409", description = "Título duplicado o estado del curso incompatible")
+    })
     @PostMapping
     public ResponseEntity<PracticaCursoOut> crear(
             Principal actor,
-            @PathVariable UUID cursoId,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
             @Valid @RequestBody PracticaCursoIn entrada) {
         PracticaCursoOut salida = servicio.crear(id(actor), cursoId, entrada);
         return ResponseEntity.created(URI.create("/api/docente/cursos/" + cursoId + "/practicas/" + salida.id()))
@@ -162,12 +199,21 @@ public class PracticaCursoController {
      * @param entrada identificadores validados de actividades a asociar.
      * @return lista resultante de prácticas asociadas al curso (HTTP 201).
      */
-    @Operation(summary = "Asociar una o más actividades propias existentes al curso")
+    @Operation(summary = "Asociar actividades propias existentes al curso",
+            description = "Requiere autoridad DOCENTE, propiedad del curso y de las actividades, más CSRF.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Actividades asociadas al curso"),
+            @ApiResponse(responseCode = "400", description = "Lista de identificadores inválida"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, recurso ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso o actividad no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Alguna actividad ya estaba asociada al curso")
+    })
     @PostMapping("/asociar")
     @ResponseStatus(HttpStatus.CREATED)
     public List<PracticaCursoOut> asociar(
             Principal actor,
-            @PathVariable UUID cursoId,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
             @Valid @RequestBody AsociarPracticasIn entrada) {
         return servicio.asociarExistentes(id(actor), cursoId, entrada);
     }
@@ -181,12 +227,21 @@ public class PracticaCursoController {
      * @param entrada datos actualizados de la práctica.
      * @return práctica actualizada.
      */
-    @Operation(summary = "Editar una práctica del curso con control de versión")
+    @Operation(summary = "Editar una práctica del curso con control de versión",
+            description = "Requiere autoridad DOCENTE, propiedad, versión optimista vigente y CSRF.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Práctica actualizada"),
+            @ApiResponse(responseCode = "400", description = "Datos o preguntas inválidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, recurso ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso o práctica no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Conflicto de versión o título duplicado")
+    })
     @PutMapping("/{actividadId}")
     public PracticaCursoOut editar(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID actividadId,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la actividad práctica") @PathVariable UUID actividadId,
             @Valid @RequestBody PracticaCursoIn entrada) {
         return servicio.editar(id(actor), cursoId, actividadId, entrada);
     }
@@ -201,11 +256,18 @@ public class PracticaCursoController {
      * @return práctica con el orden actualizado.
      */
     @Operation(summary = "Actualizar el orden de una práctica dentro del curso")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Orden de la práctica actualizado"),
+            @ApiResponse(responseCode = "400", description = "Índice de orden inválido"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, curso ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso o práctica no encontrados")
+    })
     @PatchMapping("/{actividadId}/orden")
     public PracticaCursoOut actualizarOrden(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID actividadId,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la actividad práctica") @PathVariable UUID actividadId,
             @Valid @RequestBody OrdenPracticaIn entrada) {
         return servicio.actualizarOrden(id(actor), cursoId, actividadId, entrada);
     }
@@ -219,10 +281,17 @@ public class PracticaCursoController {
      * @return lista ordenada de prácticas del curso.
      */
     @Operation(summary = "Persistir el orden completo de prácticas del curso sin duplicados")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Lista reordenada de prácticas del curso"),
+            @ApiResponse(responseCode = "400", description = "Secuencia incompleta o con duplicados"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, curso ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso no encontrado")
+    })
     @PutMapping("/orden")
     public List<PracticaCursoOut> reordenar(
             Principal actor,
-            @PathVariable UUID cursoId,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
             @Valid @RequestBody ReordenarIdsIn entrada) {
         return servicio.reordenar(id(actor), cursoId, entrada);
     }
@@ -235,12 +304,18 @@ public class PracticaCursoController {
      * @param actividadId identificador de la práctica a retirar.
      */
     @Operation(summary = "Retirar una práctica del curso sin eliminar la actividad")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Práctica desvinculada del curso"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, curso ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso o asociación no encontrados")
+    })
     @DeleteMapping("/{actividadId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void retirar(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID actividadId) {
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la actividad práctica") @PathVariable UUID actividadId) {
         servicio.retirarDelCurso(id(actor), cursoId, actividadId);
     }
 
@@ -253,13 +328,20 @@ public class PracticaCursoController {
      * @param version versión esperada de la práctica.
      */
     @Operation(summary = "Eliminar lógicamente una práctica exclusiva del curso")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Práctica exclusiva eliminada lógicamente"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, curso ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso o práctica no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Conflicto de versión o práctica compartida con otros cursos")
+    })
     @DeleteMapping("/{actividadId}/eliminar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminarExclusiva(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID actividadId,
-            @RequestParam long version) {
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la actividad práctica") @PathVariable UUID actividadId,
+            @Parameter(description = "Versión optimista esperada") @RequestParam long version) {
         servicio.eliminarExclusiva(id(actor), cursoId, actividadId, version);
     }
 

@@ -8,6 +8,10 @@ import cl.anatomix.dto.IntentoEvaluacionActivoOut;
 import cl.anatomix.dto.IntentoEvaluacionResultadoOut;
 import cl.anatomix.service.EvaluacionIntentoService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.security.Principal;
@@ -31,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
  * resultados. Delega la verificación de inscripción, reglas de intentos y corrección determinista
  * en {@link EvaluacionIntentoService}.
  */
+@Tag(name = "Prácticas y evaluaciones")
 @RestController
 @Validated
 public class EvaluacionIntentoController {
@@ -47,10 +52,16 @@ public class EvaluacionIntentoController {
      * @param actividadId identificador de la actividad educativa pública.
      * @return respuesta HTTP 200 sin caché con el resumen e historial del estudiante.
      */
-    @Operation(summary = "Consultar presentación e historial de una actividad pública")
+    @Operation(summary = "Consultar presentación e historial de una actividad pública",
+            description = "Requiere sesión activa. Respuesta sin caché con intentos previos propios.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Resumen e historial de intentos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "404", description = "Actividad no encontrada o no publicada")
+    })
     @GetMapping("/api/evaluaciones/{actividadId}/resumen")
     public ResponseEntity<EvaluacionResumenEstudianteOut> resumenPublica(
-            Principal actor, @PathVariable UUID actividadId) {
+            Principal actor, @Parameter(description = "UUID de la actividad pública") @PathVariable UUID actividadId) {
         return okNoStore(servicio.resumen(id(actor), actividadId, null, false));
     }
 
@@ -61,10 +72,18 @@ public class EvaluacionIntentoController {
      * @param actividadId identificador de la actividad educativa pública.
      * @return respuesta HTTP 201 sin caché con las preguntas sin claves correctas y cabecera {@code Location}.
      */
-    @Operation(summary = "Iniciar o reanudar un intento de actividad pública sin exponer soluciones")
+    @Operation(summary = "Iniciar o reanudar un intento de actividad pública",
+            description = "Nunca expone respuestas correctas antes de entregar. Requiere sesión y CSRF.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Intento iniciado o reanudado sin soluciones"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Token CSRF ausente o inválido"),
+            @ApiResponse(responseCode = "404", description = "Actividad no encontrada o no publicada"),
+            @ApiResponse(responseCode = "409", description = "Límite de intentos alcanzado o actividad sin preguntas")
+    })
     @PostMapping("/api/evaluaciones/{actividadId}/intentos/iniciar")
     public ResponseEntity<IntentoEvaluacionActivoOut> iniciar(
-            Principal actor, @PathVariable UUID actividadId) {
+            Principal actor, @Parameter(description = "UUID de la actividad pública") @PathVariable UUID actividadId) {
         IntentoEvaluacionActivoOut salida = servicio.iniciarOReanudar(id(actor), actividadId, null, false);
         return ResponseEntity.created(
                 URI.create("/api/evaluaciones/" + actividadId + "/intentos/" + salida.intentoId()))
@@ -82,11 +101,19 @@ public class EvaluacionIntentoController {
      * @return respuesta HTTP 200 sin caché con el estado del guardado.
      */
     @Operation(summary = "Guardar borrador de respuestas de un intento activo de actividad pública")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Avance guardado"),
+            @ApiResponse(responseCode = "400", description = "Respuestas inválidas"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Token CSRF inválido o intento ajeno"),
+            @ApiResponse(responseCode = "404", description = "Intento o actividad no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Intento ya entregado o conflicto de versión")
+    })
     @PutMapping("/api/evaluaciones/{actividadId}/intentos/{intentoId}/respuestas")
     public ResponseEntity<GuardarRespuestasOut> guardarPublica(
             Principal actor,
-            @PathVariable UUID actividadId,
-            @PathVariable UUID intentoId,
+            @Parameter(description = "UUID de la actividad") @PathVariable UUID actividadId,
+            @Parameter(description = "UUID del intento activo") @PathVariable UUID intentoId,
             @Valid @RequestBody GuardarRespuestasIn entrada) {
         return okNoStore(servicio.guardarRespuestas(id(actor), actividadId, intentoId, null, entrada));
     }
@@ -100,12 +127,21 @@ public class EvaluacionIntentoController {
      * @param entrada respuestas finales validadas para evaluación.
      * @return respuesta HTTP 200 sin caché con el resultado corregido y retroalimentación.
      */
-    @Operation(summary = "Entregar respuestas de un intento activo para corrección determinista en backend")
+    @Operation(summary = "Entregar respuestas de un intento activo de actividad pública",
+            description = "Calcula el puntaje de forma determinista en backend y rechaza doble entrega (409).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Intento calificado con retroalimentación"),
+            @ApiResponse(responseCode = "400", description = "Respuestas inválidas"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Token CSRF inválido o intento ajeno"),
+            @ApiResponse(responseCode = "404", description = "Intento o actividad no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Intento ya entregado o conflicto concurrente")
+    })
     @PostMapping("/api/evaluaciones/{actividadId}/intentos/{intentoId}/entregar")
     public ResponseEntity<IntentoEvaluacionResultadoOut> entregar(
             Principal actor,
-            @PathVariable UUID actividadId,
-            @PathVariable UUID intentoId,
+            @Parameter(description = "UUID de la actividad") @PathVariable UUID actividadId,
+            @Parameter(description = "UUID del intento activo") @PathVariable UUID intentoId,
             @Valid @RequestBody EntregarEvaluacionIn entrada) {
         return okNoStore(servicio.entregarEnContexto(id(actor), actividadId, intentoId, null, entrada));
     }
@@ -119,11 +155,18 @@ public class EvaluacionIntentoController {
      * @return respuesta HTTP 200 sin caché con el resultado y detalle por pregunta.
      */
     @Operation(summary = "Consultar resultado de un intento entregado de actividad pública")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Resultado detallado del intento entregado"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "El intento pertenece a otro usuario"),
+            @ApiResponse(responseCode = "404", description = "Intento o actividad no encontrados"),
+            @ApiResponse(responseCode = "409", description = "El intento todavía no ha sido entregado")
+    })
     @GetMapping("/api/evaluaciones/{actividadId}/intentos/{intentoId}/resultado")
     public ResponseEntity<IntentoEvaluacionResultadoOut> resultadoPublica(
             Principal actor,
-            @PathVariable UUID actividadId,
-            @PathVariable UUID intentoId) {
+            @Parameter(description = "UUID de la actividad") @PathVariable UUID actividadId,
+            @Parameter(description = "UUID del intento entregado") @PathVariable UUID intentoId) {
         return okNoStore(servicio.resultado(id(actor), actividadId, intentoId, null));
     }
 
@@ -135,10 +178,18 @@ public class EvaluacionIntentoController {
      * @param actividadId identificador de la práctica vinculada al curso.
      * @return respuesta HTTP 200 sin caché con el resumen e historial de intentos.
      */
-    @Operation(summary = "Consultar presentación e historial de una práctica dentro de un curso inscrito")
+    @Operation(summary = "Consultar presentación e historial de una práctica del curso",
+            description = "Requiere inscripción ACTIVA en curso PUBLICADO.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Resumen e historial de la práctica"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa en el curso"),
+            @ApiResponse(responseCode = "404", description = "Curso o práctica no encontrados")
+    })
     @GetMapping("/api/me/cursos/{cursoId}/practicas/{actividadId}/resumen")
     public ResponseEntity<EvaluacionResumenEstudianteOut> resumenPracticaCurso(
-            Principal actor, @PathVariable UUID cursoId, @PathVariable UUID actividadId) {
+            Principal actor, @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la práctica") @PathVariable UUID actividadId) {
         return okNoStore(servicio.resumen(id(actor), actividadId, cursoId, false));
     }
 
@@ -151,9 +202,17 @@ public class EvaluacionIntentoController {
      * @return respuesta HTTP 201 sin caché con el intento activo sin soluciones y cabecera {@code Location}.
      */
     @Operation(summary = "Iniciar o reanudar una práctica dentro de un curso inscrito")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Intento de práctica iniciado o reanudado"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso o práctica no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Práctica sin preguntas o límite de intentos excedido")
+    })
     @PostMapping("/api/me/cursos/{cursoId}/practicas/{actividadId}/intentos/iniciar")
     public ResponseEntity<IntentoEvaluacionActivoOut> iniciarPracticaCurso(
-            Principal actor, @PathVariable UUID cursoId, @PathVariable UUID actividadId) {
+            Principal actor, @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la práctica") @PathVariable UUID actividadId) {
         IntentoEvaluacionActivoOut salida = servicio.iniciarOReanudar(id(actor), actividadId, cursoId, false);
         return ResponseEntity.created(
                 URI.create("/api/me/cursos/" + cursoId + "/practicas/" + actividadId + "/intentos/" + salida.intentoId()))
@@ -171,13 +230,21 @@ public class EvaluacionIntentoController {
      * @param entrada respuestas parciales validadas.
      * @return respuesta HTTP 200 sin caché con confirmación de guardado.
      */
-    @Operation(summary = "Guardar borrador de respuestas de una práctica activa del curso")
+    @Operation(summary = "Guardar borrador de respuestas de una práctica del curso")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Avance guardado"),
+            @ApiResponse(responseCode = "400", description = "Respuestas inválidas"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa, intento ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso, práctica o intento no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Intento ya entregado o conflicto de versión")
+    })
     @PutMapping("/api/me/cursos/{cursoId}/practicas/{actividadId}/intentos/{intentoId}/respuestas")
     public ResponseEntity<GuardarRespuestasOut> guardarPracticaCurso(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID actividadId,
-            @PathVariable UUID intentoId,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la práctica") @PathVariable UUID actividadId,
+            @Parameter(description = "UUID del intento activo") @PathVariable UUID intentoId,
             @Valid @RequestBody GuardarRespuestasIn entrada) {
         return okNoStore(servicio.guardarRespuestas(id(actor), actividadId, intentoId, cursoId, entrada));
     }
@@ -192,13 +259,21 @@ public class EvaluacionIntentoController {
      * @param entrada respuestas finales validadas.
      * @return respuesta HTTP 200 sin caché con el resultado corregido.
      */
-    @Operation(summary = "Entregar intento activo de práctica del curso para corrección en backend")
+    @Operation(summary = "Entregar intento activo de práctica del curso")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Práctica corregida en backend"),
+            @ApiResponse(responseCode = "400", description = "Respuestas inválidas"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa, intento ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso, práctica o intento no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Intento ya entregado o conflicto concurrente")
+    })
     @PostMapping("/api/me/cursos/{cursoId}/practicas/{actividadId}/intentos/{intentoId}/entregar")
     public ResponseEntity<IntentoEvaluacionResultadoOut> entregarPracticaCurso(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID actividadId,
-            @PathVariable UUID intentoId,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la práctica") @PathVariable UUID actividadId,
+            @Parameter(description = "UUID del intento activo") @PathVariable UUID intentoId,
             @Valid @RequestBody EntregarEvaluacionIn entrada) {
         return okNoStore(servicio.entregarEnContexto(id(actor), actividadId, intentoId, cursoId, entrada));
     }
@@ -213,12 +288,19 @@ public class EvaluacionIntentoController {
      * @return respuesta HTTP 200 sin caché con el resultado del intento.
      */
     @Operation(summary = "Consultar resultado de un intento entregado de práctica del curso")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Resultado detallado del intento"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa o intento ajeno"),
+            @ApiResponse(responseCode = "404", description = "Curso, práctica o intento no encontrados"),
+            @ApiResponse(responseCode = "409", description = "El intento aún no ha sido entregado")
+    })
     @GetMapping("/api/me/cursos/{cursoId}/practicas/{actividadId}/intentos/{intentoId}/resultado")
     public ResponseEntity<IntentoEvaluacionResultadoOut> resultadoPracticaCurso(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID actividadId,
-            @PathVariable UUID intentoId) {
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la práctica") @PathVariable UUID actividadId,
+            @Parameter(description = "UUID del intento entregado") @PathVariable UUID intentoId) {
         return okNoStore(servicio.resultado(id(actor), actividadId, intentoId, cursoId));
     }
 
@@ -229,10 +311,17 @@ public class EvaluacionIntentoController {
      * @param cursoId identificador del curso.
      * @return respuesta HTTP 200 sin caché con el resumen del examen final.
      */
-    @Operation(summary = "Consultar presentación e historial del examen final de un curso inscrito")
+    @Operation(summary = "Consultar presentación e historial del examen final del curso",
+            description = "Requiere inscripción ACTIVA en curso PUBLICADO.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Resumen e historial del examen final"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa en el curso"),
+            @ApiResponse(responseCode = "404", description = "Curso o examen final no disponibles")
+    })
     @GetMapping("/api/me/cursos/{cursoId}/examen/resumen")
     public ResponseEntity<EvaluacionResumenEstudianteOut> resumenExamenCurso(
-            Principal actor, @PathVariable UUID cursoId) {
+            Principal actor, @Parameter(description = "UUID del curso") @PathVariable UUID cursoId) {
         return okNoStore(servicio.resumenExamenCurso(id(actor), cursoId));
     }
 
@@ -243,10 +332,18 @@ public class EvaluacionIntentoController {
      * @param cursoId identificador del curso.
      * @return respuesta HTTP 201 sin caché con el intento activo del examen y cabecera {@code Location}.
      */
-    @Operation(summary = "Iniciar o reanudar el examen final de un curso inscrito")
+    @Operation(summary = "Iniciar o reanudar el examen final de un curso inscrito",
+            description = "Respeta el máximo de intentos y límite de tiempo configurados por el docente sin revelar claves.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Intento de examen iniciado o reanudado"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso o examen final no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Intentos agotados o examen no disponible")
+    })
     @PostMapping("/api/me/cursos/{cursoId}/examen/intentos/iniciar")
     public ResponseEntity<IntentoEvaluacionActivoOut> iniciarExamenCurso(
-            Principal actor, @PathVariable UUID cursoId) {
+            Principal actor, @Parameter(description = "UUID del curso") @PathVariable UUID cursoId) {
         IntentoEvaluacionActivoOut salida = servicio.iniciarOReanudarExamenCurso(id(actor), cursoId);
         return ResponseEntity.created(
                 URI.create("/api/me/cursos/" + cursoId + "/examen/intentos/" + salida.intentoId()))
@@ -265,12 +362,20 @@ public class EvaluacionIntentoController {
      * @return respuesta HTTP 200 sin caché con el estado del guardado.
      */
     @Operation(summary = "Guardar respuestas en curso del examen final del curso")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Respuestas parciales guardadas"),
+            @ApiResponse(responseCode = "400", description = "Respuestas inválidas"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa, intento ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso, examen o intento no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Intento cerrado, tiempo vencido o conflicto de versión")
+    })
     @PutMapping("/api/me/cursos/{cursoId}/examen/{actividadId}/intentos/{intentoId}/respuestas")
     public ResponseEntity<GuardarRespuestasOut> guardarExamenCurso(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID actividadId,
-            @PathVariable UUID intentoId,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la actividad de examen") @PathVariable UUID actividadId,
+            @Parameter(description = "UUID del intento activo") @PathVariable UUID intentoId,
             @Valid @RequestBody GuardarRespuestasIn entrada) {
         return okNoStore(servicio.guardarRespuestas(id(actor), actividadId, intentoId, cursoId, entrada));
     }
@@ -285,13 +390,21 @@ public class EvaluacionIntentoController {
      * @param entrada respuestas finales validadas.
      * @return respuesta HTTP 200 sin caché con el resultado corregido del examen.
      */
-    @Operation(summary = "Entregar el examen final del curso para corrección determinista en backend")
+    @Operation(summary = "Entregar el examen final del curso para corrección en backend")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Examen final calificado"),
+            @ApiResponse(responseCode = "400", description = "Respuestas inválidas"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa, intento ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso, examen o intento no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Intento ya entregado o conflicto concurrente")
+    })
     @PostMapping("/api/me/cursos/{cursoId}/examen/{actividadId}/intentos/{intentoId}/entregar")
     public ResponseEntity<IntentoEvaluacionResultadoOut> entregarExamenCurso(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID actividadId,
-            @PathVariable UUID intentoId,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la actividad de examen") @PathVariable UUID actividadId,
+            @Parameter(description = "UUID del intento activo") @PathVariable UUID intentoId,
             @Valid @RequestBody EntregarEvaluacionIn entrada) {
         return okNoStore(servicio.entregarEnContexto(id(actor), actividadId, intentoId, cursoId, entrada));
     }
@@ -305,13 +418,20 @@ public class EvaluacionIntentoController {
      * @param intentoId identificador del intento entregado.
      * @return respuesta HTTP 200 sin caché con el resultado y retroalimentación del examen.
      */
-    @Operation(summary = "Consultar resultado de un intento entregado del examen final del curso")
+    @Operation(summary = "Consultar resultado de un intento entregado del examen final")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Resultado y retroalimentación del examen final"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin inscripción activa o intento ajeno"),
+            @ApiResponse(responseCode = "404", description = "Curso, examen o intento no encontrados"),
+            @ApiResponse(responseCode = "409", description = "El intento aún no ha sido entregado")
+    })
     @GetMapping("/api/me/cursos/{cursoId}/examen/{actividadId}/intentos/{intentoId}/resultado")
     public ResponseEntity<IntentoEvaluacionResultadoOut> resultadoExamenCurso(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @PathVariable UUID actividadId,
-            @PathVariable UUID intentoId) {
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la actividad de examen") @PathVariable UUID actividadId,
+            @Parameter(description = "UUID del intento entregado") @PathVariable UUID intentoId) {
         return okNoStore(servicio.resultado(id(actor), actividadId, intentoId, cursoId));
     }
 

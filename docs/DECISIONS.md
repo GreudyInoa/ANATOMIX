@@ -1,5 +1,15 @@
 # Decisiones, contradicciones y pendientes
 
+## Integración segura de OpenAPI 3.1 y Swagger UI (Post-EVA2 · Prompt 069) · 02-12-2026
+
+Decisiones de seguridad y operación adoptadas al incorporar `springdoc-openapi-starter-webmvc-ui:2.8.17`:
+
+- **Restricción estricta a rol `ADMIN` y protección de activos estáticos:** todas las rutas de documentación (`/v3/api-docs`, `/v3/api-docs/**`, `/v3/api-docs.yaml`, `/swagger-ui.html`, `/swagger-ui/**`) exigen autoridad `ADMIN` en `SeguridadHttp`, pasando por `ActualizarSesionFilter` y denegación por defecto (`anyRequest().denyAll()`). No se incorpora `permitAll()`, JWT, Basic Auth ni OAuth2; un visitante anónimo recibe `401`, un estudiante o docente sin `ADMIN` recibe `403`, y Swagger UI nunca concede permisos adicionales sobre ningún endpoint del negocio.
+- **Deshabilitado por defecto en producción:** `application-prod.properties` fija `springdoc.api-docs.enabled=${ANATOMIX_OPENAPI_ENABLED:false}` y `springdoc.swagger-ui.enabled=${ANATOMIX_SWAGGER_UI_ENABLED:false}` (mientras `application.properties` los habilita por defecto para desarrollo y defensa académica), haciendo que el perfil `prod` no registre siquiera los manejadores de documentación (`404` incluso para `ADMIN`, `401` para anónimos).
+- **Conservación de `spring.web.resources.add-mappings=false`:** se mantuvo desactivado el manejador estático global de Spring Boot para preservar las respuestas `404 application/problem+json` sobre rutas desconocidas (`DisponibilidadTests`), apoyándose en que `springdoc-openapi-starter-webmvc-ui` registra de manera acotada únicamente sus rutas `/swagger-ui/**`.
+- **Integración CSRF sin debilitar `HttpSessionCsrfTokenRepository` ni usar `localStorage`:** ANATOMIX mantiene CSRF en sesión (`HttpSessionCsrfTokenRepository` + `XorCsrfTokenRequestAttributeHandler` solo por cabecera `X-CSRF-TOKEN`), sin migrar a cookies legibles por JavaScript ni activar `springdoc.swagger-ui.csrf.enabled` (que exigiría `CookieCsrfTokenRepository` con `HttpOnly=false` o almacenamiento en `localStorage`/`sessionStorage`). En su lugar, Swagger UI conserva `persist-authorization=false` y `with-credentials=true`: la cookie HttpOnly `JSESSIONID` viaja automáticamente en el navegador, y para mutaciones (`POST`, `PUT`, `PATCH`, `DELETE`) el administrador obtiene el token en `GET /api/auth/csrf` y lo autoriza exclusivamente en memoria en el modal **Authorize** (`X-CSRF-TOKEN`).
+- **Proxy de desarrollo en Vite (`frontend/vite.config.ts`):** se añadieron reglas de proxy exclusivamente para `vite dev` (`/swagger-ui.html`, `/swagger-ui`, `/v3/api-docs` → `http://127.0.0.1:8080`) para que el administrador que inicia sesión en `http://localhost:5173/iniciar-sesion` pueda abrir `http://localhost:5173/swagger-ui/index.html` reutilizando la misma cookie `JSESSIONID` HttpOnly sin copiar sesiones ni relajar CORS o `SameSite=Lax`.
+
 ## Optimización de persistencia JPA, paginación real y vista de auditoría (Post-EVA2 · Prompt 067) · 01-12-2026
 
 Decisiones técnicas adoptadas tras la entrega EVA2 (commit `168a67c`) para eliminar consultas N+1 y sustituir paginación en memoria por paginación real en PostgreSQL:

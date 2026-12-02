@@ -5,7 +5,11 @@ import cl.anatomix.dto.RegistroIn;
 import cl.anatomix.dto.SesionOut;
 import cl.anatomix.security.UsuarioDeAcceso;
 import cl.anatomix.service.IdentidadService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -40,6 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
  * inicial {@code ESTUDIANTE}, el inicio de sesión con rotación de identificador de sesión, la
  * consulta de sesión vigente y el cierre de sesión con expiración de la cookie {@code JSESSIONID}.
  */
+@Tag(name = "Autenticación y perfil")
 @RestController
 @RequestMapping("/api/auth")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -98,6 +103,9 @@ public class AuthController {
      * @param token token CSRF resuelto por Spring Security para la petición.
      * @return descriptor del token CSRF listo para enviar en operaciones mutables.
      */
+    @Operation(summary = "Obtener token CSRF vigente",
+            description = "Endpoint público que inicializa o reutiliza la sesión HTTP y entrega el nombre de cabecera y valor del token CSRF requerido para operaciones mutables.")
+    @ApiResponse(responseCode = "200", description = "Descriptor de cabecera y token CSRF vigente")
     @GetMapping("/csrf")
     public CsrfOut csrf(@Parameter(hidden = true) CsrfToken token) {
         return new CsrfOut(token.getHeaderName(), token.getToken());
@@ -109,6 +117,14 @@ public class AuthController {
      * @param registro datos validados de registro (nombre, correo y contraseña).
      * @return respuesta HTTP 201 con el identificador del usuario creado.
      */
+    @Operation(summary = "Registrar una nueva cuenta estudiantil",
+            description = "Endpoint público con verificación CSRF. Crea siempre capacidad ESTUDIANTE y rechaza campos desconocidos o privilegios en la entrada.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Cuenta estudiantil creada; requiere iniciar sesión por separado"),
+            @ApiResponse(responseCode = "400", description = "Datos inválidos o campos no admitidos"),
+            @ApiResponse(responseCode = "403", description = "Token CSRF ausente o inválido"),
+            @ApiResponse(responseCode = "409", description = "El correo normalizado ya se encuentra registrado")
+    })
     @PostMapping("/registro")
     @ResponseStatus(HttpStatus.CREATED)
     public RegistroOut registrar(@Valid @RequestBody RegistroIn registro) {
@@ -127,6 +143,14 @@ public class AuthController {
      * @param response respuesta HTTP para invalidar el token CSRF previo y emitir la sesión.
      * @return identidad autenticada, capacidades vigentes y destino inicial de navegación.
      */
+    @Operation(summary = "Iniciar sesión con credenciales",
+            description = "Autentica correo y contraseña con BCrypt, rota JSESSIONID e invalida el token CSRF previo. Requiere renovar CSRF tras el login.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Sesión autenticada con capacidades vigentes y destino interno"),
+            @ApiResponse(responseCode = "400", description = "Credenciales malformadas o ruta de retorno no permitida"),
+            @ApiResponse(responseCode = "401", description = "Credenciales inválidas o cuenta bloqueada"),
+            @ApiResponse(responseCode = "403", description = "Token CSRF ausente o inválido")
+    })
     @PostMapping("/login")
     public LoginOut entrar(@Valid @RequestBody LoginIn login, HttpServletRequest request, HttpServletResponse response) {
         Authentication verificada = autenticador.authenticate(
@@ -150,6 +174,12 @@ public class AuthController {
      * @param sesion principal autenticado resuelto desde el contexto de seguridad.
      * @return datos vigentes de identidad y capacidades del usuario.
      */
+    @Operation(summary = "Consultar la sesión autenticada vigente",
+            description = "Requiere sesión activa revalidada contra PostgreSQL por ActualizarSesionFilter.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Identidad y capacidades vigentes del usuario"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa o sesión invalidada")
+    })
     @GetMapping("/me")
     public SesionOut consultarSesion(@Parameter(hidden = true) @AuthenticationPrincipal SesionOut sesion) {
         return sesion;
@@ -162,6 +192,13 @@ public class AuthController {
      * @param request petición HTTP actual.
      * @param response respuesta HTTP donde se añade la cookie expirada.
      */
+    @Operation(summary = "Cerrar la sesión HTTP actual",
+            description = "Invalida la sesión en servidor y expira la cookie HttpOnly JSESSIONID. Requiere sesión y CSRF vigente.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Sesión cerrada y cookie expirada"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Token CSRF ausente o inválido")
+    })
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void salir(Authentication autenticacion, HttpServletRequest request, HttpServletResponse response) {

@@ -5,6 +5,10 @@ import cl.anatomix.dto.PageDto;
 import cl.anatomix.dto.ParticipanteCursoOut;
 import cl.anatomix.service.InvitacionCursoService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.security.Principal;
@@ -31,6 +35,7 @@ import org.springframework.web.server.ResponseStatusException;
  * {@code Cache-Control: no-store}, delegando verificación de propiedad del curso y generación
  * segura de códigos en {@link InvitacionCursoService}.
  */
+@Tag(name = "Inscripciones e invitaciones")
 @RestController
 @Validated
 @RequestMapping("/api/docente/cursos/{cursoId}")
@@ -50,9 +55,16 @@ public class InvitacionCursoController {
      * @param cursoId identificador del curso.
      * @return respuesta HTTP 200 sin caché con la invitación vigente.
      */
-    @Operation(summary = "Consultar la invitación privada vigente del curso")
+    @Operation(summary = "Consultar la invitación privada vigente del curso",
+            description = "Requiere autoridad DOCENTE y propiedad del curso. Devuelve respuesta con Cache-Control: no-store.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Código y enlace de invitación vigentes"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE o curso ajeno"),
+            @ApiResponse(responseCode = "404", description = "Curso no encontrado")
+    })
     @GetMapping("/invitacion")
-    public ResponseEntity<InvitacionCursoOut> obtener(Principal actor, @PathVariable UUID cursoId) {
+    public ResponseEntity<InvitacionCursoOut> obtener(Principal actor, @Parameter(description = "UUID del curso") @PathVariable UUID cursoId) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(servicio.obtener(id(actor), cursoId));
@@ -65,9 +77,17 @@ public class InvitacionCursoController {
      * @param cursoId identificador del curso.
      * @return respuesta HTTP 200 sin caché con la nueva invitación activa.
      */
-    @Operation(summary = "Regenerar código y enlace de invitación revocando el anterior sin expulsar inscritos")
+    @Operation(summary = "Regenerar código y enlace de invitación",
+            description = "Revoca el código anterior y emite uno nuevo sin expulsar estudiantes ya inscritos. Requiere autoridad DOCENTE y CSRF.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Nueva invitación activa generada"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE, curso ajeno o CSRF inválido"),
+            @ApiResponse(responseCode = "404", description = "Curso no encontrado"),
+            @ApiResponse(responseCode = "409", description = "Estado del curso no admite regenerar invitación")
+    })
     @PostMapping("/invitacion/regenerar")
-    public ResponseEntity<InvitacionCursoOut> regenerar(Principal actor, @PathVariable UUID cursoId) {
+    public ResponseEntity<InvitacionCursoOut> regenerar(Principal actor, @Parameter(description = "UUID del curso") @PathVariable UUID cursoId) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(servicio.regenerar(id(actor), cursoId));
@@ -85,15 +105,23 @@ public class InvitacionCursoController {
      * @return respuesta HTTP 200 sin caché con la página de participantes.
      * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
      */
-    @Operation(summary = "Listar estudiantes inscritos en el curso propio")
+    @Operation(summary = "Listar estudiantes inscritos en el curso propio",
+            description = "Requiere autoridad DOCENTE y propiedad del curso.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Página de participantes inscritos"),
+            @ApiResponse(responseCode = "400", description = "Parámetros de paginación o sort no admitidos"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE o curso ajeno"),
+            @ApiResponse(responseCode = "404", description = "Curso no encontrado")
+    })
     @GetMapping("/participantes")
     public ResponseEntity<PageDto<ParticipanteCursoOut>> participantes(
             Principal actor,
-            @PathVariable UUID cursoId,
-            @RequestParam(required = false) String q,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size,
-            @RequestParam(defaultValue = "inscritoEn,desc") String sort) {
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "Búsqueda por nombre o correo") @RequestParam(required = false) String q,
+            @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size,
+            @Parameter(description = "Orden permitido: inscritoEn,desc o nombre,asc") @RequestParam(defaultValue = "inscritoEn,desc") String sort) {
         if (!ORDENES_PERMITIDOS.contains(sort)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Orden no admitido.");
         }
