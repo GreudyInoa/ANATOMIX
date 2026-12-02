@@ -136,7 +136,8 @@ class FichasYMongoEva2Tests extends PruebasHttp {
         // En estado BORRADOR el estudiante titular aún NO la ve.
         JsonNode listaBorradorEst = estudianteA.sesion().json(
                 estudianteA.sesion().get("/api/me/cursos/" + cursoAId + "/fichas"), 200);
-        assertThat(listaBorradorEst.size()).isZero();
+        assertThat(listaBorradorEst.required("items").size()).isZero();
+        assertThat(listaBorradorEst.required("totalElements").asInt()).isZero();
         estudianteA.sesion().problema(
                 estudianteA.sesion().get("/api/me/cursos/" + cursoAId + "/fichas/" + fichaId), 404);
 
@@ -174,8 +175,9 @@ class FichasYMongoEva2Tests extends PruebasHttp {
 
         JsonNode listaEstA = estudianteA.sesion().json(
                 estudianteA.sesion().get("/api/me/cursos/" + cursoAId + "/fichas"), 200);
-        assertThat(listaEstA.size()).isEqualTo(1);
-        assertThat(listaEstA.get(0).required("id").asText()).isEqualTo(fichaId.toString());
+        assertThat(listaEstA.required("items").size()).isEqualTo(1);
+        assertThat(listaEstA.required("totalElements").asInt()).isEqualTo(1);
+        assertThat(listaEstA.required("items").get(0).required("id").asText()).isEqualTo(fichaId.toString());
 
         JsonNode detalleEstA = estudianteA.sesion().json(
                 estudianteA.sesion().get("/api/me/cursos/" + cursoAId + "/fichas/" + fichaId), 200);
@@ -185,7 +187,7 @@ class FichasYMongoEva2Tests extends PruebasHttp {
         // Caso 6: estudiante B (inscrito en el mismo curso) NO ve la ficha de estudiante A en listado y recibe 403 por ID directo.
         JsonNode listaEstB = estudianteB.sesion().json(
                 estudianteB.sesion().get("/api/me/cursos/" + cursoAId + "/fichas"), 200);
-        assertThat(listaEstB.size()).isZero();
+        assertThat(listaEstB.required("items").size()).isZero();
         estudianteB.sesion().problema(
                 estudianteB.sesion().get("/api/me/cursos/" + cursoAId + "/fichas/" + fichaId), 403);
 
@@ -214,14 +216,16 @@ class FichasYMongoEva2Tests extends PruebasHttp {
         assertThat(eliminadaResp.statusCode()).isEqualTo(204);
 
         assertThat(docenteA.sesion().json(
-                docenteA.sesion().get("/api/docente/estudiantes/" + inscripcionAId + "/fichas"), 200).size()).isZero();
+                docenteA.sesion().get("/api/docente/estudiantes/" + inscripcionAId + "/fichas"), 200)
+                .required("items").size()).isZero();
         JsonNode papeleraDoc = docenteA.sesion().json(
                 docenteA.sesion().get("/api/docente/estudiantes/" + inscripcionAId + "/fichas/papelera"), 200);
-        assertThat(papeleraDoc.size()).isEqualTo(1);
-        long versionEliminada = papeleraDoc.get(0).required("version").asLong();
+        assertThat(papeleraDoc.required("items").size()).isEqualTo(1);
+        long versionEliminada = papeleraDoc.required("items").get(0).required("version").asLong();
 
         assertThat(estudianteA.sesion().json(
-                estudianteA.sesion().get("/api/me/cursos/" + cursoAId + "/fichas"), 200).size()).isZero();
+                estudianteA.sesion().get("/api/me/cursos/" + cursoAId + "/fichas"), 200)
+                .required("items").size()).isZero();
         estudianteA.sesion().problema(
                 estudianteA.sesion().get("/api/me/cursos/" + cursoAId + "/fichas/" + fichaId), 404);
 
@@ -235,7 +239,8 @@ class FichasYMongoEva2Tests extends PruebasHttp {
         assertThat(restaurada.required("estado").asText()).isEqualTo("BORRADOR");
         assertThat(restaurada.get("eliminadoEn").isNull()).isTrue();
         assertThat(estudianteA.sesion().json(
-                estudianteA.sesion().get("/api/me/cursos/" + cursoAId + "/fichas"), 200).size()).isZero();
+                estudianteA.sesion().get("/api/me/cursos/" + cursoAId + "/fichas"), 200)
+                .required("items").size()).isZero();
         assertThat(restaurada.required("historial").get(0).required("accion").asText())
                 .isEqualTo("RESTAURADA_BORRADOR");
     }

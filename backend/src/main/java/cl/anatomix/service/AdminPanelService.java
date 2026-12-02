@@ -10,8 +10,8 @@ public interface AdminPanelService {
     PageDto<AdminDtos.UsuarioItemOut> listarUsuarios(UUID actor, String q, String rol, String estado, int page, int size, String sort);
     AdminDtos.UsuarioDetalleOut detalleUsuario(UUID actor, UUID usuarioId);
     AdminDtos.CatalogoAdminOut catalogo(UUID actor);
-    PageDto<AdminDtos.PapeleraItemOut> listarPapelera(UUID actor, String tipo, String q, int page, int size);
+    PageDto<AdminDtos.PapeleraItemOut> listarPapelera(UUID actor, String tipo, String q, int page, int size, String sort);
     AdminDtos.RestauradoOut restaurarPapelera(UUID actor, String tipo, UUID recursoId);
     PageDto<AdminDtos.AuditoriaItemOut> listarAuditoria(UUID actor, String q, String accion, String recursoTipo,
-            UUID actorFiltro, Instant desde, Instant hasta, int page, int size);
+            UUID actorFiltro, Instant desde, Instant hasta, int page, int size, String sort);
 }

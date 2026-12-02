@@ -7,12 +7,15 @@ import cl.anatomix.dto.FichaAsignadaDtos.FichaDocenteDetalleOut;
 import cl.anatomix.dto.FichaAsignadaDtos.FichaDocenteResumenOut;
 import cl.anatomix.dto.FichaAsignadaDtos.FichaEstudianteDetalleOut;
 import cl.anatomix.dto.FichaAsignadaDtos.FichaEstudianteResumenOut;
-import java.util.List;
+import cl.anatomix.dto.PageDto;
 import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 
 public interface FichaAsignadaService {
-    List<FichaDocenteResumenOut> listarActivasPorInscripcion(UUID docenteActorId, UUID inscripcionId);
-    List<FichaDocenteResumenOut> listarEliminadasPorInscripcion(UUID docenteActorId, UUID inscripcionId);
+    PageDto<FichaDocenteResumenOut> listarActivasPorInscripcion(
+            UUID docenteActorId, UUID inscripcionId, String q, String estado, Pageable pageable);
+    PageDto<FichaDocenteResumenOut> listarEliminadasPorInscripcion(
+            UUID docenteActorId, UUID inscripcionId, String q, Pageable pageable);
     FichaDocenteDetalleOut crear(UUID docenteActorId, UUID inscripcionId, FichaAsignadaCrearIn entrada);
     FichaDocenteDetalleOut detalleDocente(UUID docenteActorId, UUID fichaId);
     FichaDocenteDetalleOut editar(UUID docenteActorId, UUID fichaId, FichaAsignadaEditarIn entrada);
@@ -20,6 +23,7 @@ public interface FichaAsignadaService {
     void eliminarLogicamente(UUID docenteActorId, UUID fichaId, Long versionEsperada);
     FichaDocenteDetalleOut restaurarABorrador(UUID docenteActorId, UUID fichaId, Long versionEsperada);
 
-    List<FichaEstudianteResumenOut> listarPublicadasEstudiante(UUID estudianteId, UUID cursoId);
+    PageDto<FichaEstudianteResumenOut> listarPublicadasEstudiante(
+            UUID estudianteId, UUID cursoId, String q, Pageable pageable);
     FichaEstudianteDetalleOut detallePublicadaEstudiante(UUID estudianteId, UUID cursoId, UUID fichaId);
 }

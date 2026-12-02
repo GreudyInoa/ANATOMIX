@@ -285,7 +285,8 @@ class AdminPanelEva2Tests extends PruebasHttp {
         JsonNode publicados = estudiante.sesion().json(
                 estudiante.sesion().get("/api/videos/publicados?unidadId=" + unidadOjo + "&estructuraId=" + estructuraIris),
                 200);
-        assertThat(publicados.findValuesAsText("id")).contains(videoId);
+        assertThat(publicados.required("items").findValuesAsText("id")).contains(videoId);
+        assertThat(publicados.required("totalElements").asLong()).isGreaterThanOrEqualTo(1);
 
         // Editar y enviar a papelera -> deja de aparecer en /api/videos/publicados -> restaurar a BORRADOR.
         JsonNode editado = admin.json(admin.cambiar("PUT", "/api/admin/videos/" + videoId, Map.of(
@@ -304,7 +305,7 @@ class AdminPanelEva2Tests extends PruebasHttp {
         assertThat(admin.cambiar("DELETE", "/api/admin/videos/" + videoId, Map.of()).statusCode()).isEqualTo(204);
         JsonNode publicadosDespues = estudiante.sesion().json(
                 estudiante.sesion().get("/api/videos/publicados?unidadId=" + unidadOjo), 200);
-        assertThat(publicadosDespues.findValuesAsText("id")).doesNotContain(videoId);
+        assertThat(publicadosDespues.required("items").findValuesAsText("id")).doesNotContain(videoId);
 
         JsonNode restaurado = admin.json(
                 admin.post("/api/admin/papelera/VIDEO_GENERAL/" + videoId + "/restaurar", Map.of()), 200);

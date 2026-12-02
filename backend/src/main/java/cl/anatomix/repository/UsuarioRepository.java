@@ -38,7 +38,6 @@ public interface UsuarioRepository extends Repository<Usuario, UUID> {
     @Query("select count(distinct u.id) from Usuario u join u.roles r where u.estado = 'ACTIVO' and r = 'DOCENTE'")
     long contarDocentesVigentes();
 
-    @EntityGraph(attributePaths = "roles")
     @Query("""
             select u from Usuario u
             where (:estado = '' or u.estado = :estado)
@@ -54,6 +53,9 @@ public interface UsuarioRepository extends Repository<Usuario, UUID> {
             @Param("rol") String rol,
             @Param("estado") String estado,
             Pageable pageable);
+
+    @Query("select u.id, r from Usuario u join u.roles r where u.id in :ids")
+    List<Object[]> buscarRolesPorUsuarioIds(@Param("ids") Collection<UUID> ids);
 
     // Evita que dos altas simultáneas desencadenen una excepción SQL con datos del correo.
     @Modifying

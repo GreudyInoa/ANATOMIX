@@ -224,12 +224,22 @@ public class AdminVideoServiceImpl implements AdminVideoService {
     }
 
     @Override
-    public List<AdminDtos.VideoOut> listarPublicados(UUID actor, UUID unidadId, UUID estructuraId) {
+    public PageDto<AdminDtos.VideoOut> listarPublicados(
+            UUID actor,
+            UUID unidadId,
+            UUID estructuraId,
+            String estructuraMeshKey,
+            boolean soloGenerales,
+            String q,
+            Pageable pagina) {
         usuarios.findById(actor).filter(Usuario::estaActivo)
                 .orElseThrow(() -> error(HttpStatus.UNAUTHORIZED, "La sesión no está vigente."));
-        List<VideoEducativo> lista = videos.listarPublicados(unidadId, estructuraId);
-        ContextoVideos ctx = cargarContexto(lista);
-        return lista.stream().map(v -> mapear(v, ctx)).toList();
+        String texto = limpiar(q);
+        String meshKey = limpiar(estructuraMeshKey);
+        Page<VideoEducativo> resultado = videos.listarPublicados(
+                unidadId, estructuraId, meshKey, soloGenerales, texto, pagina);
+        ContextoVideos ctx = cargarContexto(resultado.getContent());
+        return PageDto.de(resultado.map(v -> mapear(v, ctx)));
     }
 
     private VideoEducativo obtenerActivo(UUID id) {

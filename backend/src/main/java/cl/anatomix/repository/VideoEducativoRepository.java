@@ -35,13 +35,28 @@ public interface VideoEducativoRepository extends JpaRepository<VideoEducativo, 
             where v.estado = 'PUBLICADA'
               and (:unidadId is null or v.unidadId = :unidadId)
               and (:estructuraId is null or v.estructuraId = :estructuraId)
-            order by v.actualizadoEn desc, v.titulo asc
+              and (:soloGenerales = false or v.estructuraId is null)
+              and (
+                :meshKey = ''
+                or exists (
+                  select 1 from EstructuraAnatomica e
+                  where e.id = v.estructuraId and lower(e.meshKey) = lower(:meshKey)
+                )
+              )
+              and (
+                :q = ''
+                or locate(lower(:q), lower(v.titulo)) > 0
+                or locate(lower(:q), lower(v.descripcion)) > 0
+                or locate(lower(:q), lower(v.fuente)) > 0
+              )
             """)
-    List<VideoEducativo> listarPublicados(
+    Page<VideoEducativo> listarPublicados(
             @Param("unidadId") UUID unidadId,
-            @Param("estructuraId") UUID estructuraId);
-
-    List<VideoEducativo> findByEstadoOrderByEliminadoEnDesc(String estado);
+            @Param("estructuraId") UUID estructuraId,
+            @Param("meshKey") String meshKey,
+            @Param("soloGenerales") boolean soloGenerales,
+            @Param("q") String q,
+            Pageable pageable);
 
     long countByEstado(String estado);
 

@@ -66,8 +66,9 @@ public class AdminPanelController {
             @RequestParam(required = false) String tipo,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "12") @Min(1) @Max(50) int size) {
-        return servicio.listarPapelera(UUID.fromString(principal.getName()), tipo, q, page, size);
+            @RequestParam(defaultValue = "12") @Min(1) @Max(50) int size,
+            @RequestParam(defaultValue = "eliminadoEn,desc") String sort) {
+        return servicio.listarPapelera(UUID.fromString(principal.getName()), tipo, q, page, size, sort);
     }
 
     @Operation(summary = "Restaurar un recurso administrativo de la papelera a borrador")
@@ -87,8 +88,9 @@ public class AdminPanelController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant desde,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant hasta,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "15") @Min(1) @Max(50) int size) {
+            @RequestParam(defaultValue = "15") @Min(1) @Max(50) int size,
+            @RequestParam(defaultValue = "ocurridoEn,desc") String sort) {
         return servicio.listarAuditoria(
-                UUID.fromString(principal.getName()), q, accion, recursoTipo, actorId, desde, hasta, page, size);
+                UUID.fromString(principal.getName()), q, accion, recursoTipo, actorId, desde, hasta, page, size, sort);
     }
 }

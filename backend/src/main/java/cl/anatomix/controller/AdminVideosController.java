@@ -9,7 +9,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
 import java.security.Principal;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
@@ -89,11 +88,24 @@ public class AdminVideosController {
 
     @Operation(summary = "Consultar videos educativos publicados por unidad o estructura para consumo autenticado")
     @GetMapping("/api/videos/publicados")
-    public List<AdminDtos.VideoOut> publicados(
+    public PageDto<AdminDtos.VideoOut> publicados(
             Principal principal,
             @RequestParam(required = false) UUID unidadId,
-            @RequestParam(required = false) UUID estructuraId) {
-        return servicio.listarPublicados(UUID.fromString(principal.getName()), unidadId, estructuraId);
+            @RequestParam(required = false) UUID estructuraId,
+            @RequestParam(required = false) String estructuraMeshKey,
+            @RequestParam(defaultValue = "false") boolean soloGenerales,
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "12") @Min(1) @Max(50) int size,
+            @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
+        return servicio.listarPublicados(
+                UUID.fromString(principal.getName()),
+                unidadId,
+                estructuraId,
+                estructuraMeshKey,
+                soloGenerales,
+                q,
+                pagina(page, size, sort));
     }
 
     private PageRequest pagina(int page, int size, String sort) {
@@ -102,6 +114,8 @@ public class AdminVideosController {
                 || !Set.of("asc", "desc").contains(partes[1])) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Orden no admitido.");
         }
-        return PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(partes[1]), partes[0]));
+        return PageRequest.of(page, size, Sort.by(
+                new Sort.Order(Sort.Direction.fromString(partes[1]), partes[0]),
+                Sort.Order.asc("id")));
     }
 }

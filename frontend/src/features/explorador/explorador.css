@@ -1255,6 +1255,39 @@
   color: #9fb0d8;
 }
 
+.expVideoBloque {
+  display: grid;
+  gap: 6px;
+}
+
+.expVideoPaginacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.expVideoPagInfo {
+  font-size: 11px;
+  color: #9fb0d8;
+}
+
+.expVideoPagBtn {
+  padding: 3px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(140, 128, 232, 0.42);
+  background: rgba(14, 23, 62, 0.85);
+  color: #e2e8ff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.expVideoPagBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .expAccionesPanel {
   display: grid;
   gap: 7px;

@@ -6,6 +6,7 @@ import {
   type CatalogoAnatomiaDocente,
   type FichaDocenteDetalle,
   type FichaDocenteResumen,
+  type Pagina,
 } from '../../lib/api'
 import { extraerTextoPlanoApunte, sanitizarHtmlApunte } from '../apuntes/sanitizarHtmlApunte'
 
@@ -54,8 +55,19 @@ export function FichasAsignadasSeccion({
   onSubmodalAbiertoChange,
 }: Props) {
   const [vista, setVista] = useState<'ACTIVAS' | 'PAPELERA'>('ACTIVAS')
-  const [activas, setActivas] = useState<FichaDocenteResumen[]>([])
-  const [eliminadas, setEliminadas] = useState<FichaDocenteResumen[]>([])
+  const [paginaActivas, setPaginaActivas] = useState<Pagina<FichaDocenteResumen> | null>(null)
+  const [paginaEliminadas, setPaginaEliminadas] = useState<Pagina<FichaDocenteResumen> | null>(null)
+  const [paginacion, setPaginacion] = useState<{ inscripcionId: string; activas: number; eliminadas: number }>({
+    inscripcionId,
+    activas: 0,
+    eliminadas: 0,
+  })
+  const numPaginaActivas = paginacion.inscripcionId === inscripcionId ? paginacion.activas : 0
+  const numPaginaEliminadas = paginacion.inscripcionId === inscripcionId ? paginacion.eliminadas : 0
+  const activas = paginaActivas?.items ?? []
+  const eliminadas = paginaEliminadas?.items ?? []
+  const totalActivas = paginaActivas?.totalElements ?? 0
+  const totalEliminadas = paginaEliminadas?.totalElements ?? 0
   const [catalogo, setCatalogo] = useState<CatalogoAnatomiaDocente | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -88,17 +100,25 @@ export function FichasAsignadasSeccion({
     setError('')
     try {
       const [listaActivas, listaEliminadas] = await Promise.all([
-        api<FichaDocenteResumen[]>(`/api/docente/estudiantes/${inscripcionId}/fichas`),
-        api<FichaDocenteResumen[]>(`/api/docente/estudiantes/${inscripcionId}/fichas/papelera`),
+        api<Pagina<FichaDocenteResumen>>(`/api/docente/estudiantes/${inscripcionId}/fichas?page=${numPaginaActivas}&size=10`),
+        api<Pagina<FichaDocenteResumen>>(`/api/docente/estudiantes/${inscripcionId}/fichas/papelera?page=${numPaginaEliminadas}&size=10`),
       ])
-      setActivas(listaActivas)
-      setEliminadas(listaEliminadas)
+      if (listaActivas.items.length === 0 && numPaginaActivas > 0 && listaActivas.totalPages > 0) {
+        setPaginacion({ inscripcionId, activas: listaActivas.totalPages - 1, eliminadas: numPaginaEliminadas })
+        return
+      }
+      if (listaEliminadas.items.length === 0 && numPaginaEliminadas > 0 && listaEliminadas.totalPages > 0) {
+        setPaginacion({ inscripcionId, activas: numPaginaActivas, eliminadas: listaEliminadas.totalPages - 1 })
+        return
+      }
+      setPaginaActivas(listaActivas)
+      setPaginaEliminadas(listaEliminadas)
     } catch (err) {
       setError(textoError(err))
     } finally {
       setCargando(false)
     }
-  }, [inscripcionId])
+  }, [inscripcionId, numPaginaActivas, numPaginaEliminadas])
 
   useEffect(() => {
     void cargarListas()
@@ -378,7 +398,7 @@ export function FichasAsignadasSeccion({
           onClick={() => setVista('ACTIVAS')}
         >
           <span>Fichas activas</span>
-          <span className="fichaPestanaConteo">{activas.length}</span>
+          <span className="fichaPestanaConteo">{totalActivas}</span>
         </button>
         <button
           type="button"
@@ -388,7 +408,7 @@ export function FichasAsignadasSeccion({
           onClick={() => setVista('PAPELERA')}
         >
           <span>Papelera de fichas</span>
-          <span className="fichaPestanaConteo">{eliminadas.length}</span>
+          <span className="fichaPestanaConteo">{totalEliminadas}</span>
         </button>
       </div>
 
@@ -519,6 +539,58 @@ export function FichasAsignadasSeccion({
             )
           })}
         </ul>
+      )}
+
+      {!cargando && vista === 'ACTIVAS' && paginaActivas && paginaActivas.totalPages > 1 && (
+        <footer className="estDocPaginacion">
+          <span className="estDocPaginacionInfo">
+            Página {paginaActivas.page + 1} de {paginaActivas.totalPages} ({paginaActivas.totalElements} fichas)
+          </span>
+          <nav className="estDocPaginacionBotones" aria-label="Paginación de fichas activas">
+            <button
+              type="button"
+              className="estDocPagBtn"
+              disabled={paginaActivas.page === 0}
+              onClick={() => setPaginacion({ inscripcionId, activas: Math.max(0, numPaginaActivas - 1), eliminadas: numPaginaEliminadas })}
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              className="estDocPagBtn"
+              disabled={paginaActivas.page + 1 >= paginaActivas.totalPages}
+              onClick={() => setPaginacion({ inscripcionId, activas: numPaginaActivas + 1, eliminadas: numPaginaEliminadas })}
+            >
+              Siguiente
+            </button>
+          </nav>
+        </footer>
+      )}
+
+      {!cargando && vista === 'PAPELERA' && paginaEliminadas && paginaEliminadas.totalPages > 1 && (
+        <footer className="estDocPaginacion">
+          <span className="estDocPaginacionInfo">
+            Página {paginaEliminadas.page + 1} de {paginaEliminadas.totalPages} ({paginaEliminadas.totalElements} en papelera)
+          </span>
+          <nav className="estDocPaginacionBotones" aria-label="Paginación de papelera de fichas">
+            <button
+              type="button"
+              className="estDocPagBtn"
+              disabled={paginaEliminadas.page === 0}
+              onClick={() => setPaginacion({ inscripcionId, activas: numPaginaActivas, eliminadas: Math.max(0, numPaginaEliminadas - 1) })}
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              className="estDocPagBtn"
+              disabled={paginaEliminadas.page + 1 >= paginaEliminadas.totalPages}
+              onClick={() => setPaginacion({ inscripcionId, activas: numPaginaActivas, eliminadas: numPaginaEliminadas + 1 })}
+            >
+              Siguiente
+            </button>
+          </nav>
+        </footer>
       )}
 
       {confirmarEliminar && (

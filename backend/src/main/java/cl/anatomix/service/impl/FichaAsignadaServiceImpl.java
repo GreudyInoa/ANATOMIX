@@ -8,6 +8,7 @@ import cl.anatomix.dto.FichaAsignadaDtos.FichaDocenteDetalleOut;
 import cl.anatomix.dto.FichaAsignadaDtos.FichaDocenteResumenOut;
 import cl.anatomix.dto.FichaAsignadaDtos.FichaEstudianteDetalleOut;
 import cl.anatomix.dto.FichaAsignadaDtos.FichaEstudianteResumenOut;
+import cl.anatomix.dto.PageDto;
 import cl.anatomix.entity.AuditoriaFichaAsignada;
 import cl.anatomix.entity.Curso;
 import cl.anatomix.entity.EstructuraAnatomica;
@@ -29,10 +30,13 @@ import cl.anatomix.validation.SanitizadorApunteHtml;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,18 +75,30 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
     private record ContextoInscripcionDocente(InscripcionCurso inscripcion, Curso curso, Usuario titular, Usuario docente) {}
     private record ReferenciaAnatomica(UUID unidadId, UUID modeloId, UUID estructuraId) {}
 
+    private static final Set<String> ESTADOS_ACTIVOS_FILTRO = Set.of(
+            FichaAsignada.ESTADO_BORRADOR, FichaAsignada.ESTADO_PUBLICADA);
+
     @Override
     @Transactional(readOnly = true)
-    public List<FichaDocenteResumenOut> listarActivasPorInscripcion(UUID docenteActorId, UUID inscripcionId) {
+    public PageDto<FichaDocenteResumenOut> listarActivasPorInscripcion(
+            UUID docenteActorId, UUID inscripcionId, String q, String estado, Pageable pageable) {
         ContextoInscripcionDocente ctx = verificarAccesoInscripcionDocente(docenteActorId, inscripcionId, false);
-        return mapearResumenesDocente(fichas.buscarActivasPorInscripcion(ctx.inscripcion().getId()), ctx);
+        String texto = limpiarBusqueda(q);
+        String filtroEstado = limpiarEstadoActivo(estado);
+        Page<FichaAsignada> pagina = fichas.buscarActivasPorInscripcion(
+                ctx.inscripcion().getId(), filtroEstado, texto, pageable);
+        return mapearPaginaDocente(pagina, ctx);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<FichaDocenteResumenOut> listarEliminadasPorInscripcion(UUID docenteActorId, UUID inscripcionId) {
+    public PageDto<FichaDocenteResumenOut> listarEliminadasPorInscripcion(
+            UUID docenteActorId, UUID inscripcionId, String q, Pageable pageable) {
         ContextoInscripcionDocente ctx = verificarAccesoInscripcionDocente(docenteActorId, inscripcionId, false);
-        return mapearResumenesDocente(fichas.buscarEliminadasPorInscripcion(ctx.inscripcion().getId()), ctx);
+        String texto = limpiarBusqueda(q);
+        Page<FichaAsignada> pagina = fichas.buscarEliminadasPorInscripcion(
+                ctx.inscripcion().getId(), texto, pageable);
+        return mapearPaginaDocente(pagina, ctx);
     }
 
     @Override
@@ -248,29 +264,30 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<FichaEstudianteResumenOut> listarPublicadasEstudiante(UUID estudianteId, UUID cursoId) {
+    public PageDto<FichaEstudianteResumenOut> listarPublicadasEstudiante(
+            UUID estudianteId, UUID cursoId, String q, Pageable pageable) {
         Curso curso = verificarAccesoEstudianteCurso(estudianteId, cursoId);
-        String docenteNombre = usuarios.findById(curso.getDocenteId()).map(Usuario::getNombre).orElse("Docente");
-        List<FichaAsignada> lista = fichas.buscarPublicadasParaEstudianteEnCurso(cursoId, estudianteId);
+        String texto = limpiarBusqueda(q);
+        Page<FichaAsignada> pagina = fichas.buscarPublicadasParaEstudianteEnCurso(cursoId, estudianteId, texto, pageable);
+        List<FichaAsignada> lista = pagina.getContent();
         if (lista.isEmpty()) {
-            return List.of();
+            return PageDto.de(pagina.map(f -> null));
         }
+        String docenteNombre = usuarios.findById(curso.getDocenteId()).map(Usuario::getNombre).orElse("Docente");
         Map<UUID, String> nombresUnidad = cargarNombresUnidades(lista);
         Map<UUID, String> nombresEstructura = cargarNombresEstructuras(lista);
-        return lista.stream()
-                .map(f -> new FichaEstudianteResumenOut(
-                        f.getId(),
-                        f.getCursoId(),
-                        f.getTitulo(),
-                        f.getDescripcion(),
-                        docenteNombre,
-                        f.getUnidadId(),
-                        f.getUnidadId() != null ? nombresUnidad.get(f.getUnidadId()) : null,
-                        f.getEstructuraId(),
-                        f.getEstructuraId() != null ? nombresEstructura.get(f.getEstructuraId()) : null,
-                        f.getCreadoEn(),
-                        f.getActualizadoEn()))
-                .toList();
+        return PageDto.de(pagina.map(f -> new FichaEstudianteResumenOut(
+                f.getId(),
+                f.getCursoId(),
+                f.getTitulo(),
+                f.getDescripcion(),
+                docenteNombre,
+                f.getUnidadId(),
+                f.getUnidadId() != null ? nombresUnidad.get(f.getUnidadId()) : null,
+                f.getEstructuraId(),
+                f.getEstructuraId() != null ? nombresEstructura.get(f.getEstructuraId()) : null,
+                f.getCreadoEn(),
+                f.getActualizadoEn())));
     }
 
     @Override
@@ -428,34 +445,51 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
         return plano.length() <= 200 ? plano : plano.substring(0, 197).trim() + "…";
     }
 
-    private List<FichaDocenteResumenOut> mapearResumenesDocente(
-            List<FichaAsignada> lista, ContextoInscripcionDocente ctx) {
+    private PageDto<FichaDocenteResumenOut> mapearPaginaDocente(
+            Page<FichaAsignada> pagina, ContextoInscripcionDocente ctx) {
+        List<FichaAsignada> lista = pagina.getContent();
         if (lista.isEmpty()) {
-            return List.of();
+            return PageDto.de(pagina.map(f -> null));
         }
         Map<UUID, String> nombresUnidad = cargarNombresUnidades(lista);
         Map<UUID, String> nombresEstructura = cargarNombresEstructuras(lista);
-        return lista.stream()
-                .map(f -> new FichaDocenteResumenOut(
-                        f.getId(),
-                        f.getInscripcionId(),
-                        f.getCursoId(),
-                        ctx.curso().getNombre(),
-                        f.getTitularUsuarioId(),
-                        ctx.titular().getNombre(),
-                        f.getDocenteId(),
-                        f.getTitulo(),
-                        f.getDescripcion(),
-                        f.getEstado(),
-                        f.getUnidadId(),
-                        f.getUnidadId() != null ? nombresUnidad.get(f.getUnidadId()) : null,
-                        f.getEstructuraId(),
-                        f.getEstructuraId() != null ? nombresEstructura.get(f.getEstructuraId()) : null,
-                        f.getVersion(),
-                        f.getCreadoEn(),
-                        f.getActualizadoEn(),
-                        f.getEliminadoEn()))
-                .toList();
+        return PageDto.de(pagina.map(f -> new FichaDocenteResumenOut(
+                f.getId(),
+                f.getInscripcionId(),
+                f.getCursoId(),
+                ctx.curso().getNombre(),
+                f.getTitularUsuarioId(),
+                ctx.titular().getNombre(),
+                f.getDocenteId(),
+                f.getTitulo(),
+                f.getDescripcion(),
+                f.getEstado(),
+                f.getUnidadId(),
+                f.getUnidadId() != null ? nombresUnidad.get(f.getUnidadId()) : null,
+                f.getEstructuraId(),
+                f.getEstructuraId() != null ? nombresEstructura.get(f.getEstructuraId()) : null,
+                f.getVersion(),
+                f.getCreadoEn(),
+                f.getActualizadoEn(),
+                f.getEliminadoEn())));
+    }
+
+    private String limpiarBusqueda(String q) {
+        if (q == null || q.isBlank()) return "";
+        String limpio = q.trim();
+        if (limpio.length() > 160 || limpio.indexOf('\0') >= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Revisa el texto de búsqueda.");
+        }
+        return limpio;
+    }
+
+    private String limpiarEstadoActivo(String estado) {
+        if (estado == null || estado.isBlank()) return "";
+        String limpio = estado.trim().toUpperCase(Locale.ROOT);
+        if (!ESTADOS_ACTIVOS_FILTRO.contains(limpio)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Estado de filtro inválido.");
+        }
+        return limpio;
     }
 
     private FichaDocenteDetalleOut construirDetalleDocente(FichaAsignada f, ContextoInscripcionDocente ctx) {

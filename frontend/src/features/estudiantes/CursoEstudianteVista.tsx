@@ -5,6 +5,7 @@ import {
   type CursoEstudiante,
   type FichaEstudianteDetalle,
   type FichaEstudianteResumen,
+  type Pagina,
 } from '../../lib/api'
 import { sanitizarHtmlApunte } from '../apuntes/sanitizarHtmlApunte'
 import { guardarContextoCursoExplorador, infoVisualAnatomia } from './anatomiaVisual'
@@ -105,30 +106,50 @@ export function CursoEstudianteVista({ cursoId, ir }: { cursoId: string; ir: (de
   const [pestana, setPestana] = useState<PestanaCurso>('resumen')
   const [filtroMaterial, setFiltroMaterial] = useState<FiltroMaterial>('TODOS')
   const [visorMaterial, setVisorMaterial] = useState<MaterialItem | null>(null)
-  const [fichas, setFichas] = useState<FichaEstudianteResumen[]>([])
+  const [paginaFichas, setPaginaFichas] = useState<Pagina<FichaEstudianteResumen> | null>(null)
+  const [errorFichas, setErrorFichas] = useState('')
   const [fichaAbiertaId, setFichaAbiertaId] = useState<string | null>(null)
+  const fichas = paginaFichas?.items ?? []
+  const totalFichas = paginaFichas?.totalElements ?? 0
 
   useEffect(() => {
     let vigente = true
     setCargando(true)
     setError('')
+    setErrorFichas('')
     setPestana('resumen')
     setFiltroMaterial('TODOS')
     setVisorMaterial(null)
     setFichaAbiertaId(null)
+    const vacia: Pagina<FichaEstudianteResumen> = { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }
     Promise.all([
       api<CursoEstudiante>(`/api/me/cursos/${cursoId}`),
-      api<FichaEstudianteResumen[]>(`/api/me/cursos/${cursoId}/fichas`).catch(() => [] as FichaEstudianteResumen[]),
+      api<Pagina<FichaEstudianteResumen>>(`/api/me/cursos/${cursoId}/fichas?page=0&size=10`).catch(err => {
+        if (vigente) setErrorFichas(textoError(err))
+        return vacia
+      }),
     ])
       .then(([datos, fichasCurso]) => {
         if (!vigente) return
         setCurso(datos)
-        setFichas(fichasCurso)
+        setPaginaFichas(fichasCurso)
       })
       .catch(fallo => { if (vigente) setError(textoError(fallo)) })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
   }, [cursoId])
+
+  async function cambiarPaginaFichas(nuevaPagina: number) {
+    setErrorFichas('')
+    try {
+      const datos = await api<Pagina<FichaEstudianteResumen>>(
+        `/api/me/cursos/${cursoId}/fichas?page=${nuevaPagina}&size=10`
+      )
+      setPaginaFichas(datos)
+    } catch (err) {
+      setErrorFichas(textoError(err))
+    }
+  }
 
   useEffect(() => {
     if (!visorMaterial && !fichaAbiertaId) return
@@ -294,7 +315,7 @@ export function CursoEstudianteVista({ cursoId, ir }: { cursoId: string; ir: (de
         ['resumen', 'Resumen', null],
         ['anatomia', 'Anatomía', curso.modelosAnatomicos.length],
         ['materiales', 'Materiales y videos', curso.materiales.length],
-        ['fichas', 'Fichas asignadas', fichas.length],
+        ['fichas', 'Fichas asignadas', totalFichas],
         ['practicas', 'Práctica', curso.practicaCurso.disponible ? 1 : 0],
         ['examen', 'Examen final', curso.examenFinal ? 1 : 0],
       ] as [PestanaCurso, string, number | null][]).map(([id, etiqueta, conteo]) => (
@@ -389,7 +410,7 @@ export function CursoEstudianteVista({ cursoId, ir }: { cursoId: string; ir: (de
             <div className="estPanelHeader">
               <h2>Fichas asignadas</h2>
               <button type="button" className="estLinkAccion" onClick={() => setPestana('fichas')}>
-                Ver todas ({fichas.length}) →
+                Ver todas ({totalFichas}) →
               </button>
             </div>
             {fichas.length === 0 ? (
@@ -677,6 +698,7 @@ export function CursoEstudianteVista({ cursoId, ir }: { cursoId: string; ir: (de
 
     {pestana === 'fichas' && (
       <div id="panel-fichas" role="tabpanel" aria-labelledby="tab-fichas" className="estBloqueSeccion">
+        {errorFichas && <p className="estAlerta error" role="alert">{errorFichas}</p>}
         {fichas.length === 0 ? (
           <article className="estCard estEstadoVacio compact">
             <h2>Sin fichas asignadas publicadas</h2>
@@ -719,6 +741,29 @@ export function CursoEstudianteVista({ cursoId, ir }: { cursoId: string; ir: (de
               </li>
             ))}
           </ul>
+        )}
+        {paginaFichas && paginaFichas.totalPages > 1 && (
+          <nav className="estPaginador" aria-label="Paginación de fichas asignadas">
+            <button
+              type="button"
+              className="estBtnSecundario estBtnChico"
+              disabled={paginaFichas.page === 0}
+              onClick={() => { void cambiarPaginaFichas(Math.max(0, paginaFichas.page - 1)) }}
+            >
+              Anterior
+            </button>
+            <span>
+              Página {paginaFichas.page + 1} de {paginaFichas.totalPages} ({paginaFichas.totalElements})
+            </span>
+            <button
+              type="button"
+              className="estBtnSecundario estBtnChico"
+              disabled={paginaFichas.page + 1 >= paginaFichas.totalPages}
+              onClick={() => { void cambiarPaginaFichas(paginaFichas.page + 1) }}
+            >
+              Siguiente
+            </button>
+          </nav>
         )}
       </div>
     )}

@@ -27,6 +27,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { api, type Actividad, type AdminVideo, type Pagina } from '../../lib/api'
 import { educacion, enfermedadesOculares, type EnfermedadOcular } from './educacion'
 import { IconoEstructuraOjo } from './IconosAnatomiaOjo'
+import { VideosEstructuraPanel } from './VideosEstructuraPanel'
 import { leerContextoCursoExplorador, limpiarContextoCursoExplorador } from '../estudiantes/anatomiaVisual'
 import { prepararApunteDesdeExplorador } from '../apuntes/MisApuntes'
 import {
@@ -564,7 +565,6 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
   const [videoReproduciendo, setVideoReproduciendo] = useState<AdminVideo | null>(null)
   const [enfermedadActiva, setEnfermedadActiva] = useState<EnfermedadOcular | null>(null)
   const [resetSignal, setResetSignal] = useState(0)
-  const [videosPublicados, setVideosPublicados] = useState<AdminVideo[]>([])
   const [cantidadActividades, setCantidadActividades] = useState<number | null>(null)
   const [contextoCurso] = useState(() => leerContextoCursoExplorador())
   const [sesionExploracionId] = useState(() => crearUuidExploracion())
@@ -646,9 +646,6 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
 
   useEffect(() => {
     let vigente = true
-    api<AdminVideo[]>(`/api/videos/publicados?unidadId=${UNIDAD_OJO_ID}`)
-      .then(lista => { if (vigente) setVideosPublicados(lista) })
-      .catch(() => { if (vigente) setVideosPublicados([]) })
     api<Pagina<Actividad>>('/api/actividades/publicadas?page=0&size=1')
       .then(pagina => { if (vigente) setCantidadActividades(pagina.totalElements) })
       .catch(() => { if (vigente) setCantidadActividades(null) })
@@ -733,14 +730,6 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
       .map(id => enfermedadesOculares[id])
       .filter((e): e is EnfermedadOcular => Boolean(e))
   }, [info])
-
-  const videoEstructura = useMemo(() => {
-    if (!info || videosPublicados.length === 0) return null
-    const objetivo = normalizar(info.nombre)
-    return videosPublicados.find(v => v.estructuraNombre && normalizar(v.estructuraNombre) === objetivo)
-      ?? videosPublicados.find(v => !v.estructuraId)
-      ?? null
-  }, [info, videosPublicados])
 
   function select(id: string, origenSeleccion: 'lista' | 'modelo_3d' | 'visor_ampliado' = 'modelo_3d') {
     setSelected(id)
@@ -1403,41 +1392,13 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
                 </div>
               </div>
 
-              {videoEstructura ? (
-                <button
-                  type="button"
-                  className="expVideoCard disponible"
-                  onClick={() => setVideoReproduciendo(videoEstructura)}
-                >
-                  <span className="expVideoThumb" aria-hidden="true">
-                    <span className="expPlayCirculo">
-                      <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true">
-                        <polygon points="6 4 20 12 6 20 6 4" />
-                      </svg>
-                    </span>
-                  </span>
-                  <span className="expVideoMeta">
-                    <strong>Video explicativo</strong>
-                    <small>{videoEstructura.titulo}</small>
-                  </span>
-                </button>
-              ) : (
-                <div className="expVideoCard proximo" aria-label="Video explicativo próximamente">
-                  <span className="expVideoThumb" aria-hidden="true">
-                    <span className="expPlayCirculo">
-                      <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true">
-                        <polygon points="6 4 20 12 6 20 6 4" />
-                      </svg>
-                    </span>
-                  </span>
-                  <span className="expVideoMeta">
-                    <span className="expVideoMetaTop">
-                      <strong>Video explicativo</strong>
-                      <span className="expVideoProximoBadge">Próximamente</span>
-                    </span>
-                    <small>Próximamente incorporaremos videos para complementar tu aprendizaje.</small>
-                  </span>
-                </div>
+              {selected && (
+                <VideosEstructuraPanel
+                  key={selected}
+                  unidadId={UNIDAD_OJO_ID}
+                  estructuraMeshKey={selected}
+                  onReproducir={setVideoReproduciendo}
+                />
               )}
             </>
           )}

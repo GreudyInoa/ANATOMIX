@@ -102,8 +102,6 @@ public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
             @Param("unidadId") UUID unidadId,
             Pageable pageable);
 
-    List<Actividad> findByOrigenAndModoAndEstadoOrderByEliminadoEnDesc(String origen, String modo, String estado);
-
     long countByOrigenAndModoAndEstado(String origen, String modo, String estado);
 
     long countByOrigenAndModoAndEstadoNot(String origen, String modo, String estado);

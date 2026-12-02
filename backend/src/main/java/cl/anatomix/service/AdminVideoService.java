@@ -2,7 +2,6 @@ package cl.anatomix.service;
 
 import cl.anatomix.dto.AdminDtos;
 import cl.anatomix.dto.PageDto;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 
@@ -13,5 +12,12 @@ public interface AdminVideoService {
     AdminDtos.VideoOut editar(UUID actor, UUID id, AdminDtos.VideoIn entrada);
     AdminDtos.VideoOut cambiarEstado(UUID actor, UUID id, long version, String accion);
     void eliminar(UUID actor, UUID id);
-    List<AdminDtos.VideoOut> listarPublicados(UUID actor, UUID unidadId, UUID estructuraId);
+    PageDto<AdminDtos.VideoOut> listarPublicados(
+            UUID actor,
+            UUID unidadId,
+            UUID estructuraId,
+            String estructuraMeshKey,
+            boolean soloGenerales,
+            String q,
+            Pageable pagina);
 }

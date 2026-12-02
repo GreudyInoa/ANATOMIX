@@ -4,22 +4,23 @@ import cl.anatomix.dto.AdminDtos;
 import cl.anatomix.dto.PageDto;
 import cl.anatomix.entity.Actividad;
 import cl.anatomix.entity.AuditoriaAdmin;
-import cl.anatomix.entity.AuditoriaPapeleraCurso;
-import cl.anatomix.entity.AuditoriaRecuperacionAdmin;
+import cl.anatomix.entity.AuditoriaConsolidada;
 import cl.anatomix.entity.EstadoSolicitud;
+import cl.anatomix.entity.EstructuraAnatomica;
 import cl.anatomix.entity.ModeloAnatomico;
 import cl.anatomix.entity.PerfilDocente;
+import cl.anatomix.entity.RecursoEducativo;
 import cl.anatomix.entity.SolicitudDocente;
 import cl.anatomix.entity.UnidadAnatomica;
 import cl.anatomix.entity.Usuario;
 import cl.anatomix.entity.VideoEducativo;
 import cl.anatomix.repository.ActividadRepository;
 import cl.anatomix.repository.AuditoriaAdminRepository;
-import cl.anatomix.repository.AuditoriaPapeleraCursoRepository;
-import cl.anatomix.repository.AuditoriaRecuperacionAdminRepository;
+import cl.anatomix.repository.AuditoriaConsolidadaRepository;
 import cl.anatomix.repository.EstructuraAnatomicaRepository;
 import cl.anatomix.repository.ModeloAnatomicoRepository;
 import cl.anatomix.repository.PerfilDocenteRepository;
+import cl.anatomix.repository.RecursoEducativoRepository;
 import cl.anatomix.repository.SolicitudDocenteRepository;
 import cl.anatomix.repository.UnidadAnatomicaRepository;
 import cl.anatomix.repository.UsuarioRepository;
@@ -30,13 +31,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -54,18 +54,20 @@ public class AdminPanelServiceImpl implements AdminPanelService {
     private static final Set<String> ROLES_FILTRO = Set.of("ESTUDIANTE", "DOCENTE", "ADMIN");
     private static final Set<String> ESTADOS_USUARIO = Set.of("ACTIVO", "BLOQUEADO", "ELIMINADO");
     private static final Set<String> ORDENES_USUARIO = Set.of("creadoEn", "nombre", "emailNormalizado");
+    private static final Set<String> ORDENES_PAPELERA = Set.of("eliminadoEn", "titulo", "actualizadoEn", "creadoEn");
+    private static final Set<String> ORDENES_AUDITORIA = Set.of("ocurridoEn", "accion", "recursoTipo");
 
     private final UsuarioRepository usuarios;
     private final PerfilDocenteRepository perfilesDocente;
     private final SolicitudDocenteRepository solicitudes;
     private final ActividadRepository actividades;
     private final VideoEducativoRepository videos;
+    private final RecursoEducativoRepository recursosEducativos;
     private final UnidadAnatomicaRepository unidades;
     private final ModeloAnatomicoRepository modelos;
     private final EstructuraAnatomicaRepository estructuras;
     private final AuditoriaAdminRepository auditoriaAdmin;
-    private final AuditoriaRecuperacionAdminRepository auditoriaRecuperacion;
-    private final AuditoriaPapeleraCursoRepository auditoriaPapeleraCurso;
+    private final AuditoriaConsolidadaRepository auditoriaConsolidada;
 
     public AdminPanelServiceImpl(
             UsuarioRepository usuarios,
@@ -73,23 +75,23 @@ public class AdminPanelServiceImpl implements AdminPanelService {
             SolicitudDocenteRepository solicitudes,
             ActividadRepository actividades,
             VideoEducativoRepository videos,
+            RecursoEducativoRepository recursosEducativos,
             UnidadAnatomicaRepository unidades,
             ModeloAnatomicoRepository modelos,
             EstructuraAnatomicaRepository estructuras,
             AuditoriaAdminRepository auditoriaAdmin,
-            AuditoriaRecuperacionAdminRepository auditoriaRecuperacion,
-            AuditoriaPapeleraCursoRepository auditoriaPapeleraCurso) {
+            AuditoriaConsolidadaRepository auditoriaConsolidada) {
         this.usuarios = usuarios;
         this.perfilesDocente = perfilesDocente;
         this.solicitudes = solicitudes;
         this.actividades = actividades;
         this.videos = videos;
+        this.recursosEducativos = recursosEducativos;
         this.unidades = unidades;
         this.modelos = modelos;
         this.estructuras = estructuras;
         this.auditoriaAdmin = auditoriaAdmin;
-        this.auditoriaRecuperacion = auditoriaRecuperacion;
-        this.auditoriaPapeleraCurso = auditoriaPapeleraCurso;
+        this.auditoriaConsolidada = auditoriaConsolidada;
     }
 
     @Override
@@ -112,7 +114,11 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         long vidTotal = videos.countByEstadoNot(VideoEducativo.ESTADO_ELIMINADA);
         long vidPapelera = videos.countByEstado(VideoEducativo.ESTADO_ELIMINADA);
 
-        List<AdminDtos.AuditoriaItemOut> recientes = consolidarAuditoria().stream().limit(6).toList();
+        List<AdminDtos.AuditoriaItemOut> recientes = auditoriaConsolidada
+                .findTop6ByOrderByOcurridoEnDescIdAsc()
+                .stream()
+                .map(this::mapearAuditoria)
+                .toList();
         return new AdminDtos.ResumenPanelOut(
                 totalUsuarios,
                 docentesVigentes,
@@ -145,11 +151,16 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         if (page < 0 || size < 1 || size > 50) {
             throw error(HttpStatus.BAD_REQUEST, "Revisa la paginación solicitada.");
         }
-        Sort orden = resolverOrdenUsuario(sort);
+        Sort orden = resolverOrden(sort, "creadoEn,desc", ORDENES_USUARIO, false);
         Page<Usuario> pagina = usuarios.buscarAdmin(texto, filtroRol, filtroEstado, PageRequest.of(page, size, orden));
         List<UUID> ids = pagina.getContent().stream().map(Usuario::getId).toList();
+        Map<UUID, Set<String>> rolesPorUsuario = new HashMap<>();
         Map<UUID, SolicitudDocente> ultimaPorUsuario = new HashMap<>();
         if (!ids.isEmpty()) {
+            for (Object[] fila : usuarios.buscarRolesPorUsuarioIds(ids)) {
+                rolesPorUsuario.computeIfAbsent((UUID) fila[0], k -> new HashSet<>())
+                        .add((String) fila[1]);
+            }
             for (SolicitudDocente s : solicitudes.findBySolicitanteIdInOrderByCreadoEnDescIdDesc(ids)) {
                 ultimaPorUsuario.putIfAbsent(s.getSolicitanteId(), s);
             }
@@ -160,7 +171,7 @@ public class AdminPanelServiceImpl implements AdminPanelService {
                     u.getId(),
                     u.getNombre(),
                     u.getEmailNormalizado(),
-                    ordenarRoles(u.getRoles()),
+                    ordenarRoles(rolesPorUsuario.getOrDefault(u.getId(), Set.of())),
                     u.getEstado(),
                     u.getCreadoEn(),
                     ultima != null,
@@ -203,7 +214,12 @@ public class AdminPanelServiceImpl implements AdminPanelService {
     @PreAuthorize(COMO_ADMIN)
     public AdminDtos.CatalogoAdminOut catalogo(UUID actor) {
         adminVigente(actor);
-        List<UnidadAnatomica> todasUnidades = unidades.findAll(Sort.by(Sort.Direction.ASC, "nombre"));
+        List<UnidadAnatomica> todasUnidades = unidades.findAll(
+                Sort.by(Sort.Order.asc("nombre"), Sort.Order.asc("id")));
+        if (todasUnidades.isEmpty()) {
+            return new AdminDtos.CatalogoAdminOut(List.of());
+        }
+
         Map<UUID, Long> actPorUnidad = new HashMap<>();
         for (Object[] fila : actividades.contarGeneralesPublicadasPorUnidad()) {
             actPorUnidad.put((UUID) fila[0], ((Number) fila[1]).longValue());
@@ -213,36 +229,47 @@ public class AdminPanelServiceImpl implements AdminPanelService {
             vidPorUnidad.put((UUID) fila[0], ((Number) fila[1]).longValue());
         }
 
-        List<AdminDtos.UnidadCatalogoOut> salida = todasUnidades.stream().map(u -> {
-            List<AdminDtos.ModeloCatalogoOut> listaModelos = modelos
-                    .findByUnidadIdOrderByVersionActivoDesc(u.getId())
-                    .stream()
-                    .map(m -> new AdminDtos.ModeloCatalogoOut(
+        List<UUID> unidadIds = todasUnidades.stream().map(UnidadAnatomica::getId).toList();
+        List<ModeloAnatomico> todosModelos = modelos.findByUnidadIdInOrderByVersionActivoDescIdAsc(unidadIds);
+        Map<UUID, List<AdminDtos.EstructuraCatalogoOut>> estructurasPorModelo = new LinkedHashMap<>();
+        if (!todosModelos.isEmpty()) {
+            List<UUID> modeloIds = todosModelos.stream().map(ModeloAnatomico::getId).toList();
+            for (EstructuraAnatomica e : estructuras.findByModeloIdInOrderByOrdenAscIdAsc(modeloIds)) {
+                estructurasPorModelo.computeIfAbsent(e.getModeloId(), k -> new ArrayList<>())
+                        .add(new AdminDtos.EstructuraCatalogoOut(
+                                e.getId(), e.getMeshKey(), e.getNombre(), e.getOrden()));
+            }
+        }
+
+        Map<UUID, List<AdminDtos.ModeloCatalogoOut>> modelosPorUnidad = new LinkedHashMap<>();
+        for (ModeloAnatomico m : todosModelos) {
+            modelosPorUnidad.computeIfAbsent(m.getUnidadId(), k -> new ArrayList<>())
+                    .add(new AdminDtos.ModeloCatalogoOut(
                             m.getId(),
                             m.getVersionActivo(),
                             m.getEstado(),
                             m.getAutor(),
                             m.getLicencia(),
-                            estructuras.findByModeloIdOrderByOrdenAsc(m.getId()).stream()
-                                    .map(e -> new AdminDtos.EstructuraCatalogoOut(
-                                            e.getId(), e.getMeshKey(), e.getNombre(), e.getOrden()))
-                                    .toList()))
-                    .toList();
-            return new AdminDtos.UnidadCatalogoOut(
-                    u.getId(),
-                    u.getNombre(),
-                    u.getSlug(),
-                    u.getEstado(),
-                    actPorUnidad.getOrDefault(u.getId(), 0L),
-                    vidPorUnidad.getOrDefault(u.getId(), 0L),
-                    listaModelos);
-        }).toList();
+                            estructurasPorModelo.getOrDefault(m.getId(), List.of())));
+        }
+
+        List<AdminDtos.UnidadCatalogoOut> salida = todasUnidades.stream()
+                .map(u -> new AdminDtos.UnidadCatalogoOut(
+                        u.getId(),
+                        u.getNombre(),
+                        u.getSlug(),
+                        u.getEstado(),
+                        actPorUnidad.getOrDefault(u.getId(), 0L),
+                        vidPorUnidad.getOrDefault(u.getId(), 0L),
+                        modelosPorUnidad.getOrDefault(u.getId(), List.of())))
+                .toList();
         return new AdminDtos.CatalogoAdminOut(salida);
     }
 
     @Override
     @PreAuthorize(COMO_ADMIN)
-    public PageDto<AdminDtos.PapeleraItemOut> listarPapelera(UUID actor, String tipo, String q, int page, int size) {
+    public PageDto<AdminDtos.PapeleraItemOut> listarPapelera(
+            UUID actor, String tipo, String q, int page, int size, String sort) {
         adminVigente(actor);
         if (page < 0 || size < 1 || size > 50) {
             throw error(HttpStatus.BAD_REQUEST, "Revisa la paginación solicitada.");
@@ -251,26 +278,23 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         if (!filtroTipo.isEmpty() && !Set.of("ACTIVIDAD_GENERAL", "VIDEO_GENERAL").contains(filtroTipo)) {
             throw error(HttpStatus.BAD_REQUEST, "Tipo de recurso inválido.");
         }
-        String texto = limpiarTexto(q, 160).toLowerCase(Locale.ROOT);
+        String texto = limpiarTexto(q, 160);
+        Sort orden = resolverOrden(sort, "eliminadoEn,desc", ORDENES_PAPELERA, true);
 
-        List<Actividad> actEliminadas = filtroTipo.isEmpty() || "ACTIVIDAD_GENERAL".equals(filtroTipo)
-                ? actividades.findByOrigenAndModoAndEstadoOrderByEliminadoEnDesc(
-                        Actividad.ORIGEN_ADMIN, Actividad.MODO_PUBLICA, Actividad.ESTADO_ELIMINADA)
-                : List.of();
-        List<VideoEducativo> vidEliminados = filtroTipo.isEmpty() || "VIDEO_GENERAL".equals(filtroTipo)
-                ? videos.findByEstadoOrderByEliminadoEnDesc(VideoEducativo.ESTADO_ELIMINADA)
-                : List.of();
+        Page<RecursoEducativo> pagina = recursosEducativos.buscarPapeleraAdmin(
+                filtroTipo, texto, PageRequest.of(page, size, orden));
+        List<RecursoEducativo> contenido = pagina.getContent();
+        if (contenido.isEmpty()) {
+            return PageDto.de(pagina.map(r -> null));
+        }
 
         Set<UUID> unidadIds = new HashSet<>();
         Set<UUID> actorIds = new HashSet<>();
-        actEliminadas.forEach(a -> {
-            if (a.getUnidadId() != null) unidadIds.add(a.getUnidadId());
-            if (a.getEliminadoPor() != null) actorIds.add(a.getEliminadoPor());
-        });
-        vidEliminados.forEach(v -> {
-            if (v.getUnidadId() != null) unidadIds.add(v.getUnidadId());
-            if (v.getEliminadoPor() != null) actorIds.add(v.getEliminadoPor());
-        });
+        for (RecursoEducativo r : contenido) {
+            UUID unidadId = extraerUnidadId(r);
+            if (unidadId != null) unidadIds.add(unidadId);
+            if (r.getEliminadoPor() != null) actorIds.add(r.getEliminadoPor());
+        }
 
         Map<UUID, String> unidadNombre = unidadIds.isEmpty() ? Map.of()
                 : unidades.findAllById(unidadIds).stream()
@@ -279,36 +303,19 @@ public class AdminPanelServiceImpl implements AdminPanelService {
                 : usuarios.findAllByIdIn(actorIds).stream()
                         .collect(Collectors.toMap(Usuario::getId, Usuario::getNombre));
 
-        List<AdminDtos.PapeleraItemOut> todos = new ArrayList<>();
-        for (Actividad a : actEliminadas) {
-            if (!texto.isEmpty() && !a.getTitulo().toLowerCase(Locale.ROOT).contains(texto)) continue;
-            todos.add(new AdminDtos.PapeleraItemOut(
-                    a.getId(),
-                    "ACTIVIDAD_GENERAL",
-                    a.getTitulo(),
-                    a.getEstado(),
-                    unidadNombre.getOrDefault(a.getUnidadId(), "Ojo humano"),
-                    a.getEliminadoEn(),
-                    a.getEliminadoPor() != null ? actorNombre.get(a.getEliminadoPor()) : null,
-                    a.getVersion()));
-        }
-        for (VideoEducativo v : vidEliminados) {
-            if (!texto.isEmpty() && !v.getTitulo().toLowerCase(Locale.ROOT).contains(texto)) continue;
-            todos.add(new AdminDtos.PapeleraItemOut(
-                    v.getId(),
-                    "VIDEO_GENERAL",
-                    v.getTitulo(),
-                    v.getEstado(),
-                    unidadNombre.getOrDefault(v.getUnidadId(), "Unidad anatómica"),
-                    v.getEliminadoEn(),
-                    v.getEliminadoPor() != null ? actorNombre.get(v.getEliminadoPor()) : null,
-                    v.getVersion()));
-        }
-
-        todos.sort(Comparator.comparing(
-                AdminDtos.PapeleraItemOut::eliminadoEn,
-                Comparator.nullsLast(Comparator.reverseOrder())));
-        return paginarMemoria(todos, page, size);
+        return PageDto.de(pagina.map(r -> {
+            boolean esVideo = r instanceof VideoEducativo;
+            UUID unidadId = extraerUnidadId(r);
+            return new AdminDtos.PapeleraItemOut(
+                    r.getId(),
+                    esVideo ? "VIDEO_GENERAL" : "ACTIVIDAD_GENERAL",
+                    r.getTitulo(),
+                    r.getEstado(),
+                    unidadNombre.getOrDefault(unidadId, esVideo ? "Unidad anatómica" : "Ojo humano"),
+                    r.getEliminadoEn(),
+                    r.getEliminadoPor() != null ? actorNombre.get(r.getEliminadoPor()) : null,
+                    r.getVersion());
+        }));
     }
 
     @Override
@@ -364,7 +371,7 @@ public class AdminPanelServiceImpl implements AdminPanelService {
     @Override
     @PreAuthorize(COMO_ADMIN)
     public PageDto<AdminDtos.AuditoriaItemOut> listarAuditoria(UUID actor, String q, String accion, String recursoTipo,
-            UUID actorFiltro, Instant desde, Instant hasta, int page, int size) {
+            UUID actorFiltro, Instant desde, Instant hasta, int page, int size, String sort) {
         adminVigente(actor);
         if (page < 0 || size < 1 || size > 50) {
             throw error(HttpStatus.BAD_REQUEST, "Revisa la paginación solicitada.");
@@ -372,154 +379,34 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         String texto = limpiarTexto(q, 160).toLowerCase(Locale.ROOT);
         String filtroAccion = accion == null ? "" : accion.trim().toUpperCase(Locale.ROOT);
         String filtroTipo = recursoTipo == null ? "" : recursoTipo.trim().toUpperCase(Locale.ROOT);
+        Sort orden = resolverOrden(sort, "ocurridoEn,desc", ORDENES_AUDITORIA, false);
 
-        List<AdminDtos.AuditoriaItemOut> filtrados = consolidarAuditoria().stream()
-                .filter(item -> filtroAccion.isEmpty() || filtroAccion.equalsIgnoreCase(item.accion()))
-                .filter(item -> filtroTipo.isEmpty() || filtroTipo.equalsIgnoreCase(item.recursoTipo()))
-                .filter(item -> actorFiltro == null || Objects.equals(actorFiltro, item.actorId()))
-                .filter(item -> desde == null || !item.ocurridoEn().isBefore(desde))
-                .filter(item -> hasta == null || !item.ocurridoEn().isAfter(hasta))
-                .filter(item -> texto.isEmpty() || coincideAuditoria(item, texto))
-                .toList();
-        return paginarMemoria(filtrados, page, size);
+        Page<AuditoriaConsolidada> pagina = auditoriaConsolidada.buscar(
+                texto, filtroAccion, filtroTipo, actorFiltro, desde, hasta, PageRequest.of(page, size, orden));
+        return PageDto.de(pagina.map(this::mapearAuditoria));
     }
 
-    private List<AdminDtos.AuditoriaItemOut> consolidarAuditoria() {
-        List<AuditoriaAdmin> regsAdmin = auditoriaAdmin.findAllByOrderByOcurridoEnDescIdAsc();
-        List<SolicitudDocente> decisiones = solicitudes.findByDecididoEnIsNotNullOrderByDecididoEnDesc();
-        List<AuditoriaRecuperacionAdmin> recuperaciones = auditoriaRecuperacion.findAllByOrderByRecuperadoEnDesc();
-        List<AuditoriaPapeleraCurso> papeleraCursos = auditoriaPapeleraCurso.findAllByOrderByOcurridoEnDescIdAsc();
-
-        Set<UUID> solicitudesYaEnAudit = regsAdmin.stream()
-                .filter(r -> "SOLICITUD_DOCENTE".equals(r.getRecursoTipo()) && r.getRecursoId() != null)
-                .map(AuditoriaAdmin::getRecursoId)
-                .collect(Collectors.toSet());
-
-        Set<UUID> usuarioIds = new HashSet<>();
-        regsAdmin.forEach(r -> { if (r.getActorUsuarioId() != null) usuarioIds.add(r.getActorUsuarioId()); });
-        decisiones.forEach(s -> {
-            usuarioIds.add(s.getSolicitanteId());
-            if (s.getDecididoPor() != null) usuarioIds.add(s.getDecididoPor());
-        });
-        recuperaciones.forEach(r -> usuarioIds.add(r.getUsuarioId()));
-        papeleraCursos.forEach(p -> { if (p.getActorUsuarioId() != null) usuarioIds.add(p.getActorUsuarioId()); });
-
-        Map<UUID, Usuario> mapaUsuarios = usuarioIds.isEmpty() ? Map.of()
-                : usuarios.findAllByIdIn(usuarioIds).stream()
-                        .collect(Collectors.toMap(Usuario::getId, Function.identity()));
-
-        List<AdminDtos.AuditoriaItemOut> lista = new ArrayList<>();
-        for (AuditoriaAdmin r : regsAdmin) {
-            Usuario actor = r.getActorUsuarioId() != null ? mapaUsuarios.get(r.getActorUsuarioId()) : null;
-            lista.add(new AdminDtos.AuditoriaItemOut(
-                    r.getId(),
-                    r.getOcurridoEn(),
-                    r.getActorUsuarioId(),
-                    actor != null ? actor.getNombre() : null,
-                    r.getActorSistema(),
-                    r.getAccion(),
-                    r.getRecursoTipo(),
-                    r.getRecursoId(),
-                    r.getRecursoNombre(),
-                    r.getEstadoAnterior(),
-                    r.getEstadoNuevo(),
-                    r.getObservacion(),
-                    "AUDITORIA_ADMIN"));
-        }
-
-        for (SolicitudDocente s : decisiones) {
-            if (solicitudesYaEnAudit.contains(s.getId())) continue;
-            Usuario revisor = s.getDecididoPor() != null ? mapaUsuarios.get(s.getDecididoPor()) : null;
-            Usuario solicitante = mapaUsuarios.get(s.getSolicitanteId());
-            String accion = switch (s.getEstado()) {
-                case APROBADA -> "SOLICITUD_APROBADA";
-                case RECHAZADA -> "SOLICITUD_RECHAZADA";
-                case CORRECCION_SOLICITADA -> "SOLICITUD_CORRECCION";
-                default -> "SOLICITUD_DECISION";
-            };
-            String nombreRecurso = solicitante != null
-                    ? solicitante.getNombre() + " · " + s.getInstitucion()
-                    : s.getInstitucion();
-            lista.add(new AdminDtos.AuditoriaItemOut(
-                    s.getId(),
-                    s.getDecididoEn(),
-                    s.getDecididoPor(),
-                    revisor != null ? revisor.getNombre() : null,
-                    null,
-                    accion,
-                    "SOLICITUD_DOCENTE",
-                    s.getId(),
-                    nombreRecurso,
-                    EstadoSolicitud.PENDIENTE.name(),
-                    s.getEstado().name(),
-                    s.getMotivoDecision(),
-                    "SOLICITUD_DOCENTE"));
-        }
-
-        for (AuditoriaRecuperacionAdmin r : recuperaciones) {
-            Usuario afectado = mapaUsuarios.get(r.getUsuarioId());
-            lista.add(new AdminDtos.AuditoriaItemOut(
-                    r.getId(),
-                    r.getRecuperadoEn(),
-                    r.getUsuarioId(),
-                    afectado != null ? afectado.getNombre() : null,
-                    "CLI local (" + r.getOperador() + ")",
-                    "RECUPERACION_ADMIN",
-                    "CUENTA_ADMIN",
-                    r.getUsuarioId(),
-                    afectado != null ? afectado.getEmailNormalizado() : "Cuenta administrativa",
-                    null,
-                    "SESIONES_ROTADAS",
-                    "Recuperación local ejecutada por operador autorizado.",
-                    "AUDITORIA_RECUPERACION"));
-        }
-
-        for (AuditoriaPapeleraCurso p : papeleraCursos) {
-            Usuario actor = p.getActorUsuarioId() != null ? mapaUsuarios.get(p.getActorUsuarioId()) : null;
-            lista.add(new AdminDtos.AuditoriaItemOut(
-                    p.getId(),
-                    p.getOcurridoEn(),
-                    p.getActorUsuarioId(),
-                    actor != null ? actor.getNombre() : null,
-                    p.getActorSistema(),
-                    p.getAccion(),
-                    "PAPELERA_CURSO",
-                    p.getCursoId(),
-                    p.getCursoNombre(),
-                    null,
-                    p.getAccion(),
-                    p.getDetalle(),
-                    "AUDITORIA_PAPELERA_CURSO"));
-        }
-
-        lista.sort(Comparator.comparing(
-                AdminDtos.AuditoriaItemOut::ocurridoEn,
-                Comparator.nullsLast(Comparator.reverseOrder())));
-        return lista;
+    private UUID extraerUnidadId(RecursoEducativo recurso) {
+        if (recurso instanceof Actividad a) return a.getUnidadId();
+        if (recurso instanceof VideoEducativo v) return v.getUnidadId();
+        return null;
     }
 
-    private boolean coincideAuditoria(AdminDtos.AuditoriaItemOut item, String texto) {
-        return contiene(item.actorNombre(), texto)
-                || contiene(item.actorSistema(), texto)
-                || contiene(item.accion(), texto)
-                || contiene(item.recursoTipo(), texto)
-                || contiene(item.recursoNombre(), texto)
-                || contiene(item.observacion(), texto);
-    }
-
-    private boolean contiene(String valor, String texto) {
-        return valor != null && valor.toLowerCase(Locale.ROOT).contains(texto);
-    }
-
-    private <T> PageDto<T> paginarMemoria(List<T> items, int page, int size) {
-        long total = items.size();
-        int totalPages = total == 0 ? 0 : (int) Math.ceil((double) total / size);
-        int desde = page * size;
-        if (desde >= items.size()) {
-            return new PageDto<>(List.of(), page, size, total, totalPages);
-        }
-        int hasta = Math.min(desde + size, items.size());
-        return new PageDto<>(items.subList(desde, hasta), page, size, total, totalPages);
+    private AdminDtos.AuditoriaItemOut mapearAuditoria(AuditoriaConsolidada item) {
+        return new AdminDtos.AuditoriaItemOut(
+                item.getId(),
+                item.getOcurridoEn(),
+                item.getActorId(),
+                item.getActorNombre(),
+                item.getActorSistema(),
+                item.getAccion(),
+                item.getRecursoTipo(),
+                item.getRecursoId(),
+                item.getRecursoNombre(),
+                item.getEstadoAnterior(),
+                item.getEstadoNuevo(),
+                item.getObservacion(),
+                item.getFuente());
     }
 
     private List<String> ordenarRoles(Set<String> roles) {
@@ -532,15 +419,19 @@ public class AdminPanelServiceImpl implements AdminPanelService {
                 .toList();
     }
 
-    private Sort resolverOrdenUsuario(String sort) {
-        String valor = sort == null || sort.isBlank() ? "creadoEn,desc" : sort;
+    private Sort resolverOrden(String sort, String defecto, Set<String> camposPermitidos, boolean nullsLastFecha) {
+        String valor = sort == null || sort.isBlank() ? defecto : sort;
         String[] partes = valor.split(",", -1);
-        if (partes.length != 2 || !ORDENES_USUARIO.contains(partes[0])) {
+        if (partes.length != 2 || !camposPermitidos.contains(partes[0])) {
             throw error(HttpStatus.BAD_REQUEST, "Orden de listado inválido.");
         }
         Sort.Direction direccion = Sort.Direction.fromOptionalString(partes[1])
                 .orElseThrow(() -> error(HttpStatus.BAD_REQUEST, "Dirección de orden inválida."));
-        return Sort.by(direccion, partes[0]).and(Sort.by("id"));
+        Sort.Order principal = new Sort.Order(direccion, partes[0]);
+        if (nullsLastFecha && "eliminadoEn".equals(partes[0])) {
+            principal = principal.nullsLast();
+        }
+        return Sort.by(principal, Sort.Order.asc("id"));
     }
 
     private void adminVigente(UUID actor) {
