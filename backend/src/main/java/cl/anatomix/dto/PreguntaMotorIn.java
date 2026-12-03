@@ -13,6 +13,13 @@ import java.util.List;
  * Contrato común extensible de entrada para preguntas del motor compartido de ANATOMIX.
  * En el alcance EVA2 admite exclusivamente {@code ALTERNATIVAS} (una o varias respuestas correctas)
  * y {@code VERDADERO_FALSO}.
+ *
+ * @param tipo modalidad de la pregunta ({@code ALTERNATIVAS} o {@code VERDADERO_FALSO}).
+ * @param enunciado enunciado de la pregunta.
+ * @param explicacion retroalimentación educativa opcional.
+ * @param puntos puntaje asignado a la pregunta (mayor que cero).
+ * @param seleccionMultiple indica si admite múltiples alternativas correctas.
+ * @param opciones lista de alternativas de respuesta (entre 2 y 6).
  */
 public record PreguntaMotorIn(
         @NotBlank(message = "Selecciona la modalidad de la pregunta.")

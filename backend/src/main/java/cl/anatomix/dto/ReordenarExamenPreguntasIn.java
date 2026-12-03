@@ -5,7 +5,12 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 
-/** Entrada para reordenar preguntas del examen final con control de versión optimista. */
+/**
+ * Entrada para reordenar preguntas del examen final con control de versión optimista.
+ *
+ * @param version versión optimista vigente del examen.
+ * @param preguntaIds lista completa y sin duplicados de identificadores de pregunta en el nuevo orden.
+ */
 public record ReordenarExamenPreguntasIn(
         @NotNull(message = "Indica la versión del examen.")
         Long version,

@@ -12,6 +12,7 @@ import cl.anatomix.repository.UsuarioRepository;
 import cl.anatomix.service.ActividadService;
 import cl.anatomix.service.MotorPreguntasService;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -187,7 +188,7 @@ public class ActividadServiceImpl implements ActividadService {
         if (publicada) {
             validarCompleta(actividad);
         }
-        actividad.publicar(publicada);
+        actividad.publicar(actor, publicada);
         Actividad guardada = guardar(actividad);
         ContextoSalida ctx = cargarContexto(List.of(guardada));
         return salida(guardada, ctx, true, true);
@@ -216,50 +217,95 @@ public class ActividadServiceImpl implements ActividadService {
     /**
      * {@inheritDoc}
      *
-     * <p>Persiste el {@link IntentoActividad} calificado con {@code saveAndFlush} dentro de la transacción.
+     * <p>Delega validación y calificación determinista en {@link MotorPreguntasService} para
+     * soportar alternativas simples, selección múltiple y verdadero/falso con persistencia
+     * compatible con {@code EvaluacionIntentoService} mediante {@code saveAndFlush}.
      */
     @Override
     @Transactional
     public IntentoActividadOut responder(UUID actor, UUID id, IntentoActividadIn entrada) {
+        usuarioActivo(actor);
         Actividad actividad = existente(id);
         if (!Actividad.ESTADO_PUBLICADA.equals(actividad.getEstado())
                 || !Actividad.MODO_PUBLICA.equals(actividad.getModo())) {
             throw error(HttpStatus.FORBIDDEN, "Actividad no disponible.");
         }
-        if (intentos.existsByUsuarioIdAndActividadId(actor, id)) {
+        if (actividad.getPreguntas().isEmpty()) {
+            throw error(HttpStatus.CONFLICT, "La actividad aún no contiene preguntas.");
+        }
+        if (intentos.contarEnContexto(actor, id, null) > 0) {
             throw error(HttpStatus.CONFLICT, "Ya entregaste esta actividad.");
         }
-        Map<UUID, UUID> elegidas = new HashMap<>();
-        for (var r : entrada.respuestas()) {
-            if (elegidas.putIfAbsent(r.preguntaId(), r.opcionId()) != null) {
-                throw error(HttpStatus.BAD_REQUEST, "Cada pregunta debe responderse una vez.");
+
+        List<RespuestaEvaluacionIn> respuestasMotor = convertirRespuestasDirectas(entrada);
+        MotorPreguntasService.ResultadoCorreccion correccion = motorPreguntas.corregirRespuestas(
+                actividad, respuestasMotor, true);
+
+        Boolean aprobado = calcularAprobacion(actividad, correccion.puntajeObtenido(), correccion.puntajeMaximo());
+        IntentoActividad intento = IntentoActividad.iniciar(
+                actor, actividad, null, 1, null, correccion.puntajeMaximo());
+        intento.entregar(correccion.puntajeObtenido(), correccion.puntajeMaximo(), aprobado, correccion.respuestas());
+        try {
+            intentos.saveAndFlush(intento);
+        } catch (DataIntegrityViolationException ex) {
+            throw error(HttpStatus.CONFLICT, "Ya entregaste esta actividad.");
+        }
+
+        List<IntentoActividadOut.RespuestaOut> detalle = correccion.respuestas().stream()
+                .map(r -> {
+                    List<UUID> correctasOrdenadas = r.getPregunta().getOpciones().stream()
+                            .filter(OpcionRespuesta::isCorrecta)
+                            .sorted(Comparator.comparingInt(OpcionRespuesta::getOrden))
+                            .map(OpcionRespuesta::getId)
+                            .toList();
+                    UUID primeraCorrecta = correctasOrdenadas.isEmpty() ? null : correctasOrdenadas.get(0);
+                    return new IntentoActividadOut.RespuestaOut(
+                            r.getPregunta().getId(),
+                            r.isCorrecta(),
+                            r.getPuntos(),
+                            primeraCorrecta,
+                            correctasOrdenadas,
+                            r.getPregunta().getExplicacion());
+                })
+                .toList();
+        return new IntentoActividadOut(intento.getId(), correccion.puntajeObtenido(), correccion.puntajeMaximo(),
+                detalle);
+    }
+
+    private List<RespuestaEvaluacionIn> convertirRespuestasDirectas(IntentoActividadIn entrada) {
+        List<RespuestaEvaluacionIn> resultado = new ArrayList<>(entrada.respuestas().size());
+        for (IntentoActividadIn.RespuestaIn r : entrada.respuestas()) {
+            boolean tieneUnica = r.opcionId() != null;
+            boolean tieneLista = r.opcionIds() != null && !r.opcionIds().isEmpty();
+            if (tieneUnica && tieneLista) {
+                throw error(HttpStatus.BAD_REQUEST,
+                        "Envía opcionId u opcionIds por pregunta, sin combinar ambos campos.");
             }
+            if (!tieneUnica && !tieneLista) {
+                throw error(HttpStatus.BAD_REQUEST, "Selecciona al menos una alternativa por pregunta.");
+            }
+            List<UUID> seleccionadas = tieneLista ? r.opcionIds() : List.of(r.opcionId());
+            resultado.add(new RespuestaEvaluacionIn(r.preguntaId(), seleccionadas));
         }
-        if (elegidas.size() != actividad.getPreguntas().size()) {
-            throw error(HttpStatus.BAD_REQUEST, "Responde todas las preguntas de la actividad.");
+        return resultado;
+    }
+
+    private Boolean calcularAprobacion(Actividad actividad, BigDecimal obtenido, BigDecimal maximo) {
+        Integer umbral = actividad.getPorcentajeAprobacion();
+        if (umbral == null) {
+            return null;
         }
-        List<RespuestaIntento> respuestas = new ArrayList<>();
-        BigDecimal total = BigDecimal.ZERO;
-        for (Pregunta pregunta : actividad.getPreguntas()) {
-            UUID elegida = elegidas.get(pregunta.getId());
-            OpcionRespuesta opcion = pregunta.getOpciones().stream().filter(o -> o.getId().equals(elegida))
-                    .findFirst()
-                    .orElseThrow(() -> error(HttpStatus.BAD_REQUEST, "Una alternativa no pertenece a su pregunta."));
-            var respuesta = new RespuestaIntento(pregunta, opcion);
-            respuestas.add(respuesta);
-            total = total.add(respuesta.getPuntos());
+        if (maximo == null || maximo.compareTo(BigDecimal.ZERO) <= 0) {
+            return false;
         }
-        IntentoActividad intento = new IntentoActividad(actor, actividad, total);
-        respuestas.forEach(intento::agregar);
-        intentos.saveAndFlush(intento);
-        BigDecimal maximo = actividad.getPreguntas().stream().map(Pregunta::getPuntos)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        List<IntentoActividadOut.RespuestaOut> detalle = respuestas.stream().map(r -> new IntentoActividadOut.RespuestaOut(
-                r.getPregunta().getId(), r.isCorrecta(), r.getPuntos(),
-                r.getPregunta().getOpciones().stream().filter(OpcionRespuesta::isCorrecta).findFirst().orElseThrow()
-                        .getId(),
-                r.getPregunta().getExplicacion())).toList();
-        return new IntentoActividadOut(intento.getId(), total, maximo, detalle);
+        BigDecimal porcentaje = obtenido.multiply(BigDecimal.valueOf(100))
+                .divide(maximo, 2, RoundingMode.HALF_UP);
+        return porcentaje.compareTo(BigDecimal.valueOf(umbral)) >= 0;
+    }
+
+    private void usuarioActivo(UUID actor) {
+        usuarios.findById(actor).filter(Usuario::estaActivo)
+                .orElseThrow(() -> error(HttpStatus.UNAUTHORIZED, "La sesión no está vigente."));
     }
 
     private void docenteVigente(UUID actor) {

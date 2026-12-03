@@ -98,7 +98,7 @@ final class NavegadorDePrueba {
         return problema;
     }
 
-    private HttpRequest.Builder conCsrf(HttpRequest.Builder solicitud) {
+    HttpRequest.Builder conCsrf(HttpRequest.Builder solicitud) {
         if (cabeceraCsrf != null) {
             solicitud.header(cabeceraCsrf, tokenCsrf);
         }

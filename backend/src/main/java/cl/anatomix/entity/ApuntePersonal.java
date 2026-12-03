@@ -2,14 +2,21 @@ package cl.anatomix.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.data.annotation.CreatedBy;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedBy;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 @Entity
 @Table(name = "apunte_personal")
+@EntityListeners(AuditingEntityListener.class)
 public class ApuntePersonal {
     @Id private UUID id;
     @Column(name = "estudiante_usuario_id", nullable = false, updatable = false) private UUID estudianteUsuarioId;
@@ -17,10 +24,10 @@ public class ApuntePersonal {
     @Column(nullable = false, columnDefinition = "text") private String contenido;
     @Column(name = "categoria_anatomica", length = 80) private String categoriaAnatomica;
     @Column(name = "estructura_id") private UUID estructuraId;
-    @Column(name = "creado_en", nullable = false, updatable = false) private Instant creadoEn;
-    @Column(name = "creado_por", nullable = false, updatable = false) private UUID creadoPor;
-    @Column(name = "actualizado_en", nullable = false) private Instant actualizadoEn;
-    @Column(name = "actualizado_por", nullable = false) private UUID actualizadoPor;
+    @CreatedDate @Column(name = "creado_en", nullable = false, updatable = false) private Instant creadoEn;
+    @CreatedBy @Column(name = "creado_por", nullable = false, updatable = false) private UUID creadoPor;
+    @LastModifiedDate @Column(name = "actualizado_en", nullable = false) private Instant actualizadoEn;
+    @LastModifiedBy @Column(name = "actualizado_por", nullable = false) private UUID actualizadoPor;
     @Column(name = "eliminado_en") private Instant eliminadoEn;
     @Column(name = "eliminado_por") private UUID eliminadoPor;
     @Version private long version;

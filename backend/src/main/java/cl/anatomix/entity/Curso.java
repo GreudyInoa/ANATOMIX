@@ -3,6 +3,7 @@ package cl.anatomix.entity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
@@ -17,10 +18,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.hibernate.annotations.BatchSize;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedBy;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /** Curso privado de un docente. La eliminación es lógica y la restauración devuelve a BORRADOR. */
 @Entity
 @Table(name = "curso")
+@EntityListeners(AuditingEntityListener.class)
 public class Curso {
     public static final String BORRADOR = "BORRADOR";
     public static final String PUBLICADO = "PUBLICADO";
@@ -31,9 +37,9 @@ public class Curso {
     @Column(nullable = false) private String nombre;
     @Column(nullable = false) private String descripcion;
     @Column(nullable = false) private String estado;
-    @Column(name = "creado_en", nullable = false, updatable = false) private Instant creadoEn;
-    @Column(name = "actualizado_en", nullable = false) private Instant actualizadoEn;
-    @Column(name = "actualizado_por", nullable = false) private UUID actualizadoPor;
+    @CreatedDate @Column(name = "creado_en", nullable = false, updatable = false) private Instant creadoEn;
+    @LastModifiedDate @Column(name = "actualizado_en", nullable = false) private Instant actualizadoEn;
+    @LastModifiedBy @Column(name = "actualizado_por", nullable = false) private UUID actualizadoPor;
     @Column(name = "eliminado_en") private Instant eliminadoEn;
     @Column(name = "eliminado_por") private UUID eliminadoPor;
     @Column(name = "restaurado_en") private Instant restauradoEn;
@@ -44,7 +50,13 @@ public class Curso {
     private Set<CursoModelo> modelos = new LinkedHashSet<>();
     @Version private long version;
 
-    /** Selección anatómica ya validada por el servicio para aplicar sobre el curso. */
+    /**
+     * Selección anatómica ya validada por el servicio para aplicar sobre el curso.
+     *
+     * @param modeloId identificador del modelo anatómico asociado.
+     * @param orden posición de presentación del modelo dentro del curso.
+     * @param estructuras conjunto de estructuras anatómicas seleccionadas del modelo.
+     */
     public record SeleccionConfigurada(UUID modeloId, int orden, Set<EstructuraAnatomica> estructuras) {}
 
     protected Curso() {}

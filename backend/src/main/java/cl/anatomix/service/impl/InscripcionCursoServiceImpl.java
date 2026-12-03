@@ -338,37 +338,32 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
     private record InvitacionVerificada(InvitacionCurso invitacion, Curso curso) {}
 
     private InvitacionVerificada validarInvitacionActiva(UUID actor, String codigoRaw) {
-        limitador.verificarPermitido(actor);
+        long marcaIntento = limitador.adquirirIntento(actor);
         String normalizado = CodigosInvitacion.normalizar(codigoRaw);
         if (normalizado == null) {
-            limitador.registrarFallo(actor);
             throw error(HttpStatus.NOT_FOUND, "El código de invitación no es válido o no existe.");
         }
         String sha256 = CodigosInvitacion.sha256(normalizado);
         InvitacionCurso invitacion = invitaciones.findByCodigoSha256(sha256).orElse(null);
         if (invitacion == null) {
-            limitador.registrarFallo(actor);
             throw error(HttpStatus.NOT_FOUND, "El código de invitación no es válido o no existe.");
         }
         if (!invitacion.estaActiva()) {
-            limitador.registrarFallo(actor);
             throw error(HttpStatus.CONFLICT,
                     "Esta invitación fue revocada o reemplazada. Solicita el código vigente a tu docente.");
         }
         if (invitacion.estaExpirada(Instant.now())) {
-            limitador.registrarFallo(actor);
             throw error(HttpStatus.CONFLICT,
                     "Esta invitación ya expiró. Solicita un nuevo código a tu docente.");
         }
         Curso curso = cursos.findById(invitacion.getCursoId()).orElse(null);
         if (curso == null || Curso.ELIMINADO.equals(curso.getEstado())) {
-            limitador.registrarFallo(actor);
             throw error(HttpStatus.CONFLICT, "Este curso ya no está disponible para nuevas inscripciones.");
         }
         if (!Curso.PUBLICADO.equals(curso.getEstado())) {
-            limitador.registrarFallo(actor);
             throw error(HttpStatus.CONFLICT, "Este curso no está disponible actualmente.");
         }
+        limitador.liberarIntentoExitoso(actor, marcaIntento);
         return new InvitacionVerificada(invitacion, curso);
     }
 

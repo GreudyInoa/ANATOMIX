@@ -14,6 +14,12 @@ import java.util.UUID;
  * Nombre, descripción y duración son obligatorios en toda escritura.
  * Anatomía: {@code seleccionesAnatomicas} admite cero o más modelos independientes con sus estructuras reales;
  * si se envía nula o vacía, el curso queda sin modelos seleccionados.
+ *
+ * @param nombre nombre del curso (máximo 120 caracteres).
+ * @param descripcion descripción del curso (máximo 1000 caracteres).
+ * @param duracionSemanas duración del curso en semanas (entre 1 y 104).
+ * @param seleccionesAnatomicas modelos anatómicos y estructuras seleccionadas para el curso.
+ * @param version versión optimista esperada (cero al crear).
  */
 public record CursoIn(
         @NotBlank(message = "Ingresa el nombre del curso.") @Size(max = 120) String nombre,

@@ -3,6 +3,10 @@ package cl.anatomix.entity;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedBy;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
  * Entidad raíz abstracta de la jerarquía de herencia JPA {@link InheritanceType#JOINED} sobre la
@@ -16,17 +20,18 @@ import java.util.UUID;
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
 @Table(name = "recurso_educativo")
+@EntityListeners(AuditingEntityListener.class)
 public abstract class RecursoEducativo {
     @Id protected UUID id;
     @Column(nullable = false) protected String tipo;
     @Column(nullable = false) protected String titulo;
     @Column(nullable = false) protected String descripcion;
     @Column(nullable = false) protected String estado;
-    @Column(name = "docente_usuario_id", nullable = false) protected UUID docenteId;
+    @Column(name = "docente_usuario_id", nullable = false, updatable = false) protected UUID docenteId;
     @Column(name = "curso_id") protected UUID cursoId;
-    @Column(name = "creado_en", nullable = false) protected Instant creadoEn;
-    @Column(name = "actualizado_en", nullable = false) protected Instant actualizadoEn;
-    @Column(name = "actualizado_por") protected UUID actualizadoPor;
+    @CreatedDate @Column(name = "creado_en", nullable = false, updatable = false) protected Instant creadoEn;
+    @LastModifiedDate @Column(name = "actualizado_en", nullable = false) protected Instant actualizadoEn;
+    @LastModifiedBy @Column(name = "actualizado_por") protected UUID actualizadoPor;
     @Column(name = "eliminado_en") protected Instant eliminadoEn;
     @Column(name = "eliminado_por") protected UUID eliminadoPor;
     @Version protected long version;

@@ -5,7 +5,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
-/** Entrega de un intento activo de evaluación o examen (nunca acepta puntaje del cliente). */
+/**
+ * Entrega de un intento activo de evaluación o examen (nunca acepta puntaje del cliente).
+ *
+ * @param version versión optimista vigente del intento activo.
+ * @param respuestas lista de respuestas enviadas por el estudiante.
+ */
 public record EntregarEvaluacionIn(
         @NotNull(message = "Indica la versión del intento.")
         Long version,

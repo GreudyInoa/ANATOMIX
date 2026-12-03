@@ -10,6 +10,14 @@ import java.util.UUID;
  * Entrada validada para crear o editar una actividad en la biblioteca docente.
  * Soporta las modalidades funcionales del motor común ({@code ALTERNATIVAS} y {@code VERDADERO_FALSO}),
  * vinculación anatómica opcional por modelo/estructuras y compatibilidad retroactiva con clientes previos.
+ *
+ * @param titulo título de la actividad (máximo 200 caracteres).
+ * @param descripcion descripción o instrucciones de la actividad.
+ * @param tipoPractica modalidad opcional ({@code QUIZ}, {@code VERDADERO_FALSO} o {@code MIXTA}).
+ * @param modeloId identificador opcional del modelo anatómico asociado.
+ * @param estructuraIds lista opcional de estructuras anatómicas vinculadas al modelo.
+ * @param version versión optimista esperada (cero al crear).
+ * @param preguntas lista de preguntas de la actividad (hasta 20).
  */
 public record ActividadIn(
         @NotBlank(message = "Ingresa el título de la actividad.")

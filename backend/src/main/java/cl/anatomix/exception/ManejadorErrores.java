@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -63,6 +64,17 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
     }
 
     /**
+     * Reenvía excepciones de denegación de acceso de seguridad de métodos ({@code @PreAuthorize})
+     * hacia {@code ExceptionTranslationFilter} para responder HTTP 403/401 en formato RFC 7807.
+     *
+     * @param ex excepción de autorización lanzada por Spring Security.
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public void accesoDenegado(AccessDeniedException ex) {
+        throw ex;
+    }
+
+    /**
      * Traduce fallos de autenticación de Spring Security a HTTP 401 sin detallar si falló el correo o la clave.
      *
      * @return detalle de problema con código {@code CREDENCIALES_INVALIDAS}.
@@ -96,11 +108,30 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
     /**
      * Traduce incumplimientos de restricciones de parámetros ({@code @Validated}) a HTTP 400.
      *
-     * @return detalle de problema de parámetro inválido.
+     * @param ex violaciones de restricciones detectadas en parámetros.
+     * @param request petición HTTP original para completar {@code instance}.
+     * @return respuesta HTTP 400 con detalle de errores por campo sin reflejar valores rechazados.
      */
     @ExceptionHandler(ConstraintViolationException.class)
-    public ProblemDetail parametroInvalido() {
-        return Problemas.crear(HttpStatus.BAD_REQUEST);
+    public ResponseEntity<ProblemDetail> parametroInvalido(
+            ConstraintViolationException ex, HttpServletRequest request) {
+        ProblemDetail problema = Problemas.crear(HttpStatus.BAD_REQUEST);
+        List<ErrorCampo> errores = ex.getConstraintViolations().stream()
+                .map(v -> {
+                    String ruta = v.getPropertyPath() != null ? v.getPropertyPath().toString() : "parametro";
+                    int ultimoPunto = ruta.lastIndexOf('.');
+                    String campo = ultimoPunto >= 0 && ultimoPunto + 1 < ruta.length()
+                            ? ruta.substring(ultimoPunto + 1)
+                            : ruta;
+                    return new ErrorCampo(campo, v.getMessage());
+                })
+                .distinct()
+                .toList();
+        problema.setProperty("fieldErrors", errores);
+        problema.setInstance(URI.create(request.getRequestURI()));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problema);
     }
 
     /**

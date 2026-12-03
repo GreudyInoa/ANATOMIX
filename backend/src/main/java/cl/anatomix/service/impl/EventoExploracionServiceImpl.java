@@ -11,20 +11,21 @@ import cl.anatomix.repository.CursoRepository;
 import cl.anatomix.repository.InscripcionCursoRepository;
 import cl.anatomix.repository.UnidadAnatomicaRepository;
 import cl.anatomix.repository.mongo.EventoExploracionRepository;
+import cl.anatomix.security.LimitadorVentanaDeslizante;
 import cl.anatomix.service.EventoExploracionService;
 import com.mongodb.MongoException;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataAccessException;
@@ -83,7 +84,8 @@ public class EventoExploracionServiceImpl implements EventoExploracionService {
 
     private static final Pattern VALOR_TEXTO_SEGURO = Pattern.compile("^[A-Za-z0-9_.-]{1,60}$");
     private static final int LIMITE_VENTANA_EVENTOS = 40;
-    private static final long VENTANA_MS = 10_000L;
+    private static final Duration VENTANA_DURACION = Duration.ofSeconds(10);
+    private static final int MAX_USUARIOS_VENTANA = 10_000;
 
     private final EventoExploracionRepository repositorio;
     private final MongoTemplate mongoTemplate;
@@ -91,19 +93,36 @@ public class EventoExploracionServiceImpl implements EventoExploracionService {
     private final CursoRepository cursos;
     private final InscripcionCursoRepository inscripciones;
     private final AtomicBoolean indicesAsegurados = new AtomicBoolean(false);
-    private final Map<UUID, Deque<Long>> ventanasPorUsuario = new ConcurrentHashMap<>();
+    private final LimitadorVentanaDeslizante limitadorFrecuencia;
+    private final Clock reloj;
 
+    @Autowired
     public EventoExploracionServiceImpl(
             EventoExploracionRepository repositorio,
             MongoTemplate mongoTemplate,
             UnidadAnatomicaRepository unidades,
             CursoRepository cursos,
             InscripcionCursoRepository inscripciones) {
+        this(repositorio, mongoTemplate, unidades, cursos, inscripciones,
+                Clock.systemUTC(), MAX_USUARIOS_VENTANA);
+    }
+
+    public EventoExploracionServiceImpl(
+            EventoExploracionRepository repositorio,
+            MongoTemplate mongoTemplate,
+            UnidadAnatomicaRepository unidades,
+            CursoRepository cursos,
+            InscripcionCursoRepository inscripciones,
+            Clock reloj,
+            int maxUsuariosVentana) {
         this.repositorio = repositorio;
         this.mongoTemplate = mongoTemplate;
         this.unidades = unidades;
         this.cursos = cursos;
         this.inscripciones = inscripciones;
+        this.reloj = reloj;
+        this.limitadorFrecuencia = new LimitadorVentanaDeslizante(
+                LIMITE_VENTANA_EVENTOS, VENTANA_DURACION, maxUsuariosVentana, reloj);
     }
 
     /**
@@ -127,7 +146,7 @@ public class EventoExploracionServiceImpl implements EventoExploracionService {
         aplicarLimitadorFrecuencia(actorId);
         validarContratoFuncional(actorId, entrada);
 
-        Instant ahora = Instant.now();
+        Instant ahora = reloj.instant();
         Map<String, Object> metaLimpia = sanitizarMetadatos(entrada.metadatos());
         String eventoIdStr = entrada.eventoId().toString();
 
@@ -202,18 +221,28 @@ public class EventoExploracionServiceImpl implements EventoExploracionService {
     }
 
     private void aplicarLimitadorFrecuencia(UUID actorId) {
-        long ahoraMs = System.currentTimeMillis();
-        Deque<Long> marcas = ventanasPorUsuario.computeIfAbsent(actorId, k -> new ArrayDeque<>());
-        synchronized (marcas) {
-            while (!marcas.isEmpty() && ahoraMs - marcas.peekFirst() > VENTANA_MS) {
-                marcas.pollFirst();
-            }
-            if (marcas.size() >= LIMITE_VENTANA_EVENTOS) {
-                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                        "Se alcanzó el límite temporal de eventos de exploración.");
-            }
-            marcas.addLast(ahoraMs);
+        if (!limitadorFrecuencia.intentarConsumir(actorId)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Se alcanzó el límite temporal de eventos de exploración.");
         }
+    }
+
+    /**
+     * Expulsa de memoria las ventanas de usuarios que ya expiraron respecto al reloj vigente.
+     *
+     * @return cantidad de entradas de usuario eliminadas.
+     */
+    public int limpiarVentanasInactivas() {
+        return limitadorFrecuencia.limpiarInactivos();
+    }
+
+    /**
+     * Devuelve el número actual de usuarios retenidos en el limitador de frecuencia en memoria.
+     *
+     * @return cantidad de ventanas activas en memoria.
+     */
+    public int ventanasActivasEnMemoria() {
+        return limitadorFrecuencia.entradasActivas();
     }
 
     private void validarContratoFuncional(UUID actorId, EventoExploracionIn entrada) {

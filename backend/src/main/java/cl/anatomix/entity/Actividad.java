@@ -208,6 +208,11 @@ public class Actividad extends RecursoEducativo {
         this.actualizadoEn = Instant.now();
     }
 
+    public void publicar(UUID actor, boolean publicar) {
+        this.estado = publicar ? ESTADO_PUBLICADA : ESTADO_BORRADOR;
+        tocar(actor);
+    }
+
     public void publicar(boolean publicar) {
         this.estado = publicar ? ESTADO_PUBLICADA : ESTADO_BORRADOR;
         this.actualizadoEn = Instant.now();

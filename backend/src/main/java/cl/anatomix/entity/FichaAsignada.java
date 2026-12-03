@@ -2,13 +2,11 @@ package cl.anatomix.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EntityListeners;
 import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.data.annotation.CreatedBy;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
  * Ficha educativa asignada por un docente propietario de curso a nombre de un estudiante inscrito.
@@ -17,7 +15,6 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @Entity
 @Table(name = "ficha_asignada")
 @PrimaryKeyJoinColumn(name = "id")
-@EntityListeners(AuditingEntityListener.class)
 public class FichaAsignada extends RecursoEducativo {
     public static final String TIPO_RECURSO = "FICHA_ASIGNADA";
     public static final String ESTADO_BORRADOR = "BORRADOR";

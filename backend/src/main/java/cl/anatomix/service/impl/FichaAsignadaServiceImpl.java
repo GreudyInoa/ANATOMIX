@@ -375,6 +375,7 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
 
     private ContextoInscripcionDocente verificarAccesoInscripcionDocente(
             UUID docenteActorId, UUID inscripcionId, boolean exigirInscripcionActiva) {
+        Usuario docente = docenteVigente(docenteActorId);
         InscripcionCurso inscripcion = inscripciones.findById(inscripcionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La inscripción indicada no existe."));
         Curso curso = cursos.findById(inscripcion.getCursoId())
@@ -395,13 +396,12 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
 
         Usuario titular = usuarios.findById(inscripcion.getEstudianteId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El estudiante titular no existe."));
-        Usuario docente = usuarios.findById(docenteActorId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sesión docente no válida."));
 
         return new ContextoInscripcionDocente(inscripcion, curso, titular, docente);
     }
 
     private FichaAsignada obtenerFichaPropiaDocente(UUID docenteActorId, UUID fichaId) {
+        docenteVigente(docenteActorId);
         FichaAsignada ficha = fichas.findById(fichaId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La ficha asignada no existe."));
         if (!docenteActorId.equals(ficha.getDocenteId())) {
@@ -412,6 +412,7 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
     }
 
     private Curso verificarAccesoEstudianteCurso(UUID estudianteId, UUID cursoId) {
+        estudianteVigente(estudianteId);
         Curso curso = cursos.findById(cursoId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El curso solicitado no existe."));
         if (!"PUBLICADO".equals(curso.getEstado())) {
@@ -423,6 +424,23 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No cuentas con una inscripción activa en este curso.");
         }
         return curso;
+    }
+
+    private Usuario docenteVigente(UUID docenteActorId) {
+        Usuario docente = usuarios.findById(docenteActorId).filter(Usuario::estaActivo)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sesión docente no válida."));
+        if (!docente.getRoles().contains("DOCENTE")) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Se requiere acceso docente vigente.");
+        }
+        return docente;
+    }
+
+    private void estudianteVigente(UUID estudianteId) {
+        Usuario estudiante = usuarios.findById(estudianteId).filter(Usuario::estaActivo)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La sesión no está vigente."));
+        if (!estudiante.getRoles().contains("ESTUDIANTE")) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Se requiere una cuenta estudiantil vigente.");
+        }
     }
 
     private ReferenciaAnatomica resolverAnatomia(UUID unidadIdEntrada, UUID estructuraIdEntrada) {

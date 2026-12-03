@@ -251,6 +251,17 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
             }
         }
         assertThat(totalOperaciones).isEqualTo(131);
+        assertThat(paths.size()).isEqualTo(104);
+
+        // Compatibilidad OpenAPI de los nuevos campos en el endpoint de entrega directa de actividades.
+        JsonNode respuestaInProps = schemas.path("RespuestaIn").path("properties");
+        assertThat(respuestaInProps.has("preguntaId")).isTrue();
+        assertThat(respuestaInProps.has("opcionId")).isTrue();
+        assertThat(respuestaInProps.has("opcionIds")).isTrue();
+        JsonNode respuestaOutProps = schemas.path("RespuestaOut").path("properties");
+        assertThat(respuestaOutProps.has("preguntaId")).isTrue();
+        assertThat(respuestaOutProps.has("opcionCorrectaId")).isTrue();
+        assertThat(respuestaOutProps.has("opcionesCorrectasIds")).isTrue();
 
         // Representación de respuestas paginadas PageDto<T>.
         List<String> esquemasPaginados = new java.util.ArrayList<>();
@@ -383,6 +394,17 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
         }
 
         assertThat(totalOperaciones).isEqualTo(131);
+        assertThat(paths.size()).isEqualTo(104);
+
+        // Compatibilidad OpenAPI de los nuevos campos en el endpoint de entrega directa de actividades.
+        JsonNode respuestaInProps = schemas.path("RespuestaIn").path("properties");
+        assertThat(respuestaInProps.has("preguntaId")).isTrue();
+        assertThat(respuestaInProps.has("opcionId")).isTrue();
+        assertThat(respuestaInProps.has("opcionIds")).isTrue();
+        JsonNode respuestaOutProps = schemas.path("RespuestaOut").path("properties");
+        assertThat(respuestaOutProps.has("preguntaId")).isTrue();
+        assertThat(respuestaOutProps.has("opcionCorrectaId")).isTrue();
+        assertThat(respuestaOutProps.has("opcionesCorrectasIds")).isTrue();
         assertThat(totalRespuestasError).isGreaterThan(400);
 
         // Regresión explícita sobre endpoints donde springdoc heredaba PerfilOut / GuardarRespuestasOut en errores.
