@@ -18,7 +18,7 @@ Las solicitudes tienen estado limitado por CHECK y una sola pendiente por solici
 
 **Estado: alternativa B y uso de Flyway aprobados el 25-11-2026; esquema físico detallado aún propuesto, sin migraciones ni BD creada.** Fuente conceptual: BD pp. 1–7; OF pp. 6, 13–15; API pp. 1, 7–9. Se conservan las 22 entidades V11 como inventario. Tipos, claves, índices, límites y políticas de las tablas siguientes requieren cierre antes del DDL; no atribuir su aprobación a la decisión de herencia.
 
-El [manifiesto genérico de órgano](ANATOMIX_EYE_V1_STRATEGY.md) es metadato del activo, no una nueva tabla aprobada. `ModeloAnatomico` identifica versión y procedencia; `EstructuraAnatomica` conserva la correspondencia de `meshKey` reales por modelo y contenido educativo. Aceptar Eye V1 exige contrastar esa correspondencia con el GLB exportado; no crear registros de mallas supuestas a partir de los candidatos.
+El manifiesto genérico de órgano (`ANATOMIX_EYE_V1_STRATEGY.md`, *archivo histórico en `ANATOMIX-ARCHIVE`*; distribución vigente en [EYE_V1_DISTRIBUTION.md](EYE_V1_DISTRIBUTION.md)) es metadato del activo, no una nueva tabla aprobada. `ModeloAnatomico` identifica versión y procedencia; `EstructuraAnatomica` conserva la correspondencia de `meshKey` reales por modelo y contenido educativo. Aceptar Eye V1 exige contrastar esa correspondencia con el GLB exportado; no crear registros de mallas supuestas a partir de los candidatos.
 
 ## La decisión de herencia
 

@@ -1,0 +1,453 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2040" height="1320" viewBox="0 0 2040 1320">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .frame { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; rx: 14; }
+      .title { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 28px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 14.5px; fill: #475569; }
+      .badge-txt { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #1e3a8a; }
+      .card-bg { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.4; }
+      .view-bg { fill: #f0fdfa; stroke: #0d9488; stroke-width: 2; stroke-dasharray: 8 5; }
+      .hdr-txt { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 13.5px; font-weight: 700; fill: #ffffff; }
+      .tag-txt { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #e2e8f0; }
+      .col-pk { font-family: 'Consolas', 'Segoe UI', monospace; font-size: 11.5px; font-weight: 700; fill: #0f172a; }
+      .col-fk { font-family: 'Consolas', 'Segoe UI', monospace; font-size: 11.5px; font-weight: 600; fill: #1d4ed8; }
+      .col-txt { font-family: 'Consolas', 'Segoe UI', monospace; font-size: 11.5px; fill: #334155; }
+      .col-meta { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 11px; fill: #64748b; }
+      .rel-line { fill: none; stroke: #475569; stroke-width: 1.6; }
+      .rel-joined { fill: none; stroke: #7c3aed; stroke-width: 2.2; }
+      .rel-view { fill: none; stroke: #0d9488; stroke-width: 1.8; stroke-dasharray: 6 4; }
+      .rel-lbl { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 11px; font-weight: 700; fill: #334155; }
+      .rel-lbl-p { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 11.5px; font-weight: 700; fill: #6d28d9; }
+      .rel-lbl-v { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 11px; font-weight: 700; fill: #0f766e; }
+      .sec-lbl { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; fill: #64748b; }
+      .legend-txt { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 12.5px; fill: #334155; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+    </marker>
+    <marker id="inherit-up" viewBox="0 0 14 14" refX="7" refY="1" markerWidth="12" markerHeight="12" orient="auto">
+      <polygon points="7,1 13,13 1,13" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="2040" height="1320"/>
+
+  <!-- Header -->
+  <text class="title" x="44" y="54">ANATOMIX — Diagrama Entidad-Relación Físico (PostgreSQL 17.12 · Flyway V1–V16)</text>
+  <text class="subtitle" x="44" y="80">36 tablas base + 1 vista de solo lectura (v_auditoria_consolidada) · Herencia JPA JOINED en recurso_educativo (4 subtipos persistentes) · ddl-auto=validate</text>
+  <rect x="1720" y="30" width="276" height="36" rx="18" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.3"/>
+  <text class="badge-txt" x="1858" y="53" text-anchor="middle">Esquema Real Verificado · V1–V16</text>
+  <line x1="44" y1="96" x2="1996" y2="96" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <!-- Outer Canvas Frame -->
+  <rect class="frame" x="34" y="112" width="1972" height="1138" rx="14"/>
+
+  <!-- Section Banners -->
+  <text class="sec-lbl" x="58" y="140">1. IDENTIDAD, ROLES, SOLICITUDES Y APUNTES</text>
+  <text class="sec-lbl" x="640" y="140">2. CURSOS, INSCRIPCIONES Y CATÁLOGO 3D</text>
+  <text class="sec-lbl" x="1220" y="140">3. HERENCIA JPA JOINED (RECURSO EDUCATIVO → 4 SUBTIPOS)</text>
+
+  <!-- ==================== COLUMN 1: IDENTIDAD & APUNTES ==================== -->
+  <!-- usuario -->
+  <g transform="translate(56,154)">
+    <rect class="card-bg" width="260" height="162" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 250 0 Q 260 0 260 10 L 260 32 L 0 32 Z" fill="#1e40af"/>
+    <text class="hdr-txt" x="12" y="21">usuario</text>
+    <text class="tag-txt" x="248" y="21" text-anchor="end">Identidad</text>
+    <text class="col-pk" x="12" y="52">PK id</text><text class="col-meta" x="248" y="52" text-anchor="end">uuid</text>
+    <text class="col-txt" x="12" y="72">email_normalizado</text><text class="col-meta" x="248" y="72" text-anchor="end">UNIQUE</text>
+    <text class="col-txt" x="12" y="92">nombre, password_hash</text><text class="col-meta" x="248" y="92" text-anchor="end">BCrypt</text>
+    <text class="col-txt" x="12" y="112">estado, epoca_sesion</text><text class="col-meta" x="248" y="112" text-anchor="end">ACTIVO|BLOQ</text>
+    <text class="col-txt" x="12" y="132">creado_en, actualizado_en</text><text class="col-meta" x="248" y="132" text-anchor="end">timestamptz</text>
+    <text class="col-meta" x="12" y="151">provision_admin_inicial (1:1 bloqueo único)</text>
+  </g>
+
+  <!-- usuario_rol / perfiles -->
+  <g transform="translate(346,154)">
+    <rect class="card-bg" width="260" height="162" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 250 0 Q 260 0 260 10 L 260 32 L 0 32 Z" fill="#2563eb"/>
+    <text class="hdr-txt" x="12" y="21">usuario_rol · perfiles</text>
+    <text class="tag-txt" x="248" y="21" text-anchor="end">Capacidades</text>
+    <text class="col-pk" x="12" y="52">usuario_rol (PK usuario_id, rol)</text>
+    <text class="col-meta" x="12" y="69">ESTUDIANTE | DOCENTE | ADMIN</text>
+    <line x1="10" y1="80" x2="250" y2="80" stroke="#e2e8f0"/>
+    <text class="col-fk" x="12" y="98">perfil_estudiante</text><text class="col-meta" x="248" y="98" text-anchor="end">PK,FK usuario_id</text>
+    <text class="col-fk" x="12" y="118">perfil_docente</text><text class="col-meta" x="248" y="118" text-anchor="end">PK,FK usuario_id</text>
+    <text class="col-fk" x="12" y="138">FK solicitud_aprobada_id</text><text class="col-meta" x="248" y="138" text-anchor="end">UNIQUE</text>
+    <text class="col-meta" x="12" y="154">Misma UUID al promover a DOCENTE</text>
+  </g>
+
+  <!-- solicitud_docente / documento_docente -->
+  <g transform="translate(56,356)">
+    <rect class="card-bg" width="260" height="156" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 250 0 Q 260 0 260 10 L 260 32 L 0 32 Z" fill="#1d4ed8"/>
+    <text class="hdr-txt" x="12" y="21">solicitud_docente</text>
+    <text class="tag-txt" x="248" y="21" text-anchor="end">Aprobación</text>
+    <text class="col-pk" x="12" y="52">PK id</text><text class="col-meta" x="248" y="52" text-anchor="end">uuid · @Version</text>
+    <text class="col-fk" x="12" y="72">FK solicitante_id</text><text class="col-meta" x="248" y="72" text-anchor="end">perfil_estudiante</text>
+    <text class="col-txt" x="12" y="92">institucion, estado</text><text class="col-meta" x="248" y="92" text-anchor="end">PEND|APROB|RECH</text>
+    <text class="col-fk" x="12" y="112">FK decidido_por, motivo</text><text class="col-meta" x="248" y="112" text-anchor="end">usuario</text>
+    <line x1="10" y1="122" x2="250" y2="122" stroke="#e2e8f0"/>
+    <text class="col-fk" x="12" y="142">documento_docente (1:1)</text><text class="col-meta" x="248" y="142" text-anchor="end">PNG bytea ≤2 MiB</text>
+  </g>
+
+  <!-- apunte_personal -->
+  <g transform="translate(346,356)">
+    <rect class="card-bg" width="260" height="156" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 250 0 Q 260 0 260 10 L 260 32 L 0 32 Z" fill="#2563eb"/>
+    <text class="hdr-txt" x="12" y="21">apunte_personal</text>
+    <text class="tag-txt" x="248" y="21" text-anchor="end">Privado E</text>
+    <text class="col-pk" x="12" y="52">PK id</text><text class="col-meta" x="248" y="52" text-anchor="end">uuid · @Version</text>
+    <text class="col-fk" x="12" y="72">FK estudiante_usuario_id</text><text class="col-meta" x="248" y="72" text-anchor="end">usuario</text>
+    <text class="col-fk" x="12" y="92">FK estructura_id (opc.)</text><text class="col-meta" x="248" y="92" text-anchor="end">SET NULL</text>
+    <text class="col-txt" x="12" y="112">titulo, contenido</text><text class="col-meta" x="248" y="112" text-anchor="end">HTML sanitizado</text>
+    <text class="col-txt" x="12" y="132">categoria_anatomica</text><text class="col-meta" x="248" y="132" text-anchor="end">nullable</text>
+    <text class="col-meta" x="12" y="148">eliminado_en (baja lógica) · JPA Auditing</text>
+  </g>
+
+  <!-- ==================== COLUMN 2: CURSOS & CATÁLOGO 3D ==================== -->
+  <!-- curso -->
+  <g transform="translate(640,154)">
+    <rect class="card-bg" width="266" height="162" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 256 0 Q 266 0 266 10 L 266 32 L 0 32 Z" fill="#0284c7"/>
+    <text class="hdr-txt" x="12" y="21">curso</text>
+    <text class="tag-txt" x="254" y="21" text-anchor="end">Docente · D18</text>
+    <text class="col-pk" x="12" y="52">PK id</text><text class="col-meta" x="254" y="52" text-anchor="end">uuid · @Version</text>
+    <text class="col-fk" x="12" y="72">FK docente_usuario_id</text><text class="col-meta" x="254" y="72" text-anchor="end">usuario</text>
+    <text class="col-txt" x="12" y="92">nombre, descripcion</text><text class="col-meta" x="254" y="92" text-anchor="end">duracion 1..104</text>
+    <text class="col-txt" x="12" y="112">estado</text><text class="col-meta" x="254" y="112" text-anchor="end">BORR|PUBL|ELIM</text>
+    <text class="col-txt" x="12" y="132">eliminado_en / por</text><text class="col-meta" x="254" y="132" text-anchor="end">retención 168 h</text>
+    <text class="col-meta" x="12" y="151">CHECK estado=ELIMINADO ↔ eliminado_en/por</text>
+  </g>
+
+  <!-- inscripcion_curso & invitacion_curso -->
+  <g transform="translate(932,154)">
+    <rect class="card-bg" width="256" height="162" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 246 0 Q 256 0 256 10 L 256 32 L 0 32 Z" fill="#0369a1"/>
+    <text class="hdr-txt" x="12" y="21">inscripcion_curso</text>
+    <text class="tag-txt" x="244" y="21" text-anchor="end">N:M Asociativa</text>
+    <text class="col-pk" x="12" y="52">PK id</text><text class="col-meta" x="244" y="52" text-anchor="end">uuid · @Version</text>
+    <text class="col-fk" x="12" y="72">FK curso_id, est_id</text><text class="col-meta" x="244" y="72" text-anchor="end">UNIQUE par</text>
+    <text class="col-fk" x="12" y="92">FK invitacion_id (opc.)</text><text class="col-meta" x="244" y="92" text-anchor="end">SET NULL</text>
+    <text class="col-txt" x="12" y="112">estado</text><text class="col-meta" x="244" y="112" text-anchor="end">ACTIVA|CANCELADA</text>
+    <line x1="10" y1="122" x2="246" y2="122" stroke="#e2e8f0"/>
+    <text class="col-fk" x="12" y="141">invitacion_curso (1:N curso)</text><text class="col-meta" x="244" y="141" text-anchor="end">@Version</text>
+    <text class="col-meta" x="12" y="155">codigo_hash (SHA-256) · revocada_por</text>
+  </g>
+
+  <!-- curso_actividad / curso_modelo / curso_modelo_estructura -->
+  <g transform="translate(640,356)">
+    <rect class="card-bg" width="266" height="156" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 256 0 Q 266 0 266 10 L 266 32 L 0 32 Z" fill="#0284c7"/>
+    <text class="hdr-txt" x="12" y="21">Tablas N:M de curso</text>
+    <text class="tag-txt" x="254" y="21" text-anchor="end">CASCADE</text>
+    <text class="col-pk" x="12" y="52">curso_actividad</text><text class="col-meta" x="254" y="52" text-anchor="end">orden, agregado_por</text>
+    <text class="col-fk" x="12" y="70">FK curso_id · FK actividad_id</text><text class="col-meta" x="254" y="70" text-anchor="end">RESTRICT</text>
+    <line x1="10" y1="82" x2="256" y2="82" stroke="#e2e8f0"/>
+    <text class="col-pk" x="12" y="100">curso_modelo</text><text class="col-meta" x="254" y="100" text-anchor="end">FK curso_id · modelo_id</text>
+    <text class="col-pk" x="12" y="120">curso_modelo_estructura</text><text class="col-meta" x="254" y="120" text-anchor="end">PK compuesta</text>
+    <text class="col-fk" x="12" y="138">FK curso_modelo_id · FK estructura_id</text>
+  </g>
+
+  <!-- Catálogo anatómico 3D -->
+  <g transform="translate(932,356)">
+    <rect class="card-bg" width="256" height="156" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 246 0 Q 256 0 256 10 L 256 32 L 0 32 Z" fill="#0891b2"/>
+    <text class="hdr-txt" x="12" y="21">Catálogo Anatómico 3D</text>
+    <text class="tag-txt" x="244" y="21" text-anchor="end">1:N → 1:N</text>
+    <text class="col-pk" x="12" y="52">unidad_anatomica</text><text class="col-meta" x="244" y="52" text-anchor="end">slug UNIQUE</text>
+    <text class="col-meta" x="12" y="68">estado: DISPONIBLE | PROXIMAMENTE</text>
+    <line x1="10" y1="78" x2="246" y2="78" stroke="#e2e8f0"/>
+    <text class="col-fk" x="12" y="96">modelo_anatomico</text><text class="col-meta" x="244" y="96" text-anchor="end">FK unidad_id</text>
+    <text class="col-meta" x="12" y="111">version_activo · Eye V1 1.1.0-review</text>
+    <line x1="10" y1="120" x2="246" y2="120" stroke="#e2e8f0"/>
+    <text class="col-fk" x="12" y="138">estructura_anatomica</text><text class="col-meta" x="244" y="138" text-anchor="end">FK modelo_id</text>
+    <text class="col-meta" x="12" y="151">UNIQUE(modelo_id, mesh_key) · 17 claves</text>
+  </g>
+
+  <!-- ==================== COLUMN 3: HERENCIA JOINED ==================== -->
+  <!-- recurso_educativo (Superclase) -->
+  <g transform="translate(1284,154)">
+    <rect class="card-bg" width="644" height="148" rx="10" stroke="#7c3aed" stroke-width="2"/>
+    <path d="M 0 10 Q 0 0 10 0 L 634 0 Q 644 0 644 10 L 644 34 L 0 34 Z" fill="#6d28d9"/>
+    <text class="hdr-txt" x="14" y="22">recurso_educativo</text>
+    <text class="tag-txt" x="630" y="22" text-anchor="end">Superclase @Inheritance(strategy = JOINED)</text>
+    <text class="col-pk" x="14" y="56">PK id (uuid)</text>
+    <text class="col-txt" x="130" y="56">tipo: ACTIVIDAD | MATERIAL_CURSO | EXAMEN_CURSO | VIDEO_GENERAL | FICHA</text>
+    <text class="col-fk" x="14" y="78">FK docente_usuario_id (usuario)</text>
+    <text class="col-fk" x="290" y="78">FK curso_id (opc., CASCADE)</text>
+    <text class="col-txt" x="500" y="78">@Version (long)</text>
+    <text class="col-txt" x="14" y="100">titulo, descripcion, estado: BORRADOR | PUBLICADA | ARCHIVADA | ELIMINADA</text>
+    <text class="col-txt" x="14" y="120">creado_en, actualizado_en, actualizado_por, eliminado_en, eliminado_por</text>
+    <text class="col-meta" x="14" y="138">V16 índices parciales: ix_recurso_educativo_papelera_admin · _videos_publicados · _ficha_curso_pub</text>
+  </g>
+
+  <!-- JOINED inheritance connectors -->
+  <polygon points="1606,302 1597,317 1615,317" fill="#ffffff" stroke="#7c3aed" stroke-width="2.2"/>
+  <line class="rel-joined" x1="1606" y1="317" x2="1606" y2="334"/>
+  <line class="rel-joined" x1="1315" y1="334" x2="1898" y2="334"/>
+  <line class="rel-joined" x1="1315" y1="334" x2="1315" y2="356"/>
+  <line class="rel-joined" x1="1508" y1="334" x2="1508" y2="356"/>
+  <line class="rel-joined" x1="1702" y1="334" x2="1702" y2="356"/>
+  <line class="rel-joined" x1="1898" y1="334" x2="1898" y2="356"/>
+  <text class="rel-lbl-p" x="1620" y="325">JOINED (PK,FK id → recurso_educativo.id)</text>
+
+  <!-- Subtipo 1: actividad -->
+  <g transform="translate(1224,356)">
+    <rect class="card-bg" width="182" height="176" rx="10" stroke="#7c3aed"/>
+    <path d="M 0 10 Q 0 0 10 0 L 172 0 Q 182 0 182 10 L 182 30 L 0 30 Z" fill="#7c3aed"/>
+    <text class="hdr-txt" x="10" y="20">actividad</text>
+    <text class="tag-txt" x="172" y="20" text-anchor="end">Subtipo 1</text>
+    <text class="col-pk" x="10" y="48">PK,FK id</text>
+    <text class="col-txt" x="10" y="66">modo: PUBL|CUR|EXAM</text>
+    <text class="col-txt" x="10" y="84">origen: DOC|ADMIN</text>
+    <text class="col-txt" x="10" y="102">tipo_practica</text>
+    <text class="col-fk" x="10" y="120">FK unidad_id</text>
+    <text class="col-fk" x="10" y="138">FK modelo_id</text>
+    <line x1="8" y1="148" x2="174" y2="148" stroke="#e2e8f0"/>
+    <text class="col-meta" x="10" y="165">+ actividad_estructura</text>
+  </g>
+
+  <!-- Subtipo 2: video_educativo -->
+  <g transform="translate(1418,356)">
+    <rect class="card-bg" width="182" height="176" rx="10" stroke="#7c3aed"/>
+    <path d="M 0 10 Q 0 0 10 0 L 172 0 Q 182 0 182 10 L 182 30 L 0 30 Z" fill="#7c3aed"/>
+    <text class="hdr-txt" x="10" y="20">video_educativo</text>
+    <text class="tag-txt" x="172" y="20" text-anchor="end">Subtipo 2</text>
+    <text class="col-pk" x="10" y="48">PK,FK id</text>
+    <text class="col-meta" x="10" y="64">VIDEO_GENERAL (curso NULL)</text>
+    <text class="col-fk" x="10" y="84">FK unidad_id</text>
+    <text class="col-fk" x="10" y="102">FK modelo_id (opc.)</text>
+    <text class="col-fk" x="10" y="120">FK estructura_id (opc.)</text>
+    <text class="col-txt" x="10" y="138">youtube_video_id (11)</text>
+    <text class="col-txt" x="10" y="156">url_externa, fuente</text>
+  </g>
+
+  <!-- Subtipo 3: recurso_curso -->
+  <g transform="translate(1612,356)">
+    <rect class="card-bg" width="182" height="176" rx="10" stroke="#7c3aed"/>
+    <path d="M 0 10 Q 0 0 10 0 L 172 0 Q 182 0 182 10 L 182 30 L 0 30 Z" fill="#7c3aed"/>
+    <text class="hdr-txt" x="10" y="20">recurso_curso</text>
+    <text class="tag-txt" x="172" y="20" text-anchor="end">Subtipo 3</text>
+    <text class="col-pk" x="10" y="48">PK,FK id</text>
+    <text class="col-txt" x="10" y="66">subtipo: ARCH|YT</text>
+    <text class="col-txt" x="10" y="84">ruta_privada, sha256</text>
+    <text class="col-txt" x="10" y="102">mime_type, tamano</text>
+    <text class="col-txt" x="10" y="120">youtube_video_id, url</text>
+    <text class="col-fk" x="10" y="138">FK modelo_id / est_id</text>
+    <text class="col-meta" x="10" y="162">CHECK archivo XOR YT</text>
+  </g>
+
+  <!-- Subtipo 4: ficha_asignada -->
+  <g transform="translate(1806,356)">
+    <rect class="card-bg" width="182" height="176" rx="10" stroke="#7c3aed"/>
+    <path d="M 0 10 Q 0 0 10 0 L 172 0 Q 182 0 182 10 L 182 30 L 0 30 Z" fill="#7c3aed"/>
+    <text class="hdr-txt" x="10" y="20">ficha_asignada</text>
+    <text class="tag-txt" x="172" y="20" text-anchor="end">Subtipo 4</text>
+    <text class="col-pk" x="10" y="48">PK,FK id</text>
+    <text class="col-fk" x="10" y="66">FK inscripcion_id</text>
+    <text class="col-fk" x="10" y="84">FK titular_usuario_id</text>
+    <text class="col-fk" x="10" y="102">FK creado_por (actor)</text>
+    <text class="col-fk" x="10" y="120">FK unidad/mod/estr</text>
+    <text class="col-txt" x="10" y="138">contenido (HTML)</text>
+    <text class="col-meta" x="10" y="162">docenteId ≠ titularId</text>
+  </g>
+
+  <!-- ==================== LOWER BAND: EVALUACIONES & AUDITORÍA ==================== -->
+  <line x1="56" y1="572" x2="1984" y2="572" stroke="#e2e8f0" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <text class="sec-lbl" x="58" y="600">4. MOTOR DE PREGUNTAS, INTENTOS DE EVALUACIÓN Y PRÁCTICA UNIFICADA</text>
+  <text class="sec-lbl" x="1060" y="600">5. TRAZABILIDAD, AUDITORÍA INMUTABLE, PURGA D18 Y VISTA CONSOLIDADA (V16)</text>
+
+  <!-- pregunta & opcion_respuesta -->
+  <g transform="translate(56,618)">
+    <rect class="card-bg" width="290" height="164" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 280 0 Q 290 0 290 10 L 290 32 L 0 32 Z" fill="#9333ea"/>
+    <text class="hdr-txt" x="12" y="21">pregunta · opcion_respuesta</text>
+    <text class="tag-txt" x="278" y="21" text-anchor="end">1:N Motor</text>
+    <text class="col-pk" x="12" y="52">pregunta (PK id, FK actividad_id)</text>
+    <text class="col-txt" x="12" y="70">enunciado, tipo, puntos, orden</text>
+    <text class="col-meta" x="12" y="86">UNIQUE(actividad_id, orden) · ALTERN|VF</text>
+    <line x1="10" y1="98" x2="280" y2="98" stroke="#e2e8f0"/>
+    <text class="col-pk" x="12" y="116">opcion_respuesta (PK id, FK pregunta_id)</text>
+    <text class="col-txt" x="12" y="134">texto, orden, correcta (boolean)</text>
+    <text class="col-meta" x="12" y="150">correcta oculta antes de entrega</text>
+  </g>
+
+  <!-- intento_actividad + respuestas -->
+  <g transform="translate(382,618)">
+    <rect class="card-bg" width="300" height="164" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 290 0 Q 300 0 300 10 L 300 32 L 0 32 Z" fill="#9333ea"/>
+    <text class="hdr-txt" x="12" y="21">intento_actividad</text>
+    <text class="tag-txt" x="288" y="21" text-anchor="end">Público / Examen</text>
+    <text class="col-pk" x="12" y="52">PK id</text><text class="col-meta" x="288" y="52" text-anchor="end">uuid · @Version</text>
+    <text class="col-fk" x="12" y="70">FK actividad_id · FK usuario_id</text>
+    <text class="col-fk" x="12" y="88">FK curso_id (opc., CASCADE)</text>
+    <text class="col-txt" x="12" y="106">estado, puntaje, aprobado, expira_en</text>
+    <line x1="10" y1="118" x2="290" y2="118" stroke="#e2e8f0"/>
+    <text class="col-fk" x="12" y="136">respuesta_intento (1:N intento)</text>
+    <text class="col-fk" x="12" y="153">respuesta_intento_opcion (selección múltiple)</text>
+  </g>
+
+  <!-- intento_practica_curso + respuestas -->
+  <g transform="translate(718,618)">
+    <rect class="card-bg" width="306" height="164" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 296 0 Q 306 0 306 10 L 306 32 L 0 32 Z" fill="#9333ea"/>
+    <text class="hdr-txt" x="12" y="21">intento_practica_curso</text>
+    <text class="tag-txt" x="294" y="21" text-anchor="end">Práctica Unif.</text>
+    <text class="col-pk" x="12" y="52">PK id</text><text class="col-meta" x="294" y="52" text-anchor="end">uuid · @Version</text>
+    <text class="col-fk" x="12" y="70">FK curso_id (CASCADE) · FK usuario_id</text>
+    <text class="col-txt" x="12" y="88">estado (INICIADO|ENTREGADO), numero</text>
+    <text class="col-txt" x="12" y="106">puntaje, puntaje_maximo, correctas</text>
+    <line x1="10" y1="118" x2="296" y2="118" stroke="#e2e8f0"/>
+    <text class="col-fk" x="12" y="136">respuesta_practica_curso (FK actividad/preg)</text>
+    <text class="col-fk" x="12" y="153">respuesta_practica_curso_opcion (múltiple)</text>
+  </g>
+
+  <!-- Summary box for 36 base tables -->
+  <g transform="translate(56,832)">
+    <rect width="968" height="390" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+    <text class="sec-lbl" x="20" y="30" fill="#0f172a">INVENTARIO COMPLETO VERIFICADO EN POSTGRESQL 17.12 (36 TABLAS BASE + 1 VISTA)</text>
+    <line x1="20" y1="42" x2="948" y2="42" stroke="#e2e8f0"/>
+
+    <text class="col-pk" x="20" y="68">Identidad y Acceso (7 tablas):</text>
+    <text class="col-txt" x="20" y="88">usuario · usuario_rol · perfil_estudiante · perfil_docente · solicitud_docente · documento_docente · provision_admin_inicial</text>
+
+    <text class="col-pk" x="20" y="120">Catálogo Anatómico 3D (3 tablas):</text>
+    <text class="col-txt" x="20" y="140">unidad_anatomica · modelo_anatomico · estructura_anatomica</text>
+
+    <text class="col-pk" x="20" y="172">Herencia JPA JOINED — Recursos Educativos (6 tablas):</text>
+    <text class="col-txt" x="20" y="192">recurso_educativo (raíz) → actividad (+ actividad_estructura) · video_educativo · recurso_curso · ficha_asignada</text>
+
+    <text class="col-pk" x="20" y="224">Cursos, Inscripciones y Apuntes (7 tablas):</text>
+    <text class="col-txt" x="20" y="244">curso · invitacion_curso · inscripcion_curso · curso_actividad · curso_modelo · curso_modelo_estructura · apunte_personal</text>
+
+    <text class="col-pk" x="20" y="276">Motor de Evaluaciones e Intentos (8 tablas):</text>
+    <text class="col-txt" x="20" y="296">pregunta · opcion_respuesta · intento_actividad · respuesta_intento · respuesta_intento_opcion ·</text>
+    <text class="col-txt" x="20" y="314">intento_practica_curso · respuesta_practica_curso · respuesta_practica_curso_opcion</text>
+
+    <text class="col-pk" x="20" y="346">Auditoría Inmutable, Purga D18 y Vista V16 (5 tablas + 1 VIEW):</text>
+    <text class="col-txt" x="20" y="366">auditoria_admin · auditoria_ficha_asignada · auditoria_papelera_curso · auditoria_recuperacion_admin · archivo_pendiente_purga</text>
+    <text class="rel-lbl-v" x="20" y="383">VIEW (solo lectura, @Immutable): v_auditoria_consolidada  |  Bloqueo optimista @Version en 9 entidades  |  84 FK verificadas</text>
+  </g>
+
+  <!-- ==================== COLUMN 4-5: AUDITORÍA & VISTA V16 ==================== -->
+  <!-- 4 source audit tables + archivo_pendiente_purga -->
+  <g transform="translate(1060,618)">
+    <rect class="card-bg" width="290" height="122" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 280 0 Q 290 0 290 10 L 290 30 L 0 30 Z" fill="#334155"/>
+    <text class="hdr-txt" x="12" y="20">auditoria_admin</text>
+    <text class="tag-txt" x="278" y="20" text-anchor="end">Tabla inmutable</text>
+    <text class="col-pk" x="12" y="50">PK id · ocurrido_en</text>
+    <text class="col-fk" x="12" y="68">FK actor_usuario_id | actor_sistema</text>
+    <text class="col-txt" x="12" y="86">accion, recurso_tipo, recurso_id</text>
+    <text class="col-meta" x="12" y="106">estado_anterior/nuevo · V16 idx deduplicación</text>
+  </g>
+
+  <g transform="translate(1372,618)">
+    <rect class="card-bg" width="290" height="122" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 280 0 Q 290 0 290 10 L 290 30 L 0 30 Z" fill="#334155"/>
+    <text class="hdr-txt" x="12" y="20">auditoria_papelera_curso</text>
+    <text class="tag-txt" x="278" y="20" text-anchor="end">Tabla D18</text>
+    <text class="col-pk" x="12" y="50">PK id · curso_id · ocurrido_en</text>
+    <text class="col-fk" x="12" y="68">FK actor_usuario_id · FK docente_id</text>
+    <text class="col-txt" x="12" y="86">ENVIADO|RESTAURADO|PURGADO_D18</text>
+    <text class="col-meta" x="12" y="106">+ archivo_pendiente_purga (@Version, cola)</text>
+  </g>
+
+  <g transform="translate(1684,618)">
+    <rect class="card-bg" width="304" height="122" rx="10"/>
+    <path d="M 0 10 Q 0 0 10 0 L 294 0 Q 304 0 304 10 L 304 30 L 0 30 Z" fill="#334155"/>
+    <text class="hdr-txt" x="12" y="20">auditoria_ficha · recuperacion</text>
+    <text class="tag-txt" x="292" y="20" text-anchor="end">2 Tablas</text>
+    <text class="col-pk" x="12" y="50">auditoria_ficha_asignada (V15)</text>
+    <text class="col-fk" x="12" y="68">FK actor_usuario_id · FK titular_usuario_id</text>
+    <line x1="10" y1="78" x2="294" y2="78" stroke="#e2e8f0"/>
+    <text class="col-pk" x="12" y="96">auditoria_recuperacion_admin (V4)</text>
+    <text class="col-fk" x="12" y="112">FK usuario_id · operador CLI · recuperado_en</text>
+  </g>
+
+  <!-- VIEW v_auditoria_consolidada (DISTINCT VISUAL STYLE: DASHED TEAL BORDER + VIEW BADGE) -->
+  <g transform="translate(1060,832)">
+    <rect class="view-bg" width="928" height="196" rx="12"/>
+    <path d="M 0 12 Q 0 0 12 0 L 916 0 Q 928 0 928 12 L 928 38 L 0 38 Z" fill="#0f766e"/>
+    <text class="hdr-txt" x="16" y="24">«VIEW · SOLO LECTURA»  v_auditoria_consolidada  (Flyway V16 · @Immutable)</text>
+    <text class="tag-txt" x="912" y="24" text-anchor="end">NO es tabla persistente · CriteriaBuilder paginado</text>
+
+    <text class="col-pk" x="18" y="66">Columnas proyectadas:</text>
+    <text class="col-txt" x="18" y="88">id (uuid) · ocurrido_en (timestamptz) · actor_id · actor_nombre · actor_sistema · accion · recurso_tipo ·</text>
+    <text class="col-txt" x="18" y="108">recurso_id · recurso_nombre · estado_anterior · estado_nuevo · observacion · fuente</text>
+
+    <line x1="18" y1="122" x2="910" y2="122" stroke="#99f6e4" stroke-width="1.2"/>
+    <text class="rel-lbl-v" x="18" y="144">Origen UNION ALL en PostgreSQL (4 fuentes con deduplicación anti-join):</text>
+    <text class="col-txt" x="18" y="166">1) auditoria_admin  ∪  2) solicitud_docente (decidido_en NOT NULL sin duplicar en auditoria_admin)  ∪</text>
+    <text class="col-txt" x="18" y="184">3) auditoria_recuperacion_admin  ∪  4) auditoria_papelera_curso   (auditoria_ficha_asignada se consulta en módulo docente)</text>
+  </g>
+
+  <!-- Note box on key relational constraints -->
+  <g transform="translate(1060,1054)">
+    <rect width="928" height="168" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+    <text class="sec-lbl" x="18" y="28" fill="#0f172a">RESTRICCIONES DE INTEGRIDAD, POLÍTICAS DE BORRADO Y OPTIMIZACIÓN (V1–V16)</text>
+    <line x1="18" y1="40" x2="910" y2="40" stroke="#e2e8f0"/>
+    <text class="col-txt" x="18" y="64">• Unicidad: email_normalizado, (modelo_id, mesh_key), (curso_id, estudiante_usuario_id), título activo por docente, solicitud pendiente única.</text>
+    <text class="col-txt" x="18" y="86">• Integridad D18: ON DELETE CASCADE en tablas dependientes del curso; ON DELETE RESTRICT hacia usuario, modelo_anatomico y estructura_anatomica.</text>
+    <text class="col-txt" x="18" y="108">• Exclusión en recurso_curso: CHECK archivo (ruta_privada, sha256=64) XOR video YouTube (youtube_video_id=11, url_externa).</text>
+    <text class="col-txt" x="18" y="130">• Optimización V16: 6 índices parciales, precarga IN, CriteriaBuilder sobre vista consolidada y 0 avisos HHH90003004.</text>
+    <text class="col-txt" x="18" y="152">• Desacoplamiento NoSQL: telemetría técnica 3D (evento_exploracion) reside exclusivamente en MongoDB 8.0 (ver diagrama-mongodb.png).</text>
+  </g>
+
+  <!-- ==================== KEY RELATIONSHIP ARROWS ==================== -->
+  <!-- usuario -> usuario_rol -->
+  <line class="rel-line" x1="316" y1="226" x2="344" y2="226" marker-end="url(#arrow)"/>
+  <text class="rel-lbl" x="322" y="218">1:N</text>
+  <!-- usuario -> solicitud_docente -->
+  <line class="rel-line" x1="186" y1="316" x2="186" y2="354" marker-end="url(#arrow)"/>
+  <text class="rel-lbl" x="194" y="340">1:N</text>
+  <!-- usuario -> apunte_personal -->
+  <path class="rel-line" d="M 316 286 L 332 286 L 332 414 L 344 414" marker-end="url(#arrow)"/>
+  <text class="rel-lbl" x="319" y="340">1:N</text>
+  <!-- usuario -> curso (docente) -->
+  <line class="rel-line" x1="606" y1="226" x2="638" y2="226" marker-end="url(#arrow)"/>
+  <text class="rel-lbl" x="610" y="218">1:N</text>
+  <!-- curso -> inscripcion_curso -->
+  <line class="rel-line" x1="906" y1="226" x2="930" y2="226" marker-end="url(#arrow)"/>
+  <text class="rel-lbl" x="909" y="218">1:N</text>
+  <!-- curso -> asociaciones N:M -->
+  <line class="rel-line" x1="773" y1="316" x2="773" y2="354" marker-end="url(#arrow)"/>
+  <text class="rel-lbl" x="781" y="340">1:N</text>
+  <!-- inscripcion_curso -> ficha_asignada (routed cleanly via gap y=546) -->
+  <path class="rel-line" d="M 1188 260 L 1206 260 L 1206 548 L 1898 548 L 1898 534" marker-end="url(#arrow)"/>
+  <text class="rel-lbl" x="1672" y="543">inscripcion_curso 1:N ficha_asignada</text>
+
+  <!-- pregunta -> intento_actividad -->
+  <line class="rel-line" x1="346" y1="700" x2="380" y2="700" marker-end="url(#arrow)"/>
+  <text class="rel-lbl" x="352" y="692">1:N</text>
+
+  <!-- actividad -> pregunta (clean routed down) -->
+  <path class="rel-line" d="M 1315 532 L 1315 558 L 200 558 L 200 616" marker-end="url(#arrow)"/>
+  <text class="rel-lbl" x="590" y="553">actividad 1:N pregunta · intento_actividad</text>
+
+  <!-- Audit tables -> VIEW v_auditoria_consolidada -->
+  <line class="rel-view" x1="1205" y1="740" x2="1205" y2="830" marker-end="url(#arrow-teal)"/>
+  <line class="rel-view" x1="1517" y1="740" x2="1517" y2="830" marker-end="url(#arrow-teal)"/>
+  <line class="rel-view" x1="1836" y1="740" x2="1836" y2="830" marker-end="url(#arrow-teal)"/>
+  <text class="rel-lbl-v" x="1215" y="792">UNION ALL (V16)</text>
+  <text class="rel-lbl-v" x="1527" y="792">UNION ALL (V16)</text>
+  <text class="rel-lbl-v" x="1846" y="792">recuperacion → VIEW</text>
+
+  <!-- Footer Legend -->
+  <rect x="44" y="1268" width="14" height="14" rx="3" fill="#1e40af"/>
+  <text class="legend-txt" x="66" y="1280">Identidad, roles y apuntes</text>
+  <rect x="260" y="1268" width="14" height="14" rx="3" fill="#0284c7"/>
+  <text class="legend-txt" x="282" y="1280">Cursos, inscripciones y catálogo 3D</text>
+  <rect x="538" y="1268" width="14" height="14" rx="3" fill="#7c3aed"/>
+  <text class="legend-txt" x="560" y="1280">Herencia JPA JOINED y evaluaciones</text>
+  <rect x="820" y="1268" width="14" height="14" rx="3" fill="#334155"/>
+  <text class="legend-txt" x="842" y="1280">Tablas de auditoría inmutable y D18</text>
+  <rect x="1102" y="1268" width="14" height="14" rx="3" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" stroke-dasharray="3 2"/>
+  <text class="legend-txt" x="1124" y="1280">Vista SQL de solo lectura (@Immutable)</text>
+  <text class="col-meta" x="1996" y="1280" text-anchor="end">Fuente verificada: Flyway V1–V16, entidades JPA y esquema PostgreSQL 17.12 aislado (03-12-2026)</text>
+</svg>

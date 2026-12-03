@@ -1,6 +1,6 @@
 # Arquitectura técnica consolidada
 
-**Actualización posterior a V11 (25-11-2026):** el estudiante aprobó sesiones Spring/CSRF/BCrypt, identidad permanente con roles/perfiles, `JOINED` en recursos educativos, ficha asignada, PostgreSQL/MongoDB/Flyway, catálogo poslogin, Three.js/R3F/Drei y WebXR después del MVP. El visor futuro usará el contrato genérico por órgano de [ANATOMIX Eye V1](ANATOMIX_EYE_V1_STRATEGY.md); no existe todavía. El diagrama de capas siguiente sigue vigente. El [ER físico](ER_PHYSICAL.md) y los [contratos](API_CONTRACTS.md) son borradores de detalle; [TECHNICAL_CONSISTENCY](TECHNICAL_CONSISTENCY.md) enumera comprobaciones y pendientes. Los PDF originales no se modificaron.
+**Actualización posterior a V11 (25-11-2026):** el estudiante aprobó sesiones Spring/CSRF/BCrypt, identidad permanente con roles/perfiles, `JOINED` en recursos educativos, ficha asignada, PostgreSQL/MongoDB/Flyway, catálogo poslogin, Three.js/R3F/Drei y WebXR después del MVP. El visor futuro usará el contrato genérico por órgano de `ANATOMIX_EYE_V1_STRATEGY.md` *(archivo histórico en `ANATOMIX-ARCHIVE`; paquete activo en [EYE_V1_DISTRIBUTION.md](EYE_V1_DISTRIBUTION.md))*; no existe todavía. El diagrama de capas siguiente sigue vigente. El [ER físico](ER_PHYSICAL.md) y los [contratos](API_CONTRACTS.md) son borradores de detalle; `TECHNICAL_CONSISTENCY.md` *(archivo histórico en `ANATOMIX-ARCHIVE`)* enumera comprobaciones y pendientes. Los PDF originales no se modificaron.
 
 25-11-2026. Arquitectura de planificación, sin aplicación implementada. Fuentes: API pp. 1–9, BD pp. 1–7 y DEC p. 1, según las claves de [REQUIREMENTS](REQUIREMENTS.md). OF pp. 4–5, 11 y 13–15 prevalece. No se fijan aquí contratos incompletos ni un ER físico como si estuvieran aprobados.
 
@@ -23,7 +23,7 @@ Versiones concretas de Spring Boot 3.x, React, Three y herramientas pendientes d
 
 ### Contrato del explorador anatómico futuro
 
-La escena consume `organId` y un manifiesto versionado con ruta GLB autorizada, `meshKey` reales, transformaciones ensambladas, vectores de separación, grupos, materiales, cámara, modos soportados y procedencia. El contenido educativo se obtiene mediante los DTO de estructura; la selección por malla o lista converge en un `structureId` estable. El visor genérico controla rotación, zoom, desplazamiento, reset, selección, aislamiento, transparencia y estados de carga/error; cada órgano provee su configuración y solo anuncia modos respaldados por geometría comprobada. Un corte geométrico real es distinto de ocultación y de explosión. El GLB protegido no se ubica en `frontend/public/`. [Estrategia y aceptación](ANATOMIX_EYE_V1_STRATEGY.md).
+La escena consume `organId` y un manifiesto versionado con ruta GLB autorizada, `meshKey` reales, transformaciones ensambladas, vectores de separación, grupos, materiales, cámara, modos soportados y procedencia. El contenido educativo se obtiene mediante los DTO de estructura; la selección por malla o lista converge en un `structureId` estable. El visor genérico controla rotación, zoom, desplazamiento, reset, selección, aislamiento, transparencia y estados de carga/error; cada órgano provee su configuración y solo anuncia modos respaldados por geometría comprobada. Un corte geométrico real es distinto de ocultación y de explosión. El GLB protegido no se ubica en `frontend/public/`. Estrategia histórica en `ANATOMIX_EYE_V1_STRATEGY.md` *(archivo histórico en `ANATOMIX-ARCHIVE`)* y distribución vigente en [EYE_V1_DISTRIBUTION.md](EYE_V1_DISTRIBUTION.md).
 
 ## Organización futura
 
@@ -91,7 +91,7 @@ Estados previstos (BD p. 6):
 | EvaluacionCurso | BORRADOR, PUBLICADA, CERRADA |
 | Intento | INICIADO, ENTREGADO, EN_REVISION, CORREGIDO |
 
-Se debe definir la matriz de transiciones y restauración, no solo enums. La [revisión de coherencia](TECHNICAL_CONSISTENCY.md) propone `@OpcionesDePreguntaValidas` y `@PuntajeEvaluacionCoherente` como dos validadores propios, todavía sin contrato implementado. La unicidad de título se protege además en BD cuando se apruebe su ámbito; falta fijar normalización, límites y tipos de pregunta (BD p. 6).
+Se debe definir la matriz de transiciones y restauración, no solo enums. La revisión de coherencia (`TECHNICAL_CONSISTENCY.md`, *archivo histórico en `ANATOMIX-ARCHIVE`*) propone `@OpcionesDePreguntaValidas` y `@PuntajeEvaluacionCoherente` como dos validadores propios, todavía sin contrato implementado. La unicidad de título se protege además en BD cuando se apruebe su ámbito; falta fijar normalización, límites y tipos de pregunta (BD p. 6).
 
 MongoDB: una colección `evento_exploracion` para eventos técnicos no sensibles (BD pp. 1, 7). Campos, identificadores, índices, retención, autenticación y cifrado prod pendientes; no duplicar calificaciones ni permisos fuera de PostgreSQL.
 

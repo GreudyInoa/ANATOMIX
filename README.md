@@ -396,11 +396,14 @@ Las pruebas automatizadas del backend se ejecutan sobre contenedores aislados co
 
 | Indicador | Resultado verificado |
 |---|---|
-| Pruebas automatizadas backend (`mvnw verify`) | **57 / 57 aprobadas** |
-| Cobertura JaCoCo de líneas en servicios | **76,98 %** (mínimo exigido: 50 %) |
-| Cobertura JaCoCo de instrucciones en servicios | **75,88 %** (mínimo exigido: 50 %) |
+| Pruebas automatizadas backend (`mvnw verify`) | **75 / 75 aprobadas** (`58` integración Testcontainers + `17` unitarias) |
+| Cobertura JaCoCo de líneas en servicios (`service.impl`) | **78,54 %** (`76,43 %` sin `SemillaDemoServiceImpl`; mínimo exigido: 50 %) |
+| Cobertura JaCoCo de instrucciones en servicios | **77,38 %** (mínimo exigido: 50 %) |
+| Cobertura JaCoCo total backend (líneas) | **78,59 %** |
+| Documentación Javadoc y Hibernate | **0 advertencias Javadoc** · **0 advertencias `HHH90003004`** |
+| Contrato OpenAPI 3.1 y migraciones Flyway | **131 operaciones REST** (`104` rutas, `14` dominios) · **Flyway `V1–V16`** |
 
-Las comprobaciones técnicas adicionales, diagramas de bases de datos (`docs/images/`), contratos y bitácora de IA se conservan en la carpeta `docs/`.
+Las comprobaciones técnicas adicionales, la validación integral EVA3 ([EVA3_VALIDATION.md](docs/EVA3_VALIDATION.md)), los diagramas de bases de datos (`docs/images/`), los contratos y la bitácora de IA se conservan en la carpeta `docs/`.
 
 ## Alcance actual
 

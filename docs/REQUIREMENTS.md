@@ -2,27 +2,30 @@
 
 ## Aprobaciones posteriores a V11 y estado actual
 
-El 25-11-2026 el estudiante aprobó sesión/CSRF/BCrypt, identidad permanente con roles/perfiles, `JOINED` en recursos educativos, ficha docente asignada, PostgreSQL/MongoDB/Flyway, catálogo poslogin con retorno contextual seguro y WebXR después del MVP. También aprobó [ANATOMIX Eye V1](ANATOMIX_EYE_V1_STRATEGY.md) como estrategia híbrida condicional, con Three.js/R3F/Drei y visor reutilizable por órgano. Son **decisiones de proyecto posteriores a los PDF**; no modifican las obligaciones oficiales ni prueban funciones implementadas. [Revisión de coherencia](TECHNICAL_CONSISTENCY.md) vincula los ocho casos del profesor con rutas, entidades y pruebas futuras. Hay dos GLB candidatos inspeccionados, pero [ninguno está aceptado](ASSET_3D_EVALUATION.md) como activo final. Los límites, políticas y rutas abiertas siguen marcados como propuestas en los documentos P1. La sección «Complemento P1» siguiente conserva el estado histórico previo a esta aprobación.
+El 25-11-2026 el estudiante aprobó sesión/CSRF/BCrypt, identidad permanente con roles/perfiles, `JOINED` en recursos educativos, ficha docente asignada, PostgreSQL/MongoDB/Flyway, catálogo poslogin con retorno contextual seguro y WebXR después del MVP. También aprobó `ANATOMIX_EYE_V1_STRATEGY.md` *(archivo histórico en `ANATOMIX-ARCHIVE`; paquete vigente en [EYE_V1_DISTRIBUTION.md](EYE_V1_DISTRIBUTION.md))* como estrategia híbrida condicional, con Three.js/R3F/Drei y visor reutilizable por órgano. Son **decisiones de proyecto posteriores a los PDF**; no modifican las obligaciones oficiales ni prueban funciones implementadas. `TECHNICAL_CONSISTENCY.md` *(archivo histórico en `ANATOMIX-ARCHIVE`)* vincula los ocho casos del profesor con rutas, entidades y pruebas futuras. Hay dos GLB candidatos inspeccionados (`ASSET_3D_EVALUATION.md`, *archivo histórico en `ANATOMIX-ARCHIVE`*), pero ninguno estaba aceptado en esa fecha como activo final. Los límites, políticas y rutas abiertas siguen marcados como propuestas en los documentos P1. La sección «Complemento P1» siguiente conserva el estado histórico previo a esta aprobación.
+
+> [!NOTE]
+> Para el estado de cumplimiento vigente al cierre del backend (03-12-2026), consultar [EVA3_VALIDATION.md](EVA3_VALIDATION.md).
 
 ## Complemento histórico P1, antes de aprobación
 
-En el corte P1, los requisitos oficiales O18–O30 se detallaron como **propuesta de diseño** en [identidad](IDENTITY_AND_SECURITY.md), [ER físico](ER_PHYSICAL.md) y [API](API_CONTRACTS.md). O20 se propuso cubrir con ficha asignada a un estudiante inscrito: docente actor, estudiante titular, CRUD y restauración, sin suplantación. Entonces no había GLB; la aprobación posterior y los candidatos inspeccionados constan al inicio de este archivo. La entidad es decisión de proyecto posterior, no texto literal del profesor. Ningún criterio de implementación o prueba de U2/U3 cambia de estado por existir los documentos.
+En el corte P1, los requisitos oficiales O18–O30 se detallaron como **propuesta de diseño** en `IDENTITY_AND_SECURITY.md` *(archivo histórico en `ANATOMIX-ARCHIVE`)*, [ER físico](ER_PHYSICAL.md) y [API](API_CONTRACTS.md). O20 se propuso cubrir con ficha asignada a un estudiante inscrito: docente actor, estudiante titular, CRUD y restauración, sin suplantación. Entonces no había GLB; la aprobación posterior y los candidatos inspeccionados constan al inicio de este archivo. La entidad es decisión de proyecto posterior, no texto literal del profesor. Ningún criterio de implementación o prueba de U2/U3 cambia de estado por existir los documentos.
 
 Revisión: 25-11-2026. Estado: extraído y planificado; ninguna función se considera implementada. Las páginas citadas son físicas, desde 1, aunque los anexos reinicien su numeración impresa.
 
-## Fuentes leídas íntegramente
+## Fuentes leídas íntegramente *(documentos originales archivados en `ANATOMIX-ARCHIVE/docs/`)*
 
 | Clave | PDF original | Páginas analizadas |
 |---|---|---|
-| OF | [Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf](Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf) | 1–21 |
-| HU | [ANATOMIX_01_Historias_de_Usuario_v11.pdf](ANATOMIX_01_Historias_de_Usuario_v11.pdf) | 1–15 |
-| BD | [ANATOMIX_02_Modelo_Base_de_Datos_v11.pdf](ANATOMIX_02_Modelo_Base_de_Datos_v11.pdf) | 1–7 |
-| API | [ANATOMIX_03_Arquitectura_y_API_REST_v11.pdf](ANATOMIX_03_Arquitectura_y_API_REST_v11.pdf) | 1–9 |
-| FIG | [ANATOMIX_04_Mapa_Figma_Escritorio_y_Movil_v11.pdf](ANATOMIX_04_Mapa_Figma_Escritorio_y_Movil_v11.pdf) | 1–15 |
-| INF | [ANATOMIX_05_Informe_General_v11.pdf](ANATOMIX_05_Informe_General_v11.pdf) | 1–9 |
-| DEC | [ANATOMIX_06_Registro_Decisiones_y_Plan_v11.pdf](ANATOMIX_06_Registro_Decisiones_y_Plan_v11.pdf) | 1–3 |
+| OF | `Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf` | 1–21 |
+| HU | `ANATOMIX_01_Historias_de_Usuario_v11.pdf` | 1–15 |
+| BD | `ANATOMIX_02_Modelo_Base_de_Datos_v11.pdf` | 1–7 |
+| API | `ANATOMIX_03_Arquitectura_y_API_REST_v11.pdf` | 1–9 |
+| FIG | `ANATOMIX_04_Mapa_Figma_Escritorio_y_Movil_v11.pdf` | 1–15 |
+| INF | `ANATOMIX_05_Informe_General_v11.pdf` | 1–9 |
+| DEC | `ANATOMIX_06_Registro_Decisiones_y_Plan_v11.pdf` | 1–3 |
 
-Total: 79 páginas. OF prevalece; V11 sustituye los pasajes incompatibles de sus anexos V10/V9. Figma orienta la apariencia y no sustituye requisitos ni evidencia de implementación. Los hash originales se conservan en [el manifiesto](evidence/pdf-manifest.json).
+Total: 79 páginas. OF prevalece; V11 sustituye los pasajes incompatibles de sus anexos V10/V9. Figma orienta la apariencia y no sustituye requisitos ni evidencia de implementación. Los hash originales se conservan en `evidence/pdf-manifest.json` *(archivo histórico en `ANATOMIX-ARCHIVE/docs/evidence/`)*.
 
 ## Clasificación
 
@@ -129,7 +132,7 @@ Todas están pendientes de implementación. Esta tabla resume criterios de los P
 
 ## Requisitos no funcionales del proyecto
 
-HU p. 15 conserva RNF01–RNF10: responsive 360/768/1280; Lighthouse móvil ≥80 en ambas categorías; teclado/foco/modales etiquetados; 401/403 reales; puntajes en backend sin clave anticipada; JaCoCo ≥50 % en servicios; fallos claros sin pérdida de datos; verificación tamaño/licencia/MIME/origen de archivos; aprobación docente; e intentos identificados incluso en actividad publicada. Su prueba se detalla en [TESTING_STRATEGY](TESTING_STRATEGY.md). Los umbrales aún no se midieron.
+HU p. 15 conserva RNF01–RNF10: responsive 360/768/1280; Lighthouse móvil ≥80 en ambas categorías; teclado/foco/modales etiquetados; 401/403 reales; puntajes en backend sin clave anticipada; JaCoCo ≥50 % en servicios; fallos claros sin pérdida de datos; verificación tamaño/licencia/MIME/origen de archivos; aprobación docente; e intentos identificados incluso en actividad publicada. Su prueba se detalla en `TESTING_STRATEGY.md` *(archivo histórico en `ANATOMIX-ARCHIVE`)*. Los umbrales aún no se midieron en fase 0 (ver resultados actuales en [EVA3_VALIDATION.md](EVA3_VALIDATION.md)).
 
 ## Reglas y propuestas abiertas
 

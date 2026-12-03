@@ -1,5 +1,33 @@
 # Bitácora de uso de inteligencia artificial
 
+## Prompt 073.1 · Cierre definitivo del backend y documentación técnica · 03-12-2026
+
+Antigravity ejecutó el cierre documental definitivo del backend sobre el commit `7f4ddd5c2f48f7f9e2c8d417cae7f5705df341b8` sin modificar código productivo (`backend/src/`, `frontend/src/`, `infra/`), migraciones Flyway `V1–V16` ni el archivo binario GLB del modelo Eye V1.
+
+- **Actualizaciones realizadas y verificadas:**
+  - **Diagramas de bases de datos:** extracción del esquema físico real desde un contenedor PostgreSQL 17.12 efímero con `V1–V16` (`36` tablas base, `1` vista `@Immutable` `v_auditoria_consolidada`, `84` FKs); regeneración de `docs/images/diagrama-entidad-relacion.png` (incluyendo los 4 subtipos `JOINED` con `video_educativo` y diferenciación visual punteada de la vista `v_auditoria_consolidada` respecto a tablas persistentes, sin solapamientos) y actualización de `docs/images/diagrama-mongodb.png` (corrigiendo la omisión real del campo `versionEsquema` y ajustando `organoSlug` a `"ojo-humano"`), conservando sus fuentes editables en `docs/diagrams/*.svg`.
+  - **Contratos REST (`docs/API_CONTRACTS.md`):** actualizado frente a los 24 `@RestController`, `ContratoOpenApi` y `SeguridadHttp`, consolidando las `131` operaciones, `104` rutas, `14` dominios, paginación, `ProblemDetail` RFC 9457, compatibilidad legado/moderno de evaluaciones y límites de archivos.
+  - **Revisión de enlaces (`30 → 0`):** corregidos los 30 enlaces relativos rotos en `docs/` (`AI_LOG.md`, `API_CONTRACTS.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `ER_PHYSICAL.md`, `REQUIREMENTS.md`), conservando las citas históricas hacia `ANATOMIX-ARCHIVE` sin rutas locales dependientes del equipo.
+  - **Modelo anatómico (`docs/EYE_V1_DISTRIBUTION.md`):** aclarado el rol histórico de `assets/models/eye-v1/provenance.json` (25-11-2026) frente a los archivos de distribución vigentes (`manifest.json`, `ATTRIBUTION_AND_LICENSE.txt`, `SHA256SUMS.txt`), sin alterar el modelo.
+  - **Validación EVA3 y transferencia frontend (`docs/EVA3_VALIDATION.md`):** aclarado el desglose Playwright (`20/22` + `2` escenarios recuperados por colisión de título del script + `1` prueba NoSQL = `23` escenarios únicos sin doble conteo), ajustados los estados de la matriz (`O15`, `O22` sin asumir aceptación automática de `.properties` vs YAML, `O26` cerrado), mantenida la declaración expresa de ausencia de rúbrica específica EVA3 localizada, e incorporada la Sección 19 de **Transferencia al frente frontend** (responsive, 10 archivos / 16 `<form>` sin RHF, deuda ESLint/Vitest, 3 pantallas admin pendientes, hallazgos de `CODE_QUALITY.md`, bundles >500 kB, contratos a preservar y pruebas de regresión).
+- **Verificación de cierre:** `0` enlaces relativos rotos, `git diff --check` limpio, `backend/src`, `frontend/src`, `infra`, GLB y `V1–V16` intactos, entorno habitual `anatomix-i12` intacto, evidencias sincronizadas en `ANATOMIX-ARCHIVE/prompt-073/`. Publicado con commit autorizado `docs: finalize backend validation and academic readiness for EVA3` (sin crear etiqueta `v0.2`).
+
+## Prompt 073 · Validación integral del backend y cumplimiento académico EVA3 · 03-12-2026
+
+Antigravity realizó una validación integral de consolidación sobre el commit `7f4ddd5c2f48f7f9e2c8d417cae7f5705df341b8` frente a `Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf` (pp. 1–21), sin añadir funcionalidades, refactorizaciones ni modificar código productivo o migraciones `V1–V16`.
+
+- **Verificaciones ejecutadas directamente:**
+  - `.\mvnw.cmd verify`: **75/75 pruebas aprobadas** (`58` integración Testcontainers + `17` unitarias, `0` fallos/errores/omitidas, `04:35 min`), JaCoCo total **78,59 %** líneas, `cl.anatomix.service.impl` **78,54 %** líneas (**76,43 %** sin `SemillaDemoServiceImpl`), `0` advertencias Hibernate (`HHH90003004`).
+  - `.\mvnw.cmd javadoc:javadoc`: `BUILD SUCCESS` (`5,82 s`), **`0` advertencias** y `0` errores.
+  - Frontend (solo lectura / línea base actual): `npm run build` exitoso (`1,35 s`), `npm run lint` con `42` errores y `3` advertencias preexistentes, `npm test -- --run` con `38/42` aprobadas (`4` fallos preexistentes).
+  - Reproducibilidad en clon limpio (`git clone --local`, `0` rutas privadas): `compose.app.demo.yaml` aislado (`111,24 s` con caché parcial), `demo-init` 1.ª corrida (`22,48 s`, `creados=24`) y 2.ª corrida idempotente (`10,51 s`, `creados=0, preservados=24`), persistencia tras `restart` (`12,18 s`, `5` usuarios y `3` eventos MongoDB), arranque `compose.app.yaml` sobre BD vacía (`24,66 s`, `0` usuarios, Flyway `V16`) y `provisionar-admin` (`1` usuario admin, `/api/estado` `200`).
+  - Playwright E2E + casos oficiales §5.7 (`8/8` aprobados, incluida caída real de `mongodb-demo` → `503 SERVICIO_DOCUMENTAL_NO_DISPONIBLE` manteniendo PostgreSQL y manifiesto 3D en `200` → recuperación `201`), contraste UI vs backend en los 7 módulos admin y diagnóstico de `32` combinaciones ruta×viewport (`360×800`, `768×1024`, `1280×800`, `1440×900`).
+- **Hallazgos documentados y ajustes menores:**
+  - `0` bloqueantes técnicos en el backend; se concluye que el backend es estable para cerrar su etapa de desarrollo.
+  - Pendientes exclusivos del frontend / entrega formal EVA3: desbordamiento horizontal en `360×800` en `/admin` (`+258 px`) y `/docente/cursos` (`+13 px`), 3 módulos admin (`/admin/actividades`, `/admin/videos`, `/admin/papelera`) aún en placeholder `AdminProximamente` con API operativa, deuda preexistente de ESLint/Vitest, regeneración de `diagrama-entidad-relacion.png` con `V16`, redacción del informe formal `EVU3_GRUPO_APELLIDO_NOMBRE` y etiqueta `v0.2` al cierre.
+  - Ajuste documental menor autorizado: actualización de las métricas obsoletas (`57/57`) en `README.md` y creación de `docs/EVA3_VALIDATION.md`.
+- **Evidencias sanitizadas:** archivadas en `ANATOMIX-ARCHIVE/prompt-073/`. Entorno habitual `anatomix-i12` intacto.
+
 ## Prompt 072.2 · Auditoría de principios de diseño, arquitectura y calidad del código (preparación EVA3) · 03-12-2026
 
 Antigravity realizó una auditoría transversal de 19 aspectos de diseño, arquitectura, persistencia, concurrencia y pruebas sobre el código fuente real de ANATOMIX (`88c1082`), consultando `AGENTS.md`, las skills locales (`anatomix-code-review`, `anatomix-backend`, `anatomix-database`, `anatomix-security`, `anatomix-testing`, `anatomix-frontend`, `anatomix-documentation`), `ARCHITECTURE.md`, `DECISIONS.md`, `API_CONTRACTS.md`, `REQUIREMENTS.md` y `ER_PHYSICAL.md`. Se aplicaron cinco refactorizaciones acotadas de alto valor y bajo riesgo sin modificar contratos REST/OpenAPI, migraciones Flyway `V1–V16`, el modelo Eye V1, el entorno Docker ni `frontend/src/`.
@@ -227,11 +255,11 @@ Codex revisó los 44 archivos informados, las pruebas focalizadas del CRUD y la 
 
 ## IA-007 · Prompt 006 · 25-11-2026
 
-Codex implementó el flujo docente y estudiantil del ojo sobre I1.2, consultó los frames Figma necesarios y `Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf` §§4.3–4.5, pp. 11–12. Creó V2 y los contratos, servicios, rutas, pantallas y pruebas indicados en [estado](PROJECT_STATUS.md#prompt-006--experiencia-web-y-actividad-del-ojo--25-11-2026). Detectó mediante prueba HTTP un conflicto de orden al reemplazar preguntas y lo corrigió con vaciado y `flush` transaccional. Detectó asimismo la consulta JPQL con parámetro nulo que PostgreSQL no podía tipar; la cambió por parámetro vacío. Playwright reveló el 403 de CORS al usar `127.0.0.1:5173` en lugar del origen configurado `localhost:5173`; la ejecución local se documenta con este último. El propietario reorientó el cierre visual a Desktop First durante la sesión. No se editó Figma ni los PDF y no se autorizó commit/push.
+Codex implementó el flujo docente y estudiantil del ojo sobre I1.2, consultó los frames Figma necesarios y `Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf` §§4.3–4.5, pp. 11–12. Creó V2 y los contratos, servicios, rutas, pantallas y pruebas indicados en `PROJECT_STATUS.md` *(archivo histórico en `ANATOMIX-ARCHIVE`)* (`/prompt-006`). Detectó mediante prueba HTTP un conflicto de orden al reemplazar preguntas y lo corrigió con vaciado y `flush` transaccional. Detectó asimismo la consulta JPQL con parámetro nulo que PostgreSQL no podía tipar; la cambió por parámetro vacío. Playwright reveló el 403 de CORS al usar `127.0.0.1:5173` en lugar del origen configurado `localhost:5173`; la ejecución local se documenta con este último. El propietario reorientó el cierre visual a Desktop First durante la sesión. No se editó Figma ni los PDF y no se autorizó commit/push.
 
 ## IA-006 · Auditoría de cierre de I1.1 · 25-11-2026
 
-Codex revisó con el modelo GPT-6.2 Sol los archivos modificados y nuevos, las dependencias resueltas y el alcance del primer commit. Comparó ambos Markdown restaurados con `HEAD` y el índice, y reprodujo el efecto de actualizar sus metadatos en una copia del índice. Repitió las pruebas en Windows, inspeccionó el JAR y ejecutó `npm audit`. La corrección de cierre actualiza el estado y esta bitácora. La decisión de crear el commit queda a cargo del propietario. [Resultados de I1.1](PROJECT_STATUS.md#i11--base-ejecutable-local--25-11-2026)
+Codex revisó con el modelo GPT-6.2 Sol los archivos modificados y nuevos, las dependencias resueltas y el alcance del primer commit. Comparó ambos Markdown restaurados con `HEAD` y el índice, y reprodujo el efecto de actualizar sus metadatos en una copia del índice. Repitió las pruebas en Windows, inspeccionó el JAR y ejecutó `npm audit`. La corrección de cierre actualiza el estado y esta bitácora. La decisión de crear el commit queda a cargo del propietario (`PROJECT_STATUS.md`, *archivo histórico en `ANATOMIX-ARCHIVE`*).
 
 ## IA-005 · Implementación y verificación de I1.1 · 25-11-2026
 
@@ -239,7 +267,7 @@ El estudiante encargó a Codex comprobar el entorno e inicializar la base de Spr
 
 Durante la verificación, la primera consulta del PDF oficial leyó las páginas 5 y 11, pero usó un método de cierre incorrecto de PDF.js. Se corrigió la consulta para cerrar la tarea de carga y leer directamente las páginas de V11. En WSL el JDK temporal se extrajo inicialmente en el directorio personal. Se cotejaron los nombres con el manifiesto de la distribución y las fechas de creación antes de trasladar los archivos de la prueba a un directorio temporal aislado. También se comprobó la diferencia de formato ZIP/TAR del wrapper y se corrigió el 404 de favicon observado en el navegador.
 
-El registro de verificación distingue las pruebas HTTP en dos sistemas, la prueba de componente y las observaciones del navegador. La aceptación académica y del propietario continúa pendiente. [Resultados](PROJECT_STATUS.md) · [Decisiones](DECISIONS.md) · [Comandos reproducibles](../README.md#entorno-y-ejecución)
+El registro de verificación distingue las pruebas HTTP en dos sistemas, la prueba de componente y las observaciones del navegador. La aceptación académica y del propietario continúa pendiente. `PROJECT_STATUS.md` *(archivo histórico en `ANATOMIX-ARCHIVE`)* · [Decisiones](DECISIONS.md) · [Comandos reproducibles](../README.md)
 
 ## IA-004 · Cierre definitivo y preparación del primer commit
 
