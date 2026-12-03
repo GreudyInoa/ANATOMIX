@@ -295,15 +295,6 @@ public class FichaAsignadaDocenteController {
     }
 
     private PageRequest pagina(int page, int size, String sort, Set<String> permitidos, boolean nullsLastFecha) {
-        String[] partes = sort.split(",", -1);
-        if (partes.length != 2 || !permitidos.contains(partes[0])
-                || !Set.of("asc", "desc").contains(partes[1])) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Orden no admitido.");
-        }
-        Sort.Order principal = new Sort.Order(Sort.Direction.fromString(partes[1]), partes[0]);
-        if (nullsLastFecha && "eliminadoEn".equals(partes[0])) {
-            principal = principal.nullsLast();
-        }
-        return PageRequest.of(page, size, Sort.by(principal, Sort.Order.asc("id")));
+        return PaginacionRest.crear(page, size, sort, permitidos, nullsLastFecha, true);
     }
 }

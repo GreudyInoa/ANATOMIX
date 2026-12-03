@@ -80,24 +80,10 @@ public class VideoEducativo extends RecursoEducativo {
     }
 
     public void eliminar(UUID actor) {
-        this.estado = ESTADO_ELIMINADA;
-        this.eliminadoEn = Instant.now();
-        this.eliminadoPor = actor;
-        tocar(actor);
+        marcarEliminado(actor);
     }
 
-    public void restaurarABorrador(UUID actor) {
-        this.estado = ESTADO_BORRADOR;
-        this.eliminadoEn = null;
-        this.eliminadoPor = null;
-        tocar(actor);
-    }
-
-    private void tocar(UUID actor) {
-        this.actualizadoEn = Instant.now();
-        this.actualizadoPor = actor;
-    }
-
+    @Override
     public UUID getUnidadId() { return unidadId; }
     public UUID getModeloId() { return modeloId; }
     public UUID getEstructuraId() { return estructuraId; }

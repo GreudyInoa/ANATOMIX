@@ -350,23 +350,11 @@ public class PracticaCursoController {
     }
 
     private PageRequest paginaPracticas(int page, int size, String sort) {
-        String[] partes = sort.split(",", -1);
-        String campo = partes.length == 2 ? ORDENES_PRACTICAS.get(partes[0]) : null;
-        if (campo == null || !Set.of("asc", "desc").contains(partes[1])) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Orden no admitido.");
-        }
-        return PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(partes[1]), campo)
-                .and(Sort.by("agregadoEn").ascending())
-                .and(Sort.by("id").ascending()));
+        return PaginacionRest.crearConAlias(
+                page, size, sort, ORDENES_PRACTICAS, Sort.Order.asc("agregadoEn"), Sort.Order.asc("id"));
     }
 
     private PageRequest paginaDisponibles(int page, int size, String sort) {
-        String[] partes = sort.split(",", -1);
-        if (partes.length != 2 || !ORDENES_DISPONIBLES.contains(partes[0])
-                || !Set.of("asc", "desc").contains(partes[1])) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Orden no admitido.");
-        }
-        return PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(partes[1]), partes[0])
-                .and(Sort.by("id").ascending()));
+        return PaginacionRest.crear(page, size, sort, ORDENES_DISPONIBLES, true);
     }
 }

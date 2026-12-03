@@ -4,6 +4,7 @@ import cl.anatomix.dto.PreguntaMotorIn;
 import cl.anatomix.dto.PreguntaMotorOut;
 import cl.anatomix.dto.RespuestaEvaluacionIn;
 import cl.anatomix.entity.Actividad;
+import cl.anatomix.entity.OpcionRespuesta;
 import cl.anatomix.entity.Pregunta;
 import cl.anatomix.entity.RespuestaIntento;
 import java.math.BigDecimal;
@@ -30,6 +31,18 @@ public interface MotorPreguntasService {
             BigDecimal puntajeObtenido,
             BigDecimal puntajeMaximo,
             List<RespuestaIntento> respuestas) {}
+
+    /**
+     * Resultado determinista de evaluar una pregunta individual del motor común.
+     *
+     * @param seleccionadas entidades {@link OpcionRespuesta} validadas y seleccionadas por el estudiante.
+     * @param correcta {@code true} si el conjunto seleccionado coincide exactamente con las opciones correctas.
+     * @param puntos puntaje obtenido ({@code pregunta.getPuntos()} si es correcta o {@code 0} en caso contrario).
+     */
+    record ResultadoPregunta(
+            List<OpcionRespuesta> seleccionadas,
+            boolean correcta,
+            BigDecimal puntos) {}
 
     /**
      * Valida la estructura, puntaje y alternativas de una pregunta individual del motor común.
@@ -114,6 +127,37 @@ public interface MotorPreguntasService {
      */
     ResultadoCorreccion corregirRespuestas(Actividad actividad, List<RespuestaEvaluacionIn> respuestasIn,
             boolean exigirTodasRespondidas);
+
+    /**
+     * Valida la pertenencia, unicidad y cardinalidad de las opciones seleccionadas para una pregunta.
+     *
+     * @param pregunta entidad {@link Pregunta} con sus opciones cargadas.
+     * @param elegidasIds identificadores de opciones seleccionadas.
+     * @param obligatoria si es {@code true}, exige al menos una opción seleccionada.
+     * @return lista ordenada de entidades {@link OpcionRespuesta} válidas.
+     * @throws org.springframework.web.server.ResponseStatusException 400 si hay opciones repetidas, ajenas, múltiples en pregunta simple o faltantes cuando es obligatoria.
+     */
+    List<OpcionRespuesta> validarOpcionesSeleccionadas(Pregunta pregunta, List<UUID> elegidasIds, boolean obligatoria);
+
+    /**
+     * Valida las opciones seleccionadas y aplica la calificación determinista exacta sobre una pregunta.
+     *
+     * @param pregunta entidad {@link Pregunta} con sus opciones cargadas.
+     * @param elegidasIds identificadores de opciones seleccionadas.
+     * @param obligatoria si es {@code true}, exige al menos una opción seleccionada.
+     * @return resultado evaluado con opciones validadas, indicador de acierto y puntaje.
+     */
+    ResultadoPregunta evaluarPregunta(Pregunta pregunta, List<UUID> elegidasIds, boolean obligatoria);
+
+    /**
+     * Valida y construye las entidades {@link RespuestaIntento} en borrador para un intento activo.
+     *
+     * @param actividad actividad cuyas preguntas se están respondiendo.
+     * @param entradas respuestas parciales enviadas por el estudiante.
+     * @return lista de entidades {@link RespuestaIntento} en borrador sin calificar.
+     * @throws org.springframework.web.server.ResponseStatusException 400 si alguna pregunta u opción no es válida o se repite.
+     */
+    List<RespuestaIntento> construirBorradorRespuestas(Actividad actividad, List<RespuestaEvaluacionIn> entradas);
 
     /**
      * Comprueba que no exista otra pregunta con el mismo enunciado normalizado dentro de la actividad.

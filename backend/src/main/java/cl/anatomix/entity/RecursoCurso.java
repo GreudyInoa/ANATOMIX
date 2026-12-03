@@ -142,15 +142,7 @@ public class RecursoCurso extends RecursoEducativo {
 
     /** Baja lógica individual; despeja rutaPrivada cuando el archivo físico exclusivo se programó para borrado. */
     public void eliminar(UUID actor) {
-        this.estado = ESTADO_ELIMINADA;
-        this.eliminadoEn = Instant.now();
-        this.eliminadoPor = actor;
         this.rutaPrivada = null;
-        tocar(actor);
-    }
-
-    private void tocar(UUID actor) {
-        this.actualizadoEn = Instant.now();
-        this.actualizadoPor = actor;
+        marcarEliminado(actor);
     }
 }

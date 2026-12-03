@@ -324,12 +324,6 @@ public class RecursoCursoController {
     }
 
     private PageRequest pagina(int page, int size, String sort) {
-        String[] partes = sort.split(",", -1);
-        if (partes.length != 2 || !ORDENES_PERMITIDOS.contains(partes[0])
-                || !Set.of("asc", "desc").contains(partes[1])) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Orden no admitido.");
-        }
-        return PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(partes[1]), partes[0])
-                .and(Sort.by("id")));
+        return PaginacionRest.crear(page, size, sort, ORDENES_PERMITIDOS, true);
     }
 }

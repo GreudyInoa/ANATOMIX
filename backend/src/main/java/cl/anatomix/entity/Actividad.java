@@ -136,6 +136,7 @@ public class Actividad extends RecursoEducativo {
         return examen;
     }
 
+    @Override
     public UUID getUnidadId() { return unidadId; }
     public String getModo() { return modo; }
     public String getOrigen() { return origen; }
@@ -213,11 +214,6 @@ public class Actividad extends RecursoEducativo {
         tocar(actor);
     }
 
-    public void publicar(boolean publicar) {
-        this.estado = publicar ? ESTADO_PUBLICADA : ESTADO_BORRADOR;
-        this.actualizadoEn = Instant.now();
-    }
-
     public void cambiarEstadoAdmin(String nuevoEstado, UUID actor) {
         this.estado = nuevoEstado;
         if (!ESTADO_ELIMINADA.equals(nuevoEstado)) {
@@ -228,21 +224,6 @@ public class Actividad extends RecursoEducativo {
     }
 
     public void eliminar(UUID actor) {
-        this.estado = ESTADO_ELIMINADA;
-        this.eliminadoEn = Instant.now();
-        this.eliminadoPor = actor;
-        tocar(actor);
-    }
-
-    public void restaurarABorrador(UUID actor) {
-        this.estado = ESTADO_BORRADOR;
-        this.eliminadoEn = null;
-        this.eliminadoPor = null;
-        tocar(actor);
-    }
-
-    private void tocar(UUID actor) {
-        this.actualizadoEn = Instant.now();
-        this.actualizadoPor = actor;
+        marcarEliminado(actor);
     }
 }

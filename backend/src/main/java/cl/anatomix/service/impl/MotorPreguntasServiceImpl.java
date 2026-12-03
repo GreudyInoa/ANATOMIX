@@ -227,18 +227,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
         }
         Map<UUID, Pregunta> preguntasPorId = actividad.getPreguntas().stream()
                 .collect(Collectors.toMap(Pregunta::getId, Function.identity()));
-
-        Map<UUID, List<UUID>> recibidas = new HashMap<>();
-        for (RespuestaEvaluacionIn item : respuestasIn) {
-            if (!preguntasPorId.containsKey(item.preguntaId())) {
-                throw error(HttpStatus.BAD_REQUEST,
-                        "Una pregunta enviada no pertenece a esta evaluación.");
-            }
-            if (recibidas.putIfAbsent(item.preguntaId(), item.opcionIds()) != null) {
-                throw error(HttpStatus.BAD_REQUEST,
-                        "Cada pregunta debe enviarse una sola vez.");
-            }
-        }
+        Map<UUID, List<UUID>> recibidas = indexarRespuestas(preguntasPorId, respuestasIn);
 
         if (exigirTodasRespondidas && recibidas.size() != preguntasPorId.size()) {
             throw error(HttpStatus.BAD_REQUEST,
@@ -256,50 +245,109 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
         for (Pregunta pregunta : ordenadas) {
             totalMaximo = totalMaximo.add(pregunta.getPuntos());
             List<UUID> elegidasIds = recibidas.getOrDefault(pregunta.getId(), List.of());
-
-            Map<UUID, OpcionRespuesta> opcionesPorId = pregunta.getOpciones().stream()
-                    .collect(Collectors.toMap(OpcionRespuesta::getId, Function.identity()));
-
-            Set<UUID> unicas = new LinkedHashSet<>();
-            List<OpcionRespuesta> seleccionadas = new ArrayList<>(elegidasIds.size());
-            for (UUID opId : elegidasIds) {
-                if (!unicas.add(opId)) {
-                    throw error(HttpStatus.BAD_REQUEST,
-                            "No puedes seleccionar la misma alternativa más de una vez.");
-                }
-                OpcionRespuesta opcion = opcionesPorId.get(opId);
-                if (opcion == null) {
-                    throw error(HttpStatus.BAD_REQUEST,
-                            "Una alternativa seleccionada no pertenece a su pregunta.");
-                }
-                seleccionadas.add(opcion);
-            }
-
-            boolean esMultiple = TipoPregunta.ALTERNATIVAS.name().equals(pregunta.getTipo())
-                    && pregunta.isSeleccionMultiple();
-            if (!esMultiple && seleccionadas.size() > 1) {
-                throw error(HttpStatus.BAD_REQUEST,
-                        "Esta pregunta admite solo una respuesta.");
-            }
-            if (exigirTodasRespondidas && seleccionadas.isEmpty()) {
-                throw error(HttpStatus.BAD_REQUEST,
-                        "Responde todas las preguntas antes de entregar.");
-            }
-
-            Set<UUID> correctasIds = pregunta.getOpciones().stream()
-                    .filter(OpcionRespuesta::isCorrecta)
-                    .map(OpcionRespuesta::getId)
-                    .collect(Collectors.toSet());
-
-            // Evaluación determinista exacta: sin puntuación parcial arbitraria.
-            boolean correcta = !correctasIds.isEmpty() && unicas.equals(correctasIds);
-            BigDecimal puntosPregunta = correcta ? pregunta.getPuntos() : BigDecimal.ZERO;
-            totalObtenido = totalObtenido.add(puntosPregunta);
-
-            entidades.add(new RespuestaIntento(pregunta, seleccionadas, correcta, puntosPregunta));
+            ResultadoPregunta evaluada = evaluarPregunta(pregunta, elegidasIds, exigirTodasRespondidas);
+            totalObtenido = totalObtenido.add(evaluada.puntos());
+            entidades.add(new RespuestaIntento(
+                    pregunta, evaluada.seleccionadas(), evaluada.correcta(), evaluada.puntos()));
         }
 
         return new ResultadoCorreccion(totalObtenido, totalMaximo, entidades);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<OpcionRespuesta> validarOpcionesSeleccionadas(Pregunta pregunta, List<UUID> elegidasIds,
+            boolean obligatoria) {
+        if (elegidasIds == null || elegidasIds.isEmpty()) {
+            if (obligatoria) {
+                throw error(HttpStatus.BAD_REQUEST, "Responde todas las preguntas antes de entregar.");
+            }
+            return List.of();
+        }
+
+        Map<UUID, OpcionRespuesta> opcionesPorId = pregunta.getOpciones().stream()
+                .collect(Collectors.toMap(OpcionRespuesta::getId, Function.identity()));
+
+        Set<UUID> unicas = new LinkedHashSet<>();
+        List<OpcionRespuesta> seleccionadas = new ArrayList<>(elegidasIds.size());
+        for (UUID opId : elegidasIds) {
+            if (!unicas.add(opId)) {
+                throw error(HttpStatus.BAD_REQUEST,
+                        "No puedes seleccionar la misma alternativa más de una vez.");
+            }
+            OpcionRespuesta opcion = opcionesPorId.get(opId);
+            if (opcion == null) {
+                throw error(HttpStatus.BAD_REQUEST,
+                        "Una alternativa seleccionada no pertenece a su pregunta.");
+            }
+            seleccionadas.add(opcion);
+        }
+
+        boolean esMultiple = TipoPregunta.ALTERNATIVAS.name().equals(pregunta.getTipo())
+                && pregunta.isSeleccionMultiple();
+        if (!esMultiple && seleccionadas.size() > 1) {
+            throw error(HttpStatus.BAD_REQUEST,
+                    "Esta pregunta admite solo una respuesta.");
+        }
+        return seleccionadas;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public ResultadoPregunta evaluarPregunta(Pregunta pregunta, List<UUID> elegidasIds, boolean obligatoria) {
+        List<OpcionRespuesta> seleccionadas = validarOpcionesSeleccionadas(pregunta, elegidasIds, obligatoria);
+        Set<UUID> marcadas = seleccionadas.stream()
+                .map(OpcionRespuesta::getId)
+                .collect(Collectors.toSet());
+        Set<UUID> correctasIds = pregunta.getOpciones().stream()
+                .filter(OpcionRespuesta::isCorrecta)
+                .map(OpcionRespuesta::getId)
+                .collect(Collectors.toSet());
+
+        // Evaluación determinista exacta: sin puntuación parcial arbitraria.
+        boolean correcta = !correctasIds.isEmpty() && marcadas.equals(correctasIds);
+        BigDecimal puntosPregunta = correcta ? pregunta.getPuntos() : BigDecimal.ZERO;
+        return new ResultadoPregunta(seleccionadas, correcta, puntosPregunta);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<RespuestaIntento> construirBorradorRespuestas(Actividad actividad,
+            List<RespuestaEvaluacionIn> entradas) {
+        if (entradas == null) {
+            throw error(HttpStatus.BAD_REQUEST, "Envía las respuestas de la evaluación.");
+        }
+        Map<UUID, Pregunta> preguntasPorId = actividad.getPreguntas().stream()
+                .collect(Collectors.toMap(Pregunta::getId, Function.identity()));
+        Map<UUID, List<UUID>> recibidas = indexarRespuestas(preguntasPorId, entradas);
+
+        List<RespuestaIntento> resultado = new ArrayList<>();
+        for (Map.Entry<UUID, List<UUID>> par : recibidas.entrySet()) {
+            List<UUID> elegidasIds = par.getValue();
+            if (elegidasIds == null || elegidasIds.isEmpty()) {
+                continue;
+            }
+            Pregunta pregunta = preguntasPorId.get(par.getKey());
+            List<OpcionRespuesta> seleccionadas = validarOpcionesSeleccionadas(pregunta, elegidasIds, false);
+            resultado.add(new RespuestaIntento(pregunta, seleccionadas, false, BigDecimal.ZERO));
+        }
+        return resultado;
+    }
+
+    private Map<UUID, List<UUID>> indexarRespuestas(Map<UUID, Pregunta> preguntasPorId,
+            List<RespuestaEvaluacionIn> entradas) {
+        Map<UUID, List<UUID>> recibidas = new HashMap<>();
+        for (RespuestaEvaluacionIn item : entradas) {
+            if (!preguntasPorId.containsKey(item.preguntaId())) {
+                throw error(HttpStatus.BAD_REQUEST,
+                        "Una pregunta enviada no pertenece a esta evaluación.");
+            }
+            if (recibidas.putIfAbsent(item.preguntaId(), item.opcionIds()) != null) {
+                throw error(HttpStatus.BAD_REQUEST,
+                        "Cada pregunta debe enviarse una sola vez.");
+            }
+        }
+        return recibidas;
     }
 
     /** {@inheritDoc} */

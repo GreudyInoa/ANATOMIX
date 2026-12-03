@@ -249,11 +249,6 @@ public class CursoController {
     private UUID id(Principal actor) { return UUID.fromString(actor.getName()); }
 
     private PageRequest pagina(int page, int size, String sort) {
-        String[] partes = sort.split(",", -1);
-        if (partes.length != 2 || !Set.of("actualizadoEn", "creadoEn", "nombre", "eliminadoEn").contains(partes[0])
-                || !Set.of("asc", "desc").contains(partes[1])) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Orden no admitido.");
-        }
-        return PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(partes[1]), partes[0]));
+        return PaginacionRest.crear(page, size, sort, Set.of("actualizadoEn", "creadoEn", "nombre", "eliminadoEn"), false);
     }
 }

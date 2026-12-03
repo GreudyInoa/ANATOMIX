@@ -27,7 +27,6 @@ import cl.anatomix.repository.UsuarioRepository;
 import cl.anatomix.service.MotorPreguntasService;
 import cl.anatomix.service.PracticaUnificadaService;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -134,7 +133,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         BigDecimal puntajeMaxMejor = null;
         Integer mejorPorcentaje = null;
         for (IntentoPracticaCurso i : entregados) {
-            Integer pct = calcularPorcentajeEntero(i.getPuntaje(), i.getPuntajeMaximo());
+            Integer pct = CalculadoraProgresoCurso.calcularPorcentajeEntero(i.getPuntaje(), i.getPuntajeMaximo());
             if (mejorPuntaje == null || i.getPuntaje().compareTo(mejorPuntaje) > 0) {
                 mejorPuntaje = i.getPuntaje();
                 puntajeMaxMejor = i.getPuntajeMaximo();
@@ -156,7 +155,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
                         IntentoPracticaCurso.ESTADO_ENTREGADO.equals(i.getEstado()) ? i.getPuntaje() : null,
                         i.getPuntajeMaximo(),
                         IntentoPracticaCurso.ESTADO_ENTREGADO.equals(i.getEstado())
-                                ? calcularPorcentajeEntero(i.getPuntaje(), i.getPuntajeMaximo())
+                                ? CalculadoraProgresoCurso.calcularPorcentajeEntero(i.getPuntaje(), i.getPuntajeMaximo())
                                 : null,
                         i.getTotalPreguntas(),
                         i.getCorrectas(),
@@ -265,7 +264,8 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         for (Map.Entry<UUID, RespuestaPracticaCurso> par : porPregunta.entrySet()) {
             RespuestaPracticaCurso row = par.getValue();
             List<UUID> elegidasIds = recibidas.getOrDefault(par.getKey(), List.of());
-            List<OpcionRespuesta> elegidas = validarOpciones(row.getPregunta(), elegidasIds, false);
+            List<OpcionRespuesta> elegidas = motorPreguntas.validarOpcionesSeleccionadas(
+                    row.getPregunta(), elegidasIds, false);
             row.guardarSeleccion(elegidas);
         }
 
@@ -317,20 +317,13 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         for (RespuestaPracticaCurso row : intento.getRespuestas()) {
             Pregunta pregunta = row.getPregunta();
             List<UUID> elegidasIds = recibidas.getOrDefault(pregunta.getId(), List.of());
-            List<OpcionRespuesta> elegidas = validarOpciones(pregunta, elegidasIds, true);
+            MotorPreguntasService.ResultadoPregunta evaluada = motorPreguntas.evaluarPregunta(
+                    pregunta, elegidasIds, true);
 
-            Set<UUID> marcadas = elegidas.stream().map(OpcionRespuesta::getId).collect(Collectors.toSet());
-            Set<UUID> correctasIds = pregunta.getOpciones().stream()
-                    .filter(OpcionRespuesta::isCorrecta)
-                    .map(OpcionRespuesta::getId)
-                    .collect(Collectors.toSet());
-            boolean esCorrecta = !correctasIds.isEmpty() && marcadas.equals(correctasIds);
-            BigDecimal puntosPregunta = esCorrecta ? pregunta.getPuntos() : BigDecimal.ZERO;
-
-            row.calificar(elegidas, esCorrecta, puntosPregunta);
-            totalObtenido = totalObtenido.add(puntosPregunta);
+            row.calificar(evaluada.seleccionadas(), evaluada.correcta(), evaluada.puntos());
+            totalObtenido = totalObtenido.add(evaluada.puntos());
             totalMaximo = totalMaximo.add(pregunta.getPuntos());
-            if (esCorrecta) correctas++;
+            if (evaluada.correcta()) correctas++;
         }
 
         intento.entregar(totalObtenido, totalMaximo, correctas);
@@ -509,10 +502,8 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
                 })
                 .toList();
 
-        BigDecimal porcentajeGlobal = intento.getPuntajeMaximo().compareTo(BigDecimal.ZERO) > 0
-                ? intento.getPuntaje().multiply(BigDecimal.valueOf(100))
-                        .divide(intento.getPuntajeMaximo(), 2, RoundingMode.HALF_UP)
-                : BigDecimal.ZERO;
+        BigDecimal porcentajeGlobal = CalculadoraProgresoCurso.calcularPorcentajeDecimal(
+                intento.getPuntaje(), intento.getPuntajeMaximo());
         int total = intento.getTotalPreguntas();
         int correctas = intento.getCorrectas();
 
@@ -553,44 +544,9 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         return recibidas;
     }
 
-    private List<OpcionRespuesta> validarOpciones(Pregunta pregunta, List<UUID> elegidasIds, boolean obligatoria) {
-        if (elegidasIds == null || elegidasIds.isEmpty()) {
-            if (obligatoria) {
-                throw error(HttpStatus.BAD_REQUEST, "Responde todas las preguntas de la práctica antes de entregar.");
-            }
-            return List.of();
-        }
-        Map<UUID, OpcionRespuesta> opcionesPorId = pregunta.getOpciones().stream()
-                .collect(Collectors.toMap(OpcionRespuesta::getId, Function.identity()));
-        Set<UUID> unicas = new LinkedHashSet<>();
-        List<OpcionRespuesta> seleccionadas = new ArrayList<>(elegidasIds.size());
-        for (UUID opId : elegidasIds) {
-            if (!unicas.add(opId)) {
-                throw error(HttpStatus.BAD_REQUEST, "No puedes marcar la misma opción más de una vez.");
-            }
-            OpcionRespuesta op = opcionesPorId.get(opId);
-            if (op == null) {
-                throw error(HttpStatus.BAD_REQUEST, "Una alternativa seleccionada no pertenece a su pregunta.");
-            }
-            seleccionadas.add(op);
-        }
-        boolean esMultiple = TipoPregunta.ALTERNATIVAS.name().equals(pregunta.getTipo())
-                && pregunta.isSeleccionMultiple();
-        if (!esMultiple && seleccionadas.size() > 1) {
-            throw error(HttpStatus.BAD_REQUEST, "Esta pregunta admite solo una respuesta.");
-        }
-        return seleccionadas;
-    }
-
     private String etiquetaModalidad(Pregunta p) {
         if (TipoPregunta.VERDADERO_FALSO.name().equals(p.getTipo())) return "Verdadero o falso";
         return p.isSeleccionMultiple() ? "Selección múltiple" : "Alternativas";
-    }
-
-    private Integer calcularPorcentajeEntero(BigDecimal obtenido, BigDecimal maximo) {
-        if (maximo == null || maximo.compareTo(BigDecimal.ZERO) <= 0 || obtenido == null) return null;
-        int pct = obtenido.multiply(BigDecimal.valueOf(100)).divide(maximo, 0, RoundingMode.HALF_UP).intValue();
-        return Math.max(0, Math.min(100, pct));
     }
 
     private Curso verificarAccesoCurso(UUID actor, UUID cursoId) {

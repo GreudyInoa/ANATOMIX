@@ -254,7 +254,7 @@ public class EventoExploracionServiceImpl implements EventoExploracionService {
         UnidadAnatomica unidad = unidades.findById(entrada.unidadId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "La unidad anatómica indicada no existe."));
 
-        if (!"DISPONIBLE".equals(unidad.getEstado())) {
+        if (!UnidadAnatomica.DISPONIBLE.equals(unidad.getEstado())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La unidad anatómica indicada aún no está habilitada.");
         }
 
@@ -273,7 +273,7 @@ public class EventoExploracionServiceImpl implements EventoExploracionService {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El curso indicado no está disponible.");
             }
             boolean esDocentePropietario = actorId.equals(curso.getDocenteId());
-            boolean esEstudianteActivo = "PUBLICADO".equals(curso.getEstado())
+            boolean esEstudianteActivo = Curso.PUBLICADO.equals(curso.getEstado())
                     && inscripciones.existsByCursoIdAndEstudianteIdAndEstado(curso.getId(), actorId, InscripcionCurso.ACTIVA);
             if (!esDocentePropietario && !esEstudianteActivo) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso sobre el curso indicado.");

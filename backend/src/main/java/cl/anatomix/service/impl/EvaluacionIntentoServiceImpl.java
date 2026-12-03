@@ -15,7 +15,6 @@ import cl.anatomix.entity.IntentoActividad;
 import cl.anatomix.entity.OpcionRespuesta;
 import cl.anatomix.entity.Pregunta;
 import cl.anatomix.entity.RespuestaIntento;
-import cl.anatomix.entity.TipoPregunta;
 import cl.anatomix.entity.Usuario;
 import cl.anatomix.repository.ActividadRepository;
 import cl.anatomix.repository.CursoActividadRepository;
@@ -26,19 +25,15 @@ import cl.anatomix.repository.UsuarioRepository;
 import cl.anatomix.service.EvaluacionIntentoService;
 import cl.anatomix.service.MotorPreguntasService;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -63,7 +58,6 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional(readOnly = true)
 public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
     private static final int GRACIA_RED_SEGUNDOS = 10;
-    private static final int UMBRAL_EXAMEN_DEFECTO = 70;
 
     private final ActividadRepository actividades;
     private final CursoRepository cursos;
@@ -120,7 +114,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         Integer mejorPorcentaje = null;
         boolean algunAprobado = false;
         for (IntentoActividad i : entregados) {
-            Integer pct = calcularPorcentajeEntero(i.getPuntaje(),
+            Integer pct = CalculadoraProgresoCurso.calcularPorcentajeEntero(i.getPuntaje(),
                     i.getPuntajeMaximo() != null ? i.getPuntajeMaximo() : puntajeMax);
             if (pct != null && (mejorPorcentaje == null || pct > mejorPorcentaje)) {
                 mejorPorcentaje = pct;
@@ -145,7 +139,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
                 .map(i -> {
                     BigDecimal max = i.getPuntajeMaximo() != null ? i.getPuntajeMaximo() : puntajeMax;
                     Integer pct = IntentoActividad.ESTADO_ENTREGADO.equals(i.getEstado())
-                            ? calcularPorcentajeEntero(i.getPuntaje(), max)
+                            ? CalculadoraProgresoCurso.calcularPorcentajeEntero(i.getPuntaje(), max)
                             : null;
                     return new EvaluacionResumenEstudianteOut.IntentoHistorialItem(
                             i.getId(),
@@ -284,7 +278,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
             throw error(HttpStatus.CONFLICT, "El tiempo límite expiró y tus respuestas guardadas fueron entregadas.");
         }
 
-        List<RespuestaIntento> borrador = construirBorrador(actividad, entrada.respuestas());
+        List<RespuestaIntento> borrador = motorPreguntas.construirBorradorRespuestas(actividad, entrada.respuestas());
         intento.guardarBorrador(borrador);
         try {
             IntentoActividad guardado = intentos.saveAndFlush(intento);
@@ -372,7 +366,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         BigDecimal max = intento.getPuntajeMaximo() != null
                 ? intento.getPuntajeMaximo()
                 : motorPreguntas.calcularPuntajeMaximo(actividad);
-        BigDecimal porcentaje = calcularPorcentajeDecimal(intento.getPuntaje(), max);
+        BigDecimal porcentaje = CalculadoraProgresoCurso.calcularPorcentajeDecimal(intento.getPuntaje(), max);
 
         Map<UUID, RespuestaIntento> porPregunta = intento.getRespuestas().stream()
                 .collect(Collectors.toMap(r -> r.getPregunta().getId(), Function.identity(), (a, b) -> a));
@@ -424,10 +418,11 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
             Actividad actividad,
             MotorPreguntasService.ResultadoCorreccion correccion,
             boolean cerradoPorTiempo) {
-        BigDecimal porcentaje = calcularPorcentajeDecimal(correccion.puntajeObtenido(), correccion.puntajeMaximo());
+        BigDecimal porcentaje = CalculadoraProgresoCurso.calcularPorcentajeDecimal(
+                correccion.puntajeObtenido(), correccion.puntajeMaximo());
         Integer minimoAprobacion = actividad.getPorcentajeAprobacion();
         if (minimoAprobacion == null && Actividad.MODO_EXAMEN_CURSO.equals(actividad.getModo())) {
-            minimoAprobacion = UMBRAL_EXAMEN_DEFECTO;
+            minimoAprobacion = CalculadoraProgresoCurso.UMBRAL_APROBACION_DEFECTO;
         }
         Boolean aprobado = minimoAprobacion != null
                 ? porcentaje.compareTo(BigDecimal.valueOf(minimoAprobacion)) >= 0
@@ -509,48 +504,6 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
                 guardadas);
     }
 
-    private List<RespuestaIntento> construirBorrador(Actividad actividad, List<RespuestaEvaluacionIn> entradas) {
-        Map<UUID, Pregunta> preguntasPorId = actividad.getPreguntas().stream()
-                .collect(Collectors.toMap(Pregunta::getId, Function.identity()));
-        Map<UUID, List<UUID>> recibidas = new HashMap<>();
-        for (RespuestaEvaluacionIn item : entradas) {
-            if (!preguntasPorId.containsKey(item.preguntaId())) {
-                throw error(HttpStatus.BAD_REQUEST, "Una pregunta enviada no pertenece a esta evaluación.");
-            }
-            if (recibidas.putIfAbsent(item.preguntaId(), item.opcionIds()) != null) {
-                throw error(HttpStatus.BAD_REQUEST, "Cada pregunta debe enviarse una sola vez.");
-            }
-        }
-
-        List<RespuestaIntento> resultado = new ArrayList<>();
-        for (Map.Entry<UUID, List<UUID>> par : recibidas.entrySet()) {
-            List<UUID> elegidasIds = par.getValue();
-            if (elegidasIds == null || elegidasIds.isEmpty()) continue;
-            Pregunta pregunta = preguntasPorId.get(par.getKey());
-            Map<UUID, OpcionRespuesta> opcionesPorId = pregunta.getOpciones().stream()
-                    .collect(Collectors.toMap(OpcionRespuesta::getId, Function.identity()));
-            Set<UUID> unicas = new LinkedHashSet<>();
-            List<OpcionRespuesta> seleccionadas = new ArrayList<>();
-            for (UUID opId : elegidasIds) {
-                if (!unicas.add(opId)) {
-                    throw error(HttpStatus.BAD_REQUEST, "No puedes seleccionar la misma alternativa más de una vez.");
-                }
-                OpcionRespuesta opcion = opcionesPorId.get(opId);
-                if (opcion == null) {
-                    throw error(HttpStatus.BAD_REQUEST, "Una alternativa seleccionada no pertenece a su pregunta.");
-                }
-                seleccionadas.add(opcion);
-            }
-            boolean esMultiple = TipoPregunta.ALTERNATIVAS.name().equals(pregunta.getTipo())
-                    && pregunta.isSeleccionMultiple();
-            if (!esMultiple && seleccionadas.size() > 1) {
-                throw error(HttpStatus.BAD_REQUEST, "Esta pregunta admite solo una respuesta.");
-            }
-            resultado.add(new RespuestaIntento(pregunta, seleccionadas, false, BigDecimal.ZERO));
-        }
-        return resultado;
-    }
-
     private List<RespuestaEvaluacionIn> extraerRespuestasDesdeBorrador(IntentoActividad intento) {
         List<RespuestaEvaluacionIn> lista = new ArrayList<>();
         for (RespuestaIntento r : intento.getRespuestas()) {
@@ -610,17 +563,6 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
             return actividad.getIntentosPermitidos() != null ? actividad.getIntentosPermitidos() : 1;
         }
         return actividad.getIntentosPermitidos();
-    }
-
-    private BigDecimal calcularPorcentajeDecimal(BigDecimal obtenido, BigDecimal maximo) {
-        if (maximo == null || maximo.compareTo(BigDecimal.ZERO) <= 0) return BigDecimal.ZERO;
-        return obtenido.multiply(BigDecimal.valueOf(100)).divide(maximo, 2, RoundingMode.HALF_UP);
-    }
-
-    private Integer calcularPorcentajeEntero(BigDecimal obtenido, BigDecimal maximo) {
-        if (maximo == null || maximo.compareTo(BigDecimal.ZERO) <= 0 || obtenido == null) return null;
-        int pct = obtenido.multiply(BigDecimal.valueOf(100)).divide(maximo, 0, RoundingMode.HALF_UP).intValue();
-        return Math.max(0, Math.min(100, pct));
     }
 
     private record ContextoAcceso(Actividad actividad, Curso curso) {}

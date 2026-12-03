@@ -37,7 +37,6 @@ import cl.anatomix.service.AlmacenamientoMaterialesService;
 import cl.anatomix.service.InscripcionCursoService;
 import cl.anatomix.service.RecursoCursoService;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -74,15 +73,6 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional(readOnly = true)
 public class InscripcionCursoServiceImpl implements InscripcionCursoService {
-    private static final String PROGRESO_NO_DISPONIBLE = "NO_DISPONIBLE";
-    private static final String PROGRESO_SIN_ACTIVIDAD = "SIN_ACTIVIDAD";
-    private static final String PROGRESO_CON_PROGRESO = "CON_PROGRESO";
-    private static final String EXAMEN_NO_DISPONIBLE = "NO_DISPONIBLE";
-    private static final String EXAMEN_PENDIENTE = "PENDIENTE";
-    private static final String EXAMEN_APROBADO = "APROBADO";
-    private static final String EXAMEN_REPROBADO = "REPROBADO";
-    private static final int UMBRAL_DEFECTO = 70;
-
     private final InvitacionCursoRepository invitaciones;
     private final InscripcionCursoRepository inscripciones;
     private final CursoRepository cursos;
@@ -257,18 +247,19 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
             int totalActividad = listaUnif.size();
 
             Actividad examen = examenPorCurso.get(cid);
-            String examenEstado = EXAMEN_NO_DISPONIBLE;
+            String examenEstado = CalculadoraProgresoCurso.EXAMEN_NO_DISPONIBLE;
             boolean examenEntregado = false;
             if (examen != null) {
                 List<IntentoResumen> intentosExamen = filtrarPorCurso(
                         intentosPorActividad.getOrDefault(examen.getId(), List.of()), cid);
-                EvaluacionExamen eval = evaluarExamen(examen, intentosExamen, maxPuntos.get(examen.getId()));
+                CalculadoraProgresoCurso.EvaluacionExamen eval = evaluarExamen(
+                        examen, intentosExamen, maxPuntos.get(examen.getId()));
                 examenEstado = eval.estado();
                 examenEntregado = eval.cantidadEntregados() > 0;
                 totalActividad += intentosExamen.size();
             }
-            CalculoProgreso prog = calcularProgreso(practicasTotal, practicasCompletadas,
-                    examen != null, examenEntregado, totalActividad);
+            CalculadoraProgresoCurso.CalculoProgreso prog = CalculadoraProgresoCurso.calcularProgreso(
+                    practicasTotal, practicasCompletadas, examen != null, examenEntregado, totalActividad);
 
             return new InscripcionResumenOut(
                     fila.inscripcionId(),
@@ -525,11 +516,9 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
                 mejorPuntajeUnif = iu.getPuntaje();
                 puntajeMaxMejorUnif = iu.getPuntajeMaximo();
             }
-            if (iu.getPuntajeMaximo().compareTo(BigDecimal.ZERO) > 0) {
-                int pct = iu.getPuntaje().multiply(BigDecimal.valueOf(100))
-                        .divide(iu.getPuntajeMaximo(), 0, RoundingMode.HALF_UP).intValue();
-                pct = Math.max(0, Math.min(100, pct));
-                if (mejorPorcentajeUnif == null || pct > mejorPorcentajeUnif) mejorPorcentajeUnif = pct;
+            Integer pct = CalculadoraProgresoCurso.calcularPorcentajeEntero(iu.getPuntaje(), iu.getPuntajeMaximo());
+            if (pct != null && (mejorPorcentajeUnif == null || pct > mejorPorcentajeUnif)) {
+                mejorPorcentajeUnif = pct;
             }
         }
 
@@ -559,13 +548,13 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
 
         // Solo metadatos generales y estado real del examen final; jamás se exponen preguntas ni claves correctas.
         CursoEstudianteOut.ExamenResumen examenResumen = null;
-        String examenEstado = EXAMEN_NO_DISPONIBLE;
+        String examenEstado = CalculadoraProgresoCurso.EXAMEN_NO_DISPONIBLE;
         boolean examenEntregado = false;
         if (examen != null) {
             List<IntentoResumen> listaExamen = filtrarPorCurso(
                     intentosPorActividad.getOrDefault(examen.getId(), List.of()), curso.getId());
             BigDecimal maxExamen = maxPuntos.get(examen.getId());
-            EvaluacionExamen eval = evaluarExamen(examen, listaExamen, maxExamen);
+            CalculadoraProgresoCurso.EvaluacionExamen eval = evaluarExamen(examen, listaExamen, maxExamen);
             Optional<IntentoResumen> activoEx = listaExamen.stream()
                     .filter(i -> IntentoActividad.ESTADO_INICIADO.equals(i.estado()))
                     .findFirst();
@@ -596,8 +585,8 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
                     ultimoEntregadoEx.map(IntentoResumen::intentoId).orElse(null));
         }
 
-        CalculoProgreso prog = calcularProgreso(practicasTotal, practicasCompletadas,
-                examen != null, examenEntregado, totalActividad);
+        CalculadoraProgresoCurso.CalculoProgreso prog = CalculadoraProgresoCurso.calcularProgreso(
+                practicasTotal, practicasCompletadas, examen != null, examenEntregado, totalActividad);
 
         return new CursoEstudianteOut(
                 curso.getId(),
@@ -662,8 +651,6 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
     private record IntentoResumen(UUID intentoId, String estado, BigDecimal puntaje, BigDecimal puntajeMaximo,
             Boolean aprobado, UUID cursoId) {}
     private record IntentoPracticaResumen(UUID intentoId, String estado, BigDecimal puntaje, BigDecimal puntajeMaximo) {}
-    private record CalculoProgreso(Integer porcentaje, String estado) {}
-    private record EvaluacionExamen(String estado, int cantidadEntregados, Integer mejorPorcentaje) {}
 
     private Map<UUID, List<IntentoPracticaResumen>> cargarPracticasUnificadasEstudiante(UUID actor, Collection<UUID> cursoIds) {
         if (cursoIds.isEmpty()) return Map.of();
@@ -714,50 +701,13 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
                 .toList();
     }
 
-    private CalculoProgreso calcularProgreso(int practicasTotal, int practicasCompletadas,
-            boolean tieneExamen, boolean examenEntregado, int totalEntregados) {
-        int totalEvaluables = practicasTotal + (tieneExamen ? 1 : 0);
-        if (totalEvaluables == 0) {
-            return new CalculoProgreso(null, PROGRESO_NO_DISPONIBLE);
-        }
-        if (totalEntregados == 0) {
-            return new CalculoProgreso(null, PROGRESO_SIN_ACTIVIDAD);
-        }
-        int completados = practicasCompletadas + (examenEntregado ? 1 : 0);
-        int porcentaje = (int) Math.min(100, Math.round((completados * 100.0) / totalEvaluables));
-        return new CalculoProgreso(porcentaje, PROGRESO_CON_PROGRESO);
-    }
-
-    private EvaluacionExamen evaluarExamen(Actividad examen, List<IntentoResumen> lista, BigDecimal maxFallback) {
-        List<IntentoResumen> entregados = lista.stream()
-                .filter(i -> IntentoActividad.ESTADO_ENTREGADO.equals(i.estado()))
+    private CalculadoraProgresoCurso.EvaluacionExamen evaluarExamen(
+            Actividad examen, List<IntentoResumen> lista, BigDecimal maxFallback) {
+        List<CalculadoraProgresoCurso.IntentoExamenDatos> datos = lista.stream()
+                .map(i -> new CalculadoraProgresoCurso.IntentoExamenDatos(
+                        i.estado(), i.puntaje(), i.puntajeMaximo(), i.aprobado(), null, null))
                 .toList();
-        if (entregados.isEmpty()) {
-            return new EvaluacionExamen(EXAMEN_PENDIENTE, 0, null);
-        }
-        int umbral = examen.getPorcentajeAprobacion() != null ? examen.getPorcentajeAprobacion() : UMBRAL_DEFECTO;
-        boolean algunAprobado = false;
-        Integer mejorPorcentaje = null;
-        for (IntentoResumen ir : entregados) {
-            BigDecimal max = ir.puntajeMaximo() != null && ir.puntajeMaximo().compareTo(BigDecimal.ZERO) > 0
-                    ? ir.puntajeMaximo()
-                    : maxFallback;
-            Integer pct = null;
-            if (max != null && max.compareTo(BigDecimal.ZERO) > 0) {
-                pct = ir.puntaje()
-                        .multiply(BigDecimal.valueOf(100))
-                        .divide(max, 0, RoundingMode.HALF_UP)
-                        .intValue();
-                pct = Math.max(0, Math.min(100, pct));
-            }
-            if (Boolean.TRUE.equals(ir.aprobado()) || (ir.aprobado() == null && pct != null && pct >= umbral)) {
-                algunAprobado = true;
-            }
-            if (pct != null && (mejorPorcentaje == null || pct > mejorPorcentaje)) {
-                mejorPorcentaje = pct;
-            }
-        }
-        return new EvaluacionExamen(algunAprobado ? EXAMEN_APROBADO : EXAMEN_REPROBADO, entregados.size(), mejorPorcentaje);
+        return CalculadoraProgresoCurso.evaluarExamen(examen, datos, maxFallback);
     }
 
     private InscripcionCursoOut salidaInscripcion(InscripcionCurso inscripcion, Curso curso, boolean yaExistia) {

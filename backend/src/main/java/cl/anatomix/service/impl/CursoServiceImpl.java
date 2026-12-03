@@ -125,7 +125,7 @@ public class CursoServiceImpl implements CursoService {
     @Override
     public CursoOut detalle(UUID actor, UUID id) {
         docente(actor);
-        Curso curso = propio(actor, id, false);
+        Curso curso = propioActivo(actor, id);
         return salida(curso, contarInscritos(curso.getId()));
     }
 
@@ -134,7 +134,7 @@ public class CursoServiceImpl implements CursoService {
     @Transactional
     public CursoOut editar(UUID actor, UUID id, CursoIn entrada) {
         docente(actor);
-        Curso curso = propio(actor, id, false);
+        Curso curso = propioActivo(actor, id);
         version(curso, entrada.version());
         duplicado(actor, entrada.nombre().trim(), id);
         curso.editar(actor, entrada.nombre(), entrada.descripcion(), entrada.duracionSemanas());
@@ -155,7 +155,7 @@ public class CursoServiceImpl implements CursoService {
         if (!Set.of(Curso.BORRADOR, Curso.PUBLICADO).contains(estado)) {
             throw error(HttpStatus.BAD_REQUEST, "Estado no admitido.");
         }
-        Curso curso = propio(actor, id, false);
+        Curso curso = propioActivo(actor, id);
         version(curso, version);
         if (curso.getEstado().equals(estado)) throw error(HttpStatus.CONFLICT, "El curso ya tiene ese estado.");
         curso.cambiarEstado(actor, estado);
@@ -178,7 +178,7 @@ public class CursoServiceImpl implements CursoService {
     @Transactional
     public void eliminar(UUID actor, UUID id, long version) {
         docente(actor);
-        Curso curso = propio(actor, id, false);
+        Curso curso = propioActivo(actor, id);
         version(curso, version);
         // D18: revoca invitaciones activas y conserva inscripciones durante el período de papelera (168 h).
         revocarInvitacionesActivas(actor, curso.getId(), InvitacionCurso.MOTIVO_CURSO_ELIMINADO);
@@ -373,12 +373,10 @@ public class CursoServiceImpl implements CursoService {
         }
     }
 
-    private Curso propio(UUID actor, UUID id, boolean eliminado) {
+    private Curso propioActivo(UUID actor, UUID id) {
         Curso curso = cursos.findById(id).orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Curso no encontrado."));
         if (!curso.getDocenteId().equals(actor)) throw error(HttpStatus.FORBIDDEN, "Curso ajeno.");
-        boolean enPapelera = Curso.ELIMINADO.equals(curso.getEstado());
-        if (eliminado && !enPapelera) throw error(HttpStatus.CONFLICT, "El curso no está en la papelera.");
-        if (!eliminado && enPapelera) throw error(HttpStatus.NOT_FOUND, "Curso no encontrado.");
+        if (Curso.ELIMINADO.equals(curso.getEstado())) throw error(HttpStatus.NOT_FOUND, "Curso no encontrado.");
         return curso;
     }
 

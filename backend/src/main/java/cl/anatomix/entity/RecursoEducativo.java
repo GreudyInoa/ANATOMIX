@@ -22,6 +22,11 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @Table(name = "recurso_educativo")
 @EntityListeners(AuditingEntityListener.class)
 public abstract class RecursoEducativo {
+    public static final String ESTADO_BORRADOR = "BORRADOR";
+    public static final String ESTADO_PUBLICADA = "PUBLICADA";
+    public static final String ESTADO_ARCHIVADA = "ARCHIVADA";
+    public static final String ESTADO_ELIMINADA = "ELIMINADA";
+
     @Id protected UUID id;
     @Column(nullable = false) protected String tipo;
     @Column(nullable = false) protected String titulo;
@@ -50,4 +55,40 @@ public abstract class RecursoEducativo {
     public Instant getEliminadoEn() { return eliminadoEn; }
     public UUID getEliminadoPor() { return eliminadoPor; }
     public long getVersion() { return version; }
+
+    /**
+     * Identificador opcional de la unidad anatómica asociada al recurso educativo.
+     *
+     * @return identificador de la unidad o {@code null} si el subtipo no se vincula a una unidad específica.
+     */
+    public UUID getUnidadId() {
+        return null;
+    }
+
+    /**
+     * Restaura un recurso eliminado lógicamente al estado {@link #ESTADO_BORRADOR}, limpiando sus
+     * marcas de baja lógica y registrando el actor responsable.
+     *
+     * @param actor identificador del usuario que restaura el recurso.
+     */
+    public void restaurarABorrador(UUID actor) {
+        this.estado = ESTADO_BORRADOR;
+        this.eliminadoEn = null;
+        this.eliminadoPor = null;
+        tocar(actor);
+    }
+
+    protected void marcarEliminado(UUID actor) {
+        Instant ahora = Instant.now();
+        this.estado = ESTADO_ELIMINADA;
+        this.eliminadoEn = ahora;
+        this.eliminadoPor = actor;
+        this.actualizadoEn = ahora;
+        this.actualizadoPor = actor;
+    }
+
+    protected void tocar(UUID actor) {
+        this.actualizadoEn = Instant.now();
+        this.actualizadoPor = actor;
+    }
 }

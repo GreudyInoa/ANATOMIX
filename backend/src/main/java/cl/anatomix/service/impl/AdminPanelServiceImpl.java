@@ -326,7 +326,7 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         Set<UUID> unidadIds = new HashSet<>();
         Set<UUID> actorIds = new HashSet<>();
         for (RecursoEducativo r : contenido) {
-            UUID unidadId = extraerUnidadId(r);
+            UUID unidadId = r.getUnidadId();
             if (unidadId != null) unidadIds.add(unidadId);
             if (r.getEliminadoPor() != null) actorIds.add(r.getEliminadoPor());
         }
@@ -340,7 +340,7 @@ public class AdminPanelServiceImpl implements AdminPanelService {
 
         return PageDto.de(pagina.map(r -> {
             boolean esVideo = r instanceof VideoEducativo;
-            UUID unidadId = extraerUnidadId(r);
+            UUID unidadId = r.getUnidadId();
             return new AdminDtos.PapeleraItemOut(
                     r.getId(),
                     esVideo ? "VIDEO_GENERAL" : "ACTIVIDAD_GENERAL",
@@ -429,12 +429,6 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         Page<AuditoriaConsolidada> pagina = auditoriaConsolidada.buscar(
                 texto, filtroAccion, filtroTipo, actorFiltro, desde, hasta, PageRequest.of(page, size, orden));
         return PageDto.de(pagina.map(this::mapearAuditoria));
-    }
-
-    private UUID extraerUnidadId(RecursoEducativo recurso) {
-        if (recurso instanceof Actividad a) return a.getUnidadId();
-        if (recurso instanceof VideoEducativo v) return v.getUnidadId();
-        return null;
     }
 
     private AdminDtos.AuditoriaItemOut mapearAuditoria(AuditoriaConsolidada item) {

@@ -165,8 +165,9 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
     @Override
     @Transactional(readOnly = true)
     public FichaDocenteDetalleOut detalleDocente(UUID docenteActorId, UUID fichaId) {
+        Usuario docente = docenteVigente(docenteActorId);
         FichaAsignada ficha = obtenerFichaPropiaDocente(docenteActorId, fichaId);
-        ContextoInscripcionDocente ctx = verificarAccesoInscripcionDocente(docenteActorId, ficha.getInscripcionId(), false);
+        ContextoInscripcionDocente ctx = verificarAccesoInscripcionDocente(docente, ficha.getInscripcionId(), false);
         return construirDetalleDocente(ficha, ctx);
     }
 
@@ -178,8 +179,9 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
     @Override
     @Transactional
     public FichaDocenteDetalleOut editar(UUID docenteActorId, UUID fichaId, FichaAsignadaEditarIn entrada) {
+        Usuario docente = docenteVigente(docenteActorId);
         FichaAsignada ficha = obtenerFichaPropiaDocente(docenteActorId, fichaId);
-        ContextoInscripcionDocente ctx = verificarAccesoInscripcionDocente(docenteActorId, ficha.getInscripcionId(), false);
+        ContextoInscripcionDocente ctx = verificarAccesoInscripcionDocente(docente, ficha.getInscripcionId(), false);
 
         if (FichaAsignada.ESTADO_ELIMINADA.equals(ficha.getEstado())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -222,9 +224,10 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
     @Override
     @Transactional
     public FichaDocenteDetalleOut cambiarPublicacion(UUID docenteActorId, UUID fichaId, FichaAsignadaPublicarIn entrada) {
+        Usuario docente = docenteVigente(docenteActorId);
         FichaAsignada ficha = obtenerFichaPropiaDocente(docenteActorId, fichaId);
         boolean publicar = Boolean.TRUE.equals(entrada.publicar());
-        ContextoInscripcionDocente ctx = verificarAccesoInscripcionDocente(docenteActorId, ficha.getInscripcionId(), publicar);
+        ContextoInscripcionDocente ctx = verificarAccesoInscripcionDocente(docente, ficha.getInscripcionId(), publicar);
 
         if (FichaAsignada.ESTADO_ELIMINADA.equals(ficha.getEstado())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -253,8 +256,9 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
     @Override
     @Transactional
     public void eliminarLogicamente(UUID docenteActorId, UUID fichaId, Long versionEsperada) {
+        Usuario docente = docenteVigente(docenteActorId);
         FichaAsignada ficha = obtenerFichaPropiaDocente(docenteActorId, fichaId);
-        verificarAccesoInscripcionDocente(docenteActorId, ficha.getInscripcionId(), false);
+        verificarAccesoInscripcionDocente(docente, ficha.getInscripcionId(), false);
         if (FichaAsignada.ESTADO_ELIMINADA.equals(ficha.getEstado())) {
             return;
         }
@@ -276,8 +280,9 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
     @Override
     @Transactional
     public FichaDocenteDetalleOut restaurarABorrador(UUID docenteActorId, UUID fichaId, Long versionEsperada) {
+        Usuario docente = docenteVigente(docenteActorId);
         FichaAsignada ficha = obtenerFichaPropiaDocente(docenteActorId, fichaId);
-        ContextoInscripcionDocente ctx = verificarAccesoInscripcionDocente(docenteActorId, ficha.getInscripcionId(), false);
+        ContextoInscripcionDocente ctx = verificarAccesoInscripcionDocente(docente, ficha.getInscripcionId(), false);
         if (!FichaAsignada.ESTADO_ELIMINADA.equals(ficha.getEstado())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La ficha no se encuentra eliminada.");
         }
@@ -375,7 +380,12 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
 
     private ContextoInscripcionDocente verificarAccesoInscripcionDocente(
             UUID docenteActorId, UUID inscripcionId, boolean exigirInscripcionActiva) {
-        Usuario docente = docenteVigente(docenteActorId);
+        return verificarAccesoInscripcionDocente(docenteVigente(docenteActorId), inscripcionId, exigirInscripcionActiva);
+    }
+
+    private ContextoInscripcionDocente verificarAccesoInscripcionDocente(
+            Usuario docente, UUID inscripcionId, boolean exigirInscripcionActiva) {
+        UUID docenteActorId = docente.getId();
         InscripcionCurso inscripcion = inscripciones.findById(inscripcionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La inscripción indicada no existe."));
         Curso curso = cursos.findById(inscripcion.getCursoId())
@@ -401,7 +411,6 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
     }
 
     private FichaAsignada obtenerFichaPropiaDocente(UUID docenteActorId, UUID fichaId) {
-        docenteVigente(docenteActorId);
         FichaAsignada ficha = fichas.findById(fichaId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "La ficha asignada no existe."));
         if (!docenteActorId.equals(ficha.getDocenteId())) {
@@ -415,7 +424,7 @@ public class FichaAsignadaServiceImpl implements FichaAsignadaService {
         estudianteVigente(estudianteId);
         Curso curso = cursos.findById(cursoId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El curso solicitado no existe."));
-        if (!"PUBLICADO".equals(curso.getEstado())) {
+        if (!Curso.PUBLICADO.equals(curso.getEstado())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El curso no se encuentra disponible.");
         }
         boolean inscritoActivo = inscripciones.existsByCursoIdAndEstudianteIdAndEstado(

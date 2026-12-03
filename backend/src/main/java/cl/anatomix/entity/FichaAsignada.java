@@ -78,6 +78,7 @@ public class FichaAsignada extends RecursoEducativo {
     public UUID getTitularUsuarioId() { return titularUsuarioId; }
     public UUID getCreadoPor() { return creadoPor; }
     public String getContenido() { return contenido; }
+    @Override
     public UUID getUnidadId() { return unidadId; }
     public UUID getModeloId() { return modeloId; }
     public UUID getEstructuraId() { return estructuraId; }
@@ -105,23 +106,6 @@ public class FichaAsignada extends RecursoEducativo {
     }
 
     public void eliminarLogicamente(UUID actor) {
-        Instant ahora = Instant.now();
-        this.estado = ESTADO_ELIMINADA;
-        this.eliminadoEn = ahora;
-        this.eliminadoPor = actor;
-        this.actualizadoEn = ahora;
-        this.actualizadoPor = actor;
-    }
-
-    public void restaurarABorrador(UUID actor) {
-        this.estado = ESTADO_BORRADOR;
-        this.eliminadoEn = null;
-        this.eliminadoPor = null;
-        tocar(actor);
-    }
-
-    private void tocar(UUID actor) {
-        this.actualizadoEn = Instant.now();
-        this.actualizadoPor = actor;
+        marcarEliminado(actor);
     }
 }

@@ -16,7 +16,6 @@ import java.security.Principal;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -35,6 +34,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @Validated
 public class ActividadController {
+    private static final Set<String> ORDENES_PERMITIDOS = Set.of("actualizadoEn", "creadoEn", "titulo");
     private final ActividadService servicio;
     public ActividadController(ActividadService servicio) { this.servicio = servicio; }
 
@@ -258,10 +258,6 @@ public class ActividadController {
 
     private UUID id(Principal actor) { return UUID.fromString(actor.getName()); }
     private PageRequest pagina(int page, int size, String sort) {
-        String[] partes = sort.split(",", -1);
-        if (partes.length != 2 || !Set.of("actualizadoEn", "creadoEn", "titulo").contains(partes[0])
-                || !Set.of("asc", "desc").contains(partes[1]))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Orden no admitido.");
-        return PageRequest.of(page, size, Sort.by(Sort.Direction.fromString(partes[1]), partes[0]));
+        return PaginacionRest.crear(page, size, sort, ORDENES_PERMITIDOS, false);
     }
 }
