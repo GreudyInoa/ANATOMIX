@@ -26,9 +26,15 @@ it('limita una cuenta sin aprobación al proceso de solicitud docente', async ()
 
   render(<App />)
 
-  expect(await screen.findByRole('heading', { name: 'Solicitud de acceso docente' })).toBeDefined()
+  expect(await screen.findByRole('heading', { name: 'Solicita acceso docente' }, { timeout: 5000 })).toBeDefined()
   expect(screen.getByRole('button', { name: /Mis cursos.*bloqueado/i }).hasAttribute('disabled')).toBe(false)
+  expect(screen.getByRole('button', { name: /Actividades.*bloqueado/i }).hasAttribute('disabled')).toBe(false)
   expect(fetch.mock.calls.some(([ruta]) => String(ruta).startsWith('/api/docente/actividades'))).toBe(false)
+  expect(fetch.mock.calls.some(([ruta]) => String(ruta).startsWith('/api/docente/cursos'))).toBe(false)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Solicitar acceso docente' }))
+  expect(await screen.findByRole('heading', { name: 'Solicitud de acceso docente' })).toBeDefined()
+  expect(location.pathname).toBe('/docente/solicitud')
 })
 
 it('muestra una solicitud pendiente con los datos realmente persistidos', async () => {
@@ -51,19 +57,26 @@ it('muestra una solicitud pendiente con los datos realmente persistidos', async 
   expect(screen.getAllByText('Pendiente')).toHaveLength(2)
 })
 
-it('redirige al seguimiento si la solicitud está aprobada pero el rol docente ya no está vigente', async () => {
-  vi.stubGlobal('fetch', vi.fn()
+it('mantiene el estado AccesoNoVigente si la solicitud está aprobada pero el rol docente no está vigente', async () => {
+  const fetch = vi.fn()
     .mockResolvedValueOnce({ ok: true, status: 200, json: async () => sesionEstudiante })
     .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({
       id: '00000000-0000-0000-0000-000000000228', solicitanteId: sesionEstudiante.usuarioId,
       institucion: 'Liceo de prueba', motivo: 'Uso pedagógico', correoInstitucional: 'docencia@example.test',
       estado: 'APROBADA', creadoEn: '2026-11-27T15:30:00Z', decididoPor: null,
       decididoEn: '2026-11-27T16:00:00Z', motivoDecision: 'Antecedentes verificados.',
-    }) }))
+    }) })
+  vi.stubGlobal('fetch', fetch)
   history.replaceState(null, '', '/docente/actividades')
 
   render(<App />)
 
+  expect(await screen.findByRole('heading', { name: 'Aún no tienes acceso docente' })).toBeDefined()
+  expect(screen.getByText(/rol DOCENTE todavía no está vigente/i)).toBeDefined()
+  expect(location.pathname).toBe('/docente/actividades')
+  expect(fetch.mock.calls.some(([ruta]) => String(ruta).startsWith('/api/docente/actividades'))).toBe(false)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Ir a Mi solicitud' }))
   expect(await screen.findByRole('heading', { name: 'Aprobación registrada, acceso no disponible' })).toBeDefined()
   expect(location.pathname).toBe('/docente/solicitud')
 })

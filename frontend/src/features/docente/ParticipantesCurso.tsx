@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, type InvitacionCurso, type Pagina, type ParticipanteCurso } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaHora as fecha } from '../../lib/formato'
 import './invitar-curso.css'
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-const fecha = (valor: string) => new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(new Date(valor))
 
 export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (destino: string) => void }) {
   const [cursoNombre, setCursoNombre] = useState('Curso')
@@ -13,7 +12,7 @@ export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (dest
   const [numero, setNumero] = useState(0)
   const [pagina, setPagina] = useState<Pagina<ParticipanteCurso> | null>(null)
   const [error, setError] = useState('')
-  const [cargando, setCargando] = useState(true)
+  const [claveCargada, setClaveCargada] = useState('')
 
   useEffect(() => {
     let vigente = true
@@ -27,23 +26,26 @@ export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (dest
     return () => { vigente = false }
   }, [cursoId])
 
+  const params = new URLSearchParams({ page: String(numero), size: '12', sort: orden })
+  if (q.trim()) params.set('q', q.trim())
+  const consulta = params.toString()
+  const claveConsulta = `${cursoId}|${consulta}`
+  const cargando = claveCargada !== claveConsulta
+
   useEffect(() => {
     let vigente = true
-    setCargando(true)
-    const params = new URLSearchParams({ page: String(numero), size: '12', sort: orden })
-    if (q.trim()) params.set('q', q.trim())
     const temporizador = setTimeout(() => {
-      api<Pagina<ParticipanteCurso>>(`/api/docente/cursos/${cursoId}/participantes?${params}`)
+      api<Pagina<ParticipanteCurso>>(`/api/docente/cursos/${cursoId}/participantes?${consulta}`)
         .then(datos => {
           if (!vigente) return
           setError('')
           setPagina(datos)
         })
         .catch(fallo => { if (vigente) setError(textoError(fallo)) })
-        .finally(() => { if (vigente) setCargando(false) })
+        .finally(() => { if (vigente) setClaveCargada(claveConsulta) })
     }, q ? 220 : 0)
     return () => { vigente = false; clearTimeout(temporizador) }
-  }, [cursoId, q, orden, numero])
+  }, [cursoId, consulta, claveConsulta, q])
 
   const total = pagina?.totalElements ?? 0
 

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, type AdminAuditoriaItem, type Pagina } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import { AdminModal } from './AdminModal'
 import {
   ETIQUETA_ACCION,
@@ -9,8 +10,6 @@ import {
   limpiarNombrePersona,
   limpiarTextoAuditoria,
 } from './formatoAdmin'
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo consultar la auditoría.'
 
 const ACCIONES_FILTRO = [
   'SOLICITUD_APROBADA',
@@ -46,7 +45,7 @@ export function AdminAuditoria() {
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [numeroPagina, setNumeroPagina] = useState(0)
-  const [cargando, setCargando] = useState(true)
+  const [claveCargada, setClaveCargada] = useState('')
   const [error, setError] = useState('')
   const [detalle, setDetalle] = useState<AdminAuditoriaItem | null>(null)
 
@@ -60,26 +59,31 @@ export function AdminAuditoria() {
     return () => clearTimeout(t)
   }, [busqueda])
 
-  const cargar = useCallback(async () => {
-    setCargando(true)
-    const params = new URLSearchParams({ page: String(numeroPagina), size: '15' })
-    if (busquedaAplicada) params.set('q', busquedaAplicada)
-    if (accionFiltro) params.set('accion', accionFiltro)
-    if (tipoFiltro) params.set('recursoTipo', tipoFiltro)
-    if (desde) params.set('desde', new Date(`${desde}T00:00:00`).toISOString())
-    if (hasta) params.set('hasta', new Date(`${hasta}T23:59:59`).toISOString())
-    try {
-      const datos = await api<Pagina<AdminAuditoriaItem>>(`/api/admin/auditoria?${params.toString()}`)
-      setPagina(datos)
-      setError('')
-    } catch (fallo) {
-      setError(textoError(fallo))
-    } finally {
-      setCargando(false)
-    }
-  }, [numeroPagina, busquedaAplicada, accionFiltro, tipoFiltro, desde, hasta])
+  const params = new URLSearchParams({ page: String(numeroPagina), size: '15' })
+  if (busquedaAplicada) params.set('q', busquedaAplicada)
+  if (accionFiltro) params.set('accion', accionFiltro)
+  if (tipoFiltro) params.set('recursoTipo', tipoFiltro)
+  if (desde) params.set('desde', new Date(`${desde}T00:00:00`).toISOString())
+  if (hasta) params.set('hasta', new Date(`${hasta}T23:59:59`).toISOString())
+  const consulta = params.toString()
+  const cargando = claveCargada !== consulta
 
-  useEffect(() => { void cargar() }, [cargar])
+  useEffect(() => {
+    let vigente = true
+    api<Pagina<AdminAuditoriaItem>>(`/api/admin/auditoria?${consulta}`)
+      .then(datos => {
+        if (!vigente) return
+        setPagina(datos)
+        setError('')
+      })
+      .catch(fallo => {
+        if (vigente) setError(textoError(fallo, 'No se pudo consultar la auditoría.'))
+      })
+      .finally(() => {
+        if (vigente) setClaveCargada(consulta)
+      })
+    return () => { vigente = false }
+  }, [consulta])
 
   function limpiarFiltros() {
     setBusqueda('')

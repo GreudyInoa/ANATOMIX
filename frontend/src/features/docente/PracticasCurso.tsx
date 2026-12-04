@@ -11,6 +11,7 @@ import {
   type TipoPractica,
   type TipoPreguntaFuncional,
 } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import ojoImg from '../../assets/catalogo/ojo.png'
 import corazonImg from '../../assets/catalogo/corazon.png'
 import oidoImg from '../../assets/catalogo/oido.png'
@@ -63,8 +64,6 @@ const ETIQUETA_ESTADO_ACTIVIDAD: Record<string, string> = {
   PUBLICADA: 'Publicada',
   ELIMINADA: 'Eliminada',
 }
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
 
 function resolverMiniatura(
   modeloId: string | null,

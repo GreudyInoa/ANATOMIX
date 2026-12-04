@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { api, ApiError, type Sesion } from '../../lib/api'
+import { api, ApiError, type Sesion, type SolicitudDocente } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaCorta as formatearFecha } from '../../lib/formato'
 import iconoArchivo from '../../assets/docente/archivo.svg'
 import iconoCandado from '../../assets/docente/candado.svg'
-import type { SolicitudDocente } from './Docente'
 import './mi-solicitud.css'
 
 type DatosSolicitud = {
@@ -12,21 +13,6 @@ type DatosSolicitud = {
   motivo: string
   archivo: FileList
   declaracion: boolean
-}
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-
-function formatearFecha(valor: string | null) {
-  if (!valor) return '—'
-  const fecha = new Date(valor)
-  return Number.isNaN(fecha.getTime())
-    ? valor
-    : new Intl.DateTimeFormat('es-CL', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'America/Santiago',
-    }).format(fecha)
 }
 
 function IconoDocumentoEstado({ tono }: { tono: 'verde' | 'ambar' | 'rojo' | 'violeta' }) {

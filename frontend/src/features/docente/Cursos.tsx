@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type Curso, type Pagina } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaCorta as fecha } from '../../lib/formato'
 import iconoCursos from '../../assets/docente/cursos.svg'
 import iconoCandado from '../../assets/docente/candado.svg'
 import { FlujoCurso } from './FlujoCurso'
 import './cursos.css'
 import './invitar-curso.css'
 
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-const fecha = (valor: string | null) => valor ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Santiago' }).format(new Date(valor)) : '—'
 const ETIQUETA = { BORRADOR: 'Borrador', PUBLICADO: 'Publicado', ELIMINADO: 'Eliminado' }
 const etiquetaInscritos = (n: number) => `${n} ${n === 1 ? 'inscrito' : 'inscritos'}`
 
@@ -92,7 +92,7 @@ function Paginas({ pagina, cambiar }: { pagina: Pagina<unknown>; cambiar: (n: nu
   </nav>
 }
 
-function usarListado(base: string, ordenInicial: string) {
+function useListadoCursos(base: string, ordenInicial: string) {
   const [q, setQ] = useState('')
   const [estado, setEstado] = useState('')
   const [orden, setOrden] = useState(ordenInicial)
@@ -100,6 +100,7 @@ function usarListado(base: string, ordenInicial: string) {
   const [pagina, setPagina] = useState<Pagina<Curso> | null>(null)
   const [error, setError] = useState('')
   const [recarga, setRecarga] = useState(0)
+
   useEffect(() => {
     let vigente = true
     const params = new URLSearchParams({ page: String(numero), size: '8', sort: orden })
@@ -107,17 +108,39 @@ function usarListado(base: string, ordenInicial: string) {
     if (estado) params.set('estado', estado)
     const temporizador = setTimeout(() => {
       api<Pagina<Curso>>(`${base}?${params}`)
-        .then(datos => { if (!vigente) return; setError(''); if (datos.totalPages > 0 && datos.page >= datos.totalPages) setNumero(datos.totalPages - 1); else setPagina(datos) })
+        .then(datos => {
+          if (!vigente) return
+          setError('')
+          if (datos.totalPages > 0 && datos.page >= datos.totalPages) setNumero(datos.totalPages - 1)
+          else setPagina(datos)
+        })
         .catch(fallo => { if (vigente) setError(textoError(fallo)) })
     }, q ? 250 : 0)
     return () => { vigente = false; clearTimeout(temporizador) }
   }, [base, q, estado, orden, numero, recarga])
+
   const recargar = useCallback(() => setRecarga(v => v + 1), [])
-  return { q, setQ: (v: string) => { setQ(v); setNumero(0) }, estado, setEstado: (v: string) => { setEstado(v); setNumero(0) }, orden, setOrden: (v: string) => { setOrden(v); setNumero(0) }, setNumero, pagina, error, setError, recargar }
+  const cambiarQ = useCallback((valor: string) => { setQ(valor); setNumero(0) }, [])
+  const cambiarEstado = useCallback((valor: string) => { setEstado(valor); setNumero(0) }, [])
+  const cambiarOrden = useCallback((valor: string) => { setOrden(valor); setNumero(0) }, [])
+
+  return {
+    q,
+    setQ: cambiarQ,
+    estado,
+    setEstado: cambiarEstado,
+    orden,
+    setOrden: cambiarOrden,
+    setNumero,
+    pagina,
+    error,
+    setError,
+    recargar,
+  }
 }
 
 export function Cursos({ onAbrirPapelera, onInvitar }: { onAbrirPapelera?: () => void; onInvitar?: (cursoId: string) => void } = {}) {
-  const lista = usarListado('/api/docente/cursos', 'actualizadoEn,desc')
+  const lista = useListadoCursos('/api/docente/cursos', 'actualizadoEn,desc')
   const [modo, setModo] = useState<{ tipo: 'lista' } | { tipo: 'formulario'; curso: Curso | null }>({ tipo: 'lista' })
   const [aviso, setAviso] = useState('')
   const [porEliminar, setPorEliminar] = useState<Curso | null>(null)

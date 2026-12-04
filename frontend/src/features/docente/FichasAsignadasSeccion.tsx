@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ApiError,
@@ -8,6 +8,8 @@ import {
   type FichaDocenteResumen,
   type Pagina,
 } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaHora } from '../../lib/formato'
 import { extraerTextoPlanoApunte, sanitizarHtmlApunte } from '../apuntes/sanitizarHtmlApunte'
 
 type Props = {
@@ -20,18 +22,6 @@ type Props = {
   onSubmodalAbiertoChange?: (abierto: boolean) => void
 }
 
-const formatearFechaHora = (valor: string | null) => {
-  if (!valor) return '—'
-  const fecha = new Date(valor)
-  return Number.isNaN(fecha.getTime())
-    ? valor
-    : new Intl.DateTimeFormat('es-CL', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'America/Santiago',
-      }).format(fecha)
-}
-
 const ETIQUETA_ACCION_AUDITORIA: Record<string, string> = {
   CREADA: 'Creada en borrador',
   EDITADA: 'Editada',
@@ -39,10 +29,6 @@ const ETIQUETA_ACCION_AUDITORIA: Record<string, string> = {
   DESPUBLICADA: 'Retirada a borrador',
   ELIMINADA_LOGICA: 'Enviada a papelera de fichas',
   RESTAURADA_BORRADOR: 'Restaurada como borrador',
-}
-
-function textoError(err: unknown): string {
-  return err instanceof Error ? err.message : 'No se pudo completar la operación.'
 }
 
 export function FichasAsignadasSeccion({
@@ -69,7 +55,8 @@ export function FichasAsignadasSeccion({
   const totalActivas = paginaActivas?.totalElements ?? 0
   const totalEliminadas = paginaEliminadas?.totalElements ?? 0
   const [catalogo, setCatalogo] = useState<CatalogoAnatomiaDocente | null>(null)
-  const [cargando, setCargando] = useState(true)
+  const [recarga, setRecarga] = useState(0)
+  const [claveCargada, setClaveCargada] = useState('')
   const [error, setError] = useState('')
   const [avisoLocal, setAvisoLocal] = useState('')
   const [operandoId, setOperandoId] = useState<string | null>(null)
@@ -95,34 +82,37 @@ export function FichasAsignadasSeccion({
     onSubmodalAbiertoChange?.(haySubmodal)
   }, [haySubmodal, onSubmodalAbiertoChange])
 
-  const cargarListas = useCallback(async () => {
-    setCargando(true)
-    setError('')
-    try {
-      const [listaActivas, listaEliminadas] = await Promise.all([
-        api<Pagina<FichaDocenteResumen>>(`/api/docente/estudiantes/${inscripcionId}/fichas?page=${numPaginaActivas}&size=10`),
-        api<Pagina<FichaDocenteResumen>>(`/api/docente/estudiantes/${inscripcionId}/fichas/papelera?page=${numPaginaEliminadas}&size=10`),
-      ])
-      if (listaActivas.items.length === 0 && numPaginaActivas > 0 && listaActivas.totalPages > 0) {
-        setPaginacion({ inscripcionId, activas: listaActivas.totalPages - 1, eliminadas: numPaginaEliminadas })
-        return
-      }
-      if (listaEliminadas.items.length === 0 && numPaginaEliminadas > 0 && listaEliminadas.totalPages > 0) {
-        setPaginacion({ inscripcionId, activas: numPaginaActivas, eliminadas: listaEliminadas.totalPages - 1 })
-        return
-      }
-      setPaginaActivas(listaActivas)
-      setPaginaEliminadas(listaEliminadas)
-    } catch (err) {
-      setError(textoError(err))
-    } finally {
-      setCargando(false)
-    }
-  }, [inscripcionId, numPaginaActivas, numPaginaEliminadas])
+  const claveConsulta = `${inscripcionId}|${numPaginaActivas}|${numPaginaEliminadas}|${recarga}`
+  const cargando = claveCargada !== claveConsulta
 
   useEffect(() => {
-    void cargarListas()
-  }, [cargarListas])
+    let vigente = true
+    Promise.all([
+      api<Pagina<FichaDocenteResumen>>(`/api/docente/estudiantes/${inscripcionId}/fichas?page=${numPaginaActivas}&size=10`),
+      api<Pagina<FichaDocenteResumen>>(`/api/docente/estudiantes/${inscripcionId}/fichas/papelera?page=${numPaginaEliminadas}&size=10`),
+    ])
+      .then(([listaActivas, listaEliminadas]) => {
+        if (!vigente) return
+        setError('')
+        if (listaActivas.items.length === 0 && numPaginaActivas > 0 && listaActivas.totalPages > 0) {
+          setPaginacion({ inscripcionId, activas: listaActivas.totalPages - 1, eliminadas: numPaginaEliminadas })
+          return
+        }
+        if (listaEliminadas.items.length === 0 && numPaginaEliminadas > 0 && listaEliminadas.totalPages > 0) {
+          setPaginacion({ inscripcionId, activas: numPaginaActivas, eliminadas: listaEliminadas.totalPages - 1 })
+          return
+        }
+        setPaginaActivas(listaActivas)
+        setPaginaEliminadas(listaEliminadas)
+      })
+      .catch(err => {
+        if (vigente) setError(textoError(err))
+      })
+      .finally(() => {
+        if (vigente) setClaveCargada(claveConsulta)
+      })
+    return () => { vigente = false }
+  }, [inscripcionId, numPaginaActivas, numPaginaEliminadas, claveConsulta])
 
   useEffect(() => {
     let vigente = true
@@ -290,7 +280,7 @@ export function FichasAsignadasSeccion({
         onAvisoGlobal?.(msg)
       }
       setEditorAbierto(false)
-      await cargarListas()
+      setRecarga(actual => actual + 1)
     } catch (err) {
       if (err instanceof ApiError && err.problema.fieldErrors?.length) {
         const mapa: Record<string, string> = {}
@@ -318,7 +308,7 @@ export function FichasAsignadasSeccion({
         : `Ficha «${ficha.titulo}» retirada a borrador.`
       setAvisoLocal(msg)
       onAvisoGlobal?.(msg)
-      await cargarListas()
+      setRecarga(actual => actual + 1)
     } catch (err) {
       setError(textoError(err))
     } finally {
@@ -339,7 +329,7 @@ export function FichasAsignadasSeccion({
       const msg = `Ficha «${objetivo.titulo}» enviada a la papelera de fichas.`
       setAvisoLocal(msg)
       onAvisoGlobal?.(msg)
-      await cargarListas()
+      setRecarga(actual => actual + 1)
     } catch (err) {
       setError(textoError(err))
       setConfirmarEliminar(null)
@@ -361,7 +351,7 @@ export function FichasAsignadasSeccion({
       setAvisoLocal(msg)
       onAvisoGlobal?.(msg)
       setVista('ACTIVAS')
-      await cargarListas()
+      setRecarga(actual => actual + 1)
     } catch (err) {
       setError(textoError(err))
     } finally {

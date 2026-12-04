@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type Curso, type Pagina } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import './papelera-cursos.css'
 
 const HORAS_RETENCION = 168
 const MS_RETENCION = HORAS_RETENCION * 60 * 60 * 1000
 const MS_ADVERTENCIA = 24 * 60 * 60 * 1000
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
 
 function formatearFechaPartes(valor: string | null): { fecha: string; hora: string } {
   if (!valor) return { fecha: '—', hora: '' }
@@ -136,7 +135,7 @@ export function PapeleraCursos() {
   const [orden, setOrden] = useState('eliminadoEn,desc')
   const [numero, setNumero] = useState(0)
   const [pagina, setPagina] = useState<Pagina<Curso> | null>(null)
-  const [cargando, setCargando] = useState(true)
+  const [claveCargada, setClaveCargada] = useState('')
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [restaurandoId, setRestaurandoId] = useState<string | null>(null)
@@ -150,14 +149,16 @@ export function PapeleraCursos() {
     return () => window.clearInterval(intervalo)
   }, [])
 
+  const params = new URLSearchParams({ page: String(numero), size: '8', sort: orden })
+  if (q.trim()) params.set('q', q.trim())
+  const consulta = params.toString()
+  const claveConsulta = `${consulta}|${recarga}`
+  const cargando = claveCargada !== claveConsulta
+
   useEffect(() => {
     let vigente = true
-    setCargando(true)
-    const params = new URLSearchParams({ page: String(numero), size: '8', sort: orden })
-    if (q.trim()) params.set('q', q.trim())
-
     const temporizador = setTimeout(() => {
-      api<Pagina<Curso>>(`/api/docente/cursos/papelera?${params}`)
+      api<Pagina<Curso>>(`/api/docente/cursos/papelera?${consulta}`)
         .then(datos => {
           if (!vigente) return
           setError('')
@@ -169,11 +170,11 @@ export function PapeleraCursos() {
           }
         })
         .catch(fallo => { if (vigente) setError(textoError(fallo)) })
-        .finally(() => { if (vigente) setCargando(false) })
+        .finally(() => { if (vigente) setClaveCargada(claveConsulta) })
     }, q ? 220 : 0)
 
     return () => { vigente = false; clearTimeout(temporizador) }
-  }, [q, orden, numero, recarga])
+  }, [consulta, claveConsulta, q])
 
   async function restaurar(curso: Curso) {
     if (restaurandoId) return

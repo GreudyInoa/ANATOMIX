@@ -6,26 +6,10 @@ import {
   type EstudianteDocente,
   type EstudiantesDocentePagina,
 } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaCorta, formatearFechaHora } from '../../lib/formato'
 import { FichasAsignadasSeccion } from './FichasAsignadasSeccion'
 import './estudiantes-docente.css'
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-
-const formatearFechaCorta = (valor: string | null) => {
-  if (!valor) return '—'
-  const fecha = new Date(valor)
-  return Number.isNaN(fecha.getTime())
-    ? valor
-    : new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Santiago' }).format(fecha)
-}
-
-const formatearFechaHora = (valor: string | null) => {
-  if (!valor) return '—'
-  const fecha = new Date(valor)
-  return Number.isNaN(fecha.getTime())
-    ? valor
-    : new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(fecha)
-}
 
 const formatearPuntaje = (puntaje: number | null, maximo: number | null) => {
   if (puntaje === null) return '—'
@@ -181,10 +165,8 @@ function ModalDetalleEstudiante({
 
   useEffect(() => {
     let vigente = true
-    setCargando(true)
-    setError('')
     api<EstudianteDetalle>(`/api/docente/estudiantes/${inscripcionId}`)
-      .then(datos => { if (vigente) setDetalle(datos) })
+      .then(datos => { if (vigente) { setDetalle(datos); setError('') } })
       .catch(fallo => { if (vigente) setError(textoError(fallo)) })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
@@ -458,7 +440,7 @@ export function EstudiantesDocente() {
   const [estado, setEstado] = useState('')
   const [numero, setNumero] = useState(0)
   const [pagina, setPagina] = useState<EstudiantesDocentePagina | null>(null)
-  const [cargando, setCargando] = useState(true)
+  const [claveCargada, setClaveCargada] = useState('')
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [recarga, setRecarga] = useState(0)
@@ -466,16 +448,18 @@ export function EstudiantesDocente() {
 
   const recargar = useCallback(() => setRecarga(v => v + 1), [])
 
+  const params = new URLSearchParams({ page: String(numero), size: '8' })
+  if (q.trim()) params.set('q', q.trim())
+  if (cursoId) params.set('cursoId', cursoId)
+  if (estado) params.set('estado', estado)
+  const consulta = params.toString()
+  const claveConsulta = `${consulta}|${recarga}`
+  const cargando = claveCargada !== claveConsulta
+
   useEffect(() => {
     let vigente = true
-    setCargando(true)
-    const params = new URLSearchParams({ page: String(numero), size: '8' })
-    if (q.trim()) params.set('q', q.trim())
-    if (cursoId) params.set('cursoId', cursoId)
-    if (estado) params.set('estado', estado)
-
     const temporizador = setTimeout(() => {
-      api<EstudiantesDocentePagina>(`/api/docente/estudiantes?${params}`)
+      api<EstudiantesDocentePagina>(`/api/docente/estudiantes?${consulta}`)
         .then(datos => {
           if (!vigente) return
           setError('')
@@ -486,11 +470,11 @@ export function EstudiantesDocente() {
           }
         })
         .catch(fallo => { if (vigente) setError(textoError(fallo)) })
-        .finally(() => { if (vigente) setCargando(false) })
+        .finally(() => { if (vigente) setClaveCargada(claveConsulta) })
     }, q ? 220 : 0)
 
     return () => { vigente = false; clearTimeout(temporizador) }
-  }, [q, cursoId, estado, numero, recarga])
+  }, [consulta, claveConsulta, q])
 
   const resumen = pagina?.resumen
   const hayFiltros = Boolean(q.trim() || cursoId || estado)
@@ -716,6 +700,7 @@ export function EstudiantesDocente() {
 
     {seleccionada && (
       <ModalDetalleEstudiante
+        key={seleccionada}
         inscripcionId={seleccionada}
         onCerrar={() => setSeleccionada(null)}
         onActualizado={msg => {

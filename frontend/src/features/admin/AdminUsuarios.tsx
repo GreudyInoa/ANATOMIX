@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, type AdminUsuarioDetalle, type AdminUsuarioItem, type Pagina } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import { AdminModal } from './AdminModal'
 import {
   ETIQUETA_ESTADO_GENERAL,
@@ -8,8 +9,6 @@ import {
   limpiarNombrePersona,
   limpiarTextoAuditoria,
 } from './formatoAdmin'
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudieron consultar los usuarios.'
 
 const ETIQUETA_ROL: Record<string, string> = {
   ADMIN: 'Administrador',
@@ -32,7 +31,7 @@ export function AdminUsuarios() {
   const [estadoFiltro, setEstadoFiltro] = useState('')
   const [orden, setOrden] = useState('creadoEn,desc')
   const [numeroPagina, setNumeroPagina] = useState(0)
-  const [cargando, setCargando] = useState(true)
+  const [claveCargada, setClaveCargada] = useState('')
   const [error, setError] = useState('')
   const [detalle, setDetalle] = useState<AdminUsuarioDetalle | null>(null)
   const [cargandoDetalle, setCargandoDetalle] = useState(false)
@@ -45,31 +44,36 @@ export function AdminUsuarios() {
     return () => clearTimeout(t)
   }, [busqueda])
 
-  const cargar = useCallback(async () => {
-    setCargando(true)
-    const params = new URLSearchParams({ page: String(numeroPagina), size: '12', sort: orden })
-    if (busquedaAplicada) params.set('q', busquedaAplicada)
-    if (rolFiltro) params.set('rol', rolFiltro)
-    if (estadoFiltro) params.set('estado', estadoFiltro)
-    try {
-      const datos = await api<Pagina<AdminUsuarioItem>>(`/api/admin/usuarios?${params.toString()}`)
-      setPagina(datos)
-      setError('')
-    } catch (fallo) {
-      setError(textoError(fallo))
-    } finally {
-      setCargando(false)
-    }
-  }, [numeroPagina, orden, busquedaAplicada, rolFiltro, estadoFiltro])
+  const params = new URLSearchParams({ page: String(numeroPagina), size: '12', sort: orden })
+  if (busquedaAplicada) params.set('q', busquedaAplicada)
+  if (rolFiltro) params.set('rol', rolFiltro)
+  if (estadoFiltro) params.set('estado', estadoFiltro)
+  const consulta = params.toString()
+  const cargando = claveCargada !== consulta
 
-  useEffect(() => { void cargar() }, [cargar])
+  useEffect(() => {
+    let vigente = true
+    api<Pagina<AdminUsuarioItem>>(`/api/admin/usuarios?${consulta}`)
+      .then(datos => {
+        if (!vigente) return
+        setPagina(datos)
+        setError('')
+      })
+      .catch(fallo => {
+        if (vigente) setError(textoError(fallo, 'No se pudieron consultar los usuarios.'))
+      })
+      .finally(() => {
+        if (vigente) setClaveCargada(consulta)
+      })
+    return () => { vigente = false }
+  }, [consulta])
 
   async function abrirDetalle(id: string) {
     setCargandoDetalle(true)
     try {
       setDetalle(await api<AdminUsuarioDetalle>(`/api/admin/usuarios/${id}`))
     } catch (fallo) {
-      setError(textoError(fallo))
+      setError(textoError(fallo, 'No se pudieron consultar los usuarios.'))
     } finally {
       setCargandoDetalle(false)
     }

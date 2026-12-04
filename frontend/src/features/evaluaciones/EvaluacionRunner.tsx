@@ -8,25 +8,13 @@ import {
   type IntentoEvaluacionActivo,
   type IntentoEvaluacionResultado,
 } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaHora as fechaHora, formatearTiempoRestante } from '../../lib/formato'
 import { RespuestaPreguntaInteractiva } from '../docente/preguntas/RespuestaPreguntaInteractiva'
 import { VistaResultadoCompacto } from './VistaResultadoCompacto'
 import './evaluaciones.css'
 
 export type ModoFlujoEvaluacion = 'publica' | 'practica_curso' | 'examen_curso'
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-const fechaHora = (valor: string | null) => valor
-  ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(new Date(valor))
-  : '—'
-
-function formatearTiempoRestante(segundos: number): string {
-  const s = Math.max(0, Math.floor(segundos))
-  const horas = Math.floor(s / 3600)
-  const minutos = Math.floor((s % 3600) / 60)
-  const resto = s % 60
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return horas > 0 ? `${pad(horas)}:${pad(minutos)}:${pad(resto)}` : `${pad(minutos)}:${pad(resto)}`
-}
 
 const ETIQUETA_TIPO: Record<string, string> = {
   QUIZ: 'Quiz',
@@ -35,19 +23,26 @@ const ETIQUETA_TIPO: Record<string, string> = {
   EXAMEN: 'Examen final',
 }
 
-export function EvaluacionRunner({
-  modo,
-  actividadId,
-  cursoId,
-  resultadoInicialId,
-  ir,
-}: {
+type PropsEvaluacionRunner = {
   modo: ModoFlujoEvaluacion
   actividadId?: string
   cursoId?: string
   resultadoInicialId?: string | null
   ir: (destino: string) => void
-}) {
+}
+
+export function EvaluacionRunner(props: PropsEvaluacionRunner) {
+  const clave = `${props.modo}|${props.cursoId ?? ''}|${props.actividadId ?? ''}|${props.resultadoInicialId ?? ''}`
+  return <EvaluacionRunnerContenido key={clave} {...props} />
+}
+
+function EvaluacionRunnerContenido({
+  modo,
+  actividadId,
+  cursoId,
+  resultadoInicialId,
+  ir,
+}: PropsEvaluacionRunner) {
   const [resumen, setResumen] = useState<EvaluacionResumenEstudiante | null>(null)
   const [intento, setIntento] = useState<IntentoEvaluacionActivo | null>(null)
   const [resultado, setResultado] = useState<IntentoEvaluacionResultado | null>(null)
@@ -65,7 +60,7 @@ export function EvaluacionRunner({
   const [confirmarInicio, setConfirmarInicio] = useState(false)
   const [confirmarEntrega, setConfirmarEntrega] = useState(false)
 
-  const [segundosRestantes, setSegundosRestantes] = useState<number | null>(null)
+  const [reloj, setReloj] = useState<{ intentoId: string; ahoraMs: number } | null>(null)
   const offsetServidorRef = useRef(0)
   const versionRef = useRef(0)
   const seleccionesRef = useRef<Record<string, string[]>>({})
@@ -74,7 +69,9 @@ export function EvaluacionRunner({
   const entregaAutoDisparadaRef = useRef(false)
   const timerGuardadoRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  seleccionesRef.current = selecciones
+  useEffect(() => {
+    seleccionesRef.current = selecciones
+  }, [selecciones])
 
   const urlResumen = useMemo(() => {
     if (modo === 'examen_curso') return `/api/me/cursos/${cursoId}/examen/resumen`
@@ -134,12 +131,15 @@ export function EvaluacionRunner({
     entregaAutoDisparadaRef.current = false
     try {
       const activo = await api<IntentoEvaluacionActivo>(urlIniciar, { method: 'POST' })
+      const respuestasIniciales = activo.respuestasGuardadas ?? {}
       offsetServidorRef.current = Date.parse(activo.ahoraServidor) - Date.now()
       versionRef.current = activo.version
       dirtyRef.current = false
+      seleccionesRef.current = respuestasIniciales
+      setReloj({ intentoId: activo.intentoId, ahoraMs: Date.parse(activo.ahoraServidor) })
       setIntento(activo)
       setResultado(null)
-      setSelecciones(activo.respuestasGuardadas ?? {})
+      setSelecciones(respuestasIniciales)
       setIndicePregunta(0)
       setUltimoGuardado(null)
     } catch (fallo) {
@@ -152,21 +152,26 @@ export function EvaluacionRunner({
 
   useEffect(() => {
     let vigente = true
-    setIntento(null)
-    setResultado(null)
-    setSelecciones({})
-    setIndicePregunta(0)
-    dirtyRef.current = false
-    cargarResumen().then(datos => {
-      if (!vigente || !datos) return
-      if (resultadoInicialId) {
-        void abrirResultado(datos.actividadId, resultadoInicialId)
-      } else if (datos.tieneIntentoActivo) {
-        void iniciarOReanudar()
-      }
-    })
+    api<EvaluacionResumenEstudiante>(urlResumen)
+      .then(datos => {
+        if (!vigente) return
+        setResumen(datos)
+        setError('')
+        offsetServidorRef.current = Date.parse(datos.ahoraServidor) - Date.now()
+        setCargando(false)
+        if (resultadoInicialId) {
+          void abrirResultado(datos.actividadId, resultadoInicialId)
+        } else if (datos.tieneIntentoActivo) {
+          void iniciarOReanudar()
+        }
+      })
+      .catch(fallo => {
+        if (!vigente) return
+        setError(textoError(fallo))
+        setCargando(false)
+      })
     return () => { vigente = false }
-  }, [cargarResumen, abrirResultado, iniciarOReanudar, resultadoInicialId])
+  }, [urlResumen, abrirResultado, iniciarOReanudar, resultadoInicialId])
 
   const construirPayloadRespuestas = useCallback((mapa: Record<string, string[]>) => {
     return Object.entries(mapa)
@@ -194,6 +199,7 @@ export function EvaluacionRunner({
         })
         versionRef.current = resp.version
         offsetServidorRef.current = Date.parse(resp.ahoraServidor) - Date.now()
+        setReloj({ intentoId: activo.intentoId, ahoraMs: Date.parse(resp.ahoraServidor) })
         dirtyRef.current = false
         setUltimoGuardado(resp.guardadoEn)
         setError('')
@@ -283,22 +289,26 @@ export function EvaluacionRunner({
     }
   }, [intento, entregando, urlIntentoBase, construirPayloadRespuestas, cargarResumen, abrirResultado])
 
+  const segundosRestantes = intento?.expiraEn
+    ? Math.max(
+      0,
+      Math.ceil(
+        (Date.parse(intento.expiraEn) - (reloj?.intentoId === intento.intentoId ? reloj.ahoraMs : Date.parse(intento.ahoraServidor))) / 1000,
+      ),
+    )
+    : null
+
   useEffect(() => {
-    if (!intento?.expiraEn) {
-      setSegundosRestantes(null)
-      return
-    }
+    if (!intento?.expiraEn) return
     const expiraMs = Date.parse(intento.expiraEn)
     const tick = () => {
       const ahoraEstimado = Date.now() + offsetServidorRef.current
-      const segs = Math.ceil((expiraMs - ahoraEstimado) / 1000)
-      setSegundosRestantes(Math.max(0, segs))
-      if (segs <= 0 && !entregaAutoDisparadaRef.current) {
+      setReloj({ intentoId: intento.intentoId, ahoraMs: ahoraEstimado })
+      if (Math.ceil((expiraMs - ahoraEstimado) / 1000) <= 0 && !entregaAutoDisparadaRef.current) {
         entregaAutoDisparadaRef.current = true
         void ejecutarEntrega(true)
       }
     }
-    tick()
     const intervalo = setInterval(tick, 1000)
     return () => clearInterval(intervalo)
   }, [intento, ejecutarEntrega])
@@ -312,6 +322,7 @@ export function EvaluacionRunner({
   function cambiarRespuesta(preguntaId: string, nuevas: string[]) {
     if (!intento || entregando || guardandoPaso) return
     const actualizado = { ...selecciones, [preguntaId]: nuevas }
+    seleccionesRef.current = actualizado
     dirtyRef.current = true
     setSelecciones(actualizado)
     setError('')

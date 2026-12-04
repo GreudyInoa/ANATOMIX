@@ -7,6 +7,8 @@ import {
   type FichaEstudianteResumen,
   type Pagina,
 } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaCorta as fecha, formatearTamanoArchivo as formatearTamano } from '../../lib/formato'
 import { sanitizarHtmlApunte } from '../apuntes/sanitizarHtmlApunte'
 import { guardarContextoCursoExplorador, infoVisualAnatomia } from './anatomiaVisual'
 import './invitacion-estudiante.css'
@@ -14,18 +16,6 @@ import './invitacion-estudiante.css'
 type PestanaCurso = 'resumen' | 'anatomia' | 'materiales' | 'fichas' | 'practicas' | 'examen'
 type FiltroMaterial = 'TODOS' | 'PDF' | 'IMAGEN' | 'VIDEO'
 type MaterialItem = CursoEstudiante['materiales'][number]
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo cargar el curso.'
-const fecha = (valor: string | null) => valor
-  ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Santiago' }).format(new Date(valor))
-  : '—'
-
-function formatearTamano(bytes: number | null): string {
-  if (bytes == null || bytes <= 0) return ''
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace('.', ',')} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
-}
 
 const ESTADO_PRACTICA: Record<string, { texto: string; clase: string }> = {
   COMPLETADA: { texto: 'Completada', clase: 'estBadgeExito' },
@@ -100,6 +90,10 @@ function MiniaturaImagenAutorizada({
 }
 
 export function CursoEstudianteVista({ cursoId, ir }: { cursoId: string; ir: (destino: string) => void }) {
+  return <CursoEstudianteContenido key={cursoId} cursoId={cursoId} ir={ir} />
+}
+
+function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (destino: string) => void }) {
   const [curso, setCurso] = useState<CursoEstudiante | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -114,27 +108,21 @@ export function CursoEstudianteVista({ cursoId, ir }: { cursoId: string; ir: (de
 
   useEffect(() => {
     let vigente = true
-    setCargando(true)
-    setError('')
-    setErrorFichas('')
-    setPestana('resumen')
-    setFiltroMaterial('TODOS')
-    setVisorMaterial(null)
-    setFichaAbiertaId(null)
     const vacia: Pagina<FichaEstudianteResumen> = { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 }
     Promise.all([
       api<CursoEstudiante>(`/api/me/cursos/${cursoId}`),
       api<Pagina<FichaEstudianteResumen>>(`/api/me/cursos/${cursoId}/fichas?page=0&size=10`).catch(err => {
-        if (vigente) setErrorFichas(textoError(err))
+        if (vigente) setErrorFichas(textoError(err, 'No se pudo cargar el curso.'))
         return vacia
       }),
     ])
       .then(([datos, fichasCurso]) => {
         if (!vigente) return
+        setError('')
         setCurso(datos)
         setPaginaFichas(fichasCurso)
       })
-      .catch(fallo => { if (vigente) setError(textoError(fallo)) })
+      .catch(fallo => { if (vigente) setError(textoError(fallo, 'No se pudo cargar el curso.')) })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
   }, [cursoId])
@@ -969,6 +957,7 @@ export function CursoEstudianteVista({ cursoId, ir }: { cursoId: string; ir: (de
 
     {fichaAbiertaId && createPortal(
       <ModalFichaEstudiante
+        key={`${curso.cursoId}-${fichaAbiertaId}`}
         cursoId={curso.cursoId}
         fichaId={fichaAbiertaId}
         onCerrar={() => setFichaAbiertaId(null)}
@@ -993,11 +982,9 @@ function ModalFichaEstudiante({
 
   useEffect(() => {
     let vigente = true
-    setCargando(true)
-    setError('')
     api<FichaEstudianteDetalle>(`/api/me/cursos/${cursoId}/fichas/${fichaId}`)
-      .then(datos => { if (vigente) setDetalle(datos) })
-      .catch(err => { if (vigente) setError(textoError(err)) })
+      .then(datos => { if (vigente) { setError(''); setDetalle(datos) } })
+      .catch(err => { if (vigente) setError(textoError(err, 'No se pudo cargar el curso.')) })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
   }, [cursoId, fichaId])

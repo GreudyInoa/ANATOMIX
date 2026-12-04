@@ -8,14 +8,11 @@ import {
   type PracticaUnificadaResultado,
   type PracticaUnificadaResumen,
 } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaHora as fechaHora } from '../../lib/formato'
 import { RespuestaPreguntaInteractiva } from '../docente/preguntas/RespuestaPreguntaInteractiva'
 import { VistaResultadoCompacto } from './VistaResultadoCompacto'
 import './evaluaciones.css'
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-const fechaHora = (valor: string | null) => valor
-  ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Santiago' }).format(new Date(valor))
-  : '—'
 
 const ETIQUETA_ESTADO: Record<PracticaUnificadaResumen['estado'], { texto: string; clase: string }> = {
   COMPLETADA: { texto: 'Completada', clase: 'estBadgeExito' },
@@ -23,15 +20,21 @@ const ETIQUETA_ESTADO: Record<PracticaUnificadaResumen['estado'], { texto: strin
   SIN_INTENTOS: { texto: 'Sin iniciar', clase: 'estBadgeNeutro' },
 }
 
-export function PracticaUnificadaRunner({
-  cursoId,
-  resultadoInicialId,
-  ir,
-}: {
+type PropsPracticaUnificada = {
   cursoId: string
   resultadoInicialId?: string | null
   ir: (destino: string) => void
-}) {
+}
+
+export function PracticaUnificadaRunner(props: PropsPracticaUnificada) {
+  return <PracticaUnificadaContenido key={`${props.cursoId}|${props.resultadoInicialId ?? ''}`} {...props} />
+}
+
+function PracticaUnificadaContenido({
+  cursoId,
+  resultadoInicialId,
+  ir,
+}: PropsPracticaUnificada) {
   const [resumen, setResumen] = useState<PracticaUnificadaResumen | null>(null)
   const [intento, setIntento] = useState<PracticaUnificadaActiva | null>(null)
   const [resultado, setResultado] = useState<PracticaUnificadaResultado | null>(null)
@@ -53,7 +56,9 @@ export function PracticaUnificadaRunner({
   const guardadoEnVueloRef = useRef<Promise<boolean> | null>(null)
   const timerGuardadoRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  seleccionesRef.current = selecciones
+  useEffect(() => {
+    seleccionesRef.current = selecciones
+  }, [selecciones])
 
   const rutaCurso = `/cursos/${cursoId}`
   const baseUrl = `/api/me/cursos/${cursoId}/practica`
@@ -92,11 +97,13 @@ export function PracticaUnificadaRunner({
     setError('')
     try {
       const activo = await api<PracticaUnificadaActiva>(`${baseUrl}/intentos/iniciar`, { method: 'POST' })
+      const respuestasIniciales = activo.respuestasGuardadas ?? {}
       versionRef.current = activo.version
       dirtyRef.current = false
+      seleccionesRef.current = respuestasIniciales
       setIntento(activo)
       setResultado(null)
-      setSelecciones(activo.respuestasGuardadas ?? {})
+      setSelecciones(respuestasIniciales)
       setIndicePregunta(0)
       setUltimoGuardado(null)
     } catch (fallo) {
@@ -109,21 +116,25 @@ export function PracticaUnificadaRunner({
 
   useEffect(() => {
     let vigente = true
-    setIntento(null)
-    setResultado(null)
-    setSelecciones({})
-    setIndicePregunta(0)
-    dirtyRef.current = false
-    cargarResumen().then(datos => {
-      if (!vigente || !datos) return
-      if (resultadoInicialId) {
-        void abrirResultado(resultadoInicialId)
-      } else if (datos.tieneIntentoActivo) {
-        void iniciarOReanudar()
-      }
-    })
+    api<PracticaUnificadaResumen>(`${baseUrl}/resumen`)
+      .then(datos => {
+        if (!vigente) return
+        setResumen(datos)
+        setError('')
+        setCargando(false)
+        if (resultadoInicialId) {
+          void abrirResultado(resultadoInicialId)
+        } else if (datos.tieneIntentoActivo) {
+          void iniciarOReanudar()
+        }
+      })
+      .catch(fallo => {
+        if (!vigente) return
+        setError(textoError(fallo))
+        setCargando(false)
+      })
     return () => { vigente = false }
-  }, [cargarResumen, abrirResultado, iniciarOReanudar, resultadoInicialId])
+  }, [baseUrl, abrirResultado, iniciarOReanudar, resultadoInicialId])
 
   useEffect(() => {
     return () => {
@@ -259,6 +270,7 @@ export function PracticaUnificadaRunner({
   function cambiarRespuesta(preguntaId: string, nuevas: string[]) {
     if (!intento || entregando || guardandoPaso) return
     const actualizado = { ...selecciones, [preguntaId]: nuevas }
+    seleccionesRef.current = actualizado
     dirtyRef.current = true
     setSelecciones(actualizado)
     setError('')

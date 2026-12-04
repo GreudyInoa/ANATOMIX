@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type Actividad, type Pagina } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import './evaluaciones.css'
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudieron cargar las actividades.'
 
 const ETIQUETA_TIPO: Record<string, string> = {
   QUIZ: 'Quiz',
@@ -15,7 +14,7 @@ export function ActividadesGenerales({ ir }: { ir: (destino: string) => void }) 
   const [busquedaAplicada, setBusquedaAplicada] = useState('')
   const [numero, setNumero] = useState(0)
   const [pagina, setPagina] = useState<Pagina<Actividad> | null>(null)
-  const [cargando, setCargando] = useState(true)
+  const [claveCargada, setClaveCargada] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -26,17 +25,19 @@ export function ActividadesGenerales({ ir }: { ir: (destino: string) => void }) 
     return () => clearTimeout(t)
   }, [busqueda])
 
+  const params = new URLSearchParams({ page: String(numero), size: '9' })
+  if (busquedaAplicada) params.set('q', busquedaAplicada)
+  const consulta = params.toString()
+  const cargando = claveCargada !== consulta
+
   useEffect(() => {
     let vigente = true
-    setCargando(true)
-    const params = new URLSearchParams({ page: String(numero), size: '9' })
-    if (busquedaAplicada) params.set('q', busquedaAplicada)
-    api<Pagina<Actividad>>(`/api/actividades/publicadas?${params.toString()}`)
+    api<Pagina<Actividad>>(`/api/actividades/publicadas?${consulta}`)
       .then(datos => { if (vigente) { setError(''); setPagina(datos) } })
-      .catch(fallo => { if (vigente) setError(textoError(fallo)) })
-      .finally(() => { if (vigente) setCargando(false) })
+      .catch(fallo => { if (vigente) setError(textoError(fallo, 'No se pudieron cargar las actividades.')) })
+      .finally(() => { if (vigente) setClaveCargada(consulta) })
     return () => { vigente = false }
-  }, [numero, busquedaAplicada])
+  }, [consulta])
 
   return <section className="estContenedor" aria-label="Actividades educativas generales">
     <header className="estEncabezado">

@@ -191,27 +191,6 @@ export function PasoAnatomia({
   const disponiblesCount = items.filter(i => i.disponible).length
   const seleccionadosSet = useMemo(() => new Set(selecciones.map(s => s.modeloId)), [selecciones])
 
-  useEffect(() => {
-    setExpandidos(prev => {
-      const claves = Object.keys(prev)
-      if (!claves.some(id => !seleccionadosSet.has(id))) return prev
-      const siguiente: Record<string, boolean> = {}
-      for (const id of claves) {
-        if (seleccionadosSet.has(id)) siguiente[id] = prev[id]
-      }
-      return siguiente
-    })
-    setBusquedaEstructuras(prev => {
-      const claves = Object.keys(prev)
-      if (!claves.some(id => !seleccionadosSet.has(id))) return prev
-      const siguiente: Record<string, string> = {}
-      for (const id of claves) {
-        if (seleccionadosSet.has(id)) siguiente[id] = prev[id]
-      }
-      return siguiente
-    })
-  }, [seleccionadosSet])
-
   function alternarModelo(modeloId: string) {
     if (seleccionadosSet.has(modeloId)) {
       retirarModelo(modeloId)

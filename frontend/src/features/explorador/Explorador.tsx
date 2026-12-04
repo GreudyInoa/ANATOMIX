@@ -21,7 +21,7 @@ import {
   Vector3,
   type Intersection,
 } from 'three'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { api, type Actividad, type AdminVideo, type Pagina } from '../../lib/api'
@@ -29,7 +29,7 @@ import { educacion, enfermedadesOculares, type EnfermedadOcular } from './educac
 import { IconoEstructuraOjo } from './IconosAnatomiaOjo'
 import { VideosEstructuraPanel } from './VideosEstructuraPanel'
 import { leerContextoCursoExplorador, limpiarContextoCursoExplorador } from '../estudiantes/anatomiaVisual'
-import { prepararApunteDesdeExplorador } from '../apuntes/MisApuntes'
+import { prepararApunteDesdeExplorador } from '../apuntes/borradorApunte'
 import {
   crearUuidExploracion,
   registrarEventoExploracion,
@@ -577,12 +577,12 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
   const calloutRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
 
-  function emitirEvento(
+  const emitirEvento = useCallback((
     tipoEvento: TipoEventoExploracion,
     estructuraMeshKey?: string | null,
     metadatos?: MetadatosExploracion,
     keepalive = false,
-  ) {
+  ) => {
     void registrarEventoExploracion(
       {
         sesionExploracionId,
@@ -604,7 +604,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
       },
       keepalive,
     )
-  }
+  }, [sesionExploracionId, contextoCurso])
 
   useEffect(() => {
     const abort = new AbortController()
@@ -642,7 +642,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
     }
     load()
     return () => abort.abort()
-  }, [])
+  }, [emitirEvento])
 
   useEffect(() => {
     let vigente = true
@@ -658,8 +658,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
       const duracionSegundos = Math.max(1, Math.round((Date.now() - inicioExploracionMsRef.current) / 1000))
       emitirEvento('FIN_EXPLORACION', null, { duracionSegundos }, true)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [emitirEvento])
 
   useEffect(() => {
     if (!menuCapas) return
@@ -693,7 +692,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
     }
   }, [selected, grupoAbierto, ampliado])
 
-  const structures = data?.manifest.structures || []
+  const structures = useMemo(() => data?.manifest.structures ?? [], [data?.manifest.structures])
   const byId = useMemo(() => new Map(structures.map(s => [s.structureId, s])), [structures])
   const normalizar = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 

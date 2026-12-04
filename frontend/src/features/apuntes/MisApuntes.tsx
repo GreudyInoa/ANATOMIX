@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { api, ApiError, type Apunte, type ApunteIn, type Pagina } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaCorta as fechaCorta } from '../../lib/formato'
+import { consumirBorradorApunteExplorador, prepararApunteDesdeExplorador } from './borradorApunte'
 import { extraerTextoPlanoApunte, sanitizarHtmlApunte } from './sanitizarHtmlApunte'
 import './mis-apuntes.css'
+
+export { prepararApunteDesdeExplorador }
 
 export const CATEGORIAS_ANATOMICAS = [
   'Ojo humano',
@@ -15,21 +20,6 @@ export const CATEGORIAS_ANATOMICAS = [
   'Anatomía general',
 ] as const
 
-const CLAVE_BORRADOR_EXPLORADOR = 'anatomix-apunte-contextual'
-
-export function prepararApunteDesdeExplorador(datos: {
-  titulo: string
-  categoriaAnatomica: string
-  contenido?: string
-}) {
-  sessionStorage.setItem(CLAVE_BORRADOR_EXPLORADOR, JSON.stringify(datos))
-}
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-const fechaCorta = (valor: string | null) => valor
-  ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Santiago' }).format(new Date(valor))
-  : '—'
-
 type ModoPanel = 'crear' | 'ver' | 'editar'
 type ModalEstado =
   | { tipo: 'cerrado' }
@@ -38,11 +28,19 @@ type ModalEstado =
   | { tipo: 'eliminado' }
 
 export function MisApuntes() {
+  const [borradorInicial] = useState(() => {
+    const borrador = consumirBorradorApunteExplorador()
+    return {
+      titulo: borrador?.titulo ?? '',
+      categoria: borrador?.categoriaAnatomica ?? '',
+      contenidoHtml: borrador?.contenido ? sanitizarHtmlApunte(borrador.contenido) : '',
+    }
+  })
   const [modo, setModo] = useState<ModoPanel>('crear')
   const [seleccionado, setSeleccionado] = useState<Apunte | null>(null)
-  const [titulo, setTitulo] = useState('')
-  const [contenidoHtml, setContenidoHtml] = useState('')
-  const [categoria, setCategoria] = useState('')
+  const [titulo, setTitulo] = useState(borradorInicial.titulo)
+  const [contenidoHtml, setContenidoHtml] = useState(borradorInicial.contenidoHtml)
+  const [categoria, setCategoria] = useState(borradorInicial.categoria)
   const [estiloBloque, setEstiloBloque] = useState('p')
   const [formatosActivos, setFormatosActivos] = useState({ bold: false, italic: false, underline: false, ul: false, ol: false })
 
@@ -54,7 +52,8 @@ export function MisApuntes() {
   const [categoriasConNotas, setCategoriasConNotas] = useState<string[]>([])
 
   const [pagina, setPagina] = useState<Pagina<Apunte> | null>(null)
-  const [cargando, setCargando] = useState(true)
+  const [recarga, setRecarga] = useState(0)
+  const [claveCargada, setClaveCargada] = useState('')
   const [errorLista, setErrorLista] = useState('')
   const [errorEditor, setErrorEditor] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -71,24 +70,10 @@ export function MisApuntes() {
   }, [])
 
   useEffect(() => {
-    const crudo = sessionStorage.getItem(CLAVE_BORRADOR_EXPLORADOR)
-    if (!crudo) return
-    sessionStorage.removeItem(CLAVE_BORRADOR_EXPLORADOR)
-    try {
-      const borrador = JSON.parse(crudo) as { titulo?: string; categoriaAnatomica?: string; contenido?: string }
-      setModo('crear')
-      setSeleccionado(null)
-      if (borrador.titulo) setTitulo(borrador.titulo)
-      if (borrador.categoriaAnatomica) setCategoria(borrador.categoriaAnatomica)
-      if (borrador.contenido) {
-        const html = sanitizarHtmlApunte(borrador.contenido)
-        setContenidoHtml(html)
-        requestAnimationFrame(() => sincronizarEditorDom(html))
-      }
-    } catch {
-      // Ignorar borrador mal formado
+    if (borradorInicial.contenidoHtml) {
+      sincronizarEditorDom(borradorInicial.contenidoHtml)
     }
-  }, [sincronizarEditorDom])
+  }, [borradorInicial.contenidoHtml, sincronizarEditorDom])
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -110,46 +95,43 @@ export function MisApuntes() {
     setCategoriasConNotas([...conocidas, ...extras])
   }, [])
 
-  const refrescarCategoriasActivas = useCallback(async () => {
-    try {
-      const todas = await api<Pagina<Apunte>>('/api/me/apuntes?page=0&size=50&sort=actualizadoEn,desc&eliminados=false')
-      actualizarCategoriasDesdeItems(todas.items)
-    } catch {
-      // Mantiene las categorías previas si falla la actualización secundaria
-    }
-  }, [actualizarCategoriasDesdeItems])
-
-  const cargarApuntes = useCallback(async () => {
-    setCargando(true)
-    setErrorLista('')
-    const params = new URLSearchParams({
-      page: String(numero),
-      size: '20',
-      sort: 'actualizadoEn,desc',
-      eliminados: String(vistaPapelera),
-    })
-    if (busquedaAplicada) params.set('q', busquedaAplicada)
-    if (!vistaPapelera && filtroCat) params.set('categoria', filtroCat)
-    try {
-      const datos = await api<Pagina<Apunte>>(`/api/me/apuntes?${params.toString()}`)
-      setPagina(datos)
-      if (!vistaPapelera && !filtroCat && !busquedaAplicada && numero === 0) {
-        actualizarCategoriasDesdeItems(datos.items)
-      }
-    } catch (fallo) {
-      setErrorLista(textoError(fallo))
-    } finally {
-      setCargando(false)
-    }
-  }, [numero, vistaPapelera, busquedaAplicada, filtroCat, actualizarCategoriasDesdeItems])
+  const params = new URLSearchParams({
+    page: String(numero),
+    size: '20',
+    sort: 'actualizadoEn,desc',
+    eliminados: String(vistaPapelera),
+  })
+  if (busquedaAplicada) params.set('q', busquedaAplicada)
+  if (!vistaPapelera && filtroCat) params.set('categoria', filtroCat)
+  const consulta = params.toString()
+  const claveConsulta = `${consulta}|${recarga}`
+  const cargando = claveCargada !== claveConsulta
 
   useEffect(() => {
-    void cargarApuntes()
-  }, [cargarApuntes])
+    let vigente = true
+    api<Pagina<Apunte>>(`/api/me/apuntes?${consulta}`)
+      .then(datos => {
+        if (!vigente) return
+        setErrorLista('')
+        setPagina(datos)
+        if (!vistaPapelera && !filtroCat && !busquedaAplicada && numero === 0) {
+          actualizarCategoriasDesdeItems(datos.items)
+        }
+      })
+      .catch(fallo => { if (vigente) setErrorLista(textoError(fallo)) })
+      .finally(() => { if (vigente) setClaveCargada(claveConsulta) })
+    return () => { vigente = false }
+  }, [consulta, claveConsulta, vistaPapelera, filtroCat, busquedaAplicada, numero, actualizarCategoriasDesdeItems])
 
   useEffect(() => {
-    void refrescarCategoriasActivas()
-  }, [refrescarCategoriasActivas])
+    let vigente = true
+    api<Pagina<Apunte>>('/api/me/apuntes?page=0&size=50&sort=actualizadoEn,desc&eliminados=false')
+      .then(todas => { if (vigente) actualizarCategoriasDesdeItems(todas.items) })
+      .catch(() => {
+        // Mantiene las categorías previas si falla la actualización secundaria
+      })
+    return () => { vigente = false }
+  }, [actualizarCategoriasDesdeItems, recarga])
 
   useEffect(() => {
     if (modal.tipo === 'cerrado') return
@@ -247,7 +229,7 @@ export function MisApuntes() {
       setContenidoHtml(sanitizarHtmlApunte(resultado.contenido))
       setModo('ver')
       setModal({ tipo: 'guardado', apunte: resultado, esEdicion })
-      await Promise.all([cargarApuntes(), refrescarCategoriasActivas()])
+      setRecarga(actual => actual + 1)
     } catch (fallo) {
       setErrorEditor(fallo instanceof ApiError && fallo.status === 409
         ? 'El apunte cambió en otra sesión. Recarga y vuelve a guardar.'
@@ -271,7 +253,7 @@ export function MisApuntes() {
         setCategoria('')
         requestAnimationFrame(() => sincronizarEditorDom(''))
       }
-      await Promise.all([cargarApuntes(), refrescarCategoriasActivas()])
+      setRecarga(actual => actual + 1)
     } catch (fallo) {
       setErrorEditor(textoError(fallo))
       setModal({ tipo: 'cerrado' })
@@ -285,7 +267,7 @@ export function MisApuntes() {
       const restaurado = await api<Apunte>(`/api/me/apuntes/${apunte.id}/restaurar?version=${apunte.version}`, { method: 'POST' })
       setVistaPapelera(false)
       abrirApunte(restaurado, false)
-      await Promise.all([cargarApuntes(), refrescarCategoriasActivas()])
+      setRecarga(actual => actual + 1)
     } catch (fallo) {
       setErrorLista(textoError(fallo))
     }

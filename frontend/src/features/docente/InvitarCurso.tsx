@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, type InvitacionCurso, type Pagina, type ParticipanteCurso } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaCorta as fecha } from '../../lib/formato'
 import './invitar-curso.css'
 
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-const fecha = (valor: string) => new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Santiago' }).format(new Date(valor))
 const etiquetaInscritos = (n: number) => `${n} ${n === 1 ? 'inscrito' : 'inscritos'}`
 
 function IconoUsuarios() {
@@ -96,34 +96,33 @@ function DialogoRegenerar({ abierto, ocupado, onConfirmar, onCancelar }: {
 export function InvitarCurso({ cursoId, ir }: { cursoId: string; ir: (destino: string) => void }) {
   const [invitacion, setInvitacion] = useState<InvitacionCurso | null>(null)
   const [recientes, setRecientes] = useState<ParticipanteCurso[]>([])
-  const [cargando, setCargando] = useState(true)
+  const [cursoCargado, setCursoCargado] = useState('')
   const [error, setError] = useState('')
   const [copiado, setCopiado] = useState<'codigo' | 'enlace' | null>(null)
   const [anuncio, setAnuncio] = useState('')
   const [confirmarRegenerar, setConfirmarRegenerar] = useState(false)
   const [regenerando, setRegenerando] = useState(false)
   const temporizadorCopia = useRef<number | null>(null)
+  const cargando = cursoCargado !== cursoId
 
-  const cargar = useCallback(async () => {
-    setCargando(true)
-    setError('')
-    try {
-      const datos = await api<InvitacionCurso>(`/api/docente/cursos/${cursoId}/invitacion`)
-      setInvitacion(datos)
-      if (datos.cantidadInscritos > 0) {
-        const lista = await api<Pagina<ParticipanteCurso>>(`/api/docente/cursos/${cursoId}/participantes?page=0&size=3&sort=inscritoEn,desc`)
-        setRecientes(lista.items)
-      } else {
-        setRecientes([])
-      }
-    } catch (fallo) {
-      setError(textoError(fallo))
-    } finally {
-      setCargando(false)
-    }
+  useEffect(() => {
+    let vigente = true
+    api<InvitacionCurso>(`/api/docente/cursos/${cursoId}/invitacion`)
+      .then(async datos => {
+        if (!vigente) return
+        setError('')
+        setInvitacion(datos)
+        if (datos.cantidadInscritos > 0) {
+          const lista = await api<Pagina<ParticipanteCurso>>(`/api/docente/cursos/${cursoId}/participantes?page=0&size=3&sort=inscritoEn,desc`)
+          if (vigente) setRecientes(lista.items)
+        } else {
+          setRecientes([])
+        }
+      })
+      .catch(fallo => { if (vigente) setError(textoError(fallo)) })
+      .finally(() => { if (vigente) setCursoCargado(cursoId) })
+    return () => { vigente = false }
   }, [cursoId])
-
-  useEffect(() => { void cargar() }, [cargar])
   useEffect(() => () => { if (temporizadorCopia.current) clearTimeout(temporizadorCopia.current) }, [])
 
   async function copiarTexto(texto: string, tipo: 'codigo' | 'enlace') {

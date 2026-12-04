@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { api, ApiError, type CatalogoAnatomia, type Curso, type CursoIn, type ExamenCurso, type Pagina, type PracticaCurso, type RecursoCurso, type SeleccionAnatomica } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaCorta as fecha } from '../../lib/formato'
 import iconoCandado from '../../assets/docente/candado.svg'
 import { CatalogoCompletoAnatomia, construirItemsCatalogo, PasoAnatomia } from './AnatomiaCurso'
 import { PasoMateriales, ResumenMateriales, type ResumenRecursos } from './MaterialesCurso'
@@ -25,8 +27,6 @@ const PROXIMOS = [
   { numero: 5, titulo: 'Examen final', detalle: 'Evaluación final, tiempo límite y aprobación.' },
 ]
 const ETIQUETA = { BORRADOR: 'Borrador', PUBLICADO: 'Publicado', ELIMINADO: 'Eliminado' }
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-const fecha = (valor: string) => new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Santiago' }).format(new Date(valor))
 const valoresDe = (c: Curso | null): Datos => ({ nombre: c?.nombre ?? '', descripcion: c?.descripcion ?? '', duracionSemanas: c?.duracionSemanas != null ? String(c.duracionSemanas) : '' })
 const clonarSelecciones = (lista?: SeleccionAnatomica[] | null): SeleccionAnatomica[] =>
   (lista ?? []).map(s => ({ modeloId: s.modeloId, estructuraIds: [...s.estructuraIds] }))

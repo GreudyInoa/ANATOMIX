@@ -19,6 +19,7 @@ import {
   type SeleccionAnatomica,
   type TipoPreguntaFuncional,
 } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import type { ItemCatalogo } from './AnatomiaCurso'
 import { IconoModalidad } from './preguntas/IconosModalidad'
 import { ModalEditorPregunta } from './preguntas/ModalEditorPregunta'
@@ -55,7 +56,6 @@ type ModalExamenEstado =
   | { tipo: 'preview'; pregunta: PreguntaMotorOut }
   | { tipo: 'eliminar'; pregunta: PreguntaMotorOut }
 
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
 const ETIQUETA_CURSO: Record<Curso['estado'], string> = {
   BORRADOR: 'Borrador',
   PUBLICADO: 'Publicado',
@@ -604,7 +604,7 @@ export function PasoExamenFinal({
   }
 
   const textoFiltro = q.trim().toLowerCase()
-  const preguntasTotales = examen?.preguntas ?? []
+  const preguntasTotales = useMemo(() => examen?.preguntas ?? [], [examen?.preguntas])
   const preguntasVisibles = useMemo(() => {
     if (!textoFiltro) return preguntasTotales
     return preguntasTotales.filter(p =>

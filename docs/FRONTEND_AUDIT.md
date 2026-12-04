@@ -369,3 +369,22 @@ Medido el `03-12-2026` con Lighthouse móvil (`form-factor=mobile`, `preset=perf
   - `lh-home.json`, `lh-catalogo.json`, `lh-login.json` (reportes Lighthouse móvil sobre `frontend/dist/`).
   - Capturas PNG representativas a `360×800` con datos 100 % sintéticos (`visitante-_-360.png`, `visitante-_catalogo-360.png`, `visitante-_login-360.png`, `estudiante-_explorador_ojo-360.png`, `docente-_docente_cursos-360.png`, `docente-wizard-360.png`, `docente-_docente_estudiantes-360.png`, `admin-_admin-360.png`).
 - **Confirmación de integridad:** no se modificó ningún archivo de `backend/`, `frontend/src/`, `frontend/package.json`, `frontend/eslint.config.js`, `infra/`, migraciones Flyway `V1–V16` ni `assets/models/eye-v1/`.
+
+---
+
+## 13. Delta posterior a la estabilización técnica (Prompt 075 · 03-12-2026)
+
+La línea base del Prompt 074 (§1–§12) se conserva íntegra como referencia histórica. Tras ejecutar el **Prompt 075** (estabilización transversal previa al rediseño visual), los indicadores técnicos cambiaron de la siguiente forma:
+
+| Indicador | Línea base Prompt 074 | Estado post Prompt 075 |
+|---|---|---|
+| `npm run typecheck` | `0` errores | **`0` errores** |
+| `npm run lint` (`--max-warnings 0`) | `42` errores, `3` advertencias | **`0` errores, `0` advertencias** |
+| `npm test` (Vitest) | `38/42` aprobadas (`4` fallos) | **`57/57` aprobadas (`12` archivos)** |
+| Dependencias circulares directas en `src/` | `1` (`Docente.tsx <-> MiSolicitud.tsx`) | **`0`** |
+| Chunk inicial `index-*.js` | `840,70 kB` | **`308,24 kB`** (`93,70 kB` gzip; `-63,3 %`) |
+| CSS inicial `index-*.css` | `300,82 kB` | **`53,92 kB`** (`13,71 kB` gzip; `-82,1 %`) |
+| Chunk 3D `Explorador-*.js` (diferido) | `1.048,24 kB` | `1.048,40 kB` (`278,92 kB` gzip; no se descarga en `/` ni `/catalogo`) |
+| Tamaño total `dist/` | `13,73 MB` | `13,73 MB` *(conversión WebP y retiro de PNG sin uso diferidos a P076/P080)* |
+
+**Decisiones cerradas en §11.2 para el Prompt 075:** se mantuvo `<AccesoNoVigente>` para solicitudes aprobadas sin rol `DOCENTE` vigente (D026A), el estado vacío neutro en «Actividad reciente» docente, el `401` estándar en `GET /api/auth/me` para visitantes, el tratamiento específico de `503 SERVICIO_DOCUMENTAL_NO_DISPONIBLE` sin silenciar otros `503`, y se difirieron las optimizaciones de activos estáticos y el rediseño responsive a los incrementos `Prompt 076`–`Prompt 080`.

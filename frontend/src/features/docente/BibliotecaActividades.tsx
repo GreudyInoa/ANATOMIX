@@ -11,6 +11,7 @@ import {
   type TipoPractica,
   type TipoPreguntaFuncional,
 } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import ojoImg from '../../assets/catalogo/ojo.png'
 import corazonImg from '../../assets/catalogo/corazon.png'
 import oidoImg from '../../assets/catalogo/oido.png'
@@ -53,8 +54,6 @@ const ETIQUETA_ESTADO: Record<string, string> = {
   BORRADOR: 'Borrador',
   PUBLICADA: 'Publicada',
 }
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
 
 function normalizarTipo(valor?: string): TipoPractica {
   if (valor === 'VERDADERO_FALSO' || valor === 'MIXTA') return valor

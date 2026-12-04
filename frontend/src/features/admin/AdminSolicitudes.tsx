@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   api,
   type AdminResumenSolicitudes,
   type AdminSolicitud,
   type Pagina,
 } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import { AdminModal } from './AdminModal'
 import {
   ETIQUETA_ESTADO_GENERAL,
@@ -13,8 +14,6 @@ import {
   limpiarNombrePersona,
   limpiarTextoAuditoria,
 } from './formatoAdmin'
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
 
 type AccionDecision = 'aprobar' | 'rechazar' | 'correccion'
 
@@ -26,7 +25,8 @@ export function AdminSolicitudes({ onPendientesActualizadas }: { onPendientesAct
   const [estadoFiltro, setEstadoFiltro] = useState<string>('')
   const [orden, setOrden] = useState('creadoEn,desc')
   const [numeroPagina, setNumeroPagina] = useState(0)
-  const [cargando, setCargando] = useState(true)
+  const [recarga, setRecarga] = useState(0)
+  const [claveCargada, setClaveCargada] = useState('')
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
 
@@ -46,38 +46,47 @@ export function AdminSolicitudes({ onPendientesActualizadas }: { onPendientesAct
     return () => clearTimeout(t)
   }, [busqueda])
 
-  const cargarResumen = useCallback(async () => {
-    try {
-      const datos = await api<AdminResumenSolicitudes>('/api/admin/solicitudes-docente/resumen')
-      setResumen(datos)
-      onPendientesActualizadas?.(datos.pendientes)
-    } catch {
-      // Mantiene el último estado si ocurre un fallo transitorio
-    }
-  }, [onPendientesActualizadas])
+  const params = new URLSearchParams({
+    page: String(numeroPagina),
+    size: '10',
+    sort: orden,
+  })
+  if (estadoFiltro) params.set('estado', estadoFiltro)
+  if (busquedaAplicada) params.set('q', busquedaAplicada)
+  const consulta = params.toString()
+  const claveConsulta = `${consulta}|${recarga}`
+  const cargando = claveCargada !== claveConsulta
 
-  const cargarListado = useCallback(async () => {
-    setCargando(true)
-    const params = new URLSearchParams({
-      page: String(numeroPagina),
-      size: '10',
-      sort: orden,
-    })
-    if (estadoFiltro) params.set('estado', estadoFiltro)
-    if (busquedaAplicada) params.set('q', busquedaAplicada)
-    try {
-      const datos = await api<Pagina<AdminSolicitud>>(`/api/admin/solicitudes-docente?${params.toString()}`)
-      setPagina(datos)
-      setError('')
-    } catch (fallo) {
-      setError(textoError(fallo))
-    } finally {
-      setCargando(false)
-    }
-  }, [numeroPagina, orden, estadoFiltro, busquedaAplicada])
+  useEffect(() => {
+    let vigente = true
+    api<AdminResumenSolicitudes>('/api/admin/solicitudes-docente/resumen')
+      .then(datos => {
+        if (!vigente) return
+        setResumen(datos)
+        onPendientesActualizadas?.(datos.pendientes)
+      })
+      .catch(() => {
+        // Mantiene el último estado si ocurre un fallo transitorio
+      })
+    return () => { vigente = false }
+  }, [onPendientesActualizadas, recarga])
 
-  useEffect(() => { void cargarResumen() }, [cargarResumen])
-  useEffect(() => { void cargarListado() }, [cargarListado])
+  useEffect(() => {
+    let vigente = true
+    api<Pagina<AdminSolicitud>>(`/api/admin/solicitudes-docente?${consulta}`)
+      .then(datos => {
+        if (!vigente) return
+        setPagina(datos)
+        setError('')
+      })
+      .catch(fallo => {
+        if (vigente) setError(textoError(fallo))
+      })
+      .finally(() => {
+        if (vigente) setClaveCargada(claveConsulta)
+      })
+    return () => { vigente = false }
+  }, [consulta, claveConsulta])
 
   useEffect(() => {
     return () => {
@@ -154,7 +163,7 @@ export function AdminSolicitudes({ onPendientesActualizadas }: { onPendientesAct
             ? 'Solicitud rechazada y registrada en el historial.'
             : 'Corrección solicitada. El solicitante podrá enviar un nuevo expediente desde Mi solicitud.',
       )
-      await Promise.all([cargarListado(), cargarResumen()])
+      setRecarga(actual => actual + 1)
     } catch (fallo) {
       setErrorModal(textoError(fallo))
     } finally {

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api, type AdminCatalogo } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import ojoImg from '../../assets/catalogo/ojo.png'
 import corazonImg from '../../assets/catalogo/corazon.png'
 import oidoImg from '../../assets/catalogo/oido.png'
 import pulmonesImg from '../../assets/catalogo/pulmones.png'
 import craneoImg from '../../assets/catalogo/craneo.png'
 import { ETIQUETA_ESTADO_GENERAL } from './formatoAdmin'
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo cargar el catálogo anatómico.'
 
 function miniaturaUnidad(slug: string) {
   const s = slug.toLowerCase()
@@ -25,10 +24,9 @@ export function AdminCatalogo() {
 
   useEffect(() => {
     let vigente = true
-    setCargando(true)
     api<AdminCatalogo>('/api/admin/catalogo')
       .then(datos => { if (vigente) { setCatalogo(datos); setError('') } })
-      .catch(fallo => { if (vigente) setError(textoError(fallo)) })
+      .catch(fallo => { if (vigente) setError(textoError(fallo, 'No se pudo cargar el catálogo anatómico.')) })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
   }, [])

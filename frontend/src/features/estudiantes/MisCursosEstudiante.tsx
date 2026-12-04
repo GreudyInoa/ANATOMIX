@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { api, type InscripcionResumen, type Pagina } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaCorta as fecha } from '../../lib/formato'
 import { infoVisualAnatomia } from './anatomiaVisual'
 import './invitacion-estudiante.css'
 
 type FiltroEstadoCurso = 'TODOS' | 'EN_PROGRESO' | 'SIN_INICIAR' | 'COMPLETADOS'
 
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo cargar tus cursos.'
 const normalizarCodigo = (valor: string) => valor.trim().replace(/[\s-]+/g, '').toUpperCase()
-const fecha = (valor: string | null) => valor
-  ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Santiago' }).format(new Date(valor))
-  : '—'
 
 function clasificarCurso(item: InscripcionResumen): {
   categoria: Exclude<FiltroEstadoCurso, 'TODOS'>
@@ -42,7 +40,7 @@ export function MisCursosEstudiante({ ir }: { ir: (destino: string) => void }) {
   const [filtro, setFiltro] = useState<FiltroEstadoCurso>('TODOS')
   const [pagina, setPagina] = useState<Pagina<InscripcionResumen> | null>(null)
   const [numero, setNumero] = useState(0)
-  const [cargando, setCargando] = useState(true)
+  const [claveCargada, setClaveCargada] = useState('')
   const [error, setError] = useState('')
   const [modalCodigo, setModalCodigo] = useState(false)
   const [codigo, setCodigo] = useState('')
@@ -56,17 +54,19 @@ export function MisCursosEstudiante({ ir }: { ir: (destino: string) => void }) {
     return () => clearTimeout(temporizador)
   }, [busqueda])
 
+  const params = new URLSearchParams({ page: String(numero), size: '24' })
+  if (busquedaAplicada) params.set('q', busquedaAplicada)
+  const consulta = params.toString()
+  const cargando = claveCargada !== consulta
+
   useEffect(() => {
     let vigente = true
-    setCargando(true)
-    const params = new URLSearchParams({ page: String(numero), size: '24' })
-    if (busquedaAplicada) params.set('q', busquedaAplicada)
-    api<Pagina<InscripcionResumen>>(`/api/me/inscripciones?${params.toString()}`)
+    api<Pagina<InscripcionResumen>>(`/api/me/inscripciones?${consulta}`)
       .then(datos => { if (vigente) { setError(''); setPagina(datos) } })
-      .catch(fallo => { if (vigente) setError(textoError(fallo)) })
-      .finally(() => { if (vigente) setCargando(false) })
+      .catch(fallo => { if (vigente) setError(textoError(fallo, 'No se pudo cargar tus cursos.')) })
+      .finally(() => { if (vigente) setClaveCargada(consulta) })
     return () => { vigente = false }
-  }, [numero, busquedaAplicada])
+  }, [consulta])
 
   useEffect(() => {
     if (!modalCodigo) return

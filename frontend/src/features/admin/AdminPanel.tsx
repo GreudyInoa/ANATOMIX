@@ -54,24 +54,21 @@ export function PanelAdmin({
 }) {
   const seccion = resolverSeccion(ruta)
   const [pendientes, setPendientes] = useState<number>(0)
-  const [menuAbierto, setMenuAbierto] = useState(false)
+  const [rutaMenuAbierto, setRutaMenuAbierto] = useState<string | null>(null)
   const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [cerrandoSesion, setCerrandoSesion] = useState(false)
   const contenedorMenu = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    setMenuAbierto(false)
-  }, [ruta])
+  const menuAbierto = rutaMenuAbierto === ruta
 
   useEffect(() => {
     if (!menuAbierto) return
     const alClickFuera = (evento: MouseEvent) => {
       if (contenedorMenu.current && !contenedorMenu.current.contains(evento.target as Node)) {
-        setMenuAbierto(false)
+        setRutaMenuAbierto(null)
       }
     }
     const alEscape = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') setMenuAbierto(false)
+      if (evento.key === 'Escape') setRutaMenuAbierto(null)
     }
     document.addEventListener('mousedown', alClickFuera)
     document.addEventListener('keydown', alEscape)
@@ -90,7 +87,7 @@ export function PanelAdmin({
   }, [])
 
   function navegar(destino: string) {
-    setMenuAbierto(false)
+    setRutaMenuAbierto(null)
     ir(destino)
   }
 
@@ -115,7 +112,7 @@ export function PanelAdmin({
           aria-label="Menú de cuenta"
           aria-haspopup="menu"
           aria-expanded={menuAbierto}
-          onClick={() => setMenuAbierto(v => !v)}
+          onClick={() => setRutaMenuAbierto(actual => actual === ruta ? null : ruta)}
         >
           <img src={iconoPerfil} alt="" />
         </button>
@@ -144,7 +141,7 @@ export function PanelAdmin({
               role="menuitem"
               className="adminCuentaOpcion salir"
               onClick={() => {
-                setMenuAbierto(false)
+                setRutaMenuAbierto(null)
                 setConfirmarSalida(true)
               }}
             >

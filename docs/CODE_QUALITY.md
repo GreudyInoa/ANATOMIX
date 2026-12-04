@@ -318,6 +318,18 @@ Durante esta auditoría **no se modificó ningún archivo en `frontend/src/`** (
 - **Pruebas automatizadas (`.\mvnw.cmd verify`):** **75/75 aprobadas** (`69` previas + `6` nuevas), `0` fallos, `0` errores, `0` omitidas.
 - **Javadoc (`.\mvnw.cmd javadoc:javadoc`):** `BUILD SUCCESS`, **`0` advertencias**, **`0` errores**.
 - **Hibernate:** **`0` advertencias `HHH90003004`**, `0` `WARN`/`ERROR` de Hibernate.
+
+---
+
+## 7. Actualización — Estabilización técnica transversal del frontend (Prompt 075 · 03-12-2026)
+
+Sobre el frente independiente de frontend (manteniendo congelado `backend/` y sin modificar dependencias ni `eslint.config.js`), el Prompt 075 resolvió los hallazgos técnicos transversales de la sección 5:
+
+- **Calidad estática y pruebas frontend:** `npm run typecheck` (`0` errores), `npm run lint` (`eslint . --max-warnings 0`: `42` errores y `3` advertencias → **`0` errores y `0` advertencias**), `npm test` (`38/42` → **`57/57` pruebas en `12` archivos**, incorporando pruebas unitarias de `lib/api.ts`, `lib/errores.ts`, `lib/formato.ts`, `app/router.tsx` y `EvaluacionRunner.tsx`).
+- **Desacoplamiento HTTP, tipos y utilidades compartidas:** `frontend/src/lib/api.ts` se redujo de `733` a `95` líneas al extraer los contratos DTO por dominio a `frontend/src/types/` (`comun.ts`, `auth.ts`, `docente.ts`, `cursos.ts`, `evaluaciones.ts`, `apuntes.ts`, `fichas.ts`, `admin.ts`, `index.ts`), `frontend/src/lib/errores.ts` (`ApiError`, `textoError`, `aplicarErroresFormulario` y constantes `CSRF_INVALIDO`/`SERVICIO_DOCUMENTAL_NO_DISPONIBLE`) y `frontend/src/lib/formato.ts` (fechas `America/Santiago`, tamaños y temporizador), conservando re-exportaciones en `lib/api.ts` para compatibilidad y excluyendo `503 SERVICIO_DOCUMENTAL_NO_DISPONIBLE` de la redirección a `/500`.
+- **Dependencias circulares y enrutador:** se eliminó el ciclo `Docente.tsx <-> MiSolicitud.tsx` (`DIRECT_CYCLES=0`), se extrajo el enrutador History API y las guardas de experiencia `D17` a `frontend/src/app/router.tsx`, y se desacopló el borrador contextual de apuntes (`features/apuntes/borradorApunte.ts`) para evitar que `Explorador.tsx` arrastre `MisApuntes.tsx`.
+- **Carga diferida por área (`React.lazy` + `Suspense`):** `index-*.js` bajó de `840,70 kB` a **`308,24 kB`** (`93,70 kB` gzip; `-63,3 %`) y `index-*.css` de `300,82 kB` a **`53,92 kB`** (`13,71 kB` gzip; `-82,1 %`), verificando en `vite preview` que las rutas públicas `/` y `/catalogo` no descargan `Explorador`, `AdminPanel`, `Docente`, `EvaluacionRunner` ni módulos privados.
+- **Pendientes reservados para Prompt 076–080:** descomposición modular de las vistas extensas (`Explorador`, `PracticasCurso`, `ExamenFinalCurso`, `BibliotecaActividades`, `CursoEstudianteVista`, `MaterialesCurso`), rediseño visual/responsive, migración restante a React Hook Form y optimización de imágenes/activos.
 - **OpenAPI y Flyway:** **131 operaciones REST**, **104 rutas**, **14 dominios**, migraciones **V1–V16 intactas**.
 - **Cobertura JaCoCo (`backend/target/site/jacoco/jacoco.csv`):**
   - **Total backend:** **78,59 % líneas** (`6633/8440`), **78,24 % instrucciones** (`34010/43468`), **57,22 % ramas** (`2025/3539`).

@@ -1,3 +1,5 @@
+export { formatearFechaCorta, formatearFechaHora } from '../../lib/formato'
+
 export function limpiarNombrePersona(nombre: string | null | undefined, fallback = 'Usuario registrado'): string {
   const base = (nombre ?? '').trim()
   return base || fallback
@@ -10,26 +12,6 @@ export function limpiarInstitucion(texto: string | null | undefined, fallback = 
 
 export function limpiarTextoAuditoria(texto: string | null | undefined): string {
   return (texto ?? '').trim()
-}
-
-export function formatearFechaHora(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleString('es-CL', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-export function formatearFechaCorta(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('es-CL', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
 }
 
 export const ETIQUETA_ACCION: Record<string, string> = {

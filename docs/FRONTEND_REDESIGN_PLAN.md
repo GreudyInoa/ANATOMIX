@@ -19,14 +19,14 @@ flowchart LR
   P079 --> P080
 ```
 
-| Incremento | Eje principal | Requisitos académicos cubiertos |
-|---|---|---|
-| **Prompt 075** | Estabilización (`0` ESLint, `42/42` Vitest), tipos/HTTP, helpers compartidos y `React.lazy` por área | `O04`, `O08`, `O09`, `O31` |
-| **Prompt 076** | Design tokens, componentes UI compartidos, layouts/drawers móviles y vistas públicas (`/`, `/catalogo`, `/login`, `/registro`) | `O11`, `O16`, `O08` |
-| **Prompt 077** | Experiencia estudiantil responsive + Explorador 3D móvil + RHF en `MisApuntes` + descomposición de `CursoEstudianteVista` y `Explorador` | `O02`, `O04`, `O08`, `O11`, `O19` |
-| **Prompt 078** | Espacio docente responsive + CRUD obligatorio móvil (`360/768/1280 px`) + RHF en editor de preguntas/actividades/prácticas/examen/fichas + descomposición modular | `O02`, `O04`, `O06`, `O08`, `O11` (§4.4.9), `O20` |
-| **Prompt 079** | Panel administrativo responsive sin overflow + implementación completa con RHF de `/admin/actividades`, `/admin/videos` y `/admin/papelera` | `O04`, `O06`, `O08`, `O11` |
-| **Prompt 080** | Optimización de bundles/activos, regresión Playwright multi-viewport, Lighthouse móvil, integración Docker y documentación final EVA3 | `O11`, `O17`, `O31`, `O32`, `O34`, `O35` |
+| Incremento | Eje principal | Requisitos académicos cubiertos | Estado |
+|---|---|---|---|
+| **Prompt 075** | Estabilización (`0` ESLint, `57/57` Vitest), tipos/HTTP, helpers compartidos y `React.lazy` por área | `O04`, `O08`, `O09`, `O31` | **Implementado y verificado (03-12-2026)** |
+| **Prompt 076** | Design tokens, componentes UI compartidos, layouts/drawers móviles y vistas públicas (`/`, `/catalogo`, `/login`, `/registro`) | `O11`, `O16`, `O08` | Pendiente (siguiente incremento) |
+| **Prompt 077** | Experiencia estudiantil responsive + Explorador 3D móvil + RHF en `MisApuntes` + descomposición de `CursoEstudianteVista` y `Explorador` | `O02`, `O04`, `O08`, `O11`, `O19` | Pendiente |
+| **Prompt 078** | Espacio docente responsive + CRUD obligatorio móvil (`360/768/1280 px`) + RHF en editor de preguntas/actividades/prácticas/examen/fichas + descomposición modular | `O02`, `O04`, `O06`, `O08`, `O11` (§4.4.9), `O20` | Pendiente |
+| **Prompt 079** | Panel administrativo responsive sin overflow + implementación completa con RHF de `/admin/actividades`, `/admin/videos` y `/admin/papelera` | `O04`, `O06`, `O08`, `O11` | Pendiente |
+| **Prompt 080** | Optimización de bundles/activos, regresión Playwright multi-viewport, Lighthouse móvil, integración Docker y documentación final EVA3 | `O11`, `O17`, `O31`, `O32`, `O34`, `O35` | Pendiente |
 
 ---
 

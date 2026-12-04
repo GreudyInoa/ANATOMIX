@@ -16,28 +16,25 @@ export function NavbarEstudiante({
   ir: (destino: string) => void
   salir: () => void
 }) {
-  const [menuAbierto, setMenuAbierto] = useState(false)
+  const [rutaMenuAbierto, setRutaMenuAbierto] = useState<string | null>(null)
   const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [saliendo, setSaliendo] = useState(false)
   const contenedorMenu = useRef<HTMLDivElement>(null)
+  const menuAbierto = rutaMenuAbierto === ruta
 
   const activoCatalogo = ruta === '/catalogo' || ruta.startsWith('/explorador/') || ruta.startsWith('/actividades')
   const activoCursos = ruta === '/mis-cursos' || ruta.startsWith('/cursos/') || ruta.startsWith('/unirse')
   const activoApuntes = ruta === '/apuntes'
 
   useEffect(() => {
-    setMenuAbierto(false)
-  }, [ruta])
-
-  useEffect(() => {
     if (!menuAbierto) return
     const alClickFuera = (evento: MouseEvent) => {
       if (contenedorMenu.current && !contenedorMenu.current.contains(evento.target as Node)) {
-        setMenuAbierto(false)
+        setRutaMenuAbierto(null)
       }
     }
     const alEscape = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') setMenuAbierto(false)
+      if (evento.key === 'Escape') setRutaMenuAbierto(null)
     }
     document.addEventListener('mousedown', alClickFuera)
     document.addEventListener('keydown', alEscape)
@@ -57,7 +54,7 @@ export function NavbarEstudiante({
   }, [confirmarSalida, saliendo])
 
   function navegar(destino: string) {
-    setMenuAbierto(false)
+    setRutaMenuAbierto(null)
     ir(destino)
   }
 
@@ -127,7 +124,7 @@ export function NavbarEstudiante({
           aria-label="Menú de cuenta"
           aria-haspopup="menu"
           aria-expanded={menuAbierto}
-          onClick={() => setMenuAbierto(v => !v)}
+          onClick={() => setRutaMenuAbierto(actual => actual === ruta ? null : ruta)}
         >
           <img src={iconoPerfil} alt="" />
         </button>
@@ -179,7 +176,7 @@ export function NavbarEstudiante({
               role="menuitem"
               className="estCuentaOpcion salir"
               onClick={() => {
-                setMenuAbierto(false)
+                setRutaMenuAbierto(null)
                 setConfirmarSalida(true)
               }}
             >

@@ -1,7 +1,20 @@
 import './como-funciona.css'
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
-import { api, ApiError, borrarCsrf, EVENTO_SESION_EXPIRADA, type Sesion } from '../lib/api'
+import { api, ApiError, borrarCsrf, EVENTO_SESION_EXPIRADA, type Experiencia, type Sesion } from '../lib/api'
+import { textoError } from '../lib/errores'
+import {
+  avisar,
+  CLAVE_EXPERIENCIA,
+  CLAVE_RETORNO,
+  clasificarRuta,
+  Enlace,
+  experienciaGuardada,
+  Redireccion,
+  resolverDestinoIncompatible,
+  retornoValido,
+  useRuta,
+} from './router'
 import curvasPortada from '../assets/portada/curvas-luminosas.svg'
 import anatomiaPortada from '../assets/portada/hero-anatomy.png'
 import luzPortada from '../assets/portada/luz-ambiental.svg'
@@ -20,67 +33,32 @@ import { Catalogo } from '../features/catalogo/Catalogo'
 import { PerfilBoton } from '../components/PerfilMenu'
 import { MarcaNavbar } from '../components/MarcaNavbar'
 import { NavbarEstudiante, NavbarPublicaEstudiante } from '../components/NavbarEstudiante'
-import { Perfil } from '../features/perfil/Perfil'
-import { EspacioDocente } from '../features/docente/Docente'
-import { BibliotecaActividades } from '../features/docente/BibliotecaActividades'
-import { UnirseCurso } from '../features/estudiantes/InvitacionEstudiante'
-import { MisCursosEstudiante } from '../features/estudiantes/MisCursosEstudiante'
-import { CursoEstudianteVista } from '../features/estudiantes/CursoEstudianteVista'
-import { MisApuntes } from '../features/apuntes/MisApuntes'
-import { ActividadesGenerales } from '../features/evaluaciones/ActividadesGenerales'
-import { EvaluacionRunner } from '../features/evaluaciones/EvaluacionRunner'
-import { PracticaUnificadaRunner } from '../features/evaluaciones/PracticaUnificadaRunner'
-import { PanelAdmin } from '../features/admin/AdminPanel'
 import './login.css'
 import './registro.css'
-const Explorador = lazy(() => import('../features/explorador/Explorador').then(modulo => ({ default: modulo.Explorador })))
 
-function useRuta() {
-  const [ubicacion, setUbicacion] = useState(() => ({ ruta: location.pathname, query: location.search }))
-  useEffect(() => {
-    const cambio = () => {
-      if (!['/login', '/registro'].includes(location.pathname)) sessionStorage.removeItem('anatomix-retorno')
-      setUbicacion({ ruta: location.pathname, query: location.search })
-    }
-    addEventListener('popstate', cambio)
-    return () => removeEventListener('popstate', cambio)
-  }, [])
-  function ir(destino: string) {
-    const url = new URL(destino, location.origin)
-    if (['/login', '/registro'].includes(ubicacion.ruta) && !['/login', '/registro'].includes(url.pathname)) {
-      sessionStorage.removeItem('anatomix-retorno')
-    }
-    history.pushState(null, '', `${url.pathname}${url.search}`)
-    setUbicacion({ ruta: url.pathname, query: url.search })
-    scrollTo(0, 0)
-  }
-  function reemplazar(destino: string) {
-    const url = new URL(destino, location.origin)
-    history.replaceState(null, '', `${url.pathname}${url.search}`)
-    setUbicacion({ ruta: url.pathname, query: url.search })
-    scrollTo(0, 0)
-  }
-  return { ruta: ubicacion.ruta, query: ubicacion.query, ir, reemplazar }
-}
-function Enlace({ a, ir, children, className = '' }: { a: string; ir: (a: string) => void; children: ReactNode; className?: string }) {
-  return <a href={a} className={className} onClick={e => { if (!e.ctrlKey && !e.metaKey) { e.preventDefault(); ir(a) } }}>{children}</a>
-}
-function Redireccion({ destino, reemplazar }: { destino: string; reemplazar: (a: string) => void }) {
-  useEffect(() => { reemplazar(destino) }, [destino, reemplazar])
-  return <section className="panel" role="status">Abriendo la experiencia seleccionada…</section>
-}
-const mensaje = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-const retornoValido = (ruta: string) => /^\/(catalogo|explorador\/ojo|mis-cursos|apuntes|unirse(?:\/[A-Za-z0-9-]{4,32})?|cursos\/[0-9a-f-]{36}(?:\/practica|\/examen)?|actividades\/[0-9a-f-]{36})$/.test(ruta) ? ruta : '/catalogo'
-const avisar = (texto: string) => dispatchEvent(new CustomEvent('anatomix:aviso', { detail: texto }))
-export type Experiencia = 'educativa' | 'docente'
-const CLAVE_EXPERIENCIA = 'anatomix-experiencia'
-const experienciaGuardada = (): Experiencia | null => {
-  const valor = sessionStorage.getItem(CLAVE_EXPERIENCIA)
-  return valor === 'educativa' || valor === 'docente' ? valor : null
+export type { Experiencia } from '../types/auth'
+
+const Explorador = lazy(() => import('../features/explorador/Explorador').then(m => ({ default: m.Explorador })))
+const Perfil = lazy(() => import('../features/perfil/Perfil').then(m => ({ default: m.Perfil })))
+const EspacioDocente = lazy(() => import('../features/docente/Docente').then(m => ({ default: m.EspacioDocente })))
+const BibliotecaActividades = lazy(() => import('../features/docente/BibliotecaActividades').then(m => ({ default: m.BibliotecaActividades })))
+const UnirseCurso = lazy(() => import('../features/estudiantes/InvitacionEstudiante').then(m => ({ default: m.UnirseCurso })))
+const MisCursosEstudiante = lazy(() => import('../features/estudiantes/MisCursosEstudiante').then(m => ({ default: m.MisCursosEstudiante })))
+const CursoEstudianteVista = lazy(() => import('../features/estudiantes/CursoEstudianteVista').then(m => ({ default: m.CursoEstudianteVista })))
+const MisApuntes = lazy(() => import('../features/apuntes/MisApuntes').then(m => ({ default: m.MisApuntes })))
+const ActividadesGenerales = lazy(() => import('../features/evaluaciones/ActividadesGenerales').then(m => ({ default: m.ActividadesGenerales })))
+const EvaluacionRunner = lazy(() => import('../features/evaluaciones/EvaluacionRunner').then(m => ({ default: m.EvaluacionRunner })))
+const PracticaUnificadaRunner = lazy(() => import('../features/evaluaciones/PracticaUnificadaRunner').then(m => ({ default: m.PracticaUnificadaRunner })))
+const PanelAdmin = lazy(() => import('../features/admin/AdminPanel').then(m => ({ default: m.PanelAdmin })))
+
+const CARGANDO_SECCION = <section className="panel" role="status">Cargando sección…</section>
+
+function conSuspense(nodo: ReactNode, mensaje = CARGANDO_SECCION) {
+  return <Suspense fallback={mensaje}>{nodo}</Suspense>
 }
 
 export function App() {
-  const { ruta, query, ir, reemplazar } = useRuta()
+  const { ruta, query, ir: navegarBase, reemplazar } = useRuta()
   const [sesion, setSesion] = useState<Sesion | null>(null)
   const [experiencia, setExperiencia] = useState<Experiencia | null>(experienciaGuardada)
   const [cargando, setCargando] = useState(true)
@@ -88,9 +66,26 @@ export function App() {
   const [expiracion, setExpiracion] = useState<{ mensaje: string; perfil: 'ESTUDIANTE' | 'DOCENTE' } | null>(null)
   const sesionActual = useRef<Sesion | null>(null)
   const experienciaActual = useRef<Experiencia | null>(null)
-  sesionActual.current = sesion
-  experienciaActual.current = experiencia
-  useEffect(() => { if (expiracion && ruta !== '/login') setExpiracion(null) }, [expiracion, ruta])
+
+  useEffect(() => {
+    sesionActual.current = sesion
+    experienciaActual.current = experiencia
+  }, [sesion, experiencia])
+
+  const ir = useCallback((destino: string) => {
+    const url = new URL(destino, location.origin)
+    if (url.pathname !== '/login') setExpiracion(null)
+    navegarBase(destino)
+  }, [navegarBase])
+
+  useEffect(() => {
+    const limpiarAlNavegarHistorial = () => {
+      if (location.pathname !== '/login') setExpiracion(null)
+    }
+    addEventListener('popstate', limpiarAlNavegarHistorial)
+    return () => removeEventListener('popstate', limpiarAlNavegarHistorial)
+  }, [])
+
   useEffect(() => {
     // Limpieza centralizada ante un 401 real de cualquier solicitud autenticada. Sin sesión local no hay nada que limpiar (evita bucles).
     const expirada = () => {
@@ -98,8 +93,8 @@ export function App() {
       const modo = experienciaActual.current
       borrarCsrf()
       sessionStorage.removeItem(CLAVE_EXPERIENCIA)
-      if (modo !== 'docente') sessionStorage.setItem('anatomix-retorno', retornoValido(location.pathname))
-      else sessionStorage.removeItem('anatomix-retorno')
+      if (modo !== 'docente') sessionStorage.setItem(CLAVE_RETORNO, retornoValido(location.pathname))
+      else sessionStorage.removeItem(CLAVE_RETORNO)
       setAviso('')
       setExperiencia(null)
       setSesion(null)
@@ -110,97 +105,105 @@ export function App() {
     addEventListener(EVENTO_SESION_EXPIRADA, expirada)
     return () => removeEventListener(EVENTO_SESION_EXPIRADA, expirada)
   }, [])
-  useEffect(() => { api<Sesion>('/api/auth/me').then(datos => { setSesion(datos); if (!experienciaGuardada()) { sessionStorage.setItem(CLAVE_EXPERIENCIA, 'educativa'); setExperiencia('educativa') } }).catch(() => { sessionStorage.removeItem(CLAVE_EXPERIENCIA); setExperiencia(null); setSesion(null) }).finally(() => setCargando(false)) }, [])
-  useEffect(() => { const recibir = (evento: Event) => setAviso((evento as CustomEvent<string>).detail); addEventListener('anatomix:aviso', recibir); return () => removeEventListener('anatomix:aviso', recibir) }, [])
-  function acceso(destino: string) { sessionStorage.setItem('anatomix-retorno', retornoValido(destino)); ir('/login') }
+
+  useEffect(() => {
+    api<Sesion>('/api/auth/me')
+      .then(datos => {
+        setSesion(datos)
+        if (!experienciaGuardada()) {
+          sessionStorage.setItem(CLAVE_EXPERIENCIA, 'educativa')
+          setExperiencia('educativa')
+        }
+      })
+      .catch(() => {
+        sessionStorage.removeItem(CLAVE_EXPERIENCIA)
+        setExperiencia(null)
+        setSesion(null)
+      })
+      .finally(() => setCargando(false))
+  }, [])
+
+  useEffect(() => {
+    const recibir = (evento: Event) => setAviso((evento as CustomEvent<string>).detail)
+    addEventListener('anatomix:aviso', recibir)
+    return () => removeEventListener('anatomix:aviso', recibir)
+  }, [])
+
+  function acceso(destino: string) {
+    sessionStorage.setItem(CLAVE_RETORNO, retornoValido(destino))
+    ir('/login')
+  }
+
   async function salir() {
     await api('/api/auth/logout', { method: 'POST' })
     borrarCsrf()
     sessionStorage.clear()
     setAviso('')
+    setExpiracion(null)
     setExperiencia(null)
     setSesion(null)
     reemplazar('/')
   }
+
   function completarAcceso(datos: Sesion, modo: Experiencia) {
     setExpiracion(null)
     sessionStorage.setItem(CLAVE_EXPERIENCIA, modo)
     setExperiencia(modo)
     setSesion(datos)
   }
+
   function actualizarSesion(datos: Pick<Sesion, 'nombre'>) {
     setSesion(actual => actual ? { ...actual, nombre: datos.nombre } : actual)
   }
-  const esDocente = sesion?.capacidades.includes('DOCENTE')
-  const esAdmin = sesion?.capacidades.includes('ADMIN')
-  const esRutaAdmin = ruta === '/admin' || [
-    '/admin/solicitudes',
-    '/admin/actividades',
-    '/admin/videos',
-    '/admin/papelera',
-    '/admin/auditoria',
-    '/admin/usuarios',
-    '/admin/catalogo',
-    '/admin/perfil',
-  ].includes(ruta)
-  const esRutaEspacioDocente = ['/docente', '/docente/perfil', '/docente/solicitud', '/docente/cursos', '/docente/actividades', '/docente/estudiantes', '/docente/papelera', '/solicitar-docencia'].includes(ruta)
-    || /^\/docente\/cursos\/[0-9a-f-]{36}\/(invitar|participantes)$/.test(ruta)
-  const esRutaEducativaPrivada = ruta === '/perfil' || ruta === '/explorador/ojo' || ruta === '/actividades'
-    || ruta === '/mis-cursos'
-    || ruta === '/apuntes'
-    || /^\/cursos\/[0-9a-f-]{36}$/.test(ruta)
-    || /^\/cursos\/[0-9a-f-]{36}\/practica$/.test(ruta)
-    || /^\/cursos\/[0-9a-f-]{36}\/practicas\/[0-9a-f-]{36}$/.test(ruta)
-    || /^\/cursos\/[0-9a-f-]{36}\/examen$/.test(ruta)
-    || /^\/actividades\/[0-9a-f-]{36}$/.test(ruta)
-  const coincidenciaUnirse = /^\/unirse(?:\/([A-Za-z0-9-]{1,64}))?$/.exec(ruta)
-  const coincidenciaCursoEstudiante = /^\/cursos\/([0-9a-f-]{36})$/.exec(ruta)
-  const coincidenciaPracticaUnificada = /^\/cursos\/([0-9a-f-]{36})\/practica$/.exec(ruta)
-  const coincidenciaPracticaCurso = /^\/cursos\/([0-9a-f-]{36})\/practicas\/([0-9a-f-]{36})$/.exec(ruta)
-  const coincidenciaExamenCurso = /^\/cursos\/([0-9a-f-]{36})\/examen$/.exec(ruta)
-  const coincidenciaActividadGeneral = /^\/actividades\/([0-9a-f-]{36})$/.exec(ruta)
+
+  const esDocente = Boolean(sesion?.capacidades.includes('DOCENTE'))
+  const esAdmin = Boolean(sesion?.capacidades.includes('ADMIN'))
+  const clasificacion = clasificarRuta(ruta)
+  const {
+    esRutaAdmin,
+    esRutaEspacioDocente,
+    esRutaActividadDocenteLegada,
+    coincidenciaUnirse,
+    coincidenciaCursoEstudiante,
+    coincidenciaPracticaUnificada,
+    coincidenciaPracticaCurso,
+    coincidenciaExamenCurso,
+    coincidenciaActividadGeneral,
+  } = clasificacion
   const resultadoQueryId = new URLSearchParams(query).get('resultado')
-  const inicioExperiencia = esAdmin ? '/admin'
-    : experiencia === 'docente' ? (esDocente ? '/docente' : '/docente/solicitud') : '/catalogo'
-  const rutaPublicaDeAcceso = ruta === '/' || ruta === '/login' || ruta === '/registro'
-  const destinoIncompatible = sesion ? (
-    rutaPublicaDeAcceso ? inicioExperiencia
-      : esAdmin && !esRutaAdmin && ruta !== '/500' ? '/admin'
-        : !esAdmin && experiencia === 'docente' && (ruta === '/catalogo' || esRutaEducativaPrivada) ? inicioExperiencia
-          : !esAdmin && experiencia !== 'docente' && (esRutaEspacioDocente || ruta.startsWith('/docente/')) ? '/catalogo'
-            : null
-  ) : null
+  const destinoIncompatible = resolverDestinoIncompatible(ruta, clasificacion, sesion, experiencia)
+  const expiracionActiva = ruta === '/login' ? expiracion : null
+
   let contenido: ReactNode
   if (cargando) contenido = <section className="panel" role="status">Comprobando sesión…</section>
   else if (destinoIncompatible) contenido = <Redireccion destino={destinoIncompatible} reemplazar={reemplazar} />
   else if (ruta === '/') contenido = <Portada ir={ir} />
   else if (ruta === '/como-funciona') contenido = <ComoFunciona ir={ir} />
   else if (ruta === '/catalogo') contenido = <Catalogo ir={ir} sesion={sesion} acceso={acceso} salir={salir} />
-  else if (ruta === '/perfil') contenido = sesion ? <Perfil sesion={sesion} contexto="educativo" ir={ir} salir={salir} actualizarSesion={actualizarSesion} /> : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
-  else if (ruta === '/login' || ruta === '/registro') contenido = <Acceso key={ruta} registro={ruta === '/registro'} ir={ir} entrar={completarAcceso} expiracion={expiracion} />
-  else if (ruta === '/explorador/ojo') contenido = sesion ? <Suspense fallback={<section className="panel" role="status">Preparando explorador…</section>}><Explorador ir={ir} /></Suspense> : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
-  else if (coincidenciaUnirse) contenido = <UnirseCurso codigoUrl={coincidenciaUnirse[1]} sesion={sesion} experiencia={experiencia} ir={ir} acceso={acceso} salir={salir} avisar={avisar} />
-  else if (ruta === '/mis-cursos') contenido = sesion ? <MisCursosEstudiante ir={ir} /> : <AccesoRequerido destino="/mis-cursos" acceso={acceso} ir={ir} />
-  else if (ruta === '/apuntes') contenido = sesion ? <MisApuntes /> : <AccesoRequerido destino="/apuntes" acceso={acceso} ir={ir} />
-  else if (coincidenciaCursoEstudiante) contenido = sesion ? <CursoEstudianteVista cursoId={coincidenciaCursoEstudiante[1]} ir={ir} /> : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
-  else if (coincidenciaPracticaUnificada) contenido = sesion ? <PracticaUnificadaRunner cursoId={coincidenciaPracticaUnificada[1]} resultadoInicialId={resultadoQueryId} ir={ir} /> : <AccesoRequerido destino={`/cursos/${coincidenciaPracticaUnificada[1]}/practica`} acceso={acceso} ir={ir} />
+  else if (ruta === '/perfil') contenido = sesion ? conSuspense(<Perfil sesion={sesion} contexto="educativo" ir={ir} salir={salir} actualizarSesion={actualizarSesion} />) : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
+  else if (ruta === '/login' || ruta === '/registro') contenido = <Acceso key={ruta} registro={ruta === '/registro'} ir={ir} entrar={completarAcceso} expiracion={expiracionActiva} />
+  else if (ruta === '/explorador/ojo') contenido = sesion ? conSuspense(<Explorador ir={ir} />, <section className="panel" role="status">Preparando explorador…</section>) : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
+  else if (coincidenciaUnirse) contenido = conSuspense(<UnirseCurso codigoUrl={coincidenciaUnirse[1]} sesion={sesion} experiencia={experiencia} ir={ir} acceso={acceso} salir={salir} avisar={avisar} />)
+  else if (ruta === '/mis-cursos') contenido = sesion ? conSuspense(<MisCursosEstudiante ir={ir} />) : <AccesoRequerido destino="/mis-cursos" acceso={acceso} ir={ir} />
+  else if (ruta === '/apuntes') contenido = sesion ? conSuspense(<MisApuntes />) : <AccesoRequerido destino="/apuntes" acceso={acceso} ir={ir} />
+  else if (coincidenciaCursoEstudiante) contenido = sesion ? conSuspense(<CursoEstudianteVista cursoId={coincidenciaCursoEstudiante[1]} ir={ir} />) : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
+  else if (coincidenciaPracticaUnificada) contenido = sesion ? conSuspense(<PracticaUnificadaRunner cursoId={coincidenciaPracticaUnificada[1]} resultadoInicialId={resultadoQueryId} ir={ir} />) : <AccesoRequerido destino={`/cursos/${coincidenciaPracticaUnificada[1]}/practica`} acceso={acceso} ir={ir} />
   else if (coincidenciaPracticaCurso) contenido = sesion ? <Redireccion destino={`/cursos/${coincidenciaPracticaCurso[1]}/practica`} reemplazar={reemplazar} /> : <AccesoRequerido destino={`/cursos/${coincidenciaPracticaCurso[1]}/practica`} acceso={acceso} ir={ir} />
-  else if (coincidenciaExamenCurso) contenido = sesion ? <EvaluacionRunner modo="examen_curso" cursoId={coincidenciaExamenCurso[1]} resultadoInicialId={resultadoQueryId} ir={ir} /> : <AccesoRequerido destino={`/cursos/${coincidenciaExamenCurso[1]}`} acceso={acceso} ir={ir} />
-  else if (ruta === '/actividades') contenido = sesion ? <ActividadesGenerales ir={ir} /> : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
-  else if (coincidenciaActividadGeneral) contenido = sesion ? <EvaluacionRunner modo="publica" actividadId={coincidenciaActividadGeneral[1]} resultadoInicialId={resultadoQueryId} ir={ir} /> : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
+  else if (coincidenciaExamenCurso) contenido = sesion ? conSuspense(<EvaluacionRunner modo="examen_curso" cursoId={coincidenciaExamenCurso[1]} resultadoInicialId={resultadoQueryId} ir={ir} />) : <AccesoRequerido destino={`/cursos/${coincidenciaExamenCurso[1]}`} acceso={acceso} ir={ir} />
+  else if (ruta === '/actividades') contenido = sesion ? conSuspense(<ActividadesGenerales ir={ir} />) : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
+  else if (coincidenciaActividadGeneral) contenido = sesion ? conSuspense(<EvaluacionRunner modo="publica" actividadId={coincidenciaActividadGeneral[1]} resultadoInicialId={resultadoQueryId} ir={ir} />) : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
   else if (esRutaEspacioDocente) contenido = sesion
-    ? <EspacioDocente ruta={ruta} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} actividades={esDocente && ruta === '/docente/actividades' ? <BibliotecaActividades /> : undefined} />
+    ? conSuspense(<EspacioDocente ruta={ruta} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} actividades={esDocente && ruta === '/docente/actividades' ? conSuspense(<BibliotecaActividades />) : undefined} />)
     : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
-  else if (ruta === '/docente/actividades/nueva'
-    || /^\/docente\/actividades\/[0-9a-f-]{36}$/.test(ruta)
-    || /^\/docente\/actividades\/[0-9a-f-]{36}\/editar$/.test(ruta)) contenido = esDocente
+  else if (esRutaActividadDocenteLegada) contenido = esDocente
     ? <Redireccion destino="/docente/actividades" reemplazar={reemplazar} />
     : <SinPermiso />
   else if (esRutaAdmin || ruta.startsWith('/admin/')) contenido = sesion
-    ? (esAdmin ? <PanelAdmin ruta={ruta} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} /> : <SinPermiso />)
+    ? (esAdmin ? conSuspense(<PanelAdmin ruta={ruta} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} />) : <SinPermiso />)
     : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
   else if (ruta === '/500') contenido = <ErrorPagina codigo="500" texto="Ocurrió un error. Reintenta en unos momentos." />
   else contenido = <ErrorPagina codigo="404" texto="No encontramos esta página." />
+
   if (ruta === '/' && !cargando) return <div className="portadaViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
   if (ruta === '/como-funciona' && !cargando) return <div className="comoViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
   if (ruta === '/catalogo' && !cargando) return <div className="catalogoViewport"><a className="saltar" href="#contenido">Saltar al contenido</a>{aviso && <div role="status" className="aviso">{aviso}<button aria-label="Cerrar aviso" onClick={() => setAviso('')}>×</button></div>}<main id="contenido">{contenido}</main></div>
@@ -208,18 +211,8 @@ export function App() {
   if (['/login', '/registro'].includes(ruta)) return <div className="loginViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
   if (esRutaEspacioDocente && sesion) return <>{contenido}</>
   if ((esRutaAdmin || ruta.startsWith('/admin/')) && sesion && esAdmin) return <>{contenido}</>
-  const esVistaEstudiantil = !cargando && !destinoIncompatible && (
-    Boolean(coincidenciaUnirse)
-    || ruta === '/mis-cursos'
-    || ruta === '/apuntes'
-    || ruta === '/explorador/ojo'
-    || ruta === '/actividades'
-    || Boolean(coincidenciaCursoEstudiante)
-    || Boolean(coincidenciaPracticaUnificada)
-    || Boolean(coincidenciaPracticaCurso)
-    || Boolean(coincidenciaExamenCurso)
-    || Boolean(coincidenciaActividadGeneral)
-  )
+
+  const esVistaEstudiantil = !cargando && !destinoIncompatible && clasificacion.esVistaEstudiantil
   if (esVistaEstudiantil) {
     return <div className="estViewport">
       <a className="saltar" href="#contenido">Saltar al contenido</a>
@@ -366,7 +359,7 @@ function Acceso({ registro, ir, entrar, expiracion }: { registro: boolean; ir: (
       if (registro && e instanceof ApiError && e.status === 409) {
         setError('email', { message: 'El correo ya está registrado o no está disponible.' })
       } else {
-        setMensaje(mensaje(e))
+        setMensaje(textoError(e))
       }
     }
   }

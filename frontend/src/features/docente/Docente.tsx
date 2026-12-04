@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { api, ApiError, type Actividad, type Curso, type EstudiantesDocentePagina, type Pagina, type Sesion } from '../../lib/api'
+import { api, ApiError, type Actividad, type Curso, type EstudiantesDocentePagina, type Pagina, type Sesion, type SolicitudDocente } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import { MarcaNavbar } from '../../components/MarcaNavbar'
 import iconoInicio from '../../assets/docente/inicio.svg'
 import iconoCursos from '../../assets/docente/cursos.svg'
@@ -20,18 +21,7 @@ import { PapeleraCursos } from './PapeleraCursos'
 import { ParticipantesCurso } from './ParticipantesCurso'
 import './docente.css'
 
-export type SolicitudDocente = {
-  id: string
-  solicitanteId: string
-  institucion: string
-  motivo: string
-  correoInstitucional: string
-  estado: 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'CORRECCION_SOLICITADA'
-  creadoEn: string
-  decididoPor: string | null
-  decididoEn: string | null
-  motivoDecision: string | null
-}
+export type { SolicitudDocente } from '../../types/docente'
 
 type Props = {
   ruta: string
@@ -41,8 +31,6 @@ type Props = {
   actualizarSesion: (datos: Pick<Sesion, 'nombre'>) => void
   actividades?: ReactNode
 }
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
 
 export function EspacioDocente({ ruta, sesion, ir, salir, actualizarSesion, actividades }: Props) {
   const esDocente = sesion.capacidades.includes('DOCENTE')
@@ -170,19 +158,15 @@ type ResumenDocente = {
   cursos: number | null
   actividades: number | null
   estudiantes: number | null
-  cargando: boolean
+  cargado: boolean
 }
 
 function VistaGeneral({ esDocente, solicitud, ir }: { esDocente: boolean; solicitud: SolicitudDocente | null; ir: (destino: string) => void }) {
-  const [resumen, setResumen] = useState<ResumenDocente>({ cursos: null, actividades: null, estudiantes: null, cargando: esDocente })
+  const [resumen, setResumen] = useState<ResumenDocente>({ cursos: null, actividades: null, estudiantes: null, cargado: false })
 
   useEffect(() => {
-    if (!esDocente) {
-      setResumen({ cursos: null, actividades: null, estudiantes: null, cargando: false })
-      return
-    }
+    if (!esDocente) return
     let vigente = true
-    setResumen({ cursos: null, actividades: null, estudiantes: null, cargando: true })
     Promise.allSettled([
       api<Pagina<Curso>>('/api/docente/cursos?page=0&size=1'),
       api<Pagina<Actividad>>('/api/docente/actividades?page=0&size=1'),
@@ -196,14 +180,15 @@ function VistaGeneral({ esDocente, solicitud, ir }: { esDocente: boolean; solici
       const estudiantes = resEstudiantes.status === 'fulfilled'
         && typeof resEstudiantes.value?.resumen?.estudiantesUnicos === 'number'
         ? resEstudiantes.value.resumen.estudiantesUnicos : null
-      setResumen({ cursos, actividades, estudiantes, cargando: false })
+      setResumen({ cursos, actividades, estudiantes, cargado: true })
     })
     return () => { vigente = false }
   }, [esDocente])
 
-  const valorCursos = resumen.cargando ? '…' : resumen.cursos !== null ? String(resumen.cursos) : 'No disponible'
-  const valorActividades = resumen.cargando ? '…' : resumen.actividades !== null ? String(resumen.actividades) : 'No disponible'
-  const valorEstudiantes = resumen.cargando ? '…' : resumen.estudiantes !== null ? String(resumen.estudiantes) : 'No disponible'
+  const cargandoResumen = esDocente && !resumen.cargado
+  const valorCursos = cargandoResumen ? '…' : esDocente && resumen.cursos !== null ? String(resumen.cursos) : 'No disponible'
+  const valorActividades = cargandoResumen ? '…' : esDocente && resumen.actividades !== null ? String(resumen.actividades) : 'No disponible'
+  const valorEstudiantes = cargandoResumen ? '…' : esDocente && resumen.estudiantes !== null ? String(resumen.estudiantes) : 'No disponible'
 
   return <section className="docenteVistaGeneral" aria-label="Vista general docente">
     <Encabezado titulo="Vista general" descripcion="Tu espacio para organizar la enseñanza de anatomía." />
@@ -228,21 +213,21 @@ function VistaGeneral({ esDocente, solicitud, ir }: { esDocente: boolean; solici
           <span className="docenteGeneralMetricaIcono cian"><img src={iconoCursos} alt="" /></span>
           <div className="docenteGeneralMetricaTexto">
             <h3>Cursos</h3>
-            <p className={`docenteGeneralMetricaValor${resumen.cursos === null && !resumen.cargando ? ' noDisponible' : ''}`}>{valorCursos}</p>
+            <p className={`docenteGeneralMetricaValor${resumen.cursos === null && !cargandoResumen ? ' noDisponible' : ''}`}>{valorCursos}</p>
           </div>
         </article>
         <article className="docenteGeneralMetrica">
           <span className="docenteGeneralMetricaIcono violeta"><img src={iconoActividades} alt="" /></span>
           <div className="docenteGeneralMetricaTexto">
             <h3>Actividades</h3>
-            <p className={`docenteGeneralMetricaValor${resumen.actividades === null && !resumen.cargando ? ' noDisponible' : ''}`}>{valorActividades}</p>
+            <p className={`docenteGeneralMetricaValor${resumen.actividades === null && !cargandoResumen ? ' noDisponible' : ''}`}>{valorActividades}</p>
           </div>
         </article>
         <article className="docenteGeneralMetrica">
           <span className="docenteGeneralMetricaIcono cian"><img src={iconoEstudiantes} alt="" /></span>
           <div className="docenteGeneralMetricaTexto">
             <h3>Estudiantes</h3>
-            <p className={`docenteGeneralMetricaValor${resumen.estudiantes === null && !resumen.cargando ? ' noDisponible' : ''}`}>{valorEstudiantes}</p>
+            <p className={`docenteGeneralMetricaValor${resumen.estudiantes === null && !cargandoResumen ? ' noDisponible' : ''}`}>{valorEstudiantes}</p>
           </div>
         </article>
       </div>

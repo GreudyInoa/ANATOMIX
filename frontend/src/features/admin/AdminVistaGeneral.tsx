@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type AdminResumen } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import {
   ETIQUETA_ACCION,
   ETIQUETA_ESTADO_GENERAL,
@@ -8,8 +9,6 @@ import {
   limpiarNombrePersona,
   limpiarTextoAuditoria,
 } from './formatoAdmin'
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo cargar el resumen administrativo.'
 
 export function AdminVistaGeneral({
   ir,
@@ -24,7 +23,6 @@ export function AdminVistaGeneral({
 
   useEffect(() => {
     let vigente = true
-    setCargando(true)
     api<AdminResumen>('/api/admin/resumen')
       .then(datos => {
         if (!vigente) return
@@ -32,7 +30,7 @@ export function AdminVistaGeneral({
         setError('')
         onResumenCargado?.(datos.solicitudesPendientes)
       })
-      .catch(fallo => { if (vigente) setError(textoError(fallo)) })
+      .catch(fallo => { if (vigente) setError(textoError(fallo, 'No se pudo cargar el resumen administrativo.')) })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
   }, [onResumenCargado])

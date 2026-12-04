@@ -6,6 +6,8 @@ import {
   type PresentacionInvitacion,
   type Sesion,
 } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearFechaCorta as fecha } from '../../lib/formato'
 import isotipoAnatomix from '../../assets/portada/isotipo-anatomix.svg'
 import { infoVisualAnatomia } from './anatomiaVisual'
 import './invitacion-estudiante.css'
@@ -13,10 +15,6 @@ import './invitacion-estudiante.css'
 export { MisCursosEstudiante } from './MisCursosEstudiante'
 export { CursoEstudianteVista } from './CursoEstudianteVista'
 
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-const fecha = (valor: string | null) => valor
-  ? new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeZone: 'America/Santiago' }).format(new Date(valor))
-  : '—'
 const normalizarCodigo = (valor: string) => valor.trim().replace(/[\s-]+/g, '').toUpperCase()
 
 type TipoErrorInvitacion = 'invalida' | 'revocada' | 'curso_no_disponible' | 'limite' | 'general'
@@ -30,15 +28,7 @@ function clasificarErrorInvitacion(status: number | null, mensaje: string): Tipo
   return 'general'
 }
 
-export function UnirseCurso({
-  codigoUrl,
-  sesion,
-  experiencia,
-  ir,
-  acceso,
-  salir,
-  avisar,
-}: {
+type PropsUnirse = {
   codigoUrl?: string
   sesion: Sesion | null
   experiencia: 'educativa' | 'docente' | null
@@ -46,22 +36,47 @@ export function UnirseCurso({
   acceso: (destino: string) => void
   salir: () => void
   avisar: (texto: string) => void
-}) {
-  const codigoInicial = codigoUrl ? normalizarCodigo(decodeURIComponent(codigoUrl)) : ''
+}
+
+export function UnirseCurso(props: PropsUnirse) {
+  const codigoInicial = props.codigoUrl ? normalizarCodigo(decodeURIComponent(props.codigoUrl)) : ''
+  return <UnirseCursoContenido key={codigoInicial} {...props} codigoInicial={codigoInicial} />
+}
+
+type ResultadoConsultaInvitacion = {
+  clave: string
+  presentacion: PresentacionInvitacion | null
+  errorApi: string
+  estadoError: number | null
+}
+
+function UnirseCursoContenido({
+  codigoInicial,
+  sesion,
+  experiencia,
+  ir,
+  acceso,
+  salir,
+  avisar,
+}: PropsUnirse & { codigoInicial: string }) {
   const [entradaCodigo, setEntradaCodigo] = useState(codigoInicial)
   const [errorEntrada, setErrorEntrada] = useState('')
-  const [presentacion, setPresentacion] = useState<PresentacionInvitacion | null>(null)
+  const [consultaResultado, setConsultaResultado] = useState<ResultadoConsultaInvitacion>({
+    clave: '',
+    presentacion: null,
+    errorApi: '',
+    estadoError: null,
+  })
   const [completada, setCompletada] = useState<InscripcionCurso | null>(null)
-  const [cargando, setCargando] = useState(false)
-  const [errorApi, setErrorApi] = useState('')
-  const [estadoError, setEstadoError] = useState<number | null>(null)
   const [confirmando, setConfirmando] = useState(false)
 
-  useEffect(() => {
-    setEntradaCodigo(codigoInicial)
-    setErrorEntrada('')
-    setCompletada(null)
-  }, [codigoInicial])
+  const debeConsultar = Boolean(sesion && experiencia !== 'docente' && codigoInicial)
+  const claveConsulta = debeConsultar ? `${codigoInicial}|${sesion?.usuarioId ?? ''}` : ''
+  const consultaCoincide = debeConsultar && consultaResultado.clave === claveConsulta
+  const cargando = debeConsultar && !consultaCoincide
+  const presentacion = consultaCoincide ? consultaResultado.presentacion : null
+  const errorApi = consultaCoincide ? consultaResultado.errorApi : ''
+  const estadoError = consultaCoincide ? consultaResultado.estadoError : null
 
   useEffect(() => {
     if (!sesion && codigoInicial && /^[A-Z0-9]{6,32}$/.test(codigoInicial)) {
@@ -70,28 +85,24 @@ export function UnirseCurso({
   }, [sesion, codigoInicial])
 
   useEffect(() => {
-    if (!sesion || experiencia === 'docente' || !codigoInicial) {
-      setPresentacion(null)
-      setErrorApi('')
-      setEstadoError(null)
-      setCargando(false)
-      return
-    }
+    if (!debeConsultar) return
     let vigente = true
-    setCargando(true)
-    setErrorApi('')
-    setEstadoError(null)
-    setPresentacion(null)
     api<PresentacionInvitacion>(`/api/invitaciones/${encodeURIComponent(codigoInicial)}`)
-      .then(datos => { if (vigente) setPresentacion(datos) })
+      .then(datos => {
+        if (!vigente) return
+        setConsultaResultado({ clave: claveConsulta, presentacion: datos, errorApi: '', estadoError: null })
+      })
       .catch(fallo => {
         if (!vigente) return
-        setErrorApi(textoError(fallo))
-        setEstadoError(fallo instanceof ApiError ? fallo.status : null)
+        setConsultaResultado({
+          clave: claveConsulta,
+          presentacion: null,
+          errorApi: textoError(fallo),
+          estadoError: fallo instanceof ApiError ? fallo.status : null,
+        })
       })
-      .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
-  }, [codigoInicial, sesion, experiencia])
+  }, [debeConsultar, codigoInicial, claveConsulta])
 
   function enviarCodigo(evento: FormEvent) {
     evento.preventDefault()
@@ -118,7 +129,7 @@ export function UnirseCurso({
   async function confirmarInscripcion() {
     if (!codigoInicial || confirmando) return
     setConfirmando(true)
-    setErrorApi('')
+    setConsultaResultado(prev => ({ ...prev, clave: claveConsulta, errorApi: '', estadoError: null }))
     try {
       const resultado = await api<InscripcionCurso>('/api/me/inscripciones', {
         method: 'POST',
@@ -129,8 +140,12 @@ export function UnirseCurso({
         ? `Ya contabas con inscripción activa en «${resultado.cursoNombre}».`
         : `Inscripción confirmada en «${resultado.cursoNombre}».`)
     } catch (fallo) {
-      setErrorApi(textoError(fallo))
-      setEstadoError(fallo instanceof ApiError ? fallo.status : null)
+      setConsultaResultado(prev => ({
+        ...prev,
+        clave: claveConsulta,
+        errorApi: textoError(fallo),
+        estadoError: fallo instanceof ApiError ? fallo.status : null,
+      }))
     } finally {
       setConfirmando(false)
     }

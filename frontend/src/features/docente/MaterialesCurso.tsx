@@ -11,6 +11,8 @@ import {
   type SeleccionAnatomica,
   type VideoCursoIn,
 } from '../../lib/api'
+import { textoError } from '../../lib/errores'
+import { formatearTamanoArchivo as formatearTamano } from '../../lib/formato'
 import type { ItemCatalogo } from './AnatomiaCurso'
 
 export type ResumenRecursos = {
@@ -46,15 +48,6 @@ const ETIQUETA_CURSO: Record<Curso['estado'], string> = {
   BORRADOR: 'Borrador',
   PUBLICADO: 'Publicado',
   ELIMINADO: 'Eliminado',
-}
-
-const textoError = (error: unknown) => error instanceof Error ? error.message : 'No se pudo completar la operación.'
-
-function formatearTamano(bytes: number | null): string {
-  if (bytes == null || bytes <= 0) return ''
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace('.', ',')} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
 }
 
 function lineaSecundariaRecurso(recurso: RecursoCurso): string {
