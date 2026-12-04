@@ -1,5 +1,41 @@
 # Decisiones, contradicciones y pendientes
 
+## Aceptación funcional y visual provisional · Prompt 076.7 · 04-12-2026
+
+El propietario permite cerrar el incremento 076 y continuar el desarrollo funcional con el frontend actual como base provisional. La aprobación estética definitiva se reserva para el rediseño integral posterior a la estabilización de las funcionalidades. Esta decisión no aprueba las propuestas rechazadas de 076.2 ni exime de resolver defectos de accesibilidad, navegación, responsive, seguridad o requisitos académicos obligatorios. Las menciones históricas a una revisión estética previa como condición para iniciar 077 quedan sustituidas por esta decisión.
+
+**Pendientes trasladados por Prompt 076.8:** verificar con Playwright y cuentas demo reales el espacio docente en 078 y el administrativo en 079, sin registrar contraseñas; optimizar el bundle del explorador en 080; confirmar procedencia, autoría y derechos de los SVG antes de publicar o redistribuir los cambios que los incorporan; reservar la aprobación estética definitiva para el rediseño integral. Ninguno se declara resuelto al cerrar 076.
+
+## Minimalismo funcional y simplicidad · directriz del propietario · 04-12-2026
+
+Toda decisión futura de interfaz, navegación, componente o funcionalidad debe justificar necesidad, problema resuelto, respaldo académico, facilidad de uso y ausencia de duplicación; se prefiere la solución más simple y la divulgación contextual de lo secundario. Aplicar la directriz transversal de [AGENTS.md](../AGENTS.md) a escritorio, tablet y móvil, preservando identidad visual, accesibilidad, seguridad y funciones obligatorias. Las decisiones anteriores pueden revisarse, pero el rediseño integral se pospone hasta completar y estabilizar el desarrollo funcional.
+
+Para una revisión docente futura quedan como **hipótesis sin autorización de implementación**: integrar Papelera en Cursos, evaluar si Mi solicitud debe figurar en el menú de docentes aprobados, evitar secciones independientes de uso ocasional, revisar cada opción de navegación y simplificar el panel. Antes de proponer cambios concretos, contrastar cada hipótesis con requisitos oficiales, historias de usuario y decisiones vigentes.
+
+## Cargas y cierre voluntario de sesión · Prompt 076.5 · 04-12-2026
+
+La carga inicial de rutas y consultas no presenta mensajes fugaces: los indicadores discretos aparecen tras unos 400 ms si la operación sigue pendiente. Se conservan la carga explícita del modelo 3D, el estado de las mutaciones, los errores y las protecciones de rutas privadas. El cambio no autoriza un rediseño visual. **Corrección posterior del propietario:** todo cierre voluntario exitoso termina en la portada `/`, sin distinción de rol, experiencia o ruta de origen. El retorno contextual y el contexto privado se invalidan al salir, sin borrar claves de sesión ajenas. Una expiración involuntaria sigue su flujo de acceso independiente.
+
+## Protección del escritorio original · Prompt 076.4 · 04-12-2026
+
+Esta decisión sustituye la jerarquía visual de 076.3. El escritorio implementado en `f453cb3` es la referencia principal; Figma complementa escritorio y guía las composiciones móviles específicas. Tablet combina ambas referencias. No sustituir imágenes, fondos, layouts ni componentes aprobados sin autorización expresa. Los cambios móviles deben aislarse y comprobarse frente al escritorio anterior. Conservar arquitectura, accesibilidad, seguridad y mejoras técnicas. Estas reglas se aplican también a explorador, estudiante, docente y administración; la aprobación visual sigue correspondiendo al propietario.
+
+## Fidelidad al Figma original · decisión del propietario · Prompt 076.3 · 04-12-2026
+
+El propietario rechazó las propuestas visuales del Prompt 076.2. Su diagnóstico se conserva como evidencia histórica, pero sus composiciones, patrones y galería **no son referencia de implementación**. La referencia visual principal vuelve a ser cada frame original de Figma, tanto en escritorio como en móvil. Se conserva la directriz móvil de claridad, compacidad y divulgación progresiva cuando no contradiga el frame; la equivalencia entre dispositivos es funcional. Tablet se adapta de forma fluida entre las referencias disponibles. Las funciones, seguridad y validaciones aprobadas después del prototipo prevalecen si un detalle visual histórico entra en conflicto. Las correspondencias y faltantes figuran en [FIGMA_ROUTE_MATRIX_076_3.csv](FIGMA_ROUTE_MATRIX_076_3.csv). Prompt 076.3 implementa público; 077 estudiante y explorador; 078 docente; 079 administración; 080 cierre integral. Ninguna pantalla queda visualmente aprobada por esta implementación sin revisión del propietario.
+
+## Replanteamiento UX/UI integral · decisión del propietario · 04-12-2026
+
+El propietario rechazó también el resultado visual de 076.1 y solicitó revisar toda la plataforma, no solo las vistas públicas. En 076.2 se diagnosticaron rutas y estados de visitante, estudiante, docente y administración, y se presentaron propuestas. **Estado histórico sustituido por la decisión 076.3:** las composiciones, patrones y tokens de [UX_UI_STRATEGY.md](UX_UI_STRATEGY.md) fueron rechazados. El Figma original no se modifica.
+
+La imposibilidad actual de levantar Docker y ejecutar la demo con cuatro perfiles queda registrada como límite de evidencia, no como validación superada. Esta decisión posterior amplía el alcance de la directriz móvil del 03-12-2026 sin revocar sus principios.
+
+## Diseño adaptativo móvil · directriz del propietario · 03-12-2026
+
+La experiencia móvil de ANATOMIX debe ser deliberadamente más limpia, minimalista y compacta que la de escritorio. Cada pantalla prioriza su tarea principal, la información necesaria de inmediato, la jerarquía visual, el espacio útil y la facilidad de interacción. La equivalencia entre escritorio, tablet y móvil es funcional; sus composiciones y la cantidad de contenido simultáneamente visible pueden diferir.
+
+En móvil se reducen textos promocionales, elementos decorativos, resplandores excesivos, contenedores redundantes y acciones secundarias siempre visibles. El contenido complementario sigue accesible bajo demanda en menús, paneles desplegables o diálogos. Se preservan identidad visual, accesibilidad y funciones. Tablet puede tener composición propia. El desplazamiento vertical es aceptable cuando lo exige el contenido de la tarea. La ausencia de desbordamiento horizontal no basta como criterio de aceptación: también se evalúan jerarquía, densidad, legibilidad, equilibrio de tamaños, prioridad de acciones y contenido visible en el viewport inicial. Esta directriz se aplica a los incrementos posteriores y a la revisión visual del Prompt 076.1; no implica aprobación visual anticipada de ninguna pantalla.
+
 ## Auditoría y fortalecimiento de seguridad e integridad funcional (Post-EVA2 · Prompts 072 y 072.1) · 02-12-2026
 
 Decisiones técnicas adoptadas tras la auditoría basada en evidencia del backend para EVA3:

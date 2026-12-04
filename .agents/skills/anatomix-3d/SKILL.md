@@ -13,4 +13,5 @@ description: Use when developing or reviewing ANATOMIX Three.js and React Three 
 - Verify Three.js, React Three Fiber, loader, and WebXR APIs with Context7 before version-sensitive changes.
 - Provide loading, error, and non-WebXR paths. Treat WebXR as experimental unless requirements and device testing establish support.
 - Keep WebXR after the stable MVP and MediaPipe outside it. Provide a readable textual alternative; only offer separation/layers when the model supports them.
+- In proposed mobile layouts, keep the real viewer prominent and the full structure list available through an accessible panel. Verify selection from both the model and textual list before accepting the layout; a static eye image in a wireframe is illustrative only.
 - Use Playwright MCP for browser-visible selection and fallback checks when a scene exists; report any visual or device checks that could not run.

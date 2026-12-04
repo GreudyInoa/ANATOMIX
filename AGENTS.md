@@ -1,4 +1,16 @@
 # Instrucciones de desarrollo de ANATOMIX
+
+## Aceptación provisional · Prompt 076.7
+
+El propietario acepta provisionalmente el frontend actual para continuar el desarrollo funcional tras cerrar el incremento 076. La aprobación estética definitiva corresponde al rediseño integral posterior a la estabilización funcional. Esta aceptación no dispensa de corregir defectos de accesibilidad, navegación, adaptación a dispositivos ni funcionalidades académicas obligatorias. Las propuestas visuales rechazadas de 076.2 siguen sin ser referencia. La revisión estética definitiva no bloquea por sí sola el Prompt 077.
+
+## Prioridad visual vigente · Prompt 076.4
+
+Prompt 076.4 prevalece sobre 076.3: proteger el diseño de escritorio implementado antes de 076 (checkpoint f453cb3); usar Figma especialmente para móvil y adaptar tablet entre ambas referencias. No sustituir imágenes, fondos, layouts o componentes aprobados sin autorización expresa. Aislar cambios responsive y comprobar regresiones de escritorio. Mantener funciones y mejoras técnicas; la aceptación de cambios visuales importantes corresponde al propietario.
+
+## Minimalismo funcional y simplicidad · directriz transversal del propietario
+
+Antes de añadir o conservar una interfaz, ruta, componente o función, comprobar qué problema concreto resuelve, si es necesario, intuitivo y exigido por los requisitos académicos, si duplica algo existente y si puede resolverse de forma más sencilla o mostrarse solo cuando sea útil. Priorizar navegación simple, textos breves, jerarquía clara, acciones principales reconocibles, coherencia y composiciones específicas para escritorio, tablet y móvil. Reducir decoración, bordes, brillos y degradados innecesarios sin perder identidad, accesibilidad, seguridad ni funciones obligatorias. Las decisiones previas de diseño y planificación pueden revisarse con evidencia; el rediseño integral espera a la estabilización funcional y aprobación del propietario.
 ## Modo temporal de desarrollo acelerado — Prioridad del propietario
 
 Debido a la proximidad de la entrega académica, se activa temporalmente una metodología de implementación rápida. Esta sección prevalece sobre las instrucciones de metodología, herramientas y verificación posteriores que resulten contradictorias.
@@ -13,7 +25,7 @@ Debido a la proximidad de la entrega académica, se activa temporalmente una met
 - No ejecutar Playwright ni generar capturas automáticas.
 - No ejecutar suites de pruebas automatizadas, Maven Verify, Lighthouse ni verificaciones completas sin autorización expresa. Informar si un cambio crítico requiere validación antes de considerarse terminado.
 - No ejecutar repetidamente typecheck, lint y build. Reservar las comprobaciones para el cierre de módulos o cuando el propietario las solicite.
-- Trabajar exclusivamente en escritorio por ahora. La adaptación móvil se pospone, pero continúa siendo un requisito académico pendiente.
+- Diseñar escritorio, tablet y móvil cuando el propietario lo solicite expresamente. El Prompt 076.3 autoriza implementar las vistas públicas según los frames originales de Figma y prevalece sobre la espera indicada para 076.2.
 - No crear documentos de planificación adicionales.
 - Actualizar documentación y bitácora únicamente al cerrar módulos importantes.
 - Entregar informes breves, indicando cambios realizados, archivos afectados y limitaciones reales.
@@ -22,7 +34,9 @@ Debido a la proximidad de la entrega académica, se activa temporalmente una met
 
 Mantener íntegramente la arquitectura aprobada, las restricciones de seguridad, la autorización por rol y propiedad, la integridad de datos y las funcionalidades existentes.
 
-La identidad del usuario es permanente. Las experiencias educativa y docente permanecen separadas. El login determina el destino de navegación, sin conceder permisos adicionales. El cierre de sesión devuelve a la portada pública.
+La identidad del usuario es permanente. Las experiencias educativa y docente permanecen separadas. El login determina el destino de navegación, sin conceder permisos adicionales. Todo cierre voluntario exitoso devuelve a la portada principal `/`, con independencia de roles, experiencia o ruta de origen.
+
+Los indicadores de carga inicial aparecen solo si la operación se prolonga; las operaciones rápidas no deben producir mensajes fugaces. Mantener retroalimentación de mutaciones, errores y carga del modelo 3D sin rediseñar pantallas por esta regla.
 
 Prioridad inmediata: CRUD de cursos, actividades educativas, estudiantes, explorador anatómico 3D y requisitos obligatorios del profesor.
 
@@ -99,6 +113,14 @@ Actualizar documentación, trazabilidad, estado y [bitácora IA](docs/AI_LOG.md)
 ## Densidad visual y dimensiones
 
 Toda nueva pantalla de ANATOMIX debe utilizar dimensiones compactas, coherentes con las interfaces aprobadas. Priorizar 1440×900 y 1366×768 al 100 % de zoom. Evitar tarjetas sobredimensionadas, encabezados gigantes, botones innecesariamente grandes, información repetitiva y espacios verticales excesivos. Utilizar componentes reutilizables, desplegables y divulgación progresiva. No aplicar zoom CSS, transform: scale ni recortar contenido artificialmente para evitar desplazamientos. Conservar accesibilidad y futura adaptación móvil. Aplicar en incrementos posteriores sin modificar retroactivamente pantallas aprobadas.
+
+## Diseño adaptativo móvil
+
+La experiencia móvil debe ser deliberadamente más limpia, minimalista y compacta que la de escritorio. Diseñar la composición según la tarea, el espacio útil, la jerarquía visual y la facilidad de interacción de cada dispositivo; la equivalencia exigida es funcional, no de composición ni de cantidad de contenido visible a la vez.
+
+Reducir textos promocionales, decoración, resplandores excesivos, contenedores redundantes y acciones secundarias siempre visibles. Mostrar lo necesario para la tarea actual y dejar el contenido complementario accesible bajo demanda mediante menús, paneles desplegables o diálogos. Conservar la identidad visual, la accesibilidad y todas las funciones. Tablet puede requerir una composición propia. El desplazamiento vertical es válido para contenido necesario; la ausencia de desbordamiento horizontal, por sí sola, no acredita calidad visual. Revisar también densidad, legibilidad, equilibrio, prioridad de acciones y contenido visible inicialmente.
+
+**Decisión posterior del propietario (Prompt 076.3):** las propuestas visuales de [UX_UI_STRATEGY.md](docs/UX_UI_STRATEGY.md) y su galería 076.2 están rechazadas y no son referencia de implementación. El prototipo original de Figma es la referencia visual principal para escritorio y móvil. Reproducir el frame correspondiente, conservar las funciones aprobadas después del prototipo y documentar las adaptaciones necesarias. En tablet, interpolar las referencias móvil y escritorio sin crear otra dirección estética. La [matriz de frames y rutas](docs/FIGMA_ROUTE_MATRIX_076_3.csv) registra la correspondencia y sus límites. El Prompt 076 se consolida localmente en 076.8 con aceptación visual provisional; la revisión estética definitiva queda para el rediseño integral y no bloquea 077.
 
 ## Estado de entrega
 

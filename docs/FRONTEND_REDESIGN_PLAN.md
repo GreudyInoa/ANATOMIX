@@ -1,5 +1,11 @@
 # Plan Ejecutable de Rediseño e Integración Frontend EVA3 — ANATOMIX
 
+> **Decisión posterior 076.7:** el frontend actual tiene aceptación funcional y visual provisional para continuar el desarrollo funcional. La aprobación estética definitiva se reserva al rediseño integral posterior; las referencias históricas de este plan a una revisión estética previa como bloqueo de 077 quedan sustituidas. Persisten las exigencias de accesibilidad, navegación, responsive y funciones académicas obligatorias.
+
+> Prompt 076.4 sustituye la referencia visual 076.3: preservar el escritorio original anterior a 076 y adaptar móvil según Figma. Prompt 076.8 consolida el trabajo con aceptación provisional; la revisión estética definitiva no bloquea 077.
+
+> **Actualización 04-12-2026 (Prompt 076.3):** el propietario rechazó las propuestas visuales de 076.2. Este plan conserva valor histórico y de alcance funcional; sus composiciones concretas y la galería 076.2 no son referencia. Cada incremento reproduce los frames originales de Figma: 076.3 público, 077 estudiante y explorador, 078 docente, 079 administración, 080 cierre integral. La [matriz de correspondencia](FIGMA_ROUTE_MATRIX_076_3.csv) distingue frames, rutas y estados de verificación. La revisión visual del propietario continúa pendiente. «0 px overflow» no basta como aceptación.
+
 - **Fecha de planificación:** 03-12-2026 (`America/Santiago`).
 - **Base diagnóstica:** [FRONTEND_AUDIT.md](FRONTEND_AUDIT.md) sobre el commit `b0f31f4a6dced94b85238e84c685c3612d1808be`.
 - **Restricción global:** el backend permanece **congelado funcionalmente** (`131` operaciones REST, `104` rutas, Flyway `V1–V16`, `75/75` pruebas). Ningún incremento de este plan modifica contratos REST, reglas de seguridad ni el modelo 3D `ANATOMIX Eye V1`.
@@ -21,9 +27,9 @@ flowchart LR
 
 | Incremento | Eje principal | Requisitos académicos cubiertos | Estado |
 |---|---|---|---|
-| **Prompt 075** | Estabilización (`0` ESLint, `57/57` Vitest), tipos/HTTP, helpers compartidos y `React.lazy` por área | `O04`, `O08`, `O09`, `O31` | **Implementado y verificado (03-12-2026)** |
-| **Prompt 076** | Design tokens, componentes UI compartidos, layouts/drawers móviles y vistas públicas (`/`, `/catalogo`, `/login`, `/registro`) | `O11`, `O16`, `O08` | Pendiente (siguiente incremento) |
-| **Prompt 077** | Experiencia estudiantil responsive + Explorador 3D móvil + RHF en `MisApuntes` + descomposición de `CursoEstudianteVista` y `Explorador` | `O02`, `O04`, `O08`, `O11`, `O19` | Pendiente |
+| **Prompt 075** | Estabilización (`0` ESLint, `57/57` Vitest), tipos/HTTP, helpers compartidos y `React.lazy` por área | `O04`, `O08`, `O09`, `O31` | **Cerrado en commit local `f453cb3` (03-12-2026)** |
+| **Prompt 076 / 076.1–076.8** | Fundamentos compartidos, propuestas 076.2 rechazadas, matriz Figma, vistas públicas, estados de carga y consolidación | `O11`, `O16`, `O08` | **Cierre local autorizado en 076.8; aceptación funcional y visual provisional; estética definitiva pendiente del rediseño integral** |
+| **Prompt 077** | Experiencia estudiantil responsive + Explorador 3D móvil + RHF en `MisApuntes` + descomposición de `CursoEstudianteVista` y `Explorador` | `O02`, `O04`, `O08`, `O11`, `O19` | Pendiente; puede iniciarse después del cierre local de 076 sin exigir aprobación estética definitiva |
 | **Prompt 078** | Espacio docente responsive + CRUD obligatorio móvil (`360/768/1280 px`) + RHF en editor de preguntas/actividades/prácticas/examen/fichas + descomposición modular | `O02`, `O04`, `O06`, `O08`, `O11` (§4.4.9), `O20` | Pendiente |
 | **Prompt 079** | Panel administrativo responsive sin overflow + implementación completa con RHF de `/admin/actividades`, `/admin/videos` y `/admin/papelera` | `O04`, `O06`, `O08`, `O11` | Pendiente |
 | **Prompt 080** | Optimización de bundles/activos, regresión Playwright multi-viewport, Lighthouse móvil, integración Docker y documentación final EVA3 | `O11`, `O17`, `O31`, `O32`, `O34`, `O35` | Pendiente |

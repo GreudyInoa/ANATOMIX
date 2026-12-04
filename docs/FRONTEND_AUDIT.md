@@ -1,5 +1,9 @@
 # Auditoría Integral del Frontend — ANATOMIX (Prompt 074)
 
+> **Prioridad 076.4:** preservar el escritorio original implementado en `f453cb3` y adaptar móvil con las referencias específicas de Figma. La recuperación y sus diferencias están documentadas en `output/prompt-076.4/REPORT.md`; los diagnósticos anteriores son históricos.
+
+> **Lectura vigente tras 076.2 (04-12-2026):** este documento contiene líneas base históricas y deltas 075–076.1. El propietario rechazó visualmente tanto 076 como 076.1. La [estrategia UX/UI integral](UX_UI_STRATEGY.md) separa problemas observados, inferencias de código, referencias Figma y propuestas aún sin aprobar. La demo privada no pudo revalidarse en 076.2 porque Docker Engine estaba inactivo y faltaba `infra/.env.app.demo`; las cifras de overflow de 074 no deben presentarse como mediciones actuales.
+
 - **Fecha de auditoría:** 03-12-2026 (`America/Santiago`).
 - **Commit auditado (`HEAD`):** `b0f31f4a6dced94b85238e84c685c3612d1808be` (`main`, sincronizado con `origin/main`).
 - **Alcance:** diagnóstico técnico, funcional, visual, responsive, arquitectónico y de rendimiento del frontend (`frontend/`). **No incluye implementación ni modificación de código productivo, contratos REST, migraciones Flyway ni modelo 3D.**
@@ -388,3 +392,35 @@ La línea base del Prompt 074 (§1–§12) se conserva íntegra como referencia 
 | Tamaño total `dist/` | `13,73 MB` | `13,73 MB` *(conversión WebP y retiro de PNG sin uso diferidos a P076/P080)* |
 
 **Decisiones cerradas en §11.2 para el Prompt 075:** se mantuvo `<AccesoNoVigente>` para solicitudes aprobadas sin rol `DOCENTE` vigente (D026A), el estado vacío neutro en «Actividad reciente» docente, el `401` estándar en `GET /api/auth/me` para visitantes, el tratamiento específico de `503 SERVICIO_DOCUMENTAL_NO_DISPONIBLE` sin silenciar otros `503`, y se difirieron las optimizaciones de activos estáticos y el rediseño responsive a los incrementos `Prompt 076`–`Prompt 080`.
+
+---
+
+## 14. Delta posterior al sistema visual compartido y rediseño público (Prompt 076 · 03-12-2026)
+
+**Estado corregido por el propietario:** la conformidad geométrica y técnica descrita a continuación no supuso aceptación visual. El propietario rechazó el resultado del Prompt 076; la revisión 076.1 se documenta en §15 y sigue pendiente de aprobación visual expresa.
+
+Se preservan íntegras las líneas base de los Prompts 074 (§1–§12) y 075 (§13, checkpoint local `f453cb3`). Tras ejecutar el **Prompt 076** (sin alterar `backend/`, `infra/`, migraciones `V1–V16`, `assets/models/eye-v1/`, `package.json` ni `eslint.config.js`):
+
+- **Cierre focalizado del Prompt 075 (previo a `f453cb3`):**
+  - Política HTTP: confirmado `credentials: 'same-origin'` frente a `b0f31f4`, `frontend/vite.config.ts` y `frontend/nginx/default.conf.template` (mismo origen en desarrollo y producción).
+  - Resiliencia MongoDB: recepción real verificada de HTTP `503` con `code: "SERVICIO_DOCUMENTAL_NO_DISPONIBLE"` al detener `anatomix-demo-mongodb-demo-1`, distinguiendo el abort por timeout de `3,5 s` de `exploracionEventos.ts`, permanencia en `/explorador/ojo`, continuidad PostgreSQL (`200`) y recuperación (`201`).
+  - Dependencias circulares: `0` ciclos directos y `0` ciclos transitivos sobre `67` módulos de `frontend/src/`.
+- **Sistema visual y componentes compartidos:** tokens consolidados en `frontend/src/styles/tokens.css` y primitivas en `frontend/src/styles/ui.css`, junto a `ModalAccesible` (`<dialog>` nativo), `DrawerNavegacion` (drawer móvil reutilizable para futuros shells), `EstadoPantalla` y `CabeceraPublica`.
+- **Vistas públicas responsive (`56/56` combinaciones en verde):** `/`, `/catalogo`, `/login`, `/registro`, `/como-funciona`, acceso requerido, `404` y `500` verificados a `320×700`, `360×800`, `390×844`, `768×1024`, `1024×768`, `1280×800` y `1440×900` con `0` desbordamientos horizontales, `0` solapamientos de cabecera y `0` controles recortados. Capturas comparables *before* y *after* guardadas en `output/prompt-076/`.
+- **Optimización de imágenes públicas (WebP, conservando originales PNG):** `hero-anatomy` (`1.945,23 → 279,25 KiB`, `-85,6 %`), `ojo` (`1.442,40 → 123,90 KiB`, `-91,4 %`), `pulmones` (`423,70 → 84,67 KiB`, `-80,0 %`), `corazon` (`326,40 → 73,61 KiB`, `-77,4 %`), `oido` (`322,77 → 61,75 KiB`, `-80,9 %`), `craneo` (`316,31 → 51,82 KiB`, `-83,6 %`). Tamaño total de `dist/` reducido de **`13,73 MB` → `9,73 MB`** (`-29,1 %`).
+- **Métricas técnicas y Lighthouse móvil (`vite preview` sobre `dist/`):**
+  - `typecheck`: `0` errores · `lint`: `0` errores, `0` advertencias · Vitest: **`63/63` pruebas (`13` archivos)** · `index-*.js`: `311,56 kB` (`94,58 kB` gzip) · `index-*.css`: `57,82 kB` (`14,31 kB` gzip).
+  - Lighthouse móvil: `/` (`Perf 81 / A11y 100 / BP 96 / SEO 83 / LCP 5,1 s / CLS 0`), `/catalogo` (`Perf 82 / A11y 100 / BP 96 / SEO 83 / LCP 4,9 s / CLS 0,001`), `/login` (`Perf 91 / A11y 100 / BP 96 / SEO 83 / LCP 3,4 s / CLS 0`).
+- **Limitación visual documentada:** Figma MCP no estuvo conectado en esta sesión; las adaptaciones móviles se respaldaron en las vistas de escritorio aprobadas, `DECISIONS.md` y capturas *before*, dejando la validación estética móvil final sujeta a revisión del propietario.
+
+## 15. Corrección visual pública (Prompt 076.1 · 03-12-2026)
+
+El propietario rechazó la apariencia del Prompt 076 pese a sus comprobaciones geométricas. Se consultaron por Figma MCP las pantallas móviles `F01·01` (`1161:119`, portada), `F01·03` (`1162:218`, acceso requerido), `F01·04` (`1163:212`, login), `F01·05` (`1163:332`, registro) y `F03·01` (`1209:478`, catálogo). Se contrastaron con las capturas locales de `output/prompt-076/after/`. No se identificó una pantalla móvil independiente de «Cómo funciona» en el inventario consultado; su composición se corrigió con la directriz adaptativa aprobada y el contenido existente.
+
+- **Problemas confirmados:** promoción antes del formulario y cabecera pública de dos filas en móvil, tarjeta del catálogo demasiado alta, gran separación entre navegación y video, insignia y título duplicados en acceso requerido, acciones redundantes y solapamiento de botones en portada tablet. En `320×700`, la marca y el login se solapaban aunque `overflowX` fuera `0`.
+- **Corrección:** móvil prioriza título, anatomía y acciones en portada; login/registro muestran directamente los formularios y dejan la orientación docente bajo un desplegable; el catálogo conserva el carrusel aprobado con tarjeta compacta y dos tarjetas completas en tablet; «Cómo funciona» acerca el video a sus acciones; los estados públicos distinguen acción principal, alternativa y cancelación. La navegación pública usa una sola fila y menú accesible; a `320 px` el acceso a login pasa al menú. La etiqueta de la ruta `/catalogo` se unificó como «Explorar» en la navegación pública y estudiantil.
+- **Corazón en escritorio:** el WebP local es válido y Chromium informó `naturalWidth: 640` para la imagen visible en `1280×800`; la nueva captura la muestra. La imagen ausente en la captura anterior es compatible con una captura antes de terminar la carga, sin evidencia de una ruta o recurso permanentemente roto.
+- **Evidencia:** capturas de viewport en `output/prompt-076.1/` para las vistas afectadas en `360×800`, `768×1024` y `1280×800`, más catálogo en `320×700`; las capturas originales del Prompt 076 permanecen en `output/prompt-076/after/`. Se revisaron visualmente las nuevas capturas, incluido contenido visible inicialmente y equilibrio de composición.
+- **Verificación técnica:** `npm.cmd run lint` sin errores ni advertencias; `npm.cmd run build` con TypeScript sin errores y build exitoso; Vitest `63/63` en `13` archivos. Playwright comprobó el menú móvil, la selección docente, el modal del ojo y las rutas públicas. La inspección usó Vite sin backend y simuló únicamente el `401` de `/api/auth/me` para representar a un visitante; no acredita los flujos autenticados, CSRF ni regresión privada en navegador. Los dos mensajes `401` de consola corresponden a esa respuesta simulada. No se repitió Lighthouse porque no se añadieron activos, dependencias ni cambios de carga inicial significativos.
+
+La corrección **no constituye aprobación visual del propietario**. El Prompt 076 permanece abierto y el Prompt 077 no debe iniciarse hasta recibir aprobación visual expresa. No se hizo commit ni push.

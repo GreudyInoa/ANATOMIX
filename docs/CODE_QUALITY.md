@@ -330,6 +330,12 @@ Sobre el frente independiente de frontend (manteniendo congelado `backend/` y si
 - **Dependencias circulares y enrutador:** se eliminó el ciclo `Docente.tsx <-> MiSolicitud.tsx` (`DIRECT_CYCLES=0`), se extrajo el enrutador History API y las guardas de experiencia `D17` a `frontend/src/app/router.tsx`, y se desacopló el borrador contextual de apuntes (`features/apuntes/borradorApunte.ts`) para evitar que `Explorador.tsx` arrastre `MisApuntes.tsx`.
 - **Carga diferida por área (`React.lazy` + `Suspense`):** `index-*.js` bajó de `840,70 kB` a **`308,24 kB`** (`93,70 kB` gzip; `-63,3 %`) y `index-*.css` de `300,82 kB` a **`53,92 kB`** (`13,71 kB` gzip; `-82,1 %`), verificando en `vite preview` que las rutas públicas `/` y `/catalogo` no descargan `Explorador`, `AdminPanel`, `Docente`, `EvaluacionRunner` ni módulos privados.
 - **Pendientes reservados para Prompt 076–080:** descomposición modular de las vistas extensas (`Explorador`, `PracticasCurso`, `ExamenFinalCurso`, `BibliotecaActividades`, `CursoEstudianteVista`, `MaterialesCurso`), rediseño visual/responsive, migración restante a React Hook Form y optimización de imágenes/activos.
+
+---
+
+## 8. Actualización — Sistema visual compartido y rediseño de vistas públicas (Prompt 076 · 03-12-2026)
+
+Tras cerrar el checkpoint local del Prompt 075 (`f453cb3`), el Prompt 076 incorporó el sistema de tokens (`frontend/src/styles/tokens.css`, `ui.css`), cuatro componentes UI reutilizables con consumidores reales (`ModalAccesible`, `DrawerNavegacion`, `EstadoPantalla`, `CabeceraPublica`), navegación estudiantil móvil sin reapertura de menús en navegación atrás/adelante, adaptación mobile-first de todas las vistas públicas y optimización WebP de las 6 imágenes públicas principales (`dist/`: `13,73 MB → 9,73 MB`). Se mantiene `0` errores TypeScript, `0` errores/advertencias ESLint, **`63/63` pruebas Vitest (`13` archivos)**, `0` ciclos directos/transitivos y carga diferida intacta.
 - **OpenAPI y Flyway:** **131 operaciones REST**, **104 rutas**, **14 dominios**, migraciones **V1–V16 intactas**.
 - **Cobertura JaCoCo (`backend/target/site/jacoco/jacoco.csv`):**
   - **Total backend:** **78,59 % líneas** (`6633/8440`), **78,24 % instrucciones** (`34010/43468`), **57,22 % ramas** (`2025/3539`).
