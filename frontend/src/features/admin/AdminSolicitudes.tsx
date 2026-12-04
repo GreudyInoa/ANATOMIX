@@ -277,7 +277,7 @@ export function AdminSolicitudes({ onPendientesActualizadas }: { onPendientesAct
         </select>
       </div>
 
-      {cargando && !pagina && <p role="status" style={{ margin: 0, color: '#aeb8db', fontSize: 13.5 }}>Cargando solicitudes docentes…</p>}
+      {cargando && !pagina && <p className="axCargaDiferida" role="status" style={{ margin: 0, color: '#aeb8db', fontSize: 13.5 }}>Cargando solicitudes docentes…</p>}
 
       {pagina && pagina.items.length === 0 && !cargando && (
         <div className="adminVacio">
@@ -515,7 +515,7 @@ export function AdminSolicitudes({ onPendientesActualizadas }: { onPendientesAct
         }
       >
         <div className="adminComprobanteBox">
-          {vistaComprobante.cargando && <p role="status">Cargando comprobante…</p>}
+          {vistaComprobante.cargando && <p className="axCargaDiferida" role="status">Cargando comprobante…</p>}
           {vistaComprobante.error && <p role="alert" style={{ color: '#ff9fa9' }}>{vistaComprobante.error}</p>}
           {vistaComprobante.url && (
             <img

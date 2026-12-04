@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { api, ApiError, type Sesion } from '../../lib/api'
+import { CargaDiferida } from '../../components/CargaDiferida'
 import fondo from '../../assets/perfil/fondo.png'
 import curva from '../../assets/perfil/curva.png'
 import avatar from '../../assets/perfil/avatar.png'
@@ -93,7 +94,7 @@ export function Perfil({ sesion, contexto, estado, ir, salir, actualizarSesion }
           <header><span><img src={usuarioIcono} alt="" /></span><div><h2>Información personal</h2><p>Mantén actualizados tus datos de cuenta.</p></div><button type="button" onClick={() => setModal('editar')}><img src={lapiz} alt="" />Guardar cambios</button></header>
           <dl>
             <div><dt>Nombre completo</dt><dd><img src={nombreIcono} alt="" />{nombre}</dd></div>
-            <div><dt>Correo electrónico</dt><dd><img src={correoIcono} alt="" />{perfil?.email ?? (errorCarga ? 'No disponible por ahora' : 'Consultando…')}</dd></div>
+            <div><dt>Correo electrónico</dt><dd><img src={correoIcono} alt="" />{perfil?.email ?? (errorCarga ? 'No disponible por ahora' : <CargaDiferida>Consultando…</CargaDiferida>)}</dd></div>
             {docente && <div className={`perfilEstadoDocente ${claseEstado}`}><dt>Acceso docente</dt><dd>{estadoDocente}</dd></div>}
           </dl>
         </article>

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Sesion } from '../lib/api'
+import { textoError } from '../lib/errores'
+import { CabeceraPublica } from './CabeceraPublica'
+import { DrawerNavegacion } from './DrawerNavegacion'
 import { MarcaNavbar } from './MarcaNavbar'
+import { ModalAccesible } from './ModalAccesible'
 import iconoPerfil from '../assets/docente/perfil.svg'
 import './navbar-estudiante.css'
 
@@ -16,11 +19,20 @@ export function NavbarEstudiante({
   ir: (destino: string) => void
   salir: () => void
 }) {
-  const [rutaMenuAbierto, setRutaMenuAbierto] = useState<string | null>(null)
+  const [rutaAnterior, setRutaAnterior] = useState(ruta)
+  const [menuAbierto, setMenuAbierto] = useState(false)
+  const [drawerAbierto, setDrawerAbierto] = useState(false)
   const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [saliendo, setSaliendo] = useState(false)
+  const [errorSalida, setErrorSalida] = useState('')
   const contenedorMenu = useRef<HTMLDivElement>(null)
-  const menuAbierto = rutaMenuAbierto === ruta
+  const botonCuentaRef = useRef<HTMLButtonElement>(null)
+
+  if (ruta !== rutaAnterior) {
+    setRutaAnterior(ruta)
+    setMenuAbierto(false)
+    setDrawerAbierto(false)
+  }
 
   const activoCatalogo = ruta === '/catalogo' || ruta.startsWith('/explorador/') || ruta.startsWith('/actividades')
   const activoCursos = ruta === '/mis-cursos' || ruta.startsWith('/cursos/') || ruta.startsWith('/unirse')
@@ -30,11 +42,14 @@ export function NavbarEstudiante({
     if (!menuAbierto) return
     const alClickFuera = (evento: MouseEvent) => {
       if (contenedorMenu.current && !contenedorMenu.current.contains(evento.target as Node)) {
-        setRutaMenuAbierto(null)
+        setMenuAbierto(false)
       }
     }
     const alEscape = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') setRutaMenuAbierto(null)
+      if (evento.key === 'Escape') {
+        setMenuAbierto(false)
+        botonCuentaRef.current?.focus()
+      }
     }
     document.addEventListener('mousedown', alClickFuera)
     document.addEventListener('keydown', alEscape)
@@ -44,34 +59,44 @@ export function NavbarEstudiante({
     }
   }, [menuAbierto])
 
-  useEffect(() => {
-    if (!confirmarSalida) return
-    const alEscape = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape' && !saliendo) setConfirmarSalida(false)
-    }
-    document.addEventListener('keydown', alEscape)
-    return () => document.removeEventListener('keydown', alEscape)
-  }, [confirmarSalida, saliendo])
-
   function navegar(destino: string) {
-    setRutaMenuAbierto(null)
+    setMenuAbierto(false)
+    setDrawerAbierto(false)
     ir(destino)
   }
 
   async function ejecutarSalida() {
     if (saliendo) return
+    setErrorSalida('')
     setSaliendo(true)
     try {
       await salir()
+      setConfirmarSalida(false)
+    } catch (error) {
+      setErrorSalida(textoError(error))
     } finally {
       setSaliendo(false)
-      setConfirmarSalida(false)
     }
   }
 
   return <>
     <header className="estNavbar">
-      <MarcaNavbar destino="/catalogo" ir={navegar} className="catalogoMarca" />
+      <div className="estNavInicio">
+        <button
+          type="button"
+          className="axMenuHamburguesa estNavHamburguesa"
+          aria-label="Abrir menú de navegación"
+          aria-expanded={drawerAbierto}
+          onClick={() => setDrawerAbierto(v => !v)}
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="18" x2="20" y2="18" />
+          </svg>
+        </button>
+        <MarcaNavbar destino="/catalogo" ir={navegar} className="catalogoMarca" />
+      </div>
 
       <nav className="estNavEnlaces" aria-label="Navegación estudiantil">
         <a
@@ -85,7 +110,7 @@ export function NavbarEstudiante({
             }
           }}
         >
-          Catálogo
+          Explorar
         </a>
 
         <a
@@ -119,12 +144,13 @@ export function NavbarEstudiante({
 
       <div className="estNavCuenta" ref={contenedorMenu}>
         <button
+          ref={botonCuentaRef}
           type="button"
           className="perfilBoton estPerfilBtn"
           aria-label="Menú de cuenta"
           aria-haspopup="menu"
           aria-expanded={menuAbierto}
-          onClick={() => setRutaMenuAbierto(actual => actual === ruta ? null : ruta)}
+          onClick={() => setMenuAbierto(v => !v)}
         >
           <img src={iconoPerfil} alt="" />
         </button>
@@ -176,7 +202,8 @@ export function NavbarEstudiante({
               role="menuitem"
               className="estCuentaOpcion salir"
               onClick={() => {
-                setRutaMenuAbierto(null)
+                setMenuAbierto(false)
+                setErrorSalida('')
                 setConfirmarSalida(true)
               }}
             >
@@ -192,101 +219,96 @@ export function NavbarEstudiante({
       </div>
     </header>
 
-    {confirmarSalida && createPortal(
-      <div
-        className="estModalFondo"
-        role="presentation"
-        onClick={e => { if (e.target === e.currentTarget && !saliendo) setConfirmarSalida(false) }}
-      >
-        <div
-          className="estModalCaja estModalPequeno"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="estModalSalirTitulo"
+    <DrawerNavegacion
+      abierto={drawerAbierto}
+      onCerrar={() => setDrawerAbierto(false)}
+      titulo="ANATOMIX"
+      pie={
+        <button
+          type="button"
+          className="axDrawerEnlace peligro"
+          onClick={() => {
+            setDrawerAbierto(false)
+            setErrorSalida('')
+            setConfirmarSalida(true)
+          }}
         >
-          <div className="estModalCabecera">
-            <h2 id="estModalSalirTitulo">Cerrar sesión</h2>
-            <button
-              type="button"
-              className="estModalCerrar"
-              aria-label="Cerrar"
-              disabled={saliendo}
-              onClick={() => setConfirmarSalida(false)}
-            >
-              ×
-            </button>
-          </div>
-          <p className="estModalTexto">
-            Se cerrará tu sesión actual en ANATOMIX y volverás a la portada pública.
-          </p>
-          <div className="estModalAcciones">
-            <button
-              type="button"
-              className="estBtnSecundario"
-              disabled={saliendo}
-              onClick={() => setConfirmarSalida(false)}
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className="estBtnPeligro"
-              disabled={saliendo}
-              onClick={ejecutarSalida}
-            >
-              {saliendo ? 'Cerrando…' : 'Cerrar sesión'}
-            </button>
-          </div>
-        </div>
-      </div>,
-      document.body,
-    )}
+          Cerrar sesión
+        </button>
+      }
+    >
+      <div className="estCuentaCabecera">
+        <strong>{sesion.nombre}</strong>
+        <span>Cuenta estudiantil</span>
+      </div>
+      <button type="button" className={`axDrawerEnlace${activoCatalogo ? ' activo' : ''}`} onClick={() => navegar('/catalogo')}>
+        Explorar
+      </button>
+      <button type="button" className={`axDrawerEnlace${activoCursos ? ' activo' : ''}`} onClick={() => navegar('/mis-cursos')}>
+        Mis cursos
+      </button>
+      <button type="button" className={`axDrawerEnlace${activoApuntes ? ' activo' : ''}`} onClick={() => navegar('/apuntes')}>
+        Mis apuntes
+      </button>
+      <button type="button" className={`axDrawerEnlace${ruta === '/perfil' ? ' activo' : ''}`} onClick={() => navegar('/perfil')}>
+        Mi perfil
+      </button>
+    </DrawerNavegacion>
+
+    <ModalAccesible
+      abierto={confirmarSalida}
+      onCerrar={() => setConfirmarSalida(false)}
+      titulo="Cerrar sesión"
+      descripcion="Se cerrará tu sesión actual en ANATOMIX y volverás a la portada pública."
+      tamano="compacto"
+      cerrarBloqueado={saliendo}
+      labelCerrar="Cerrar"
+      pie={
+        <>
+          <button
+            type="button"
+            className="axBtn axBtnSecundario"
+            disabled={saliendo}
+            onClick={() => setConfirmarSalida(false)}
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="axBtn axBtnPeligro"
+            disabled={saliendo}
+            onClick={ejecutarSalida}
+          >
+            {saliendo ? 'Cerrando…' : 'Cerrar sesión'}
+          </button>
+        </>
+      }
+    >
+      {errorSalida && <p role="alert">{errorSalida}</p>}
+    </ModalAccesible>
   </>
 }
 
 export function NavbarPublicaEstudiante({
   ir,
   onLogin,
+  mostrarLogin = true,
 }: {
   ir: (destino: string) => void
   onLogin?: () => void
+  mostrarLogin?: boolean
 }) {
-  return <header className="estNavbar estNavbarPublica">
-    <MarcaNavbar destino="/" ir={ir} className="catalogoMarca" />
-    <nav className="estNavEnlaces" aria-label="Navegación pública">
-      <a
-        href="/"
-        className="estNavItem"
-        onClick={e => {
-          if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-            e.preventDefault()
-            ir('/')
-          }
-        }}
-      >
-        Inicio
-      </a>
-      <a
-        href="/catalogo"
-        className="estNavItem"
-        onClick={e => {
-          if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-            e.preventDefault()
-            ir('/catalogo')
-          }
-        }}
-      >
-        Catálogo
-      </a>
-    </nav>
-    <div className="estNavCuenta">
-      <button
-        type="button"
-        className="estNavLoginBtn"
-        onClick={() => (onLogin ? onLogin() : ir('/login'))}
-      >
-        Iniciar sesión
-      </button>
-    </div>
-  </header>
+  return (
+    <CabeceraPublica
+      ir={ir}
+      destinoMarca="/"
+      ariaLabelNav="Navegación pública"
+      enlaces={[
+        { ruta: '/', etiqueta: 'Inicio' },
+        { ruta: '/catalogo', etiqueta: 'Explorar' },
+      ]}
+      mostrarLogin={mostrarLogin}
+      onLogin={onLogin}
+    />
+  )
 }

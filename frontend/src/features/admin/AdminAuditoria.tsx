@@ -173,7 +173,7 @@ export function AdminAuditoria() {
         )}
       </div>
 
-      {cargando && !pagina && <p role="status" style={{ margin: 0, color: '#aeb8db', fontSize: 13.5 }}>Cargando registros de auditoría…</p>}
+      {cargando && !pagina && <p className="axCargaDiferida" role="status" style={{ margin: 0, color: '#aeb8db', fontSize: 13.5 }}>Cargando registros de auditoría…</p>}
 
       {pagina && pagina.items.length === 0 && !cargando && (
         <div className="adminVacio">

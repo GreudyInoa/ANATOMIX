@@ -143,7 +143,7 @@ export function AdminUsuarios() {
         </select>
       </div>
 
-      {cargando && !pagina && <p role="status" style={{ margin: 0, color: '#aeb8db', fontSize: 13.5 }}>Cargando usuarios…</p>}
+      {cargando && !pagina && <p className="axCargaDiferida" role="status" style={{ margin: 0, color: '#aeb8db', fontSize: 13.5 }}>Cargando usuarios…</p>}
 
       {pagina && pagina.items.length === 0 && !cargando && (
         <div className="adminVacio">

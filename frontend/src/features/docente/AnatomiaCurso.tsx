@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CatalogoAnatomia, SeleccionAnatomica } from '../../lib/api'
-import ojoImg from '../../assets/catalogo/ojo.png'
-import corazonImg from '../../assets/catalogo/corazon.png'
-import oidoImg from '../../assets/catalogo/oido.png'
-import pulmonesImg from '../../assets/catalogo/pulmones.png'
-import craneoImg from '../../assets/catalogo/craneo.png'
+import ojoImg from '../../assets/catalogo/ojo.webp'
+import corazonImg from '../../assets/catalogo/corazon.webp'
+import oidoImg from '../../assets/catalogo/oido.webp'
+import pulmonesImg from '../../assets/catalogo/pulmones.webp'
+import craneoImg from '../../assets/catalogo/craneo.webp'
 import iconoCandado from '../../assets/docente/candado.svg'
 
 export type EstructuraCatalogo = CatalogoAnatomia['unidades'][number]['modelos'][number]['estructuras'][number]

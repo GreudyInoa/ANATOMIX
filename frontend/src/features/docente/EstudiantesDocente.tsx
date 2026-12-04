@@ -7,6 +7,7 @@ import {
   type EstudiantesDocentePagina,
 } from '../../lib/api'
 import { textoError } from '../../lib/errores'
+import { CargaDiferida } from '../../components/CargaDiferida'
 import { formatearFechaCorta, formatearFechaHora } from '../../lib/formato'
 import { FichasAsignadasSeccion } from './FichasAsignadasSeccion'
 import './estudiantes-docente.css'
@@ -221,7 +222,7 @@ function ModalDetalleEstudiante({
             </span>
             <div className="estDocModalPersona">
               <h2 id="estDocModalTitulo">{detalle?.nombre ?? 'Detalle del estudiante'}</h2>
-              <p>{detalle?.email ?? 'Consultando antecedentes de inscripción…'}</p>
+              <p>{detalle?.email ?? <CargaDiferida>Consultando antecedentes de inscripción…</CargaDiferida>}</p>
             </div>
           </div>
           <button
@@ -510,7 +511,7 @@ export function EstudiantesDocente() {
           <small className="estDocMetricaSub">
             {resumen
               ? `Únicos · ${resumen.inscripcionesActivas} ${resumen.inscripcionesActivas === 1 ? 'inscripción activa' : 'inscripciones activas'}`
-              : 'Consultando…'}
+              : <CargaDiferida>Consultando…</CargaDiferida>}
           </small>
         </div>
       </article>
@@ -523,7 +524,7 @@ export function EstudiantesDocente() {
           <small className="estDocMetricaSub">
             {resumen
               ? `${resumen.cursosTotales} ${resumen.cursosTotales === 1 ? 'curso' : 'cursos'} en Mis cursos`
-              : 'Consultando…'}
+              : <CargaDiferida>Consultando…</CargaDiferida>}
           </small>
         </div>
       </article>

@@ -408,7 +408,7 @@ export function MisApuntes() {
 
           <div className="apListaScroll">
             {errorLista && <p className="estErrorCampo" role="alert">{errorLista}</p>}
-            {cargando && !pagina && <p className="apEstadoNota">Cargando apuntes…</p>}
+            {cargando && !pagina && <p className="apEstadoNota" role="status">Cargando apuntes…</p>}
 
             {pagina && pagina.items.length === 0 && !cargando && (
               <div className="apVacioIzq">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { CargaDiferida } from '../../components/CargaDiferida'
 import { useForm, useWatch } from 'react-hook-form'
 import {
   api,
@@ -1068,7 +1069,7 @@ export function ResumenMateriales({
 
   const claseEstado = curso.estado === 'PUBLICADO' ? 'disponible' : 'borrador'
   const textoCantidad = resumen.cargando && resumen.total === null
-    ? 'Consultando recursos…'
+    ? <CargaDiferida>Consultando recursos…</CargaDiferida>
     : resumen.total === null
       ? '0 recursos cargados'
       : `${resumen.total} ${resumen.total === 1 ? 'recurso cargado' : 'recursos cargados'}`

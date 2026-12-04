@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type AdminResumenSolicitudes, type Sesion } from '../../lib/api'
+import { textoError } from '../../lib/errores'
 import { MarcaNavbar } from '../../components/MarcaNavbar'
 import iconoPerfil from '../../assets/docente/perfil.svg'
 import '../../components/perfil-menu.css'
@@ -53,22 +54,28 @@ export function PanelAdmin({
   actualizarSesion: (datos: Pick<Sesion, 'nombre'>) => void
 }) {
   const seccion = resolverSeccion(ruta)
+  const [rutaAnterior, setRutaAnterior] = useState(ruta)
   const [pendientes, setPendientes] = useState<number>(0)
-  const [rutaMenuAbierto, setRutaMenuAbierto] = useState<string | null>(null)
+  const [menuAbierto, setMenuAbierto] = useState(false)
   const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [cerrandoSesion, setCerrandoSesion] = useState(false)
+  const [errorSalida, setErrorSalida] = useState('')
   const contenedorMenu = useRef<HTMLDivElement>(null)
-  const menuAbierto = rutaMenuAbierto === ruta
+
+  if (ruta !== rutaAnterior) {
+    setRutaAnterior(ruta)
+    setMenuAbierto(false)
+  }
 
   useEffect(() => {
     if (!menuAbierto) return
     const alClickFuera = (evento: MouseEvent) => {
       if (contenedorMenu.current && !contenedorMenu.current.contains(evento.target as Node)) {
-        setRutaMenuAbierto(null)
+        setMenuAbierto(false)
       }
     }
     const alEscape = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') setRutaMenuAbierto(null)
+      if (evento.key === 'Escape') setMenuAbierto(false)
     }
     document.addEventListener('mousedown', alClickFuera)
     document.addEventListener('keydown', alEscape)
@@ -87,17 +94,21 @@ export function PanelAdmin({
   }, [])
 
   function navegar(destino: string) {
-    setRutaMenuAbierto(null)
+    setMenuAbierto(false)
     ir(destino)
   }
 
   async function ejecutarSalida() {
+    if (cerrandoSesion) return
+    setErrorSalida('')
     setCerrandoSesion(true)
     try {
       await salir()
+      setConfirmarSalida(false)
+    } catch (error) {
+      setErrorSalida(textoError(error))
     } finally {
       setCerrandoSesion(false)
-      setConfirmarSalida(false)
     }
   }
 
@@ -112,7 +123,7 @@ export function PanelAdmin({
           aria-label="Menú de cuenta"
           aria-haspopup="menu"
           aria-expanded={menuAbierto}
-          onClick={() => setRutaMenuAbierto(actual => actual === ruta ? null : ruta)}
+          onClick={() => setMenuAbierto(v => !v)}
         >
           <img src={iconoPerfil} alt="" />
         </button>
@@ -141,7 +152,8 @@ export function PanelAdmin({
               role="menuitem"
               className="adminCuentaOpcion salir"
               onClick={() => {
-                setRutaMenuAbierto(null)
+                setMenuAbierto(false)
+                setErrorSalida('')
                 setConfirmarSalida(true)
               }}
             >
@@ -256,6 +268,7 @@ export function PanelAdmin({
           </>
         }
       >
+        {errorSalida && <p role="alert">{errorSalida}</p>}
         <p style={{ margin: 0, fontSize: 14, color: '#d5dcf7', lineHeight: 1.5 }}>
           Se cerrará tu sesión actual y volverás a la portada pública.
         </p>

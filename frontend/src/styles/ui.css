@@ -1,0 +1,562 @@
+/* Botones compartidos */
+.axBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--ax-touch-min);
+  padding: 0 20px;
+  border-radius: var(--ax-radius-pill);
+  font-family: var(--ax-font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter var(--ax-transition-fast), border-color var(--ax-transition-fast), background-color var(--ax-transition-fast);
+}
+
+.axBtn:focus-visible {
+  outline: 3px solid var(--ax-accent-cyan);
+  outline-offset: 3px;
+}
+
+.axBtnPrimario {
+  border: 1.5px solid var(--ax-border-cyan);
+  background: var(--ax-gradient-primary);
+  box-shadow: var(--ax-shadow-primary);
+  color: var(--ax-text-primary);
+}
+
+.axBtnPrimario:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.axBtnSecundario {
+  border: 1.25px solid var(--ax-border-default);
+  background: rgba(18, 29, 72, 0.88);
+  color: var(--ax-text-primary);
+}
+
+.axBtnSecundario:hover:not(:disabled) {
+  border-color: var(--ax-accent-cyan);
+  background: rgba(34, 48, 108, 0.92);
+}
+
+.axBtnTexto {
+  border: 0;
+  background: transparent;
+  color: var(--ax-text-muted);
+}
+
+.axBtnTexto:hover {
+  color: var(--ax-text-primary);
+  text-decoration: underline;
+}
+
+.axBtnPeligro {
+  border: 1.25px solid var(--ax-danger-border);
+  background: var(--ax-danger-gradient);
+  color: #ffffff;
+}
+
+.axBtnPeligro:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Insignias y alertas compartidas */
+.axInsignia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 1px solid var(--ax-border-accent);
+  border-radius: var(--ax-radius-pill);
+  background: rgba(81, 37, 119, 0.58);
+  color: #f4e6ff;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.axAlerta {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--ax-radius-sm);
+  border: 1px solid var(--ax-border-default);
+  background: rgba(20, 32, 74, 0.9);
+  color: var(--ax-text-secondary);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.axAlerta.error {
+  border-color: var(--ax-danger-border);
+  background: var(--ax-danger-bg);
+  color: var(--ax-danger);
+}
+
+.axAlerta.exito {
+  border-color: rgba(123, 244, 198, 0.45);
+  background: var(--ax-success-bg);
+  color: var(--ax-success);
+}
+
+/* Estados de pantalla (Acceso requerido, carga, 404, 500, sin permiso) */
+.axEstadoWrap {
+  width: 100%;
+  padding: clamp(28px, 6vh, 72px) 16px;
+  display: grid;
+  place-items: center;
+}
+
+.axEstadoCaja {
+  width: min(560px, 100%);
+  padding: clamp(24px, 4vw, 38px) clamp(20px, 4vw, 36px);
+  border: 1.5px solid var(--ax-border-default);
+  border-radius: var(--ax-radius-lg);
+  background: var(--ax-surface-card);
+  box-shadow: var(--ax-shadow-card);
+  text-align: center;
+  color: var(--ax-text-primary);
+  font-family: var(--ax-font-sans);
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.axEstadoCaja h1 {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--ax-text-primary);
+}
+
+.axEstadoCaja p {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--ax-text-secondary);
+  font-size: 15.5px;
+  line-height: 1.55;
+}
+
+.axEstadoAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* Modal accesible nativo (<dialog>) */
+dialog.axModal:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.axModal::backdrop {
+  background: var(--ax-surface-overlay);
+  backdrop-filter: blur(5px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.axModal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(540px, calc(100vw - 24px));
+  max-height: calc(100svh - 32px);
+  overflow-y: auto;
+  padding: 22px 24px 24px;
+  border: 1.5px solid rgba(176, 118, 255, 0.72);
+  border-radius: var(--ax-radius-lg);
+  background: var(--ax-surface-elevated);
+  box-shadow: 0 24px 56px rgba(2, 6, 24, 0.78), 0 0 32px rgba(154, 65, 255, 0.34);
+  color: var(--ax-text-primary);
+  font-family: var(--ax-font-sans);
+}
+
+dialog.axModal.compacto {
+  width: min(430px, calc(100vw - 24px));
+}
+
+dialog.axModal.acceso {
+  width: min(580px, calc(100vw - 24px));
+  padding: clamp(24px, 4vw, 36px) clamp(20px, 5vw, 48px);
+  border-radius: var(--ax-radius-xl);
+  border-color: rgba(194, 123, 255, 0.92);
+  background: linear-gradient(79deg, #25205c 5%, #131c42 60%, #0b1635 105%);
+  box-shadow: 0 0 32px rgba(33, 180, 246, 0.24), 0 0 38px rgba(168, 63, 255, 0.52);
+  text-align: center;
+}
+
+.axModalCabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.axModalCabecera h2 {
+  margin: 0;
+  font-size: clamp(19px, 2.6vw, 22px);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ax-text-primary);
+}
+
+.axModalCerrar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: var(--ax-touch-min);
+  min-height: var(--ax-touch-min);
+  padding: 0;
+  border: 1px solid var(--ax-border-default);
+  border-radius: var(--ax-radius-sm);
+  background: rgba(20, 30, 72, 0.88);
+  color: var(--ax-text-primary);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.axModalCerrar:hover:not(:disabled) {
+  border-color: var(--ax-accent-cyan);
+  background: rgba(136, 62, 255, 0.28);
+}
+
+.axModalCerrarFlotante {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.axModalDescripcion {
+  margin: 0 0 18px;
+  color: var(--ax-text-secondary);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.axModalPie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+/* Drawer de navegación móvil (<dialog>, reutilizable para futuros shells docente/admin) */
+dialog.axDrawer:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.axDrawer::backdrop {
+  background: var(--ax-surface-overlay);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.axDrawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(312px, 84vw);
+  height: 100svh;
+  max-height: 100svh;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--ax-border-default);
+  background: linear-gradient(175deg, #0b1438 0%, #070d29 100%);
+  box-shadow: 16px 0 42px rgba(2, 6, 24, 0.72);
+  color: var(--ax-text-primary);
+  font-family: var(--ax-font-sans);
+}
+
+dialog.axDrawer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.axDrawerCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ax-border-subtle);
+}
+
+.axDrawerTitulo {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ax-text-primary);
+}
+
+.axDrawerCuerpo {
+  overflow-y: auto;
+  padding: 12px;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.axDrawerEnlace {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--ax-touch-min);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--ax-radius-sm);
+  background: transparent;
+  color: var(--ax-text-secondary);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+}
+
+.axDrawerEnlace:hover,
+.axDrawerEnlace.activo {
+  background: rgba(136, 62, 255, 0.24);
+  border-color: rgba(168, 87, 252, 0.5);
+  color: var(--ax-text-primary);
+}
+
+.axDrawerEnlace.peligro {
+  color: var(--ax-danger);
+}
+
+.axDrawerPie {
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--ax-border-subtle);
+}
+
+/* Cabecera pública compartida */
+.axCabeceraPublica {
+  position: relative;
+  z-index: var(--ax-z-header);
+  width: 100%;
+  min-height: var(--anatomix-nav-altura);
+  background: var(--ax-bg-nav-gradient);
+  border-bottom: 1px solid rgba(132, 114, 232, 0.16);
+  box-shadow: 0 8px 24px rgba(5, 12, 34, 0.16);
+  font-family: var(--ax-font-sans);
+}
+
+.axCabeceraInterior {
+  width: 100%;
+  max-width: 3200px;
+  min-height: var(--anatomix-nav-altura);
+  margin-inline: auto;
+  padding: 10px clamp(16px, 3.4vw, 96px);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.axCabeceraInterior.sinNavegacion {
+  grid-template-columns: 1fr auto;
+}
+
+.axCabeceraMarca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--anatomix-nav-gap);
+  justify-self: start;
+  color: #ffffff;
+  font-size: var(--anatomix-nav-marca);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  min-height: var(--ax-touch-min);
+}
+
+.axCabeceraMarca img {
+  width: var(--anatomix-nav-logo);
+  height: var(--anatomix-nav-logo);
+  flex: none;
+}
+
+.axCabeceraNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 4vw, 64px);
+}
+
+.axCabeceraNav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ax-touch-min);
+  padding: 0 6px;
+  color: var(--ax-text-secondary);
+  font-size: clamp(15px, 1.15vw, 18px);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.axCabeceraNav a:hover {
+  color: #ffffff;
+}
+
+.axCabeceraNav a.activo {
+  color: #f3dbff;
+  text-shadow: 0 0 10px rgba(168, 85, 247, 0.65);
+}
+
+.axCabeceraNav a.activo::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 6px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b24bfb 0%, #31d6ed 100%);
+  box-shadow: 0 0 9px rgba(157, 76, 255, 0.7);
+}
+
+.axCabeceraAcciones {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.axCabeceraLogin {
+  min-height: var(--ax-touch-min);
+  padding: 0 clamp(14px, 1.6vw, 24px);
+  font-size: clamp(14px, 1.15vw, 17px);
+}
+
+.axMenuHamburguesa {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ax-touch-min);
+  height: var(--ax-touch-min);
+  padding: 0;
+  border: 1px solid var(--ax-border-default);
+  border-radius: var(--ax-radius-sm);
+  background: rgba(18, 28, 68, 0.85);
+  color: var(--ax-text-primary);
+}
+
+.axMenuHamburguesa:hover {
+  border-color: var(--ax-accent-cyan);
+  background: rgba(136, 62, 255, 0.24);
+}
+
+.axCabeceraMenu {
+  display: none;
+}
+
+.axCabeceraLoginMenu {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .axCabeceraInterior {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    min-height: 64px;
+    padding: 8px 16px;
+    gap: 8px;
+  }
+
+  .axCabeceraMarca {
+    font-size: 20px;
+    gap: 8px;
+  }
+
+  .axCabeceraMarca img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .axCabeceraNav {
+    display: none;
+  }
+
+  .axCabeceraAcciones {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .axCabeceraMenu {
+    display: inline-flex;
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .axEstadoWrap {
+    padding: 32px 16px;
+  }
+
+  .axEstadoCaja {
+    padding: 24px 18px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .axEstadoAcciones {
+    flex-direction: column;
+  }
+
+  .axEstadoAcciones > * {
+    width: 100%;
+  }
+
+  .axCabeceraLogin {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .axCabeceraInterior {
+    padding: 8px 12px;
+    gap: 6px 8px;
+  }
+
+  .axCabeceraMarca {
+    font-size: 18px;
+    gap: 6px;
+  }
+
+  .axCabeceraMarca img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .axCabeceraLogin {
+    padding: 0 12px;
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 340px) {
+  .axCabeceraLogin {
+    display: none;
+  }
+  .axCabeceraLoginMenu {
+    display: flex;
+  }
+}

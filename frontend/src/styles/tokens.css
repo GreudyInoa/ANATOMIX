@@ -1,0 +1,88 @@
+:root {
+  /* Superficies y fondos */
+  --ax-bg-base: #070d29;
+  --ax-bg-deep: #071126;
+  --ax-bg-catalogo: #07132f;
+  --ax-bg-hero-gradient: linear-gradient(111.3deg, #070d29 0%, #171044 98%);
+  --ax-bg-nav-gradient: linear-gradient(90deg, #080f2c 0%, #0d1033 54%, #17103f 100%);
+  --ax-surface-card: linear-gradient(140deg, #1b1e4b 0%, #11183c 100%);
+  --ax-surface-elevated: linear-gradient(155deg, rgba(22, 27, 72, 0.98) 0%, rgba(11, 18, 50, 0.99) 100%);
+  --ax-surface-input: #132343;
+  --ax-surface-input-focus: #16284c;
+  --ax-surface-overlay: rgba(3, 9, 29, 0.76);
+
+  /* Textos */
+  --ax-text-primary: #f5f7ff;
+  --ax-text-secondary: #d6daf4;
+  --ax-text-muted: #a8b6d7;
+  --ax-text-link: #75dff7;
+
+  /* Acentos de marca */
+  --ax-accent-violet: #a857fc;
+  --ax-accent-violet-strong: #b94ef5;
+  --ax-accent-violet-soft: #d56bff;
+  --ax-accent-cyan: #30dfff;
+  --ax-gradient-primary: linear-gradient(90deg, #b94ef5 0%, #7624d5 44%, #430a9c 100%);
+  --ax-gradient-title: linear-gradient(151deg, #e580ff 0%, #9d42ff 55%, #30dfff 100%);
+
+  /* Estados semánticos */
+  --ax-success: #7bf4c6;
+  --ax-success-bg: rgba(16, 84, 72, 0.42);
+  --ax-warn: #ffd27d;
+  --ax-warn-bg: rgba(112, 74, 18, 0.42);
+  --ax-danger: #ffb4c3;
+  --ax-danger-bg: rgba(146, 35, 67, 0.28);
+  --ax-danger-border: rgba(244, 114, 138, 0.58);
+  --ax-danger-gradient: linear-gradient(90deg, #b83254 0%, #922343 100%);
+
+  /* Bordes */
+  --ax-border-subtle: rgba(132, 146, 218, 0.28);
+  --ax-border-default: rgba(120, 136, 224, 0.48);
+  --ax-border-accent: rgba(185, 92, 255, 0.85);
+  --ax-border-cyan: rgba(48, 223, 255, 0.78);
+
+  /* Radios */
+  --ax-radius-sm: 10px;
+  --ax-radius-md: 14px;
+  --ax-radius-lg: 22px;
+  --ax-radius-xl: 28px;
+  --ax-radius-pill: 999px;
+
+  /* Sombras */
+  --ax-shadow-card: 0 18px 46px rgba(3, 8, 28, 0.52), 0 0 28px rgba(146, 68, 255, 0.22);
+  --ax-shadow-primary: inset 0 2px 3px rgba(255, 255, 255, 0.3), 0 6px 18px rgba(176, 71, 255, 0.44);
+  --ax-shadow-focus: 0 0 0 3px rgba(77, 233, 255, 0.38);
+
+  /* Espaciado y tipografía */
+  --ax-space-1: 4px;
+  --ax-space-2: 8px;
+  --ax-space-3: 12px;
+  --ax-space-4: 16px;
+  --ax-space-5: 20px;
+  --ax-space-6: 24px;
+  --ax-space-8: 32px;
+  --ax-font-sans: AnatomixInter, Inter, system-ui, -apple-system, sans-serif;
+
+  /* Interacción, transiciones y capas */
+  --ax-touch-min: 44px;
+  --ax-transition-fast: 150ms ease;
+  --ax-transition-base: 240ms cubic-bezier(0.4, 0, 0.2, 1);
+  --ax-z-header: 20;
+  --ax-z-menu: 50;
+  --ax-z-drawer: 100;
+  --ax-z-modal: 1200;
+
+  /* Variables históricas preservadas para módulos privados no migrados todavía */
+  --anatomix-nav-altura: clamp(64px, min(5.833vw, 9.333vh), 108px);
+  --anatomix-nav-margen: clamp(16px, 3.403vw, 96px);
+  --anatomix-nav-logo: clamp(36px, min(3.4vw, 5.4vh), 64px);
+  --anatomix-nav-marca: clamp(20px, min(2.15vw, 3.4vh), 44px);
+  --anatomix-nav-gap: clamp(8px, min(0.75vw, 1.2vh), 16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ax-transition-fast: 0ms linear;
+    --ax-transition-base: 0ms linear;
+  }
+}

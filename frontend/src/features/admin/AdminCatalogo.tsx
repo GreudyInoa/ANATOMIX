@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api, type AdminCatalogo } from '../../lib/api'
 import { textoError } from '../../lib/errores'
-import ojoImg from '../../assets/catalogo/ojo.png'
-import corazonImg from '../../assets/catalogo/corazon.png'
-import oidoImg from '../../assets/catalogo/oido.png'
-import pulmonesImg from '../../assets/catalogo/pulmones.png'
-import craneoImg from '../../assets/catalogo/craneo.png'
+import ojoImg from '../../assets/catalogo/ojo.webp'
+import corazonImg from '../../assets/catalogo/corazon.webp'
+import oidoImg from '../../assets/catalogo/oido.webp'
+import pulmonesImg from '../../assets/catalogo/pulmones.webp'
+import craneoImg from '../../assets/catalogo/craneo.webp'
 import { ETIQUETA_ESTADO_GENERAL } from './formatoAdmin'
 
 function miniaturaUnidad(slug: string) {
@@ -43,7 +43,7 @@ export function AdminCatalogo() {
     </header>
 
     {error && <div className="adminAlerta error" role="alert"><span>{error}</span></div>}
-    {cargando && !catalogo && <p role="status" style={{ margin: 0, color: '#aeb8db', fontSize: 13.5 }}>Cargando catálogo anatómico…</p>}
+    {cargando && !catalogo && <p className="axCargaDiferida" role="status" style={{ margin: 0, color: '#aeb8db', fontSize: 13.5 }}>Cargando catálogo anatómico…</p>}
 
     {catalogo && catalogo.unidades.length === 0 && (
       <div className="adminPanel">

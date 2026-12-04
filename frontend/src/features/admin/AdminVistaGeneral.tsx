@@ -195,7 +195,7 @@ export function AdminVistaGeneral({
         </button>
       </div>
 
-      {cargando && !resumen && <p role="status" style={{ margin: 0, color: '#aeb8db', fontSize: 13.5 }}>Cargando actividad reciente…</p>}
+      {cargando && !resumen && <p className="axCargaDiferida" role="status" style={{ margin: 0, color: '#aeb8db', fontSize: 13.5 }}>Cargando actividad reciente…</p>}
 
       {resumen && resumen.actividadReciente.length === 0 && (
         <div className="adminVacio">

@@ -16,9 +16,9 @@ import {
   useRuta,
 } from './router'
 import curvasPortada from '../assets/portada/curvas-luminosas.svg'
-import anatomiaPortada from '../assets/portada/hero-anatomy.png'
+import curvasMovilPortada from '../assets/portada/curvas-mobile-figma.svg'
+import anatomiaPortada from '../assets/portada/hero-anatomy.webp'
 import luzPortada from '../assets/portada/luz-ambiental.svg'
-import isotipoAnatomix from '../assets/portada/isotipo-anatomix.svg'
 import ambienteMagentaLogin from '../assets/login/ambiente-magenta.svg'
 import ambienteVioletaLogin from '../assets/login/ambiente-violeta.svg'
 import curvaDerechaHaloLogin from '../assets/login/curva-derecha-halo.svg'
@@ -26,15 +26,31 @@ import curvaDerechaLuzLogin from '../assets/login/curva-derecha-luz.svg'
 import curvaIzquierdaHaloLogin from '../assets/login/curva-izquierda-halo.svg'
 import curvaIzquierdaLuzLogin from '../assets/login/curva-izquierda-luz.svg'
 import curvaSuperiorLogin from '../assets/login/curva-superior.svg'
-import isotipoLogin from '../assets/login/isotipo-anatomix.svg'
 import registroLogin from '../assets/login/registro.svg'
-import usuarioLogin from '../assets/login/usuario.svg'
+import gorroAcceso from '../assets/login/gorro-acceso.svg'
+import candadoAcceso from '../assets/login/candado-acceso.svg'
+import ondasLoginMovil from '../assets/login/login-mobile-ondas.svg'
+import ondasRegistroMovil from '../assets/login/registro-mobile-ondas.svg'
+import ondasAccesoMovil from '../assets/login/acceso-mobile-ondas.svg'
+import iconoError404 from '../assets/errores/error-404.svg'
+import iconoError500 from '../assets/errores/error-500.svg'
+import iconoError403 from '../assets/errores/error-403.svg'
+import iconoError504 from '../assets/errores/error-504.svg'
+import curvaErrorIzquierda from '../assets/errores/error-curva-izquierda.svg'
+import curvaErrorDerecha from '../assets/errores/error-curva-derecha.svg'
+import curvaErrorSuperior from '../assets/errores/error-curva-superior.svg'
 import { Catalogo } from '../features/catalogo/Catalogo'
+import { CabeceraPublica } from '../components/CabeceraPublica'
+import { ModalAccesible } from '../components/ModalAccesible'
+import { EstadoPantalla } from '../components/EstadoPantalla'
+import { CargaDiferida } from '../components/CargaDiferida'
 import { PerfilBoton } from '../components/PerfilMenu'
 import { MarcaNavbar } from '../components/MarcaNavbar'
 import { NavbarEstudiante, NavbarPublicaEstudiante } from '../components/NavbarEstudiante'
 import './login.css'
 import './registro.css'
+import './acceso-publico.css'
+import './error-publico.css'
 
 export type { Experiencia } from '../types/auth'
 
@@ -51,10 +67,10 @@ const EvaluacionRunner = lazy(() => import('../features/evaluaciones/EvaluacionR
 const PracticaUnificadaRunner = lazy(() => import('../features/evaluaciones/PracticaUnificadaRunner').then(m => ({ default: m.PracticaUnificadaRunner })))
 const PanelAdmin = lazy(() => import('../features/admin/AdminPanel').then(m => ({ default: m.PanelAdmin })))
 
-const CARGANDO_SECCION = <section className="panel" role="status">Cargando sección…</section>
+const CARGANDO_SECCION = <div className="axSesionPendiente" role="status" aria-label="Cargando sección" />
 
 function conSuspense(nodo: ReactNode, mensaje = CARGANDO_SECCION) {
-  return <Suspense fallback={mensaje}>{nodo}</Suspense>
+  return <Suspense fallback={<CargaDiferida>{mensaje}</CargaDiferida>}>{nodo}</Suspense>
 }
 
 export function App() {
@@ -62,6 +78,7 @@ export function App() {
   const [sesion, setSesion] = useState<Sesion | null>(null)
   const [experiencia, setExperiencia] = useState<Experiencia | null>(experienciaGuardada)
   const [cargando, setCargando] = useState(true)
+  const [esperaProlongada, setEsperaProlongada] = useState(false)
   const [aviso, setAviso] = useState('')
   const [expiracion, setExpiracion] = useState<{ mensaje: string; perfil: 'ESTUDIANTE' | 'DOCENTE' } | null>(null)
   const sesionActual = useRef<Sesion | null>(null)
@@ -107,6 +124,11 @@ export function App() {
   }, [])
 
   useEffect(() => {
+    const temporizador = window.setTimeout(() => setEsperaProlongada(true), 400)
+    return () => window.clearTimeout(temporizador)
+  }, [])
+
+  useEffect(() => {
     api<Sesion>('/api/auth/me')
       .then(datos => {
         setSesion(datos)
@@ -115,10 +137,14 @@ export function App() {
           setExperiencia('educativa')
         }
       })
-      .catch(() => {
-        sessionStorage.removeItem(CLAVE_EXPERIENCIA)
-        setExperiencia(null)
+      .catch(error => {
         setSesion(null)
+        if (error instanceof ApiError && error.status === 401) {
+          sessionStorage.removeItem(CLAVE_EXPERIENCIA)
+          setExperiencia(null)
+        } else {
+          setAviso(textoError(error))
+        }
       })
       .finally(() => setCargando(false))
   }, [])
@@ -137,7 +163,12 @@ export function App() {
   async function salir() {
     await api('/api/auth/logout', { method: 'POST' })
     borrarCsrf()
-    sessionStorage.clear()
+    sesionActual.current = null
+    experienciaActual.current = null
+    sessionStorage.removeItem(CLAVE_EXPERIENCIA)
+    sessionStorage.removeItem(CLAVE_RETORNO)
+    sessionStorage.removeItem('anatomix-curso-explorador')
+    sessionStorage.removeItem('anatomix-apunte-contextual')
     setAviso('')
     setExpiracion(null)
     setExperiencia(null)
@@ -172,17 +203,29 @@ export function App() {
   } = clasificacion
   const resultadoQueryId = new URLSearchParams(query).get('resultado')
   const destinoIncompatible = resolverDestinoIncompatible(ruta, clasificacion, sesion, experiencia)
+  const accesoRequerido = !sesion && (
+    ruta === '/perfil' || ruta === '/explorador/ojo' || ruta === '/mis-cursos' || ruta === '/apuntes' ||
+    Boolean(coincidenciaCursoEstudiante || coincidenciaPracticaUnificada || coincidenciaPracticaCurso || coincidenciaExamenCurso || coincidenciaActividadGeneral)
+  )
   const expiracionActiva = ruta === '/login' ? expiracion : null
+  const requiereSesionConfirmada = clasificacion.esRutaEducativaPrivada || esRutaEspacioDocente || esRutaActividadDocenteLegada ||
+    esRutaAdmin || ruta.startsWith('/admin/') || ruta.startsWith('/docente/') || Boolean(coincidenciaUnirse)
 
   let contenido: ReactNode
-  if (cargando) contenido = <section className="panel" role="status">Comprobando sesión…</section>
+  let paginaError = Boolean(
+    (esRutaActividadDocenteLegada && !esDocente) ||
+    ((esRutaAdmin || ruta.startsWith('/admin/')) && sesion && !esAdmin),
+  )
+  if (cargando && requiereSesionConfirmada) contenido = esperaProlongada
+    ? <div className="axSesionPendiente" role="status" aria-label="Verificando acceso" />
+    : null
   else if (destinoIncompatible) contenido = <Redireccion destino={destinoIncompatible} reemplazar={reemplazar} />
   else if (ruta === '/') contenido = <Portada ir={ir} />
-  else if (ruta === '/como-funciona') contenido = <ComoFunciona ir={ir} />
-  else if (ruta === '/catalogo') contenido = <Catalogo ir={ir} sesion={sesion} acceso={acceso} salir={salir} />
+  else if (ruta === '/como-funciona') contenido = <ComoFuncionaAdaptativo ir={ir} />
+  else if (ruta === '/catalogo') contenido = <Catalogo ir={ir} sesion={sesion} acceso={acceso} salir={salir} sesionPendiente={cargando} />
   else if (ruta === '/perfil') contenido = sesion ? conSuspense(<Perfil sesion={sesion} contexto="educativo" ir={ir} salir={salir} actualizarSesion={actualizarSesion} />) : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
   else if (ruta === '/login' || ruta === '/registro') contenido = <Acceso key={ruta} registro={ruta === '/registro'} ir={ir} entrar={completarAcceso} expiracion={expiracionActiva} />
-  else if (ruta === '/explorador/ojo') contenido = sesion ? conSuspense(<Explorador ir={ir} />, <section className="panel" role="status">Preparando explorador…</section>) : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
+  else if (ruta === '/explorador/ojo') contenido = sesion ? conSuspense(<Explorador ir={ir} />, <EstadoPantalla rol="status" descripcion="Preparando explorador…" />) : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
   else if (coincidenciaUnirse) contenido = conSuspense(<UnirseCurso codigoUrl={coincidenciaUnirse[1]} sesion={sesion} experiencia={experiencia} ir={ir} acceso={acceso} salir={salir} avisar={avisar} />)
   else if (ruta === '/mis-cursos') contenido = sesion ? conSuspense(<MisCursosEstudiante ir={ir} />) : <AccesoRequerido destino="/mis-cursos" acceso={acceso} ir={ir} />
   else if (ruta === '/apuntes') contenido = sesion ? conSuspense(<MisApuntes />) : <AccesoRequerido destino="/apuntes" acceso={acceso} ir={ir} />
@@ -197,18 +240,23 @@ export function App() {
     : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
   else if (esRutaActividadDocenteLegada) contenido = esDocente
     ? <Redireccion destino="/docente/actividades" reemplazar={reemplazar} />
-    : <SinPermiso />
+    : <SinPermiso ir={ir} />
   else if (esRutaAdmin || ruta.startsWith('/admin/')) contenido = sesion
-    ? (esAdmin ? conSuspense(<PanelAdmin ruta={ruta} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} />) : <SinPermiso />)
+    ? (esAdmin ? conSuspense(<PanelAdmin ruta={ruta} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} />) : <SinPermiso ir={ir} />)
     : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
-  else if (ruta === '/500') contenido = <ErrorPagina codigo="500" texto="Ocurrió un error. Reintenta en unos momentos." />
-  else contenido = <ErrorPagina codigo="404" texto="No encontramos esta página." />
+  else if (ruta === '/403') { paginaError = true; contenido = <ErrorPagina codigo="403" ir={ir} /> }
+  else if (ruta === '/500') { paginaError = true; contenido = <ErrorPagina codigo="500" ir={ir} /> }
+  else if (ruta === '/504') { paginaError = true; contenido = <ErrorPagina codigo="504" ir={ir} /> }
+  else { paginaError = true; contenido = <ErrorPagina codigo="404" ir={ir} /> }
 
-  if (ruta === '/' && !cargando) return <div className="portadaViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
-  if (ruta === '/como-funciona' && !cargando) return <div className="comoViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
-  if (ruta === '/catalogo' && !cargando) return <div className="catalogoViewport"><a className="saltar" href="#contenido">Saltar al contenido</a>{aviso && <div role="status" className="aviso">{aviso}<button aria-label="Cerrar aviso" onClick={() => setAviso('')}>×</button></div>}<main id="contenido">{contenido}</main></div>
+  if (cargando && (requiereSesionConfirmada || (experiencia && ['/', '/catalogo', '/login', '/registro'].includes(ruta)))) return <div className="sitio"><main id="contenido">{esperaProlongada ? <div className="axSesionPendiente" role="status" aria-label="Verificando acceso" /> : null}</main></div>
+  if (ruta === '/') return <div className="portadaViewport"><a className="saltar" href="#contenido">Saltar al contenido</a>{aviso && <div role="alert" className="aviso">{aviso}</div>}<main id="contenido">{contenido}</main></div>
+  if (ruta === '/como-funciona') return <div className="portadaViewport"><a className="saltar" href="#contenido">Saltar al contenido</a>{aviso && <div role="alert" className="aviso">{aviso}</div>}<main id="contenido">{contenido}</main></div>
+  if (ruta === '/catalogo') return <div className="catalogoViewport"><a className="saltar" href="#contenido">Saltar al contenido</a>{aviso && <div role="alert" className="aviso"><span>{aviso}</span><button aria-label="Cerrar aviso" onClick={() => setAviso('')}>×</button></div>}<main id="contenido">{contenido}</main></div>
+  if (accesoRequerido) return <div className="accesoViewport"><a className="saltar" href="#contenido">Saltar al contenido</a>{aviso && <div role="alert" className="aviso">{aviso}</div>}<main id="contenido">{contenido}</main></div>
+  if (paginaError) return <div className="errorViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
   if (ruta === '/perfil' && sesion) return <div className="perfilEducativo"><NavbarEstudiante ruta={ruta} sesion={sesion} ir={ir} salir={salir} /><main id="contenido">{contenido}</main></div>
-  if (['/login', '/registro'].includes(ruta)) return <div className="loginViewport"><a className="saltar" href="#contenido">Saltar al contenido</a><main id="contenido">{contenido}</main></div>
+  if (['/login', '/registro'].includes(ruta)) return <div className="loginViewport"><a className="saltar" href="#contenido">Saltar al contenido</a>{aviso && <div role="alert" className="aviso">{aviso}</div>}<main id="contenido">{contenido}</main></div>
   if (esRutaEspacioDocente && sesion) return <>{contenido}</>
   if ((esRutaAdmin || ruta.startsWith('/admin/')) && sesion && esAdmin) return <>{contenido}</>
 
@@ -220,7 +268,7 @@ export function App() {
         ? (experiencia === 'docente'
           ? <header className="catalogoHeader cabeceraAutenticada"><MarcaNavbar destino="/docente" ir={ir} className="catalogoMarca" /><PerfilBoton destino="/docente/perfil" ir={ir} /></header>
           : <NavbarEstudiante ruta={ruta} sesion={sesion} ir={ir} salir={salir} />)
-        : <NavbarPublicaEstudiante ir={ir} onLogin={coincidenciaUnirse ? () => acceso(ruta) : undefined} />}
+        : <NavbarPublicaEstudiante ir={ir} onLogin={coincidenciaUnirse ? () => acceso(ruta) : undefined} mostrarLogin={!accesoRequerido} />}
       {aviso && <div role="status" className="estToastGlobal"><span>{aviso}</span><button type="button" aria-label="Cerrar aviso" onClick={() => setAviso('')}>×</button></div>}
       <main id="contenido" className="estMain">{contenido}</main>
     </div>
@@ -229,51 +277,25 @@ export function App() {
     ? (experiencia === 'docente'
       ? <header className="catalogoHeader cabeceraAutenticada"><MarcaNavbar destino="/docente" ir={ir} className="catalogoMarca" /><PerfilBoton destino="/docente/perfil" ir={ir} /></header>
       : <NavbarEstudiante ruta={ruta} sesion={sesion} ir={ir} salir={salir} />)
-    : <NavbarPublicaEstudiante ir={ir} />}
+    : <NavbarPublicaEstudiante ir={ir} mostrarLogin={!accesoRequerido} />}
     {aviso && <div role="status" className="aviso">{aviso}<button aria-label="Cerrar aviso" onClick={() => setAviso('')}>×</button></div>}<main id="contenido">{contenido}</main><footer className="pie">ANATOMIX · Aprender anatomía explorando</footer></div>
 }
-function Portada({ ir }: { ir: (a: string) => void }) {
-  return <section className="portadaCanvas relative text-[#f5f7ff]" aria-label="Inicio de ANATOMIX">
-    <img className="portadaDecoracion pointer-events-none absolute max-w-none" src={curvasPortada} alt="" />
-    <img className="portadaDecoracion pointer-events-none absolute max-w-none" src={luzPortada} alt="" />
-    <header className="portadaHeader relative z-10 w-full bg-[#080f2c]" aria-label="Cabecera principal">
-      <div className="portadaHeaderInterior mx-auto flex h-full w-full items-center justify-between">
-        <Enlace a="/" ir={ir} className="portadaMarca flex items-center text-white no-underline">
-          <img className="portadaIsotipo" src={isotipoAnatomix} alt="" />
-          <span className="portadaNombre font-bold leading-none">ANATOMIX</span>
-        </Enlace>
-        <Enlace a="/login" ir={ir} className="portadaBotonPrimario portadaLogin flex items-center justify-center font-semibold no-underline">
-          Iniciar sesión
-        </Enlace>
-      </div>
-    </header>
-    <div className="portadaHero relative z-[1] mx-auto grid w-full">
-      <div className="portadaContenido flex min-w-0 flex-col items-start">
-        <div className="portadaCapsula flex items-center justify-center font-semibold">Aprende anatomía en 3D</div>
-        <h1 aria-label="Explora el cuerpo humano de forma interactiva" className="portadaTitulo m-0 font-bold">
-          <span className="block">Explora el cuerpo</span>
-          <span className="block">humano de forma</span>
-          <span className="portadaTituloDegradado portadaTituloAcento block">interactiva</span>
-        </h1>
-        <p className="portadaDescripcion m-0 font-normal text-[#d6daf4]">
-          Descubre sus órganos, conoce sus partes y aprende<br />con modelos 3D, videos y actividades breves.
-        </p>
-        <div className="portadaAcciones flex w-full">
-          <Enlace a="/catalogo" ir={ir} className="portadaBotonPrimario portadaExplorar flex items-center justify-center font-semibold no-underline">
-            Explorar anatomía <span aria-hidden="true" className="portadaFlecha">→</span>
-          </Enlace>
-          <button type="button" className="portadaComo flex items-center justify-center font-semibold" onClick={() => ir('/como-funciona')}>
-            <span aria-hidden="true" className="portadaPlay">▶</span>Ver cómo funciona
-          </button>
-        </div>
-      </div>
-      <div className="portadaReservaTorso pointer-events-none flex" aria-hidden="true">
-        <img className="portadaAnatomia max-h-full max-w-full object-contain" src={anatomiaPortada} alt="" />
-      </div>
-    </div>
-  </section>
+function useEscritorioPublico() {
+  const [escritorio, setEscritorio] = useState(() => window.matchMedia?.('(min-width: 1024px)').matches ?? false)
+  useEffect(() => {
+    if (!window.matchMedia) return
+    const media = window.matchMedia('(min-width: 1024px)')
+    const actualizar = () => setEscritorio(media.matches)
+    media.addEventListener('change', actualizar)
+    return () => media.removeEventListener('change', actualizar)
+  }, [])
+  return escritorio
 }
-function ComoFunciona({ ir }: { ir: (a: string) => void }) {
+function ComoFuncionaAdaptativo({ ir }: { ir: (a: string) => void }) {
+  const escritorio = useEscritorioPublico()
+  return escritorio ? <ComoFuncionaOriginal ir={ir} /> : <Portada ir={ir} demoAbierta />
+}
+function ComoFuncionaOriginal({ ir }: { ir: (a: string) => void }) {
   const video = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     const reproductor = video.current
@@ -293,23 +315,97 @@ function ComoFunciona({ ir }: { ir: (a: string) => void }) {
     </div>
   </section>
 }
-function AccesoRequerido({ destino, acceso, ir }: { destino: string; acceso: (a: string) => void; ir: (a: string) => void }) { return <section className="panel centrado"><h1>Acceso requerido</h1><p>Inicia sesión para explorar el ojo o responder actividades.</p><div className="acciones"><button className="boton" onClick={() => acceso(destino)}>Iniciar sesión</button><button className="boton secundario" onClick={() => { sessionStorage.setItem('anatomix-retorno', retornoValido(destino)); ir('/registro') }}>Crear cuenta</button><Enlace a="/catalogo" ir={ir}>Cancelar</Enlace></div></section> }
-function MarcoAcceso({ ir, children, ariaLabel, registro = false }: { ir: (a: string) => void; children: ReactNode; ariaLabel: string; registro?: boolean }) {
-  return <section className="loginCanvas" aria-label={ariaLabel}>
-    <header className="loginHeader">
-      <div className="loginHeaderInterior">
-        <Enlace a="/" ir={ir} className="loginMarca">
-          <img src={isotipoLogin} alt="" />
-          <span>ANATOMIX</span>
-        </Enlace>
-        <nav aria-label="Navegación pública">
-          <Enlace a="/" ir={ir}>Inicio</Enlace>
-          <Enlace a="/catalogo" ir={ir} className="loginNavActivo">Explorar</Enlace>
-        </nav>
+function Portada({ ir, demoAbierta = false }: { ir: (a: string) => void; demoAbierta?: boolean }) {
+  const [reproduciendo, setReproduciendo] = useState(false)
+  return <section className="portadaCanvas text-[#f5f7ff]" aria-label="Inicio de ANATOMIX">
+    <div className="portadaDecoracionCapa" aria-hidden="true">
+      <img className="portadaDecoracion" src={curvasPortada} alt="" />
+      <img className="portadaDecoracion" src={luzPortada} alt="" />
+      <img className="portadaDecoracionMovil" src={curvasMovilPortada} alt="" />
+    </div>
+    <CabeceraPublica
+      ir={ir}
+      destinoMarca="/"
+      ariaLabelCabecera="Cabecera principal"
+      mostrarLogin
+    />
+    <div className="portadaHero">
+      <div className="portadaContenido">
+        <div className="portadaCapsula">Aprende anatomía en 3D</div>
+        <h1 aria-label="Explora el cuerpo humano de forma interactiva" className="portadaTitulo">
+          <span className="block">Explora el cuerpo</span>
+          <span className="block">humano de forma</span>
+          <span className="portadaTituloDegradado portadaTituloAcento block">interactiva</span>
+        </h1>
+        <p className="portadaDescripcion">
+          Descubre sus órganos, conoce sus partes y aprende con modelos 3D, videos y actividades breves.
+        </p>
+        <div className="portadaAcciones">
+          <Enlace a="/catalogo" ir={ir} className="portadaBotonPrimario portadaExplorar">
+            Explorar anatomía <span aria-hidden="true" className="portadaFlecha">→</span>
+          </Enlace>
+          <button type="button" className="portadaComo" onClick={() => ir('/como-funciona')}>
+            <span aria-hidden="true" className="portadaPlay">▶</span>Ver cómo funciona
+          </button>
+        </div>
       </div>
-    </header>
+      <div className="portadaReservaTorso" aria-hidden="true">
+        <img
+          className="portadaAnatomia"
+          src={anatomiaPortada}
+          alt=""
+          width={1110}
+          height={1400}
+          fetchPriority="high"
+          decoding="async"
+        />
+      </div>
+    </div>
+    <ModalAccesible abierto={demoAbierta} onCerrar={() => { setReproduciendo(false); ir('/') }} titulo="Descubre ANATOMIX" variante="demo" labelCerrar="Cerrar demostración">
+      <div className="demoVisual">
+        {reproduciendo ? <video controls autoPlay playsInline preload="metadata" src="/media/anatomix-demo.mp4" aria-label="Video promocional de ANATOMIX" onEnded={() => setReproduciendo(false)}>Tu navegador no admite video HTML5.</video> : <>
+          <img src={anatomiaPortada} alt="Torso anatómico humano" />
+          <button type="button" className="demoReproducir" aria-label="Reproducir demostración" onClick={() => setReproduciendo(true)}><span aria-hidden="true">▶</span></button>
+        </>}
+      </div>
+      <p className="demoDescripcion">Descubre cómo explorar y aprender anatomía en 3D.</p>
+    </ModalAccesible>
+  </section>
+}
+function AccesoRequerido({ destino, acceso, ir }: { destino: string; acceso: (a: string) => void; ir: (a: string) => void }) {
+  const escritorio = useEscritorioPublico()
+  if (escritorio) return <section className="panel centrado"><h1>Acceso requerido</h1><p>Inicia sesión para explorar el ojo o responder actividades.</p><div className="acciones"><button className="boton" onClick={() => acceso(destino)}>Iniciar sesión</button><button className="boton secundario" onClick={() => { sessionStorage.setItem(CLAVE_RETORNO, retornoValido(destino)); ir('/registro') }}>Crear cuenta</button><Enlace a="/catalogo" ir={ir}>Cancelar</Enlace></div></section>
+  return <section className="accesoCanvas" aria-labelledby="accesoTitulo">
+    <img className="accesoOndasMovil" src={ondasAccesoMovil} alt="" aria-hidden="true" />
+    <CabeceraPublica ir={ir} destinoMarca="/" />
+    <button type="button" className="accesoCerrar" aria-label="Cerrar acceso requerido" onClick={() => ir('/catalogo')}>×</button>
+    <div className="accesoContenido">
+      <span className="accesoIcono"><img src={candadoAcceso} alt="" /></span>
+      <h1 id="accesoTitulo">Acceso requerido</h1>
+      <p>Inicia sesión o crea una cuenta para continuar.</p>
+      <div className="accesoAcciones">
+        <button type="button" className="accesoPrimario" onClick={() => acceso(destino)}>Iniciar sesión <span aria-hidden="true">→</span></button>
+        <button type="button" className="accesoSecundario" onClick={() => { sessionStorage.setItem(CLAVE_RETORNO, retornoValido(destino)); ir('/registro') }}>Crear cuenta</button>
+        <Enlace a="/catalogo" ir={ir} className="accesoCancelar">Cancelar</Enlace>
+      </div>
+    </div>
+  </section>
+}
+function MarcoAcceso({ ir, children, ariaLabel, registro = false }: { ir: (a: string) => void; children: ReactNode; ariaLabel: string; registro?: boolean }) {
+  return <section className={`loginCanvas${registro ? ' esRegistro' : ''}`} aria-label={ariaLabel}>
+    <button type="button" className="loginVolverMovil" aria-label="Volver al inicio" onClick={() => ir('/')}><span aria-hidden="true">←</span></button>
+    <CabeceraPublica
+      ir={ir}
+      destinoMarca="/"
+      ariaLabelNav="Navegación pública"
+      enlaces={[
+        { ruta: '/', etiqueta: 'Inicio' },
+        { ruta: '/catalogo', etiqueta: 'Explorar' },
+      ]}
+    />
     <div className="loginBody">
       <div className="loginDecoracion" aria-hidden="true">
+        <img className="loginOndasMovil" src={registro ? ondasRegistroMovil : ondasLoginMovil} alt="" />
         <img className="loginAmbienteVioleta" src={ambienteVioletaLogin} alt="" />
         <img className="loginAmbienteMagenta" src={ambienteMagentaLogin} alt="" />
         <img className="loginCurvaSuperior" src={curvaSuperiorLogin} alt="" />
@@ -341,6 +437,8 @@ function Acceso({ registro, ir, entrar, expiracion }: { registro: boolean; ir: (
   const { register, handleSubmit, formState: { errors, isSubmitting }, setError, getValues, reset } = useForm<DatosAcceso>({ defaultValues: { nombre: '', email: '', password: '', confirmarPassword: '' } })
   const [error, setMensaje] = useState(!registro && expiracion ? expiracion.mensaje : '')
   const [perfil, setPerfil] = useState<'ESTUDIANTE' | 'DOCENTE'>(!registro && expiracion ? expiracion.perfil : 'ESTUDIANTE')
+  const [mostrarPassword, setMostrarPassword] = useState(false)
+  const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false)
   async function enviar(datos: DatosAcceso) {
     setMensaje('')
     try {
@@ -368,45 +466,75 @@ function Acceso({ registro, ir, entrar, expiracion }: { registro: boolean; ir: (
       <div className="registroEncabezado">
         <span className="registroIcono"><img src={registroLogin} alt="" /></span>
         <span>
-          <h2 id="registroTituloFormulario">Crear cuenta</h2>
-          <p>Regístrate para explorar y aprender a tu ritmo.</p>
+          <h2 id="registroTituloFormulario" aria-label="Crear cuenta"><span className="registroTituloEscritorio">Crear cuenta</span><span className="registroTituloMovil">Crea tu cuenta</span></h2>
+          <p><span className="registroTextoEscritorio">Regístrate para explorar y aprender a tu ritmo.</span><span className="registroTextoMovil">Únete a ANATOMIX y comienza a explorar la anatomía humana.</span></p>
         </span>
       </div>
       <form className="registroFormulario" onSubmit={handleSubmit(enviar)} noValidate>
         <label className="registroCampo registroCampoNombre">
           <span>Nombre completo</span>
-          <input placeholder="Tu nombre" {...register('nombre', { required: 'Ingresa tu nombre.', maxLength: { value: 160, message: 'Usa hasta 160 caracteres.' } })} autoComplete="name" />
-          {errors.nombre && <small role="alert">{errors.nombre.message}</small>}
+          <input
+            placeholder="Nombre completo"
+            aria-invalid={Boolean(errors.nombre) || undefined}
+            aria-describedby={errors.nombre ? 'registro-error-nombre' : undefined}
+            {...register('nombre', { required: 'Ingresa tu nombre.', maxLength: { value: 160, message: 'Usa hasta 160 caracteres.' } })}
+            autoComplete="name"
+          />
+          {errors.nombre && <small id="registro-error-nombre" role="alert">{errors.nombre.message}</small>}
         </label>
         <label className="registroCampo registroCampoCorreo">
           <span>Correo electrónico</span>
-          <input type="email" placeholder="nombre@correo.cl" {...register('email', { required: 'Ingresa tu correo.', maxLength: { value: 254, message: 'Usa hasta 254 caracteres.' }, pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Ingresa un correo válido.' } })} autoComplete="email" />
-          {errors.email && <small role="alert">{errors.email.message}</small>}
+          <input
+            type="email"
+            placeholder="Correo electrónico"
+            aria-invalid={Boolean(errors.email) || undefined}
+            aria-describedby={errors.email ? 'registro-error-email' : undefined}
+            {...register('email', { required: 'Ingresa tu correo.', maxLength: { value: 254, message: 'Usa hasta 254 caracteres.' }, pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Ingresa un correo válido.' } })}
+            autoComplete="email"
+          />
+          {errors.email && <small id="registro-error-email" role="alert">{errors.email.message}</small>}
         </label>
-        <label className="registroCampo registroCampoPassword">
+        <div className="registroPasswordWrap"><label className="registroCampo registroCampoPassword">
           <span>Contraseña</span>
-          <input type="password" placeholder="Mínimo 12 caracteres" {...register('password', { required: 'Ingresa tu contraseña.', minLength: { value: 12, message: 'Usa al menos 12 caracteres.' }, validate: valor => new TextEncoder().encode(valor).length <= 72 || 'Usa una contraseña de hasta 72 bytes UTF-8.' })} autoComplete="new-password" />
-          {errors.password && <small role="alert">{errors.password.message}</small>}
-        </label>
-        <label className="registroCampo registroCampoConfirmacion">
+          <input
+            type={mostrarPassword ? 'text' : 'password'}
+            placeholder="Contraseña"
+            aria-invalid={Boolean(errors.password) || undefined}
+            aria-describedby={errors.password ? 'registro-error-password' : undefined}
+            {...register('password', { required: 'Ingresa tu contraseña.', minLength: { value: 12, message: 'Usa al menos 12 caracteres.' }, validate: valor => new TextEncoder().encode(valor).length <= 72 || 'Usa una contraseña de hasta 72 bytes UTF-8.' })}
+            autoComplete="new-password"
+          />
+          {errors.password && <small id="registro-error-password" role="alert">{errors.password.message}</small>}
+        </label><button type="button" className="passwordVisibilidad" aria-label={mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={mostrarPassword} onClick={() => setMostrarPassword(actual => !actual)} /></div>
+        <div className="registroPasswordWrap"><label className="registroCampo registroCampoConfirmacion">
           <span>Confirmar contraseña</span>
-          <input type="password" placeholder="Vuelve a escribirla" {...register('confirmarPassword', { required: 'Confirma tu contraseña.', validate: valor => valor === getValues('password') || 'Las contraseñas no coinciden.' })} autoComplete="new-password" />
-          {errors.confirmarPassword && <small role="alert">{errors.confirmarPassword.message}</small>}
-        </label>
+          <input
+            type={mostrarConfirmacion ? 'text' : 'password'}
+            placeholder="Confirmar contraseña"
+            aria-invalid={Boolean(errors.confirmarPassword) || undefined}
+            aria-describedby={errors.confirmarPassword ? 'registro-error-confirmar' : undefined}
+            {...register('confirmarPassword', { required: 'Confirma tu contraseña.', validate: valor => valor === getValues('password') || 'Las contraseñas no coinciden.' })}
+            autoComplete="new-password"
+          />
+          {errors.confirmarPassword && <small id="registro-error-confirmar" role="alert">{errors.confirmarPassword.message}</small>}
+        </label><button type="button" className="passwordVisibilidad" aria-label={mostrarConfirmacion ? 'Ocultar confirmación de contraseña' : 'Mostrar confirmación de contraseña'} aria-pressed={mostrarConfirmacion} onClick={() => setMostrarConfirmacion(actual => !actual)} /></div>
         {error && <p role="alert" className="registroErrorGeneral">{error}</p>}
         <button className="registroCrear" disabled={isSubmitting}>{isSubmitting ? 'Procesando…' : 'Crear cuenta'}</button>
       </form>
-      <p className="registroLogin"><Enlace a="/login" ir={ir}>¿Ya tienes cuenta? Inicia sesión</Enlace></p>
-      <p className="registroDocente">Para solicitar rol docente, primero crea tu cuenta.</p>
+      <p className="registroLogin"><Enlace a="/login" ir={ir}><span>¿Ya tienes cuenta?</span>{' '}<strong>Inicia sesión</strong></Enlace></p>
+      <details className="registroDocente">
+        <summary>Para solicitar rol docente, primero crea tu cuenta.</summary>
+        <p>Primero crea tu cuenta y luego solicita el acceso docente.</p>
+      </details>
     </section>
   </MarcoAcceso>
   return <MarcoAcceso ir={ir} ariaLabel="Inicio de sesión de ANATOMIX">
     <section className="loginTarjeta" aria-labelledby="loginTituloFormulario">
           <div className="loginTarjetaEncabezado">
-            <span className="loginIcono"><img src={usuarioLogin} alt="" /></span>
+        <span className="loginIcono"><img src={gorroAcceso} alt="" /></span>
             <span>
               <h2 id="loginTituloFormulario">Iniciar sesión</h2>
-              <p>Una cuenta para estudiantes y público general.</p>
+              <p><span className="loginTextoEscritorio">Una cuenta para estudiantes y público general.</span><span className="loginTextoMovil">Entra con tu cuenta de ANATOMIX.</span></p>
             </span>
           </div>
           <div className="loginPerfiles" role="group" aria-label="Perfil de acceso">
@@ -416,21 +544,91 @@ function Acceso({ registro, ir, entrar, expiracion }: { registro: boolean; ir: (
           <form className="loginFormulario" onSubmit={handleSubmit(enviar)} noValidate>
             <label className="loginCampo loginCampoCorreo">
               <span>Correo electrónico</span>
-              <input type="email" placeholder="nombre@correo.cl" {...register('email', { required: 'Ingresa tu correo.' })} autoComplete="email" />
-              {errors.email && <small role="alert">{errors.email.message}</small>}
+              <input
+                type="email"
+                placeholder="Correo electrónico"
+                aria-invalid={Boolean(errors.email) || undefined}
+                aria-describedby={errors.email ? 'login-error-email' : undefined}
+                {...register('email', { required: 'Ingresa tu correo.' })}
+                autoComplete="email"
+              />
+              {errors.email && <small id="login-error-email" role="alert">{errors.email.message}</small>}
             </label>
-            <label className="loginCampo loginCampoPassword">
+            <div className="loginPasswordWrap"><label className="loginCampo loginCampoPassword">
               <span>Contraseña</span>
-              <input type="password" placeholder="••••••••" {...register('password', { required: 'Ingresa tu contraseña.' })} autoComplete="current-password" />
-              {errors.password && <small role="alert">{errors.password.message}</small>}
-            </label>
+              <input
+                type={mostrarPassword ? 'text' : 'password'}
+                placeholder="Contraseña"
+                aria-invalid={Boolean(errors.password) || undefined}
+                aria-describedby={errors.password ? 'login-error-password' : undefined}
+                {...register('password', { required: 'Ingresa tu contraseña.' })}
+                autoComplete="current-password"
+              />
+              {errors.password && <small id="login-error-password" role="alert">{errors.password.message}</small>}
+            </label><button type="button" className="passwordVisibilidad" aria-label={mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={mostrarPassword} onClick={() => setMostrarPassword(actual => !actual)} /></div>
             {error && <p role="alert" className="loginErrorGeneral">{error}</p>}
             <button className="loginEntrar" disabled={isSubmitting}>{isSubmitting ? 'Procesando…' : 'Entrar'}</button>
           </form>
           <span className="loginSeparador" aria-hidden="true" />
-          <p className="loginRegistro"><Enlace a="/registro" ir={ir}>¿Aún no tienes cuenta? Regístrate</Enlace></p>
+          <p className="loginRegistro"><Enlace a="/registro" ir={ir}><span>¿Aún no tienes cuenta?</span>{' '}<strong className="loginRegistroEscritorio">Regístrate</strong>{' '}<strong className="loginRegistroMovil">Crear cuenta</strong></Enlace></p>
+          <details className="loginModoMovil">
+            <summary>Opciones de acceso</summary>
+            <div role="group" aria-label="Perfil de acceso">
+              <button type="button" aria-pressed={perfil === 'ESTUDIANTE'} onClick={() => { reset(); setMensaje(''); setPerfil('ESTUDIANTE') }}>Estudiante</button>
+              <button type="button" aria-pressed={perfil === 'DOCENTE'} onClick={() => { reset(); setMensaje(''); setPerfil('DOCENTE') }}>Docente</button>
+            </div>
+          </details>
     </section>
   </MarcoAcceso>
 }
-function SinPermiso() { return <section className="panel centrado"><h1>Acceso no autorizado</h1><p>Esta sección requiere docencia aprobada o administración según corresponda.</p></section> }
-function ErrorPagina({ codigo, texto }: { codigo: string; texto: string }) { return <section className="panel centrado"><p className="etiqueta">ERROR {codigo}</p><h1>{texto}</h1><a href="/catalogo" className="boton">Volver al catálogo</a></section> }
+function SinPermiso({ ir }: { ir: (a: string) => void }) {
+  return <ErrorPagina codigo="403" ir={ir} />
+}
+function ErrorPagina({ codigo, ir }: { codigo: '403' | '404' | '500' | '504'; ir: (a: string) => void }) {
+  const escritorio = useEscritorioPublico()
+  const contenido = {
+    '403': {
+      icono: iconoError403,
+      titulo: 'Acceso restringido',
+      descripcion: 'No tienes permisos para entrar en esta sección. El rol docente debe estar aprobado.',
+      accion: 'Iniciar sesión',
+    },
+    '404': {
+      icono: iconoError404,
+      titulo: 'No encontramos esta página',
+      descripcion: 'Es posible que el enlace haya cambiado o que la página ya no exista.',
+      accion: 'Explorar catálogo',
+    },
+    '500': {
+      icono: iconoError500,
+      titulo: 'No pudimos completar la operación',
+      descripcion: 'Ocurrió un problema inesperado. Tus últimos cambios podrían no haberse guardado.',
+      accion: 'Ir al catálogo',
+    },
+    '504': {
+      icono: iconoError504,
+      titulo: 'La conexión tardó demasiado',
+      descripcion: 'El servidor no respondió a tiempo. Puedes volver a intentarlo más tarde.',
+      accion: 'Ver catálogo',
+    },
+  }[codigo]
+  if (escritorio) return <section className="panel centrado"><p className="etiqueta">ERROR {codigo}</p><h1>{contenido.titulo}</h1><Enlace a="/catalogo" ir={ir} className="boton">Volver al catálogo</Enlace></section>
+  return <section className="errorCanvas" aria-labelledby="errorTitulo">
+    <div className="errorDecoracion" aria-hidden="true">
+      <img className="errorCurvaSuperior" src={curvaErrorSuperior} alt="" />
+      <img className="errorCurvaIzquierda" src={curvaErrorIzquierda} alt="" />
+      <img className="errorCurvaDerecha" src={curvaErrorDerecha} alt="" />
+    </div>
+    <CabeceraPublica ir={ir} enlaces={[{ ruta: '/', etiqueta: 'Inicio' }, { ruta: '/catalogo', etiqueta: 'Explorar' }]} />
+    <div className="errorPanel">
+      <img src={contenido.icono} alt="" />
+      <p className="errorCodigo">ERROR {codigo}</p>
+      <h1 id="errorTitulo">{contenido.titulo}</h1>
+      <p className="errorDescripcion">{contenido.descripcion}</p>
+      <div className="errorAcciones">
+        <Enlace a={codigo === '403' ? '/perfil' : '/'} ir={ir} className="errorBotonInicio">{codigo === '403' ? 'Ir a mi perfil' : 'Volver al inicio'}</Enlace>
+        <Enlace a={codigo === '403' ? '/login' : '/catalogo'} ir={ir} className="errorBotonCatalogo">{contenido.accion}</Enlace>
+      </div>
+    </div>
+  </section>
+}

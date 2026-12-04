@@ -1,0 +1,32 @@
+.comoViewport { min-height: 100svh; background: linear-gradient(111deg, #070d29 0%, #171044 98%); }
+.comoCanvas { position: relative; min-height: 100svh; overflow: clip; isolation: isolate; color: #f5f7ff; font-family: AnatomixInter, Inter, system-ui, sans-serif; display: flex; flex-direction: column; justify-content: center; }
+.comoDecoracion { position: absolute; z-index: 0; top: 0; left: -8vw; width: 116vw; height: 100%; max-width: none; pointer-events: none; opacity: .7; }
+.comoDecoracionLuz { opacity: .9; }
+.comoCanvas::after { content: ''; position: absolute; z-index: 0; left: 50%; top: 52%; width: min(1160px, 92vw); height: 500px; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(157,66,255,.28), rgba(48,223,255,.12) 55%, transparent 75%); filter: blur(32px); pointer-events: none; }
+.comoVolver, .comoCta { position: absolute; z-index: 2; top: clamp(16px, 2.4vh, 28px); display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.comoVolver { left: clamp(16px, 2.5vw, 36px); border: 1px solid rgba(128,150,255,.38); color: #b9c2f5; background: rgba(8,15,44,.55); }
+.comoVolver:hover { color: #fff; border-color: #30dfff; }
+.comoCta { right: clamp(16px, 2.5vw, 36px); border: 1.5px solid rgba(48,223,255,.8); color: #fff; }
+.comoVolver:focus-visible, .comoCta:focus-visible { outline: 3px solid #30dfff; outline-offset: 3px; }
+.comoContenido { position: relative; z-index: 1; width: 100%; padding: clamp(58px, 7vh, 84px) clamp(16px, 3vw, 48px) clamp(28px, 4.5vh, 52px); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.comoContenido > * { animation: comoEntrada .7s ease both; }
+.comoContenido > :nth-child(2) { animation-delay: .06s; }
+.comoContenido > :nth-child(3) { animation-delay: .14s; }
+@keyframes comoEntrada { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.comoContenido h1 { margin: 0 0 6px; font-size: clamp(26px, 2.8vw, 40px); line-height: 1.12; font-weight: 700; background: linear-gradient(151deg, #e580ff 0%, #9d42ff 55%, #30dfff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.comoSubtitulo { margin: 0 0 clamp(16px, 2.4vh, 26px); color: #d6daf4; font-size: clamp(14px, 1.25vw, 19px); }
+.comoMarcoVideo { width: min(100%, calc((100svh - clamp(210px, 23svh, 240px)) * 16 / 9), 1520px); padding: 2px; border-radius: 18px; background: linear-gradient(135deg, rgba(185,78,245,.95), rgba(48,223,255,.95)); box-shadow: 0 0 28px rgba(176,71,255,.4), 0 0 56px rgba(48,223,255,.18); }
+.comoVideo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #05081c; border-radius: 16px; }
+.comoVideo:focus-visible { outline: 3px solid #30dfff; outline-offset: 4px; }
+@media (max-width: 760px) {
+  .comoCanvas { justify-content: center; }
+  .comoVolver, .comoCta { top: 14px; height: 36px; padding: 0 12px; font-size: 13px; gap: 6px; }
+  .comoVolver { left: 12px; }
+  .comoCta { right: 12px; }
+  .comoContenido { padding: 72px 14px 36px; }
+  .comoMarcoVideo { width: 100%; border-radius: 14px; }
+  .comoVideo { border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comoContenido > * { animation: none; }
+}

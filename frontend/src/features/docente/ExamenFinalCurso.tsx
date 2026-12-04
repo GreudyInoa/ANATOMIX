@@ -9,6 +9,7 @@ import {
   type Ref,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { CargaDiferida } from '../../components/CargaDiferida'
 import {
   api,
   ApiError,
@@ -1229,7 +1230,7 @@ export function ResumenExamenFinal({
 
   const cantidad = resumen.cantidadPreguntas ?? 0
   const textoPreguntas = resumen.cargando && resumen.cantidadPreguntas === null
-    ? 'Consultando…'
+    ? <CargaDiferida>Consultando…</CargaDiferida>
     : `${cantidad} ${cantidad === 1 ? 'cargada' : 'cargadas'}${resumen.puntajeTotal != null && cantidad > 0 ? ` · ${formatearPuntos(resumen.puntajeTotal)}` : ''}`
 
   const textoDuracion = resumen.tiempoLimiteMinutos != null

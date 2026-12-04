@@ -107,7 +107,7 @@ export function Redireccion({ destino, reemplazar }: { destino: string; reemplaz
   useEffect(() => {
     reemplazar(destino)
   }, [destino, reemplazar])
-  return <section className="panel" role="status">Abriendo la experiencia seleccionada…</section>
+  return null
 }
 
 export type ClasificacionRuta = {

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { borrarCsrf } from '../lib/api'
@@ -24,7 +24,10 @@ it('presenta el registro aprobado sin opciones de roles privilegiados', async ()
   expect(screen.getByLabelText('Correo electrónico')).toBeDefined()
   expect(screen.getByLabelText('Contraseña')).toBeDefined()
   expect(screen.getByLabelText('Confirmar contraseña')).toBeDefined()
-  expect(screen.getByText('Para solicitar rol docente, primero crea tu cuenta.')).toBeDefined()
+  const ayudaDocente = screen.getByText('Para solicitar rol docente, primero crea tu cuenta.')
+  fireEvent.click(ayudaDocente)
+  expect(ayudaDocente.closest('details')?.open).toBe(true)
+  expect(screen.getByText('Primero crea tu cuenta y luego solicita el acceso docente.')).toBeDefined()
   expect(screen.getByRole('link', { name: '¿Ya tienes cuenta? Inicia sesión' }).getAttribute('href')).toBe('/login')
   expect(screen.queryByRole('button', { name: 'Docente' })).toBeNull()
 })
@@ -105,8 +108,9 @@ it('presenta el login de Figma y cambia el perfil solo como preferencia visual',
 
   expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeDefined()
   expect(screen.getByRole('heading', { name: /Tu experiencia de anatomía, a tu ritmo/i })).toBeDefined()
-  const estudiante = screen.getByRole('button', { name: 'Estudiante / público' })
-  const docente = screen.getByRole('button', { name: 'Docente' })
+  const selector = document.querySelector('.loginPerfiles') as HTMLElement
+  const estudiante = within(selector).getByRole('button', { name: 'Estudiante / público' })
+  const docente = within(selector).getByRole('button', { name: 'Docente' })
   expect(estudiante.getAttribute('aria-pressed')).toBe('true')
   expect(docente.getAttribute('aria-pressed')).toBe('false')
 
@@ -123,7 +127,7 @@ it('limpia correo y clave al cambiar el acceso elegido', async () => {
   render(<App />)
   fireEvent.change(await screen.findByLabelText('Correo electrónico'), { target: { value: 'anterior@example.test' } })
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Clave-anterior-024' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Docente' }))
+  fireEvent.click(within(document.querySelector('.loginPerfiles') as HTMLElement).getByRole('button', { name: 'Docente' }))
   expect((screen.getByLabelText('Correo electrónico') as HTMLInputElement).value).toBe('')
   expect((screen.getByLabelText('Contraseña') as HTMLInputElement).value).toBe('')
 })
@@ -186,7 +190,7 @@ it('lleva una cuenta aprobada al inicio docente y permite elegir la experiencia 
   expect(location.pathname).toBe('/catalogo')
 })
 
-it('cierra la sesión hacia la portada, reemplaza el historial y limpia el contexto privado', async () => {
+it('cierra la sesión educativa hacia la portada y limpia solo el contexto privado', async () => {
   const sesion = { usuarioId: '00000000-0000-0000-0000-000000000034', nombre: 'Estudiante sintético', capacidades: ['ESTUDIANTE'] }
   const fetch = vi.fn()
     .mockResolvedValueOnce({ ok: true, status: 200, json: async () => sesion })
@@ -196,6 +200,9 @@ it('cierra la sesión hacia la portada, reemplaza el historial y limpia el conte
   vi.stubGlobal('fetch', fetch)
   sessionStorage.setItem('anatomix-experiencia', 'educativa')
   sessionStorage.setItem('anatomix-retorno', '/explorador/ojo')
+  sessionStorage.setItem('anatomix-curso-explorador', '{}')
+  sessionStorage.setItem('anatomix-apunte-contextual', '{}')
+  sessionStorage.setItem('preferencia-ajena', 'conservar')
   history.replaceState(null, '', '/perfil')
   const reemplazar = vi.spyOn(history, 'replaceState')
 
@@ -205,9 +212,18 @@ it('cierra la sesión hacia la portada, reemplaza el historial y limpia el conte
 
   await waitFor(() => expect(location.pathname).toBe('/'))
   expect(await screen.findByRole('heading', { name: /Explora el cuerpo humano/i })).toBeDefined()
-  expect(sessionStorage.length).toBe(0)
+  expect(sessionStorage.getItem('anatomix-experiencia')).toBeNull()
+  expect(sessionStorage.getItem('anatomix-retorno')).toBeNull()
+  expect(sessionStorage.getItem('anatomix-curso-explorador')).toBeNull()
+  expect(sessionStorage.getItem('anatomix-apunte-contextual')).toBeNull()
+  expect(sessionStorage.getItem('preferencia-ajena')).toBe('conservar')
   expect(reemplazar).toHaveBeenCalledWith(null, '', '/')
   expect(screen.queryByText('Sesión cerrada.')).toBeNull()
+  dispatchEvent(new CustomEvent('anatomix:sesion-expirada'))
+  expect(location.pathname).toBe('/')
+  history.pushState(null, '', '/explorador/ojo')
+  dispatchEvent(new PopStateEvent('popstate'))
+  expect(await screen.findByRole('heading', { name: 'Acceso requerido' })).toBeDefined()
 })
 
 it('conserva la sesión y explica el error si el backend rechaza el logout', async () => {
@@ -227,4 +243,68 @@ it('conserva la sesión y explica el error si el backend rechaza el logout', asy
   expect((await screen.findByRole('alert')).textContent).toContain('No se pudo cerrar la sesión.')
   expect(location.pathname).toBe('/perfil')
   expect(sessionStorage.getItem('anatomix-experiencia')).toBe('educativa')
+})
+
+it('envía a portada al cerrar una cuenta con roles docente y estudiante', async () => {
+  const sesion = { usuarioId: '00000000-0000-0000-0000-000000000036', nombre: 'Docente en experiencia educativa', capacidades: ['ESTUDIANTE', 'DOCENTE'] }
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => sesion })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...sesion, email: 'docente@example.test' }) })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) })
+    .mockResolvedValueOnce({ ok: true, status: 204 }))
+  sessionStorage.setItem('anatomix-experiencia', 'educativa')
+  history.replaceState(null, '', '/perfil')
+
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+  fireEvent.click(screen.getByRole('dialog', { name: '¿Cerrar sesión?' }).querySelector('.primario') as HTMLButtonElement)
+
+  await waitFor(() => expect(location.pathname).toBe('/'))
+  expect(screen.getByRole('heading', { name: /Explora el cuerpo humano/i })).toBeDefined()
+})
+
+it('mantiene abierto el diálogo estudiantil cuando falla el cierre de sesión', async () => {
+  const sesion = { usuarioId: '00000000-0000-0000-0000-000000000038', nombre: 'Estudiante sintético', capacidades: ['ESTUDIANTE'] }
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => sesion })
+    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) })
+    .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({ detail: 'No se pudo cerrar la sesión.' }) }))
+  sessionStorage.setItem('anatomix-experiencia', 'educativa')
+  history.replaceState(null, '', '/catalogo')
+
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Menú de cuenta' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
+  fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axBtnPeligro') as HTMLButtonElement)
+
+  expect((await screen.findByRole('alert')).textContent).toContain('No se pudo cerrar la sesión.')
+  expect(screen.getByRole('dialog', { name: 'Cerrar sesión' })).toBeDefined()
+  expect(screen.getByRole('button', { name: 'Menú de cuenta' })).toBeDefined()
+  expect(location.pathname).toBe('/catalogo')
+})
+
+it.each([
+  { experiencia: 'docente', ruta: '/docente/perfil', capacidades: ['ESTUDIANTE', 'DOCENTE'] },
+  { experiencia: 'educativa', ruta: '/admin/perfil', capacidades: ['ADMIN'] },
+])('conserva el destino actual de logout en $ruta', async ({ experiencia, ruta, capacidades }) => {
+  const sesion = { usuarioId: '00000000-0000-0000-0000-000000000037', nombre: 'Cuenta de prueba', capacidades }
+  vi.stubGlobal('fetch', vi.fn(async (entrada: RequestInfo | URL) => {
+    const path = String(entrada)
+    if (path === '/api/auth/me') return { ok: true, status: 200, json: async () => sesion }
+    if (path === '/api/auth/csrf') return { ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) }
+    if (path === '/api/auth/logout') return { ok: true, status: 204 }
+    if (path === '/api/me') return { ok: true, status: 200, json: async () => ({ ...sesion, email: 'cuenta@example.test' }) }
+    if (path === '/api/me/solicitud-docente') return { ok: true, status: 200, json: async () => ({ estado: 'APROBADA' }) }
+    if (path === '/api/admin/solicitudes-docente/resumen') return { ok: true, status: 200, json: async () => ({ pendientes: 0 }) }
+    return { ok: false, status: 404, json: async () => ({}) }
+  }))
+  sessionStorage.setItem('anatomix-experiencia', experiencia)
+  history.replaceState(null, '', ruta)
+
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+  fireEvent.click(screen.getByRole('dialog', { name: '¿Cerrar sesión?' }).querySelector('.primario, .adminBtn.peligro') as HTMLButtonElement)
+
+  await waitFor(() => expect(location.pathname).toBe('/'))
+  expect(await screen.findByRole('heading', { name: /Explora el cuerpo humano/i })).toBeDefined()
 })

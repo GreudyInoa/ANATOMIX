@@ -1,0 +1,26 @@
+.errorViewport { min-height: 100svh; background: #071126; }
+.errorCanvas { position: relative; isolation: isolate; min-height: 100svh; overflow: hidden; color: #f5f7ff; background: radial-gradient(ellipse at 49% 49%, #14234d 0%, #0a1534 70%); font-family: var(--ax-font-sans); }
+.errorDecoracion { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.errorDecoracion img { position: absolute; display: block; max-width: none; }
+.errorCurvaSuperior { top: 84px; left: 0; width: 100%; }
+.errorCurvaIzquierda { bottom: -20px; left: -80px; width: 620px; }
+.errorCurvaDerecha { bottom: -20px; right: -80px; width: 560px; }
+.errorCanvas .axCabeceraPublica { border: 0; box-shadow: none; }
+.errorPanel { display: flex; flex-direction: column; align-items: center; width: min(864px, calc(100% - 48px)); min-height: 614px; margin: 72px auto 40px; padding: 50px 48px 83px; border: 1.5px solid #a936ef; border-radius: 24px; background: linear-gradient(105deg, rgba(48, 32, 92, .9), rgba(29, 27, 70, .92)); box-shadow: 0 0 30px #a94afe22; text-align: center; }
+.errorPanel > img { width: 60px; height: 60px; object-fit: contain; }
+.errorCodigo { margin: 50px 0 0; color: #31d6ed; font-size: 16px; font-weight: 700; }
+.errorPanel h1 { margin: 44px 0 0; font-size: 36px; line-height: 1.2; }
+.errorDescripcion { width: min(600px, 100%); margin: 60px 0 0; color: #b7c3e2; font-size: 20px; line-height: 1.25; }
+.errorAcciones { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: min(620px, 100%); margin-top: auto; }
+.errorAcciones a { display: grid; place-items: center; min-height: 58px; border-radius: 9px; color: white; font-size: 17px; font-weight: 600; text-decoration: none; }
+.errorBotonInicio { border: 1.5px solid #31d6ed; background: #122c58; }
+.errorBotonCatalogo { border: 0; background: linear-gradient(100deg, #b944ef, #a22ce8); }
+@media (max-width: 720px) {
+  .errorCanvas .axCabeceraInterior { min-height: 80px; padding-inline: 24px; }
+  .errorCanvas .axCabeceraMenu { display: inline-flex; }
+  .errorPanel { min-height: min(620px, calc(100svh - 120px)); margin: 32px auto; padding: 42px 22px 30px; }
+  .errorPanel h1 { margin-top: 30px; font-size: clamp(25px, 7vw, 32px); }
+  .errorDescripcion { margin-top: 34px; font-size: 16px; }
+  .errorAcciones { grid-template-columns: 1fr; gap: 12px; margin-top: 48px; }
+  .errorAcciones a { min-height: 50px; font-size: 15px; }
+}

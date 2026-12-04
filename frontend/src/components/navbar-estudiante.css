@@ -1,16 +1,24 @@
 .estNavbar {
   position: relative;
-  z-index: 20;
+  z-index: var(--ax-z-header, 20);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 16px;
-  height: var(--anatomix-nav-altura);
-  padding-inline: var(--anatomix-nav-margen);
+  min-height: var(--anatomix-nav-altura);
+  padding: 8px var(--anatomix-nav-margen);
   background: linear-gradient(90deg, #080f2c 0%, #0b1335 55%, #121740 100%);
   border-bottom: 1px solid rgba(132, 114, 232, 0.2);
   box-shadow: 0 8px 24px rgba(5, 12, 34, 0.2);
-  font-family: AnatomixInter, Inter, system-ui, sans-serif;
+  font-family: var(--ax-font-sans, AnatomixInter, Inter, system-ui, sans-serif);
+}
+
+.estNavInicio {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  min-width: 0;
 }
 
 .estNavEnlaces {
@@ -117,6 +125,8 @@
 .estPerfilBtn {
   width: var(--anatomix-nav-logo);
   height: var(--anatomix-nav-logo);
+  min-width: var(--ax-touch-min, 44px);
+  min-height: var(--ax-touch-min, 44px);
   flex: none;
 }
 
@@ -182,13 +192,13 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 36px;
+  min-height: var(--ax-touch-min, 44px);
   padding: 0 10px;
   border: 0;
   border-radius: 9px;
   background: transparent;
   color: #dfe6ff;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -345,19 +355,40 @@
 @media (max-width: 900px) {
   .estNavbar {
     grid-template-columns: 1fr auto;
-    height: auto;
     min-height: var(--anatomix-nav-altura);
-    padding: 10px 20px;
+    padding: 8px 18px;
+    gap: 6px 12px;
   }
   .estNavEnlaces {
     grid-column: 1 / -1;
     grid-row: 2;
     justify-content: flex-start;
-    height: 38px;
+    min-height: var(--ax-touch-min, 44px);
     gap: 20px;
+    border-top: 1px solid rgba(132, 114, 232, 0.14);
   }
   .estNavCuenta {
     grid-column: 2;
     grid-row: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .estNavbar {
+    padding: 8px 14px;
+  }
+  .estNavbar .estNavHamburguesa {
+    display: inline-flex;
+  }
+  .estNavEnlaces {
+    display: none;
+  }
+  .estNavbar .catalogoMarca {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .estNavbar .catalogoMarca img {
+    width: 32px;
+    height: 32px;
   }
 }
