@@ -156,7 +156,7 @@ it('conserva el modo docente y redirige una URL educativa sin cambiar la experie
 
   await waitFor(() => expect(location.pathname).toBe('/docente/solicitud'))
   expect(sessionStorage.getItem('anatomix-experiencia')).toBe('docente')
-  expect(await screen.findByRole('heading', { name: 'Solicitud de acceso docente' })).toBeDefined()
+  expect(await screen.findByRole('heading', { name: 'Mi solicitud' })).toBeDefined()
 })
 
 it('impide volver a portada, login o registro con una sesión educativa', async () => {
@@ -176,11 +176,15 @@ it('impide volver a portada, login o registro con una sesión educativa', async 
 it('lleva una cuenta aprobada al inicio docente y permite elegir la experiencia educativa', async () => {
   const sesionDocente = { usuarioId: '00000000-0000-0000-0000-000000000033', nombre: 'Docente sintético', capacidades: ['ESTUDIANTE', 'DOCENTE'] }
   sessionStorage.setItem('anatomix-experiencia', 'docente')
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => sesionDocente }))
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () =>
+    url.startsWith('/api/docente/cursos?') || url.startsWith('/api/docente/actividades?')
+      ? { items: [], page: 0, size: 3, totalElements: 0, totalPages: 0 }
+      : url.startsWith('/api/docente/estudiantes?') ? { resumen: { estudiantesUnicos: 0 }, items: [] } : sesionDocente,
+  })))
   history.replaceState(null, '', '/catalogo')
   const vistaDocente = render(<App />)
   await waitFor(() => expect(location.pathname).toBe('/docente'))
-  expect(await screen.findByRole('heading', { name: 'Vista general' })).toBeDefined()
+  expect(await screen.findByRole('heading', { name: 'Inicio' })).toBeDefined()
   vistaDocente.unmount()
 
   sessionStorage.setItem('anatomix-experiencia', 'educativa')
@@ -302,8 +306,14 @@ it.each([
   history.replaceState(null, '', ruta)
 
   render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
-  fireEvent.click(screen.getByRole('dialog', { name: '¿Cerrar sesión?' }).querySelector('.primario, .adminBtn.peligro') as HTMLButtonElement)
+  if (ruta === '/docente/perfil') {
+    fireEvent.click(await screen.findByRole('button', { name: 'Menú de cuenta docente' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
+    fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.cursosPeligro') as HTMLButtonElement)
+  } else {
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    fireEvent.click(screen.getByRole('dialog', { name: '¿Cerrar sesión?' }).querySelector('.primario, .adminBtn.peligro') as HTMLButtonElement)
+  }
 
   await waitFor(() => expect(location.pathname).toBe('/'))
   expect(await screen.findByRole('heading', { name: /Explora el cuerpo humano/i })).toBeDefined()

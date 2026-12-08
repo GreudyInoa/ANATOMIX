@@ -87,7 +87,7 @@ describe('FichasAsignadasSeccion · paginación real y CRUD', () => {
     expect(await screen.findByText('Ficha Activa Página 2')).toBeDefined()
     expect(screen.getByText('Página 2 de 2 (11 fichas)')).toBeDefined()
 
-    fireEvent.click(screen.getByRole('tab', { name: /Papelera de fichas/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Papelera/i }))
     expect(await screen.findByText('Ficha Eliminada 1')).toBeDefined()
     const navPapelera = screen.getByRole('navigation', { name: 'Paginación de papelera de fichas' })
     fireEvent.click(within(navPapelera).getByRole('button', { name: 'Siguiente' }))
@@ -168,8 +168,8 @@ describe('FichasAsignadasSeccion · paginación real y CRUD', () => {
     expect(await screen.findByText('Última Ficha Página 2')).toBeDefined()
 
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
-    const confirmacion = screen.getByRole('region', { name: 'Confirmar eliminación lógica de ficha' })
-    fireEvent.click(within(confirmacion).getByRole('button', { name: /Enviar a papelera|Eliminar/i }))
+    const confirmacion = await screen.findByRole('dialog')
+    fireEvent.click(within(confirmacion).getByRole('button', { name: 'Eliminar ficha' }))
 
     await waitFor(() => expect(screen.getByText('Ficha Página 1')).toBeDefined())
     expect(screen.queryByText('Última Ficha Página 2')).toBeNull()
@@ -194,9 +194,9 @@ describe('FichasAsignadasSeccion · paginación real y CRUD', () => {
       />,
     )
 
-    expect(await screen.findByText('Sin fichas asignadas')).toBeDefined()
-    fireEvent.click(screen.getByRole('tab', { name: /Papelera de fichas/i }))
-    expect(await screen.findByText('Papelera de fichas vacía')).toBeDefined()
+    expect(await screen.findByText('Sin material asignado.')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: /Papelera/i }))
+    expect(await screen.findByText('Papelera vacía.')).toBeDefined()
 
     cleanup()
     const fetchError = vi.fn(async (input: RequestInfo | URL) => {

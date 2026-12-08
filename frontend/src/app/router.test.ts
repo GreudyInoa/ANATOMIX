@@ -21,6 +21,8 @@ describe('router y guardas de experiencia', () => {
   })
 
   it('separa experiencia educativa, docente y administrativa sin mezclar espacios', () => {
+    expect(clasificarRuta('/docente/cursos/nuevo').esRutaEspacioDocente).toBe(true)
+    expect(resolverDestinoIncompatible('/docente/cursos/nuevo', clasificarRuta('/docente/cursos/nuevo'), docente, 'docente')).toBeNull()
     expect(resolverDestinoIncompatible('/catalogo', clasificarRuta('/catalogo'), null, null)).toBeNull()
 
     expect(resolverDestinoIncompatible('/', clasificarRuta('/'), estudiante, 'educativa')).toBe('/catalogo')

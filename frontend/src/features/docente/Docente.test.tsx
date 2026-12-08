@@ -27,13 +27,13 @@ it('limita una cuenta sin aprobación al proceso de solicitud docente', async ()
   render(<App />)
 
   expect(await screen.findByRole('heading', { name: 'Solicita acceso docente' }, { timeout: 5000 })).toBeDefined()
-  expect(screen.getByRole('button', { name: /Mis cursos.*bloqueado/i }).hasAttribute('disabled')).toBe(false)
-  expect(screen.getByRole('button', { name: /Actividades.*bloqueado/i }).hasAttribute('disabled')).toBe(false)
+  expect(screen.getByRole('button', { name: /Cursos.*bloqueado/i }).hasAttribute('disabled')).toBe(false)
+  expect(screen.getByRole('button', { name: /Mi biblioteca.*bloqueado/i }).hasAttribute('disabled')).toBe(false)
   expect(fetch.mock.calls.some(([ruta]) => String(ruta).startsWith('/api/docente/actividades'))).toBe(false)
   expect(fetch.mock.calls.some(([ruta]) => String(ruta).startsWith('/api/docente/cursos'))).toBe(false)
 
   fireEvent.click(screen.getByRole('button', { name: 'Solicitar acceso docente' }))
-  expect(await screen.findByRole('heading', { name: 'Solicitud de acceso docente' })).toBeDefined()
+  expect(await screen.findByRole('heading', { name: 'Mi solicitud' })).toBeDefined()
   expect(location.pathname).toBe('/docente/solicitud')
 })
 
@@ -51,10 +51,10 @@ it('muestra una solicitud pendiente con los datos realmente persistidos', async 
 
   render(<App />)
 
-  expect(await screen.findByRole('heading', { name: 'Solicitud en revisión' })).toBeDefined()
+  expect(await screen.findByRole('heading', { name: 'Mi solicitud' })).toBeDefined()
   expect(screen.getByText('Liceo de prueba')).toBeDefined()
   expect(screen.getByText('docencia@example.test')).toBeDefined()
-  expect(screen.getAllByText('Pendiente')).toHaveLength(2)
+  expect(screen.getAllByText('Pendiente')).toHaveLength(1)
 })
 
 it('mantiene el estado AccesoNoVigente si la solicitud está aprobada pero el rol docente no está vigente', async () => {
@@ -77,7 +77,7 @@ it('mantiene el estado AccesoNoVigente si la solicitud está aprobada pero el ro
   expect(fetch.mock.calls.some(([ruta]) => String(ruta).startsWith('/api/docente/actividades'))).toBe(false)
 
   fireEvent.click(screen.getByRole('button', { name: 'Ir a Mi solicitud' }))
-  expect(await screen.findByRole('heading', { name: 'Aprobación registrada, acceso no disponible' })).toBeDefined()
+  expect(await screen.findByText('Aprobada sin rol vigente')).toBeDefined()
   expect(location.pathname).toBe('/docente/solicitud')
 })
 
@@ -106,7 +106,7 @@ it('envía la solicitud integrada como multipart con PNG de hasta 2 MB', async (
   fireEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }))
 
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4))
-  expect(await screen.findByRole('heading', { name: 'Solicitud en revisión' })).toBeDefined()
+  expect(await screen.findByText('Pendiente')).toBeDefined()
   expect((fetch.mock.calls[3]?.[1] as RequestInit).body).toBeInstanceOf(FormData)
 })
 

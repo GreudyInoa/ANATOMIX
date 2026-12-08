@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { borrarCsrf } from '../../lib/api'
 import type {
@@ -123,6 +123,49 @@ afterEach(() => {
 })
 
 describe('EvaluacionRunner', () => {
+  it('serializa guardados y entrega la respuesta más reciente sin duplicar la entrega', async () => {
+    const ahora = new Date().toISOString()
+    let resolverPrimerGuardado: (() => void) | null = null
+    const primerGuardado = new Promise<void>(resolve => { resolverPrimerGuardado = resolve })
+    const guardados: { version: number; opcionIds: string[] }[] = []
+    let entregas = 0
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/csrf')) return { ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'tok' }) }
+      if (url.endsWith('/resumen')) return { ok: true, status: 200, json: async () => crearResumen(true, ahora) }
+      if (url.endsWith('/intentos/iniciar')) return { ok: true, status: 200, json: async () => crearIntentoActivo(ahora, null) }
+      if (url.endsWith('/respuestas')) {
+        const body = JSON.parse(String(init?.body)) as { version: number; respuestas: { opcionIds: string[] }[] }
+        guardados.push({ version: body.version, opcionIds: body.respuestas[0].opcionIds })
+        if (guardados.length === 1) await primerGuardado
+        return { ok: true, status: 200, json: async () => ({ intentoId: INTENTO_ID, version: body.version + 1, guardadoEn: ahora, ahoraServidor: ahora, preguntasRespondidas: 1 }) }
+      }
+      if (url.endsWith('/entregar')) {
+        entregas += 1
+        const body = JSON.parse(String(init?.body)) as { version: number; respuestas: { opcionIds: string[] }[] }
+        expect(body).toMatchObject({ version: 3, respuestas: [{ opcionIds: [OPCION_B] }] })
+        return { ok: true, status: 200, json: async () => crearResultado(ahora) }
+      }
+      throw new Error(`URL inesperada: ${url}`)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<EvaluacionRunner modo="publica" actividadId={ACT_ID} ir={vi.fn()} />)
+    fireEvent.click(await screen.findByText('Iris'))
+    await waitFor(() => expect(guardados).toHaveLength(1))
+    fireEvent.click(screen.getByText('Córnea'))
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar actividad' }))
+    await act(async () => { resolverPrimerGuardado?.() })
+    await waitFor(() => expect(guardados).toHaveLength(2))
+    expect(guardados).toEqual([
+      { version: 1, opcionIds: [OPCION_A] },
+      { version: 2, opcionIds: [OPCION_B] },
+    ])
+    const entregar = await screen.findByRole('button', { name: 'Entregar ahora' })
+    fireEvent.click(entregar)
+    fireEvent.click(entregar)
+    await waitFor(() => expect(entregas).toBe(1))
+  })
+
   it('sincroniza seleccionesRef al responder y envía la respuesta más reciente al entregar', async () => {
     const ahora = new Date().toISOString()
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
