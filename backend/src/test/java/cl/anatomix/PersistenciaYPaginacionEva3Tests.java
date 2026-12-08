@@ -675,7 +675,7 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
     }
 
     @Test
-    void migracionV16CompatibleDesdeV15IndicesValidosVistaSinDuplicadosYSoloLectura() {
+    void migracionesV16YV17CompatiblesDesdeV15PreservanCursoAnterior() {
         String esquema = "prueba_upgrade_v15_v16";
         sql.execute("drop schema if exists " + esquema + " cascade");
         sql.execute("create schema " + esquema);
@@ -699,6 +699,9 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
 
             sql.update("insert into " + esquema + ".usuario(id, email_normalizado, nombre, password_hash, estado) values (?, 'admin@v15.test', 'Admin V15', '$2a$10$hashsinteticov15', 'ACTIVO')", usrAdmin);
             sql.update("insert into " + esquema + ".usuario(id, email_normalizado, nombre, password_hash, estado) values (?, 'est@v15.test', 'Est V15', '$2a$10$hashsinteticov15', 'ACTIVO')", usrEst);
+            UUID cursoLegado = UUID.randomUUID();
+            sql.update("insert into " + esquema + ".curso(id, docente_usuario_id, nombre, descripcion, estado, creado_en, actualizado_en, actualizado_por) values (?, ?, 'Curso V15', 'Curso anterior', 'BORRADOR', ?, ?, ?)",
+                    cursoLegado, usrAdmin, ahora, ahora, usrAdmin);
             sql.update("insert into " + esquema + ".perfil_estudiante(usuario_id) values (?)", usrEst);
 
             sql.update("insert into " + esquema + ".solicitud_docente(id, solicitante_id, institucion, motivo, correo_institucional, estado, creado_en, decidido_por, decidido_en, motivo_decision, version) values (?, ?, 'Institución A', 'Motivo', 'a@v15.test', 'APROBADA', ?, ?, ?, 'Ok', 1)",
@@ -721,7 +724,9 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                     .locations("classpath:db/migration")
                     .load()
                     .migrate();
-            assertThat(resultadoV16.migrationsExecuted).isEqualTo(1);
+            assertThat(resultadoV16.migrationsExecuted).isEqualTo(7);
+            assertThat(sql.queryForObject("select version_regla_educativa from " + esquema + ".curso where id = ?",
+                    Integer.class, cursoLegado)).isEqualTo(1);
 
             // 4. Comprobar integridad y validez de los 6 índices añadidos en V16.
             List<String> indicesValidos = sql.queryForList("""
@@ -817,6 +822,7 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                 "seleccionesAnatomicas", List.of(),
                 "version", 0)), 201);
         UUID cursoId = UUID.fromString(curso.required("id").asText());
+        sql.update("update curso set version_regla_educativa = 1 where id = ?", cursoId);
         docente.sesion().json(docente.sesion().cambiar("PATCH", "/api/docente/cursos/" + cursoId + "/estado",
                 Map.of("estado", "PUBLICADO", "version", 0)), 200);
         return cursoId;

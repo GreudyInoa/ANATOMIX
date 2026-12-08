@@ -102,6 +102,7 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
                 "seleccionesAnatomicas", List.of(),
                 "version", 0)), 201);
         UUID cursoAId = UUID.fromString(cursoA.required("id").asText());
+        sql.update("update curso set version_regla_educativa = 1 where id = ?", cursoAId);
 
         // Actividad 1 (orden 0): 10 pts VF + 5 pts Alternativas simple = 15 pts
         JsonNode act1 = docente.sesion().json(docente.sesion().post("/api/docente/cursos/" + cursoAId + "/practicas", Map.of(
@@ -187,6 +188,7 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
                 "seleccionesAnatomicas", List.of(),
                 "version", 0)), 201);
         UUID cursoBId = UUID.fromString(cursoB.required("id").asText());
+        sql.update("update curso set version_regla_educativa = 1 where id = ?", cursoBId);
         docente.sesion().json(docente.sesion().post("/api/docente/cursos/" + cursoBId + "/practicas/asociar",
                 Map.of("actividadIds", List.of(act1Id))), 201);
         docente.sesion().json(docente.sesion().cambiar("PATCH", "/api/docente/cursos/" + cursoBId + "/estado",

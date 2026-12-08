@@ -214,7 +214,7 @@ class SemillaDemoEva3Tests {
         assertThat(actividadesDocente.required("totalElements").asLong()).isEqualTo(3);
 
         JsonNode examenDocente = docente.json(docente.get("/api/docente/cursos/" + cursoPubId + "/examen"), 200);
-        assertThat(examenDocente.required("cantidadPreguntas").asInt()).isEqualTo(4);
+        assertThat(examenDocente.required("cantidadPreguntas").asInt()).isEqualTo(20);
 
         JsonNode participantes = docente.json(docente.get("/api/docente/cursos/" + cursoPubId + "/participantes"), 200);
         assertThat(participantes.required("items").size()).isEqualTo(1);
@@ -236,7 +236,7 @@ class SemillaDemoEva3Tests {
         assertThat(inscripcionesEst1.required("totalElements").asLong()).isEqualTo(1);
 
         JsonNode practicaEst1 = est1.json(est1.get("/api/me/cursos/" + cursoPubId + "/practica/resumen"), 200);
-        assertThat(practicaEst1.required("totalPreguntas").asInt()).isEqualTo(6);
+        assertThat(practicaEst1.required("totalPreguntas").asInt()).isEqualTo(3);
         assertThat(practicaEst1.required("cantidadIntentos").asInt()).isEqualTo(1);
 
         JsonNode examenEst1 = est1.json(est1.get("/api/me/cursos/" + cursoPubId + "/examen/resumen"), 200);

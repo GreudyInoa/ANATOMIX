@@ -2,6 +2,7 @@ package cl.anatomix;
 
 import cl.anatomix.dto.ActividadIn;
 import cl.anatomix.dto.ApunteIn;
+import cl.anatomix.dto.AsociarPracticasIn;
 import cl.anatomix.dto.CursoIn;
 import cl.anatomix.dto.ExamenConfigIn;
 import cl.anatomix.dto.FichaAsignadaDtos;
@@ -23,6 +24,7 @@ import cl.anatomix.service.EvaluacionIntentoService;
 import cl.anatomix.service.ExamenCursoService;
 import cl.anatomix.service.FichaAsignadaService;
 import cl.anatomix.service.IdentidadService;
+import cl.anatomix.service.PracticaCursoService;
 import cl.anatomix.service.PracticaUnificadaService;
 import cl.anatomix.service.ProvisionAdminService;
 import cl.anatomix.service.SemillaDemoService;
@@ -92,6 +94,7 @@ class SemillaDemoRecuperacionParcialEva3Tests {
     @Autowired SolicitudDocenteService solicitudDocenteService;
     @Autowired CursoService cursoService;
     @Autowired ActividadService actividadService;
+    @Autowired PracticaCursoService practicaCursoService;
     @Autowired ExamenCursoService examenCursoService;
     @Autowired AdminActividadService adminActividadService;
     @Autowired ApuntePersonalService apuntePersonalService;
@@ -159,8 +162,8 @@ class SemillaDemoRecuperacionParcialEva3Tests {
                 List.of(new CursoIn.SeleccionAnatomica(modelo.getId(), List.of(porMesh.get("cornea")))),
                 0L));
 
-        // Actividad docente QUIZ creada pero sin publicar.
-        actividadService.crear(docenteId, new ActividadIn(
+        // Actividad docente QUIZ creada pero sin publicar, asociada al curso borrador.
+        var actQuizCreada = actividadService.crear(docenteId, new ActividadIn(
                 SemillaDemoServiceImpl.ACT_DOCENTE_QUIZ,
                 "Actividad interrumpida en borrador.",
                 Actividad.PRACTICA_QUIZ,
@@ -176,6 +179,8 @@ class SemillaDemoRecuperacionParcialEva3Tests {
                         List.of(
                                 new ActividadIn.OpcionIn("Córnea", true),
                                 new ActividadIn.OpcionIn("Esclerótica", false))))));
+        practicaCursoService.asociarExistentes(docenteId, cursoPubBorrador.id(),
+                new AsociarPracticasIn(List.of(actQuizCreada.id())));
 
         // Examen final interrumpido con solo 2 de las 4 preguntas.
         var exCfg = examenCursoService.guardarConfiguracion(docenteId, cursoPubBorrador.id(), new ExamenConfigIn(
@@ -233,7 +238,7 @@ class SemillaDemoRecuperacionParcialEva3Tests {
         assertThat(recuperadaA.cuentas()).hasSize(5);
         assertThat(cursoService.detalle(docenteId, cursoPubBorrador.id()).estado()).isEqualTo("PUBLICADO");
         assertThat(cursoService.papelera(docenteId, "", PageRequest.of(0, 10)).totalElements()).isEqualTo(1);
-        assertThat(examenCursoService.obtener(docenteId, cursoPubBorrador.id()).cantidadPreguntas()).isEqualTo(4);
+        assertThat(examenCursoService.obtener(docenteId, cursoPubBorrador.id()).cantidadPreguntas()).isEqualTo(20);
         assertThat(apuntePersonalService.listar(est1Id, "", "", true, PageRequest.of(0, 10)).totalElements()).isEqualTo(1);
 
         // Fase B: simular interrupción a mitad de intentos (INICIADO sin entregar) y transiciones de fichas asignadas.

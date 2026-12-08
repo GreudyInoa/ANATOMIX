@@ -250,8 +250,8 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
                 }
             }
         }
-        assertThat(totalOperaciones).isEqualTo(131);
-        assertThat(paths.size()).isEqualTo(104);
+        assertThat(totalOperaciones).isEqualTo(140);
+        assertThat(paths.size()).isEqualTo(112);
 
         // Compatibilidad OpenAPI de los nuevos campos en el endpoint de entrega directa de actividades.
         JsonNode respuestaInProps = schemas.path("RespuestaIn").path("properties");
@@ -393,8 +393,8 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
             }
         }
 
-        assertThat(totalOperaciones).isEqualTo(131);
-        assertThat(paths.size()).isEqualTo(104);
+        assertThat(totalOperaciones).isEqualTo(140);
+        assertThat(paths.size()).isEqualTo(112);
 
         // Compatibilidad OpenAPI de los nuevos campos en el endpoint de entrega directa de actividades.
         JsonNode respuestaInProps = schemas.path("RespuestaIn").path("properties");

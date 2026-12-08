@@ -90,6 +90,7 @@ class AuditoriaSeguridadIntegridadEva3Tests extends PruebasHttp {
                 "seleccionesAnatomicas", List.of(),
                 "version", 0)), 201);
         UUID cursoId = UUID.fromString(curso.required("id").asText());
+        sql.update("update curso set version_regla_educativa = 1 where id = ?", cursoId);
         docente.sesion().json(docente.sesion().cambiar("PATCH", "/api/docente/cursos/" + cursoId + "/estado",
                 Map.of("estado", "PUBLICADO", "version", 0)), 200);
         return cursoId;
@@ -152,17 +153,17 @@ class AuditoriaSeguridadIntegridadEva3Tests extends PruebasHttp {
         String opCornea = pMult.path("opciones").get(0).required("id").asText();
         String opCristalino = pMult.path("opciones").get(1).required("id").asText();
 
-        // Regresión anti-exploit: marcar solo 1 de 2 correctas en selección múltiple NO otorga puntaje.
+        // Puntuación parcial proporcional (política 2): marcar 1 de 2 correctas en 4 pts otorga 2.00 pts (sin marcarla como exacta).
         JsonNode intentoParcial = estParcial.sesion().json(estParcial.sesion().post(
                 "/api/actividades/" + actividadId + "/intentos",
                 Map.of("respuestas", List.of(
                         Map.of("preguntaId", idVf, "opcionId", opVerdadero),
                         Map.of("preguntaId", idMult, "opcionId", opCornea)))), 201);
-        assertThat(intentoParcial.required("puntaje").decimalValue()).isEqualByComparingTo("2.00");
+        assertThat(intentoParcial.required("puntaje").decimalValue()).isEqualByComparingTo("4.00");
         assertThat(intentoParcial.required("maximo").decimalValue()).isEqualByComparingTo("6.00");
         assertThat(intentoParcial.path("respuestas").get(0).path("correcta").asBoolean()).isTrue();
         assertThat(intentoParcial.path("respuestas").get(1).path("correcta").asBoolean()).isFalse();
-        assertThat(intentoParcial.path("respuestas").get(1).path("puntos").decimalValue()).isEqualByComparingTo("0.00");
+        assertThat(intentoParcial.path("respuestas").get(1).path("puntos").decimalValue()).isEqualByComparingTo("2.00");
         assertThat(intentoParcial.path("respuestas").get(1).path("opcionesCorrectasIds"))
                 .extracting(JsonNode::asText)
                 .containsExactly(opCornea, opCristalino);

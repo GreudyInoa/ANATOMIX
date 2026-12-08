@@ -129,6 +129,7 @@ class RollbackLimitesTransaccionalesEva3Tests extends PruebasHttp {
                 "seleccionesAnatomicas", List.of(),
                 "version", 0)), 201);
         UUID cursoId = UUID.fromString(curso.required("id").asText());
+        sql.update("update curso set version_regla_educativa = 1 where id = ?", cursoId);
         docente.sesion().json(docente.sesion().cambiar("PATCH", "/api/docente/cursos/" + cursoId + "/estado",
                 Map.of("estado", "PUBLICADO", "version", 0)), 200);
 

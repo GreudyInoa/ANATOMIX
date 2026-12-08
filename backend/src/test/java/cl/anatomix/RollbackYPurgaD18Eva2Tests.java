@@ -53,7 +53,8 @@ class RollbackYPurgaD18Eva2Tests extends PruebasHttp {
                                 Map.of("texto", "Pupila", "correcta", false)))))), 201);
         UUID actividadId = UUID.fromString(actividadCompartida.required("id").asText());
 
-        // 2. Curso 1 (vencido > 168 h), Curso 2 (no vencido < 168 h) y Curso 3 (restaurado).
+        // 2. Curso protegido con estudiante + Curso 1 (vencido > 168 h), Curso 2 (no vencido < 168 h) y Curso 3 (restaurado).
+        UUID cursoProtegidoId = crearYPublicarCurso(docente, "Curso Protegido Con Estudiante");
         UUID cursoVencidoId = crearYPublicarCurso(docente, "Curso Vencido D18");
         UUID cursoVigentePapeleraId = crearYPublicarCurso(docente, "Curso Reciente Papelera");
         UUID cursoRestauradoId = crearYPublicarCurso(docente, "Curso Restaurado D18");
@@ -61,17 +62,17 @@ class RollbackYPurgaD18Eva2Tests extends PruebasHttp {
         docente.sesion().json(docente.sesion().post("/api/docente/cursos/" + cursoVencidoId + "/practicas/asociar",
                 Map.of("actividadIds", List.of(actividadId))), 201);
 
-        String codigoVencido = docente.sesion().json(
-                docente.sesion().get("/api/docente/cursos/" + cursoVencidoId + "/invitacion"), 200)
+        String codigoProtegido = docente.sesion().json(
+                docente.sesion().get("/api/docente/cursos/" + cursoProtegidoId + "/invitacion"), 200)
                 .required("codigo").asText();
-        UUID inscripcionVencidoId = UUID.fromString(estudiante.sesion().json(
-                estudiante.sesion().post("/api/me/inscripciones", Map.of("codigo", codigoVencido)), 201)
+        UUID inscripcionProtegidaId = UUID.fromString(estudiante.sesion().json(
+                estudiante.sesion().post("/api/me/inscripciones", Map.of("codigo", codigoProtegido)), 201)
                 .required("inscripcionId").asText());
 
         // 3. Prueba de ROLLBACK REAL: operación compuesta falla tras crear FichaAsignada + Auditoría -> 0 filas parciales.
         String tituloRollback = "Ficha que debe revertirse por rollback";
         assertThatThrownBy(() -> txTemplate.executeWithoutResult(status -> {
-            fichaService.crear(docente.id(), inscripcionVencidoId, new FichaAsignadaCrearIn(
+            fichaService.crear(docente.id(), inscripcionProtegidaId, new FichaAsignadaCrearIn(
                     tituloRollback,
                     "<p>Contenido válido para comprobar atomicidad transaccional completa.</p>",
                     unidadOjoId,
@@ -83,22 +84,33 @@ class RollbackYPurgaD18Eva2Tests extends PruebasHttp {
         Integer recursosParciales = sql.queryForObject(
                 "select count(*) from recurso_educativo where titulo = ?", Integer.class, tituloRollback);
         Integer fichasParciales = sql.queryForObject(
-                "select count(*) from ficha_asignada where inscripcion_id = ?", Integer.class, inscripcionVencidoId);
+                "select count(*) from ficha_asignada where inscripcion_id = ?", Integer.class, inscripcionProtegidaId);
         Integer auditoriasParciales = sql.queryForObject(
-                "select count(*) from auditoria_ficha_asignada where curso_id = ?", Integer.class, cursoVencidoId);
+                "select count(*) from auditoria_ficha_asignada where curso_id = ?", Integer.class, cursoProtegidoId);
         assertThat(recursosParciales).isZero();
         assertThat(fichasParciales).isZero();
         assertThat(auditoriasParciales).isZero();
 
-        // 4. Crear ficha real válida en Curso 1 (exclusiva del curso, debe purgarse con D18).
-        JsonNode fichaExclusiva = docente.sesion().json(docente.sesion().post(
-                "/api/docente/estudiantes/" + inscripcionVencidoId + "/fichas", Map.of(
-                        "titulo", "Ficha exclusiva del curso vencido",
-                        "contenido", "<p>Material de apoyo exclusivo del curso a purgar.</p>",
+        // 4. Curso con estudiante inscrito queda protegido contra envío a papelera (079.7.1 -> 409 Conflict).
+        JsonNode fichaProtegida = docente.sesion().json(docente.sesion().post(
+                "/api/docente/estudiantes/" + inscripcionProtegidaId + "/fichas", Map.of(
+                        "titulo", "Ficha en curso protegido",
+                        "contenido", "<p>Material de apoyo de un curso con historial académico.</p>",
                         "publicar", true)), 201);
-        UUID fichaExclusivaId = UUID.fromString(fichaExclusiva.required("id").asText());
+        UUID fichaProtegidaId = UUID.fromString(fichaProtegida.required("id").asText());
+        var respProtegido = docente.sesion().cambiar("DELETE", "/api/docente/cursos/" + cursoProtegidoId + "?version=1", Map.of());
+        assertThat(respProtegido.statusCode()).isEqualTo(409);
 
-        // 5. Enviar los 3 cursos a papelera; restaurar Curso 3; envejecer solo Curso 1 (> 168 h).
+        // Recurso exclusivo (video) en Curso 1 elegible para papelera y purga D18.
+        JsonNode videoExclusivo = docente.sesion().json(docente.sesion().post(
+                "/api/docente/cursos/" + cursoVencidoId + "/recursos/videos", Map.of(
+                        "titulo", "Video exclusivo del curso vencido",
+                        "descripcion", "Recurso exclusivo a purgar con D18.",
+                        "urlYoutube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                        "version", 0)), 201);
+        UUID videoExclusivoId = UUID.fromString(videoExclusivo.required("id").asText());
+
+        // 5. Enviar los 3 cursos sin historial a papelera; restaurar Curso 3; envejecer solo Curso 1 (> 168 h).
         enviarAPapelera(docente, cursoVencidoId);
         enviarAPapelera(docente, cursoVigentePapeleraId);
         enviarAPapelera(docente, cursoRestauradoId);
@@ -119,18 +131,20 @@ class RollbackYPurgaD18Eva2Tests extends PruebasHttp {
         var resultadoVencido = purgaService.purgarCursoSiVencido(cursoVencidoId, corte);
         assertThat(resultadoVencido.purgado()).isTrue();
 
-        // Reintento idempotente sobre el mismo ID y sobre curso no vencido / restaurado -> no purga nada.
+        // Reintento idempotente sobre el mismo ID y sobre curso no vencido / restaurado / protegido -> no purga nada.
         assertThat(purgaService.purgarCursoSiVencido(cursoVencidoId, corte).purgado()).isFalse();
         assertThat(purgaService.purgarCursoSiVencido(cursoVigentePapeleraId, corte).purgado()).isFalse();
         assertThat(purgaService.purgarCursoSiVencido(cursoRestauradoId, corte).purgado()).isFalse();
+        assertThat(purgaService.purgarCursoSiVencido(cursoProtegidoId, corte).purgado()).isFalse();
 
         // 7. Verificaciones físicas D18:
         assertThat(sql.queryForObject("select count(*) from curso where id = ?", Integer.class, cursoVencidoId)).isZero();
-        assertThat(sql.queryForObject("select count(*) from inscripcion_curso where id = ?", Integer.class, inscripcionVencidoId)).isZero();
-        assertThat(sql.queryForObject("select count(*) from ficha_asignada where id = ?", Integer.class, fichaExclusivaId)).isZero();
-        assertThat(sql.queryForObject("select count(*) from recurso_educativo where id = ?", Integer.class, fichaExclusivaId)).isZero();
+        assertThat(sql.queryForObject("select count(*) from recurso_curso where id = ?", Integer.class, videoExclusivoId)).isZero();
 
-        // Conservados: curso no vencido, curso restaurado, actividad compartida, usuarios y auditoría obligatoria.
+        // Conservados: curso protegido con su inscripción y ficha, curso no vencido, curso restaurado, actividad compartida, usuarios y auditoría obligatoria.
+        assertThat(sql.queryForObject("select count(*) from curso where id = ?", Integer.class, cursoProtegidoId)).isEqualTo(1);
+        assertThat(sql.queryForObject("select count(*) from inscripcion_curso where id = ?", Integer.class, inscripcionProtegidaId)).isEqualTo(1);
+        assertThat(sql.queryForObject("select count(*) from ficha_asignada where id = ?", Integer.class, fichaProtegidaId)).isEqualTo(1);
         assertThat(sql.queryForObject("select count(*) from curso where id = ?", Integer.class, cursoVigentePapeleraId)).isEqualTo(1);
         assertThat(sql.queryForObject("select estado from curso where id = ?", String.class, cursoRestauradoId)).isEqualTo("BORRADOR");
         assertThat(sql.queryForObject("select count(*) from actividad where id = ?", Integer.class, actividadId)).isEqualTo(1);
@@ -148,6 +162,7 @@ class RollbackYPurgaD18Eva2Tests extends PruebasHttp {
                 "seleccionesAnatomicas", List.of(),
                 "version", 0)), 201);
         UUID id = UUID.fromString(curso.required("id").asText());
+        sql.update("update curso set version_regla_educativa = 1 where id = ?", id);
         docente.sesion().json(docente.sesion().cambiar("PATCH", "/api/docente/cursos/" + id + "/estado",
                 Map.of("estado", "PUBLICADO", "version", 0)), 200);
         return id;

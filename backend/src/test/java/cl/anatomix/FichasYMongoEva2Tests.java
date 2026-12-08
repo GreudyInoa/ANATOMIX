@@ -63,6 +63,7 @@ class FichasYMongoEva2Tests extends PruebasHttp {
                 "seleccionesAnatomicas", List.of(),
                 "version", 0)), 201);
         UUID cursoAId = UUID.fromString(cursoA.required("id").asText());
+        sql.update("update curso set version_regla_educativa = 1 where id = ?", cursoAId);
         docenteA.sesion().json(docenteA.sesion().cambiar("PATCH", "/api/docente/cursos/" + cursoAId + "/estado",
                 Map.of("estado", "PUBLICADO", "version", 0)), 200);
         String codigoA = docenteA.sesion().json(docenteA.sesion().get("/api/docente/cursos/" + cursoAId + "/invitacion"), 200)
@@ -81,6 +82,7 @@ class FichasYMongoEva2Tests extends PruebasHttp {
                 "seleccionesAnatomicas", List.of(),
                 "version", 0)), 201);
         UUID cursoBId = UUID.fromString(cursoB.required("id").asText());
+        sql.update("update curso set version_regla_educativa = 1 where id = ?", cursoBId);
         docenteB.sesion().json(docenteB.sesion().cambiar("PATCH", "/api/docente/cursos/" + cursoBId + "/estado",
                 Map.of("estado", "PUBLICADO", "version", 0)), 200);
         String codigoB = docenteB.sesion().json(docenteB.sesion().get("/api/docente/cursos/" + cursoBId + "/invitacion"), 200)

@@ -73,10 +73,15 @@ class ActividadTests extends PruebasHttp {
 
         navegador.json(navegador.cambiar("PATCH", "/api/docente/actividades/" + id + "/publicacion",
                 Map.of("version", publicada.path("version").asLong(), "publicada", false)), 200);
-        navegador.json(navegador.cambiar("DELETE", "/api/docente/actividades/" + id, Map.of()), 204);
-        estudiante.sesion().problema(estudiante.sesion().get("/api/actividades/" + id), 403);
+        // Con entregas registradas, la eliminación se bloquea (409) para preservar el historial académico.
+        navegador.problema(navegador.cambiar("DELETE", "/api/docente/actividades/" + id, Map.of()), 409);
         assertThat(sql.queryForObject("select count(*) from intento_actividad where actividad_id=?", Integer.class, id))
                 .isEqualTo(1);
+        var desechable = navegador.json(navegador.post("/api/docente/actividades",
+                Map.of("titulo", "Actividad sin entregas", "descripcion", "Eliminable", "version", 0,
+                        "preguntas", List.of())), 201);
+        navegador.json(navegador.cambiar("DELETE", "/api/docente/actividades/" + desechable.path("id").asText(), Map.of()), 204);
+        estudiante.sesion().problema(estudiante.sesion().get("/api/actividades/" + id), 403);
     }
 
     @Test
