@@ -5,6 +5,8 @@ description: Use when reviewing ANATOMIX changes for correctness, maintainabilit
 
 # ANATOMIX code review
 
+- Prompt 079.2.1: revisar necesidad, duplicación, posibilidad de automatización, coherencia y escala de cada cambio en experiencias públicas, estudiantiles, docentes y administrativas; comprobar que la simplificación no relegue reglas de negocio al frontend.
+
 - Review the actual diff and relevant call paths against [requirements](../../../docs/REQUIREMENTS.md) and [decisions](../../../docs/DECISIONS.md). The official PDF overrides V11, which overrides historical annexes and Figma.
 - Prioritize reproducible defects, security gaps, regressions, and material performance costs. Include file location, affected scenario, impact, and evidence for each finding.
 - Check relevant tests and browser behavior with Playwright MCP when rendered UI claims are involved. Verify version-sensitive API claims with Context7.

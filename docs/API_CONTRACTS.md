@@ -1,6 +1,16 @@
 # Contratos REST Vigentes — ANATOMIX API (`1.0.0-eva3`)
 
-- **Estado:** **Implementado y verificado** sobre `backend/` (24 `@RestController`, **131 operaciones REST**, **104 rutas únicas**, **14 dominios OpenAPI**).
+## Compatibilidad educativa 079.2.4 (V18)
+
+- **Regla educativa 3 (`CursoOut.versionReglaEducativa = 3`):** una práctica por cada modelo anatómico seleccionado en el curso (con `PracticaCursoIn.preguntasObjetivo` entre 1 y 20, expuesto en `PracticaCursoOut` y `ActividadDisponibleOut`). Se bloquea el avance docente al examen (`PUT /api/docente/cursos/{id}/examen`, `POST .../examen/preguntas`, `POST .../examen/finalizar`) y la publicación hasta completar las prácticas requeridas. Los cursos de versión 1 y 2 no compatibles conservan sus reglas.
+- **Eliminación protegida:** nuevo endpoint `GET /api/docente/actividades/{id}/cursos-asociados` (`ActividadCursosAsociadosOut`: `totalCursos`, `cursosNoVisibles`, `conResultados`, `cursos`) restringido al docente propietario. `DELETE /api/docente/actividades/{id}` devuelve `409` si existen vínculos con cualquier curso (incluidos cursos en papelera) o intentos/respuestas registradas. En cursos de regla 3, `DELETE /api/docente/cursos/{id}/practicas/{actividadId}/eliminar` devuelve `409` (debe retirarse del curso y gestionarse desde la biblioteca).
+- **Alternativas múltiples y puntuación parcial:** `PreguntaMotorOut` y `PracticaUnificadaDtos.PreguntaActivaOut` incorporan `cantidadRespuestasCorrectas` (sin exponer claves ni explicaciones durante intentos activos). Los intentos nuevos persisten `politica_puntuacion = 2` (proporcional a 2 decimales `HALF_UP`, sin penalizaciones negativas, máximo seleccionable igual a `cantidadRespuestasCorrectas`); los históricos conservan `politica_puntuacion = 1`.
+
+## Compatibilidad educativa 079.2.2
+
+`CursoOut` añade `versionReglaEducativa` (1 para cursos anteriores; 2 para cursos nuevos). Las rutas, métodos y cuerpos de entrada no cambian. En cursos de versión 2, `POST /api/docente/cursos/{id}/practicas` y `/practicas/asociar` rechazan una segunda práctica; la asociación acepta una sola actividad. El examen permite configuración y preguntas incompletas en borrador, admite hasta 20 preguntas y exige exactamente 20 válidas en `/examen/finalizar` y al pasar el curso a `PUBLICADO`. Los cursos de versión 1 mantienen su multiplicidad y umbrales anteriores. Los errores usan el contrato `ProblemDetail` existente.
+
+- **Estado:** **Implementado y verificado** sobre `backend/` (24 `@RestController`, **132 operaciones REST**, **105 rutas únicas**, **14 dominios OpenAPI**).
 - **Fuente ejecutable:** especificación OpenAPI 3.1 en `GET /v3/api-docs` e interfaz Swagger UI en `/swagger-ui/index.html` (restringidos estrictamente a sesión con autoridad `ADMIN`, deshabilitados por defecto en `application-prod.properties`).
 - **Referencia de validación:** [EVA3_VALIDATION.md](EVA3_VALIDATION.md) y [CODE_QUALITY.md](CODE_QUALITY.md).
 
@@ -186,4 +196,4 @@ Convenciones de acceso: **Público** (sin sesión), **Autenticado (`U`)**, **Est
 - **Videos educativos generales (`6` ops, `A`):** `GET`/`POST /api/admin/videos`, `GET`/`PUT`/`DELETE /api/admin/videos/{id}`, `PATCH /api/admin/videos/{id}/estado`.
 
 > **Aislamiento administrativo:** `ADMIN` no posee acceso a cursos privados docentes (`/api/docente/**` → `403` salvo que la cuenta tenga además `DOCENTE` y sea propietaria) ni a apuntes personales ajenos (`/api/me/apuntes/{id}` → `403`).
-> **Estado de consumo UI (frente frontend):** `/admin`, `/admin/solicitudes`, `/admin/usuarios`, `/admin/catalogo` y `/admin/auditoria` están conectados en la SPA; `/admin/actividades`, `/admin/videos` y `/admin/papelera` tienen backend 100 % operativo y probado, pero en la UI actual muestran placeholder (`AdminProximamente`).
+> **Estado de consumo UI (frente frontend):** `/admin`, `/admin/solicitudes`, `/admin/usuarios`, `/admin/catalogo`, `/admin/auditoria`, `/admin/actividades`, `/admin/videos` y `/admin/papelera` están conectados en la SPA. Los recorridos autenticados de administración con la cuenta demo siguen pendientes de verificación manual.
