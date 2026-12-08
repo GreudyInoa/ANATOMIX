@@ -21,6 +21,7 @@ const RUTAS_ESPACIO_DOCENTE = new Set([
   '/docente/perfil',
   '/docente/solicitud',
   '/docente/cursos',
+  '/docente/cursos/nuevo',
   '/docente/actividades',
   '/docente/estudiantes',
   '/docente/papelera',
@@ -129,6 +130,7 @@ export function clasificarRuta(ruta: string): ClasificacionRuta {
   const esRutaAdmin = RUTAS_ADMIN.has(ruta)
   const esRutaEspacioDocente = RUTAS_ESPACIO_DOCENTE.has(ruta)
     || /^\/docente\/cursos\/[0-9a-f-]{36}\/(invitar|participantes)$/.test(ruta)
+    || /^\/docente\/estudiantes\/[0-9a-f-]{36}$/.test(ruta)
   const esRutaActividadDocenteLegada = ruta === '/docente/actividades/nueva'
     || /^\/docente\/actividades\/[0-9a-f-]{36}$/.test(ruta)
     || /^\/docente\/actividades\/[0-9a-f-]{36}\/editar$/.test(ruta)

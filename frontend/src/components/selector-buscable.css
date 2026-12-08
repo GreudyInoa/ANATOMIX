@@ -1,0 +1,165 @@
+.axSelWrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.axSelDisparador {
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 12px 0 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(146, 122, 218, 0.38);
+  background: rgba(9, 17, 46, 0.92);
+  color: #f5f7ff;
+  font: inherit;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.axSelDisparador.vacio .axSelValorTexto {
+  color: #b7c4e6;
+}
+
+.axSelDisparador:hover:not(:disabled) {
+  border-color: rgba(176, 134, 248, 0.62);
+}
+
+.axSelDisparador.abierto,
+.axSelDisparador:focus-visible {
+  outline: none;
+  border-color: #30dfff;
+  box-shadow: 0 0 0 2px rgba(48, 223, 255, 0.2);
+}
+
+.axSelDisparador:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.axSelValorTexto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.axSelChevron {
+  color: #c4cee5;
+  flex-shrink: 0;
+}
+
+.axSelDisparador.abierto .axSelChevron {
+  transform: rotate(180deg);
+}
+
+.axSelPanel {
+  position: fixed;
+  z-index: 1400;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid rgba(164, 130, 240, 0.48);
+  background: linear-gradient(155deg, #161f4e 0%, #0d1438 100%);
+  box-shadow: 0 20px 48px rgba(2, 6, 22, 0.82);
+  overflow: hidden;
+  color: #f5f7ff;
+}
+
+.axSelBuscadorBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-bottom: 1px solid rgba(146, 124, 220, 0.22);
+  background: rgba(9, 16, 44, 0.68);
+  color: #9baad4;
+  flex-shrink: 0;
+}
+
+.axSelBuscadorInput {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #f5f7ff;
+  font: inherit;
+  font-size: 13.5px;
+  padding: 2px 0;
+  outline: none;
+}
+
+.axSelBuscadorInput::placeholder {
+  color: #8f9ec9;
+}
+
+.axSelLista {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(154, 124, 232, 0.5) transparent;
+}
+
+.axSelLista::-webkit-scrollbar {
+  width: 6px;
+}
+
+.axSelLista::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.axSelLista::-webkit-scrollbar-thumb {
+  background: rgba(154, 124, 232, 0.5);
+  border-radius: 999px;
+}
+
+.axSelOpcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: #dce4fb;
+  cursor: pointer;
+}
+
+.axSelOpcion.activa,
+.axSelOpcion:hover {
+  background: rgba(138, 74, 232, 0.2);
+  color: #ffffff;
+}
+
+.axSelOpcion.elegida {
+  background: rgba(150, 74, 240, 0.3);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.axSelCheck {
+  color: #30dfff;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.axSelSinResultados {
+  padding: 14px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: #9baad4;
+}

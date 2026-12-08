@@ -5,13 +5,35 @@ export type SeleccionAnatomica = {
   estructuraIds: string[]
 }
 
+export type EstadoCursoValor = 'BORRADOR' | 'PUBLICADO' | 'FINALIZADO' | 'ELIMINADO'
+
+export type SolicitudAmpliacion = {
+  id: string
+  inscripcionId: string
+  cursoId: string
+  cursoNombre: string
+  estudianteId: string
+  estudianteNombre: string
+  estudianteEmail: string
+  motivo: string
+  estado: 'PENDIENTE' | 'APROBADA' | 'RECHAZADA'
+  fechaLimiteAnterior: string | null
+  fechaLimiteActual: string | null
+  fechaLimiteOtorgada: string | null
+  comentarioDocente: string | null
+  creadoEn: string
+  resueltoEn: string | null
+  version: number
+}
+
 export type Curso = {
   id: string
   nombre: string
   descripcion: string
-  estado: 'BORRADOR' | 'PUBLICADO' | 'ELIMINADO'
+  estado: EstadoCursoValor
   docenteId: string
   version: number
+  versionReglaEducativa?: number
   creadoEn: string
   actualizadoEn: string
   eliminadoEn: string | null
@@ -21,6 +43,12 @@ export type Curso = {
   cantidadInscritos?: number
   expiraEn?: string | null
   restauracionVencida?: boolean
+  primeraPublicacionEn?: string | null
+  fechaLimiteGeneral?: string | null
+  finalizado?: boolean
+  tieneHistorialAcademico?: boolean
+  puedeVolverABorrador?: boolean
+  protegidoAcademicamente?: boolean
 }
 
 export type CursoIn = {
@@ -72,7 +100,7 @@ export type ArchivoCursoMetaIn = {
 }
 
 export type ProgresoEstado = 'NO_DISPONIBLE' | 'SIN_ACTIVIDAD' | 'CON_PROGRESO'
-export type ExamenFinalEstado = 'NO_DISPONIBLE' | 'PENDIENTE' | 'APROBADO' | 'REPROBADO'
+export type ExamenFinalEstado = 'NO_DISPONIBLE' | 'PENDIENTE' | 'EN_CURSO' | 'APROBADO' | 'REPROBADO'
 
 export type EstudianteDocente = {
   inscripcionId: string
@@ -81,7 +109,7 @@ export type EstudianteDocente = {
   email: string
   cursoId: string
   cursoNombre: string
-  cursoEstado: 'BORRADOR' | 'PUBLICADO' | 'ELIMINADO'
+  cursoEstado: EstadoCursoValor
   estadoInscripcion: 'ACTIVA' | 'CANCELADA'
   inscritoEn: string
   version: number
@@ -91,6 +119,11 @@ export type EstudianteDocente = {
   progresoEstado: ProgresoEstado
   examenFinalEstado: ExamenFinalEstado
   examenFinalPorcentaje: number | null
+  fechaLimiteGeneral?: string | null
+  fechaLimiteIndividual?: string | null
+  fechaLimiteEfectiva?: string | null
+  tieneAmpliacionActiva?: boolean
+  tieneSolicitudPendiente?: boolean
 }
 
 export type EstudiantesDocentePagina = {
@@ -116,7 +149,7 @@ export type EstudianteDetalle = {
   email: string
   cursoId: string
   cursoNombre: string
-  cursoEstado: 'BORRADOR' | 'PUBLICADO' | 'ELIMINADO'
+  cursoEstado: EstadoCursoValor
   estadoInscripcion: 'ACTIVA' | 'CANCELADA'
   inscritoEn: string
   actualizadoEn: string
@@ -139,10 +172,15 @@ export type EstudianteDetalle = {
     actividadId: string
     titulo: string
     tipoPractica: string
+    cantidadPreguntas?: number
+    modeloId?: string | null
+    modeloNombre?: string | null
+    unidadSlug?: string | null
     cantidadIntentos: number
     estado: 'SIN_INTENTOS' | 'EN_CURSO' | 'COMPLETADA'
     mejorPuntaje: number | null
     puntajeMaximo: number | null
+    mejorPorcentaje?: number | null
     ultimoIntentoEn: string | null
   }[]
   examenFinal: {
@@ -157,12 +195,18 @@ export type EstudianteDetalle = {
     mejorPorcentaje: number | null
     ultimoIntentoEn: string | null
   }
+  fechaLimiteGeneral?: string | null
+  fechaLimiteIndividual?: string | null
+  fechaLimiteEfectiva?: string | null
+  tieneAmpliacionActiva?: boolean
+  ampliacionComentario?: string | null
+  solicitudesAmpliacion?: SolicitudAmpliacion[]
 }
 
 export type InvitacionCurso = {
   cursoId: string
   cursoNombre: string
-  cursoEstado: 'BORRADOR' | 'PUBLICADO' | 'ELIMINADO'
+  cursoEstado: EstadoCursoValor
   invitacionId: string | null
   codigo: string | null
   enlace: string | null
@@ -232,6 +276,25 @@ export type InscripcionResumen = {
   progresoPorcentaje: number | null
   progresoEstado: ProgresoEstado
   examenFinalEstado: ExamenFinalEstado
+  estadoEducativo?: 'VIGENTE' | 'AMPLIADO' | 'FINALIZADO' | string
+  fechaLimiteGeneral?: string | null
+  fechaLimiteIndividual?: string | null
+  fechaLimiteEfectiva?: string | null
+  tieneAmpliacionActiva?: boolean
+  puedeIniciarEvaluaciones?: boolean
+}
+
+export type PlazoEducativoEstudiante = {
+  estadoEducativo: 'VIGENTE' | 'AMPLIADO' | 'FINALIZADO' | string
+  primeraPublicacionEn: string | null
+  fechaLimiteGeneral: string | null
+  fechaLimiteIndividual: string | null
+  fechaLimiteEfectiva: string | null
+  tieneAmpliacionActiva: boolean
+  puedeIniciarEvaluaciones: boolean
+  puedeSolicitarAmpliacion: boolean
+  tieneSolicitudPendiente: boolean
+  comentarioAmpliacion: string | null
 }
 
 export type CursoEstudiante = {
@@ -319,4 +382,6 @@ export type CursoEstudiante = {
     intentoActivoId: string | null
     ultimoIntentoEntregadoId: string | null
   } | null
+  plazoEducativo?: PlazoEducativoEstudiante
+  solicitudesAmpliacion?: SolicitudAmpliacion[]
 }

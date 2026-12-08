@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { Sesion } from '../lib/api'
 import { textoError } from '../lib/errores'
 import { CabeceraPublica } from './CabeceraPublica'
 import { DrawerNavegacion } from './DrawerNavegacion'
 import { MarcaNavbar } from './MarcaNavbar'
 import { ModalAccesible } from './ModalAccesible'
-import iconoPerfil from '../assets/docente/perfil.svg'
+import { MenuPerfilAnimado, type OpcionMenuPerfil } from './PerfilMenu'
 import './navbar-estudiante.css'
 
 export function NavbarEstudiante({
@@ -20,17 +20,13 @@ export function NavbarEstudiante({
   salir: () => void
 }) {
   const [rutaAnterior, setRutaAnterior] = useState(ruta)
-  const [menuAbierto, setMenuAbierto] = useState(false)
   const [drawerAbierto, setDrawerAbierto] = useState(false)
   const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [saliendo, setSaliendo] = useState(false)
   const [errorSalida, setErrorSalida] = useState('')
-  const contenedorMenu = useRef<HTMLDivElement>(null)
-  const botonCuentaRef = useRef<HTMLButtonElement>(null)
 
   if (ruta !== rutaAnterior) {
     setRutaAnterior(ruta)
-    setMenuAbierto(false)
     setDrawerAbierto(false)
   }
 
@@ -38,32 +34,48 @@ export function NavbarEstudiante({
   const activoCursos = ruta === '/mis-cursos' || ruta.startsWith('/cursos/') || ruta.startsWith('/unirse')
   const activoApuntes = ruta === '/apuntes'
 
-  useEffect(() => {
-    if (!menuAbierto) return
-    const alClickFuera = (evento: MouseEvent) => {
-      if (contenedorMenu.current && !contenedorMenu.current.contains(evento.target as Node)) {
-        setMenuAbierto(false)
-      }
-    }
-    const alEscape = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') {
-        setMenuAbierto(false)
-        botonCuentaRef.current?.focus()
-      }
-    }
-    document.addEventListener('mousedown', alClickFuera)
-    document.addEventListener('keydown', alEscape)
-    return () => {
-      document.removeEventListener('mousedown', alClickFuera)
-      document.removeEventListener('keydown', alEscape)
-    }
-  }, [menuAbierto])
-
   function navegar(destino: string) {
-    setMenuAbierto(false)
     setDrawerAbierto(false)
     ir(destino)
   }
+
+  const opcionesCuenta: OpcionMenuPerfil[] = [
+    {
+      id: 'perfil',
+      etiqueta: 'Mi perfil',
+      activa: ruta === '/perfil',
+      icono: (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M5 20a7 7 0 0 1 14 0" />
+        </svg>
+      ),
+      onClick: () => navegar('/perfil'),
+    },
+    {
+      id: 'cursos',
+      etiqueta: 'Mis cursos privados',
+      activa: activoCursos,
+      icono: (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+        </svg>
+      ),
+      onClick: () => navegar('/mis-cursos'),
+    },
+    {
+      id: 'apuntes',
+      etiqueta: 'Mis apuntes',
+      activa: activoApuntes,
+      icono: (
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+      ),
+      onClick: () => navegar('/apuntes'),
+    },
+  ]
 
   async function ejecutarSalida() {
     if (saliendo) return
@@ -142,80 +154,19 @@ export function NavbarEstudiante({
         </a>
       </nav>
 
-      <div className="estNavCuenta" ref={contenedorMenu}>
-        <button
-          ref={botonCuentaRef}
-          type="button"
-          className="perfilBoton estPerfilBtn"
-          aria-label="Menú de cuenta"
-          aria-haspopup="menu"
-          aria-expanded={menuAbierto}
-          onClick={() => setMenuAbierto(v => !v)}
-        >
-          <img src={iconoPerfil} alt="" />
-        </button>
-
-        {menuAbierto && (
-          <div className="estCuentaMenu" role="menu" aria-label="Opciones de cuenta">
-            <div className="estCuentaCabecera">
-              <strong>{sesion.nombre}</strong>
-              <span>Cuenta estudiantil</span>
-            </div>
-            <button
-              type="button"
-              role="menuitem"
-              className={`estCuentaOpcion${ruta === '/perfil' ? ' activa' : ''}`}
-              onClick={() => navegar('/perfil')}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M5 20a7 7 0 0 1 14 0" />
-              </svg>
-              Mi perfil
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className={`estCuentaOpcion${activoCursos ? ' activa' : ''}`}
-              onClick={() => navegar('/mis-cursos')}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-              </svg>
-              Mis cursos privados
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className={`estCuentaOpcion${activoApuntes ? ' activa' : ''}`}
-              onClick={() => navegar('/apuntes')}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-              Mis apuntes
-            </button>
-            <span className="estCuentaSep" aria-hidden="true" />
-            <button
-              type="button"
-              role="menuitem"
-              className="estCuentaOpcion salir"
-              onClick={() => {
-                setMenuAbierto(false)
-                setErrorSalida('')
-                setConfirmarSalida(true)
-              }}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-              Cerrar sesión
-            </button>
-          </div>
-        )}
+      <div className="estNavCuenta">
+        <MenuPerfilAnimado
+          nombre={sesion.nombre}
+          tipoCuenta="Cuenta estudiantil"
+          opciones={opcionesCuenta}
+          onCerrarSesion={() => {
+            setErrorSalida('')
+            setConfirmarSalida(true)
+          }}
+          ariaLabelBoton="Menú de cuenta"
+          ariaLabelMenu="Opciones de cuenta"
+          claveRuta={ruta}
+        />
       </div>
     </header>
 

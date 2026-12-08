@@ -1,1 +1,295 @@
 .perfilBoton{display:grid;place-items:center;width:clamp(42px,min(3.611vw,5.778vh),104px);height:clamp(42px,min(3.611vw,5.778vh),104px);padding:7px;border:2px solid #b64fff;border-radius:50%;background:#081230;box-shadow:0 0 7px rgba(175,67,255,.54);cursor:pointer}.perfilBoton img{width:75%;height:75%;object-fit:contain}.perfilBoton:focus-visible{outline:3px solid #47d6ff;outline-offset:3px}
+
+/* Menú de perfil animado global (Docente, Estudiante y Administrador) */
+.axPerfilWrap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  justify-self: end;
+  margin-left: auto;
+}
+
+.axPerfilTrigger {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 42px;
+  height: 42px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.36);
+  background: rgba(12, 20, 52, 0.88);
+  color: #e6ecff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  cursor: pointer;
+  box-sizing: border-box;
+  box-shadow: 0 4px 14px rgba(3, 8, 28, 0.36);
+  transition:
+    width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding-right 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    background-color 220ms ease,
+    box-shadow 260ms ease;
+}
+
+.axPerfilTrigger:hover {
+  border-color: rgba(48, 223, 255, 0.54);
+  background: rgba(18, 29, 70, 0.94);
+}
+
+.axPerfilTrigger:focus-visible {
+  outline: 2px solid #30dfff;
+  outline-offset: 2px;
+}
+
+.axPerfilTrigger.abierto {
+  width: 68px;
+  padding-right: 9px;
+  border-color: rgba(139, 92, 246, 0.62);
+  background: rgba(18, 29, 70, 0.96);
+  box-shadow: 0 6px 20px rgba(4, 9, 32, 0.52), 0 0 0 1px rgba(48, 223, 255, 0.16);
+}
+
+.axPerfilAvatar {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #6d4aff 0%, #8f5cff 55%, #30dfff 100%);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.axPerfilTrigger.abierto .axPerfilAvatar {
+  transform: rotate(-10deg);
+}
+
+.axPerfilAvatarOrbita {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  border-top-color: rgba(48, 223, 255, 0.85);
+  border-right-color: rgba(167, 139, 250, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+
+.axPerfilTrigger.abierto .axPerfilAvatarOrbita {
+  opacity: 1;
+  animation: axPerfilOrbitaGiro 4.2s linear infinite;
+}
+
+.axPerfilAvatarIniciales {
+  position: relative;
+  z-index: 1;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.axPerfilTrigger.abierto .axPerfilAvatarIniciales {
+  transform: rotate(10deg);
+}
+
+.axPerfilChevron {
+  margin-left: 6px;
+  flex-shrink: 0;
+  color: #c2d0f2;
+  opacity: 0;
+  transform: translateX(6px) rotate(-90deg);
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.axPerfilTrigger.abierto .axPerfilChevron {
+  opacity: 1;
+  transform: translateX(0) rotate(180deg);
+  transition-delay: 65ms;
+}
+
+/* Menú desplegable conectado con punta triangular superior */
+.axPerfilMenu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 960;
+  width: min(264px, calc(100vw - 24px));
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(154, 128, 232, 0.34);
+  background: linear-gradient(160deg, #111a42 0%, #0b1230 100%);
+  box-shadow: 0 18px 40px rgba(2, 6, 24, 0.66);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  transform-origin: calc(100% - 46px) top;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.axPerfilMenu.abierto {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+/* Punta alineada dinámicamente con el centro del avatar en el trigger abierto (width 68px -> centro avatar a 47px del borde derecho) */
+.axPerfilPunta {
+  position: absolute;
+  top: -6px;
+  right: 41px;
+  width: 11px;
+  height: 11px;
+  background: #111a42;
+  border-top: 1px solid rgba(154, 128, 232, 0.34);
+  border-left: 1px solid rgba(154, 128, 232, 0.34);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.axPerfilMenuCabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 9px 9px;
+}
+
+.axPerfilMenuAvatarMini {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #6d4aff 0%, #8f5cff 55%, #30dfff 100%);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.axPerfilMenuIdentidad {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.axPerfilMenuNombre {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #f4f7ff;
+  overflow-wrap: anywhere;
+}
+
+.axPerfilMenuRol {
+  font-size: 12px;
+  color: #9fb0db;
+}
+
+.axPerfilMenuDivisor {
+  border: 0;
+  border-top: 1px solid rgba(154, 128, 232, 0.16);
+  margin: 4px 6px;
+}
+
+.axPerfilMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #e6ecff;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.axPerfilMenuItem svg {
+  flex-shrink: 0;
+  color: #a9b8df;
+  transition: color 150ms ease;
+}
+
+.axPerfilMenuItem:hover,
+.axPerfilMenuItem.activa {
+  background: rgba(139, 92, 246, 0.16);
+  color: #ffffff;
+}
+
+.axPerfilMenuItem:hover svg,
+.axPerfilMenuItem.activa svg {
+  color: #ddd6fe;
+}
+
+.axPerfilMenuItem:focus-visible {
+  outline: 2px solid #30dfff;
+  outline-offset: -2px;
+}
+
+.axPerfilMenuItem.salir {
+  color: #f87171;
+}
+
+.axPerfilMenuItem.salir svg {
+  color: #f87171;
+}
+
+.axPerfilMenuItem.salir:hover {
+  background: rgba(248, 113, 113, 0.1);
+  color: #fca5a5;
+}
+
+.axPerfilMenuItem.salir:hover svg {
+  color: #fca5a5;
+}
+
+@keyframes axPerfilOrbitaGiro {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .axPerfilTrigger,
+  .axPerfilAvatar,
+  .axPerfilAvatarOrbita,
+  .axPerfilAvatarIniciales,
+  .axPerfilChevron,
+  .axPerfilMenu,
+  .axPerfilMenuItem {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .axPerfilTrigger.abierto .axPerfilAvatar,
+  .axPerfilTrigger.abierto .axPerfilAvatarIniciales {
+    transform: none;
+  }
+}

@@ -1,0 +1,258 @@
+.cursosDialogo.visorRecurso {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(760px, calc(100vw - 32px));
+  max-width: 760px;
+  height: min(80dvh, 640px);
+  max-height: min(80dvh, calc(100dvh - 32px));
+  padding: 0;
+  border: 1px solid rgba(168, 112, 250, 0.46);
+  border-radius: 15px;
+  background: linear-gradient(150deg, #16204c 0%, #0d1636 100%);
+  color: #f5f7ff;
+  box-shadow: 0 22px 52px rgba(2, 7, 22, 0.74);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.cursosDialogo.visorRecurso:not([open]) {
+  display: none;
+}
+
+.cursosDialogo.visorRecurso.esVideo {
+  height: fit-content;
+  max-height: min(80dvh, calc(100dvh - 32px));
+}
+
+.cursosDialogo.visorRecurso.ampliado {
+  width: min(1160px, calc(100vw - 24px));
+  max-width: none;
+  height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px);
+}
+
+.cursosDialogo.visorRecurso::backdrop {
+  background: rgba(3, 8, 22, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+.visorRecursoCabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(146, 120, 216, 0.24);
+  background: rgba(18, 26, 64, 0.92);
+}
+
+.cursosDialogo.visorRecurso .visorRecursoCabeza h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5f7ff;
+  overflow-wrap: anywhere;
+}
+
+.visorRecursoCerrar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #3c4d70;
+  border-radius: 8px;
+  background: transparent;
+  color: #dbe4f8;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.visorRecursoCerrar:hover {
+  background: #1a2a4d;
+  color: #fff;
+}
+
+.visorRecursoCuerpo {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #081024;
+  overflow: hidden;
+}
+
+.visorRecursoPdfArea,
+.visorRecursoImagenArea {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  padding: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: #465779 transparent;
+}
+
+.visorRecursoPdfCanvas {
+  margin: auto;
+  display: block;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.visorRecursoImagen {
+  margin: auto;
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.visorRecursoVideoArea {
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #081024;
+}
+
+.visorRecursoVideoMarco {
+  width: 100%;
+  max-width: 680px;
+  aspect-ratio: 16 / 9;
+  max-height: min(410px, 52dvh);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+}
+
+.visorRecursoVideo {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.visorRecursoEstado {
+  margin: auto;
+  padding: 20px;
+  font-size: 13.5px;
+  color: #cbd5eb;
+  text-align: center;
+}
+
+.visorRecursoError {
+  color: #fecdd3;
+}
+
+.visorRecursoAcciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 16px;
+  border-top: 1px solid rgba(146, 120, 216, 0.24);
+  background: rgba(18, 26, 64, 0.92);
+}
+
+.visorRecursoControlesIzq,
+.visorRecursoControlesDer,
+.visorRecursoGrupo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.visorRecursoControlesDer {
+  margin-left: auto;
+}
+
+.visorRecursoIndicador {
+  font-size: 12.5px;
+  color: #d6dff2;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.visorRecursoBtn {
+  min-width: 30px;
+  height: 32px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(148, 128, 214, 0.42);
+  border-radius: 8px;
+  background: rgba(20, 30, 68, 0.78);
+  color: #f5f7ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.visorRecursoBtn:hover:not(:disabled) {
+  background: rgba(138, 86, 232, 0.22);
+  border-color: rgba(176, 118, 255, 0.62);
+}
+
+.visorRecursoBtn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.visorRecursoBtnTexto {
+  padding: 0 12px;
+}
+
+.cursosDialogo.visorRecurso :focus-visible {
+  outline: 2px solid #69dcf5;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .cursosDialogo.visorRecurso {
+    width: calc(100vw - 16px);
+    max-width: none;
+    height: min(84dvh, calc(100dvh - 16px));
+    max-height: calc(100dvh - 16px);
+    border-radius: 12px;
+  }
+  .cursosDialogo.visorRecurso.esVideo {
+    height: fit-content;
+  }
+  .cursosDialogo.visorRecurso.ampliado {
+    width: calc(100vw - 8px);
+    height: calc(100dvh - 8px);
+    max-height: calc(100dvh - 8px);
+  }
+  .visorRecursoCabeza {
+    padding: 11px 12px;
+  }
+  .cursosDialogo.visorRecurso .visorRecursoCabeza h2 {
+    font-size: 15.5px;
+  }
+  .visorRecursoPdfArea,
+  .visorRecursoImagenArea,
+  .visorRecursoVideoArea {
+    padding: 10px;
+  }
+  .visorRecursoAcciones {
+    padding: 9px 12px;
+  }
+  .visorRecursoControlesDer {
+    margin-left: 0;
+  }
+}

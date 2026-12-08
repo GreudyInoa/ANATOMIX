@@ -1,0 +1,168 @@
+.axToastRegion {
+  position: fixed;
+  top: 78px;
+  right: 24px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.axToast {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 12px 13px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(152, 118, 232, 0.36);
+  background: linear-gradient(145deg, rgba(18, 27, 66, 0.95) 0%, rgba(11, 18, 48, 0.97) 100%);
+  backdrop-filter: blur(12px);
+  color: #f5f7ff;
+  box-shadow: 0 12px 30px rgba(3, 8, 26, 0.56);
+  overflow: hidden;
+  pointer-events: auto;
+  animation: axToastEntrar 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.axToast.saliendo {
+  animation: axToastSalir 0.18s ease forwards;
+}
+
+.axToast-exito {
+  border-color: rgba(52, 211, 153, 0.44);
+  --ax-toast-acento: #34d399;
+}
+
+.axToast-error {
+  border-color: rgba(248, 113, 113, 0.48);
+  --ax-toast-acento: #f87171;
+}
+
+.axToast-advertencia {
+  border-color: rgba(251, 191, 36, 0.46);
+  --ax-toast-acento: #fbbf24;
+}
+
+.axToast-info {
+  border-color: rgba(48, 223, 255, 0.44);
+  --ax-toast-acento: #30dfff;
+}
+
+.axToastIcono {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--ax-toast-acento, #30dfff);
+}
+
+.axToastIcono svg {
+  width: 19px;
+  height: 19px;
+}
+
+.axToastMensaje {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #f4f7ff;
+  overflow-wrap: anywhere;
+}
+
+.axToastCerrar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #b4c2e2;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.axToastCerrar:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.axToastCerrar:focus-visible {
+  outline: 2px solid #30dfff;
+  outline-offset: 1px;
+}
+
+.axToastCerrar svg {
+  width: 15px;
+  height: 15px;
+}
+
+.axToastProgreso {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--ax-toast-acento, #30dfff);
+  opacity: 0.72;
+  transform-origin: left center;
+  animation-name: axToastBarra;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes axToastEntrar {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes axToastSalir {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+@keyframes axToastBarra {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 600px) {
+  .axToastRegion {
+    top: 72px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .axToast,
+  .axToast.saliendo {
+    animation: none;
+  }
+  .axToastProgreso {
+    display: none;
+  }
+}

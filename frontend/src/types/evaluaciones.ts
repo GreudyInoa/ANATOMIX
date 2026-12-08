@@ -48,6 +48,19 @@ export type Actividad = {
   preguntas: Pregunta[]
 }
 
+export type ActividadCursoAsociado = {
+  id: string
+  nombre: string
+  estado: string
+}
+
+export type ActividadCursosAsociados = {
+  totalCursos: number
+  cursosNoVisibles: number
+  conResultados: boolean
+  cursos: ActividadCursoAsociado[]
+}
+
 export type OpcionIn = {
   texto: string
   correcta: boolean
@@ -114,6 +127,7 @@ export type PreguntaMotorOut = {
   puntos: number
   orden: number
   seleccionMultiple: boolean
+  cantidadRespuestasCorrectas?: number
   opciones: PreguntaMotorOpcionOut[]
 }
 
@@ -274,6 +288,7 @@ export type PracticaUnificadaActiva = {
     enunciado: string
     puntos: number
     seleccionMultiple: boolean
+    cantidadRespuestasCorrectas?: number
     opciones: PreguntaMotorOpcionOut[]
   }[]
   respuestasGuardadas: Record<string, string[]>
@@ -375,6 +390,9 @@ export type PracticaCurso = {
   modeloSlug: string | null
   estructuras: PracticaEstructura[]
   cantidadPreguntas: number
+  preguntasObjetivo?: number | null
+  origenIncorporacion?: 'CREADA' | 'VINCULADA' | 'COPIA'
+  disponibleBiblioteca?: boolean
   exclusivaDelCurso: boolean
   compartida: boolean
   cantidadCursosVinculados: number
@@ -410,6 +428,7 @@ export type PracticaCursoIn = {
   orden: number | null
   version: number
   preguntas: PracticaPreguntaIn[]
+  preguntasObjetivo?: number
 }
 
 export type ActividadDisponible = {
@@ -423,6 +442,7 @@ export type ActividadDisponible = {
   modeloNombre: string | null
   modeloSlug: string | null
   cantidadPreguntas: number
+  preguntasObjetivo?: number | null
   cantidadEstructuras: number
   cantidadCursosVinculados: number
   compatibleConCurso: boolean
