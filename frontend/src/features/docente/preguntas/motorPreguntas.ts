@@ -311,20 +311,34 @@ export function validarPreguntaBorrador(
   return { valido: !hayErrores, errores, puntosNum: Number.isFinite(pts) ? Math.round(pts * 100) / 100 : 1 }
 }
 
+export type ResultadoVistaPreviaLocal = {
+  correcta: boolean
+  parcial: boolean
+  aciertos: number
+  totalCorrectas: number
+  puntosObtenidos: number
+}
+
 /** Evaluación determinista únicamente para la vista previa interactiva local (no persiste intentos ni notas). */
 export function evaluarVistaPreviaLocal(
   opciones: { clave: string; correcta: boolean }[],
   seleccionadas: string[],
-): { correcta: boolean } {
-  const correctas = opciones.filter(o => o.correcta).map(o => o.clave).sort()
-  const elegidas = [...new Set(seleccionadas)].sort()
-  if (correctas.length === 0 || correctas.length !== elegidas.length) {
-    return { correcta: false }
+  puntos = 1,
+  seleccionMultiple = false,
+): ResultadoVistaPreviaLocal {
+  const correctasSet = new Set(opciones.filter(o => o.correcta).map(o => o.clave))
+  const elegidas = [...new Set(seleccionadas)]
+  const aciertos = elegidas.filter(clave => correctasSet.has(clave)).length
+  const totalCorrectas = correctasSet.size
+  const exacta = totalCorrectas > 0 && elegidas.length === totalCorrectas && aciertos === totalCorrectas
+  if (exacta) {
+    return { correcta: true, parcial: false, aciertos, totalCorrectas, puntosObtenidos: Math.round(puntos * 100) / 100 }
   }
-  for (let i = 0; i < correctas.length; i += 1) {
-    if (correctas[i] !== elegidas[i]) return { correcta: false }
+  if (seleccionMultiple && totalCorrectas > 0 && aciertos > 0) {
+    const puntosObtenidos = Math.round(((puntos * aciertos) / totalCorrectas) * 100) / 100
+    return { correcta: false, parcial: puntosObtenidos > 0, aciertos, totalCorrectas, puntosObtenidos }
   }
-  return { correcta: true }
+  return { correcta: false, parcial: false, aciertos, totalCorrectas, puntosObtenidos: 0 }
 }
 
 export function etiquetaModalidadCorta(tipo: TipoPreguntaFuncional, seleccionMultiple: boolean): string {

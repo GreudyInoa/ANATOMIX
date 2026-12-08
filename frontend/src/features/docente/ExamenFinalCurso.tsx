@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { CargaDiferida } from '../../components/CargaDiferida'
+import { useNotificaciones } from '../../components/Notificaciones'
 import {
   api,
   ApiError,
@@ -60,6 +61,7 @@ type ModalExamenEstado =
 const ETIQUETA_CURSO: Record<Curso['estado'], string> = {
   BORRADOR: 'Borrador',
   PUBLICADO: 'Publicado',
+  FINALIZADO: 'Finalizado',
   ELIMINADO: 'Eliminado',
 }
 
@@ -181,15 +183,40 @@ function ModalConfirmarEliminarPregunta({
 
   return createPortal(<dialog
     ref={ref}
-    className="cursosDialogo"
+    className="cursosDialogo editorCurso079 axDocModal"
     aria-labelledby="examenEliminarPreguntaTitulo"
     onCancel={e => { e.preventDefault(); if (!ocupado) onCancelar() }}
   >
-    <h2 id="examenEliminarPreguntaTitulo">Eliminar pregunta del examen</h2>
-    <p>{pregunta ? `¿Eliminar «${pregunta.enunciado}»? Esta acción quitará la pregunta y actualizará el puntaje total del examen.` : ''}</p>
-    <div className="cursosAcciones cursosDialogoAcciones">
+    <div className="axDocModalTop">
+      <span className="axDocModalIcono peligro" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 6h18" />
+          <path d="M8 6V4h8v2" />
+          <path d="M6.5 6 7.5 20h9l1-14" />
+        </svg>
+      </span>
+      <button type="button" className="axDocModalCerrar" onClick={onCancelar} disabled={ocupado} aria-label="Cerrar ventana">×</button>
+    </div>
+    <h2 id="examenEliminarPreguntaTitulo" className="axDocModalTitulo">Eliminar pregunta</h2>
+    {pregunta && (
+      <div className="axDocModalRecurso">
+        <span className="axDocModalRecursoEtiqueta">Pregunta seleccionada</span>
+        <strong className="axDocModalRecursoNombre">{pregunta.enunciado}</strong>
+      </div>
+    )}
+    <p className="axDocModalMensaje">
+      Esta acción quitará la pregunta del examen final y actualizará el puntaje total.
+    </p>
+    <hr className="axDocModalDivisor" />
+    <div className="axDocModalAcciones">
       <button type="button" className="docenteBoton secundario" onClick={onCancelar} disabled={ocupado}>Cancelar</button>
-      <button type="button" className="docenteBoton cursosPeligro" onClick={onConfirmar} disabled={ocupado}>
+      <button
+        type="button"
+        className="docenteBoton cursosPeligro"
+        onClick={onConfirmar}
+        disabled={ocupado}
+        aria-busy={ocupado || undefined}
+      >
         {ocupado ? 'Eliminando…' : 'Eliminar pregunta'}
       </button>
     </div>
@@ -198,24 +225,30 @@ function ModalConfirmarEliminarPregunta({
 
 export function PasoExamenFinal({
   cursoId,
+  cursoProtegido = false,
+  motivoProteccion = 'No puedes modificar las evaluaciones de un curso protegido.',
+  reglaEducativaNueva = false,
   accionesRef,
   onCambioResumen,
   onCambioSucio,
   onOcupado,
 }: {
   cursoId: string
+  cursoProtegido?: boolean
+  motivoProteccion?: string
+  reglaEducativaNueva?: boolean
   accionesRef?: Ref<AccionesExamenHandle>
   onCambioResumen: (resumen: ResumenExamen) => void
   onCambioSucio: (sucio: boolean) => void
   onOcupado?: (ocupado: boolean) => void
 }) {
+  const { notificar } = useNotificaciones()
   const [examen, setExamen] = useState<ExamenCurso | null>(null)
   const [cargando, setCargando] = useState(true)
   const [guardandoConfig, setGuardandoConfig] = useState(false)
   const [guardandoPregunta, setGuardandoPregunta] = useState(false)
   const [errorGeneral, setErrorGeneral] = useState('')
   const [errorModal, setErrorModal] = useState('')
-  const [aviso, setAviso] = useState('')
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({})
 
   const [titulo, setTitulo] = useState('Examen final')
@@ -225,6 +258,8 @@ export function PasoExamenFinal({
   const [intentosTexto, setIntentosTexto] = useState('1')
   const [aprobacionTexto, setAprobacionTexto] = useState('70')
   const [mostrarConfigSecundaria, setMostrarConfigSecundaria] = useState(false)
+  const [preguntasAbiertas, setPreguntasAbiertas] = useState(true)
+  const preguntasInicializadasRef = useRef(false)
   const [duracionPersonalizadaAbierta, setDuracionPersonalizadaAbierta] = useState(false)
   const [aprobacionPersonalizadaAbierta, setAprobacionPersonalizadaAbierta] = useState(false)
 
@@ -237,6 +272,11 @@ export function PasoExamenFinal({
 
   const sincronizarDesdeServidor = useCallback((datos: ExamenCurso, pisarCampos = true) => {
     setExamen(datos)
+    if (!preguntasInicializadasRef.current) {
+      preguntasInicializadasRef.current = true
+      const completoInicial = reglaEducativaNueva ? datos.preguntas.length >= 20 : datos.preguntas.length > 0 && datos.configurado
+      setPreguntasAbiertas(!completoInicial)
+    }
     if (pisarCampos) {
       setTitulo(datos.titulo)
       setInstrucciones(datos.instrucciones)
@@ -247,16 +287,19 @@ export function PasoExamenFinal({
       setDuracionPersonalizadaAbierta(false)
       setAprobacionPersonalizadaAbierta(false)
     }
+    const puntajeCalculado = Number.isFinite(Number(datos.puntajeTotal))
+      ? Number(datos.puntajeTotal)
+      : datos.preguntas.reduce((acc, p) => acc + Number(p.puntos || 0), 0)
     onCambioResumen({
       configurado: datos.configurado,
       cantidadPreguntas: datos.cantidadPreguntas,
-      puntajeTotal: Number(datos.puntajeTotal),
+      puntajeTotal: puntajeCalculado,
       tiempoLimiteMinutos: datos.tiempoLimiteMinutos,
       intentosPermitidos: datos.intentosPermitidos,
       porcentajeAprobacion: datos.porcentajeAprobacion,
       cargando: false,
     })
-  }, [onCambioResumen])
+  }, [onCambioResumen, reglaEducativaNueva])
 
   useEffect(() => {
     let vigente = true
@@ -331,12 +374,6 @@ export function PasoExamenFinal({
   }, [guardandoConfig, guardandoPregunta, onOcupado])
 
   useEffect(() => {
-    if (!aviso) return
-    const timer = setTimeout(() => setAviso(''), 4500)
-    return () => clearTimeout(timer)
-  }, [aviso])
-
-  useEffect(() => {
     if (!menuId) return
     const cerrarClick = (e: MouseEvent) => {
       if (menuContenedorRef.current && !menuContenedorRef.current.contains(e.target as Node)) {
@@ -405,7 +442,7 @@ export function PasoExamenFinal({
 
   const guardarConfiguracion = useCallback(async (silencioso = false): Promise<boolean> => {
     if (!examen) return true
-    if (!examen.puedeEditar) return true
+    if (!examen.puedeEditar || cursoProtegido) return true
     setErrorGeneral('')
     const cuerpo = validarConfig()
     if (!cuerpo) return false
@@ -416,7 +453,7 @@ export function PasoExamenFinal({
         body: JSON.stringify(cuerpo),
       })
       sincronizarDesdeServidor(actualizado, true)
-      if (!silencioso) setAviso('Configuración del examen guardada.')
+      if (!silencioso) notificar({ tipo: 'exito', mensaje: 'Configuración del examen guardada.' })
       return true
     } catch (fallo) {
       if (fallo instanceof ApiError) {
@@ -434,18 +471,21 @@ export function PasoExamenFinal({
     } finally {
       setGuardandoConfig(false)
     }
-  }, [cursoId, examen, sincronizarDesdeServidor, validarConfig])
+  }, [cursoId, cursoProtegido, examen, notificar, sincronizarDesdeServidor, validarConfig])
 
   const finalizarExamen = useCallback(async (): Promise<boolean> => {
     if (!examen) return false
     setErrorGeneral('')
     const cuerpo = validarConfig()
     if (!cuerpo) return false
-    if (examen.preguntas.length === 0) {
-      setErrorGeneral('Agrega al menos una pregunta al examen final antes de finalizar el curso.')
+    if (reglaEducativaNueva ? examen.preguntas.length !== 20 : examen.preguntas.length === 0) {
+      setPreguntasAbiertas(true)
+      setErrorGeneral(reglaEducativaNueva
+        ? `El examen final requiere exactamente 20 preguntas válidas (${examen.preguntas.length}/20).`
+        : 'Agrega al menos una pregunta al examen final antes de finalizar el curso.')
       return false
     }
-    if (!examen.puedeEditar) return true
+    if (!examen.puedeEditar || cursoProtegido) return true
     setGuardandoConfig(true)
     try {
       const actualizado = await api<ExamenCurso>(`/api/docente/cursos/${cursoId}/examen/finalizar`, {
@@ -470,17 +510,17 @@ export function PasoExamenFinal({
     } finally {
       setGuardandoConfig(false)
     }
-  }, [cursoId, examen, sincronizarDesdeServidor, validarConfig])
+  }, [cursoId, cursoProtegido, examen, reglaEducativaNueva, sincronizarDesdeServidor, validarConfig])
 
   useImperativeHandle(accionesRef, () => ({
     guardarConfigSiSucio: async () => {
-      if (!examen || !examen.puedeEditar) return true
+      if (!examen || !examen.puedeEditar || cursoProtegido) return true
       if (!configSucia && examen.configurado) return true
       if (!configSucia && !examen.configurado && examen.preguntas.length === 0) return true
       return guardarConfiguracion(true)
     },
     finalizarExamen,
-  }), [configSucia, examen, finalizarExamen, guardarConfiguracion])
+  }), [configSucia, cursoProtegido, examen, finalizarExamen, guardarConfiguracion])
 
   async function guardarPreguntaModal(borrador: PreguntaBorrador) {
     if (!examen) return
@@ -508,13 +548,13 @@ export function PasoExamenFinal({
           method: 'PUT',
           body: JSON.stringify({ version: versionBase, pregunta: payload }),
         })
-        setAviso('Pregunta actualizada.')
+        notificar({ tipo: 'exito', mensaje: 'Pregunta actualizada.' })
       } else {
         actualizado = await api<ExamenCurso>(`/api/docente/cursos/${cursoId}/examen/preguntas`, {
           method: 'POST',
           body: JSON.stringify(payload),
         })
-        setAviso('Pregunta agregada al examen final.')
+        notificar({ tipo: 'exito', mensaje: 'Pregunta agregada al examen final.' })
       }
       sincronizarDesdeServidor(actualizado, !configSucia)
       setModal({ tipo: 'cerrado' })
@@ -537,7 +577,7 @@ export function PasoExamenFinal({
       )
       sincronizarDesdeServidor(actualizado, !configSucia)
       setModal({ tipo: 'cerrado' })
-      setAviso('Pregunta eliminada del examen.')
+      notificar({ tipo: 'exito', mensaje: 'Pregunta eliminada del examen.' })
     } catch (fallo) {
       setModal({ tipo: 'cerrado' })
       setErrorGeneral(textoError(fallo))
@@ -560,7 +600,7 @@ export function PasoExamenFinal({
         }),
       })
       sincronizarDesdeServidor(actualizado, !configSucia)
-      setAviso('Orden de preguntas actualizado.')
+      notificar({ tipo: 'exito', mensaje: 'Orden de preguntas actualizado.' })
     } catch (fallo) {
       setErrorGeneral(textoError(fallo))
     } finally {
@@ -614,7 +654,7 @@ export function PasoExamenFinal({
     )
   }, [preguntasTotales, textoFiltro])
 
-  const editable = Boolean(examen?.puedeEditar) && !guardandoConfig && !guardandoPregunta
+  const editable = !cursoProtegido && Boolean(examen?.puedeEditar) && !guardandoConfig && !guardandoPregunta
   const puedeReordenar = editable && !textoFiltro && preguntasTotales.length > 1
 
   const opcionesDuracion = useMemo(() => {
@@ -676,6 +716,13 @@ export function PasoExamenFinal({
 
   const haySecundariaPersonalizada = titulo.trim() !== '' && titulo.trim() !== 'Examen final'
   const hayInstrucciones = instrucciones.trim().length > 0
+  const puntajeTotalSeguro = useMemo(() => {
+    if (!examen) return 0
+    const raw = Number(examen.puntajeTotal)
+    if (Number.isFinite(raw)) return raw
+    return examen.preguntas.reduce((acc, p) => acc + Number(p.puntos || 0), 0)
+  }, [examen])
+  const examenCompleto = reglaEducativaNueva ? preguntasTotales.length === 20 : preguntasTotales.length > 0
 
   return <div className="cursosFormEtapa examenPaso" role="region" aria-label="Paso 5: Examen final del curso">
     <div className="examenCabeza">
@@ -684,33 +731,38 @@ export function PasoExamenFinal({
           <IconoModalidad modalidad="ALTERNATIVAS" size={19} />
         </span>
         <div className="examenCabezaTexto">
-          <h2>Examen final del curso</h2>
-          <p>Crea la evaluación final del curso con preguntas de alternativas o verdadero y falso.</p>
+          <h2>Examen final</h2>
         </div>
-      </div>
-
-      {examen && (
-        <div className="examenCabezaControles">
-          <label className="examenBuscadorLabel">
-            <span className="sr-only">Buscar preguntas del examen</span>
-            <svg className="practicasBuscadorIcono" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <input
-              type="search"
-              value={q}
-              placeholder="Buscar preguntas..."
-              aria-label="Buscar preguntas del examen"
-              onChange={e => setQ(e.target.value)}
-            />
-          </label>
-
+        {cursoProtegido && (
           <button
             type="button"
-            className="docenteBoton cursosFormBotonPrimario examenBtnAgregar"
-            disabled={!editable || preguntasTotales.length >= 50}
-            onClick={() => { setErrorModal(''); setMenuId(null); setModal({ tipo: 'selector' }) }}
+            className="cursosCampoBloqueoBtn"
+            aria-label="¿Por qué está protegido el examen final?"
+            onClick={() => notificar({ tipo: 'advertencia', mensaje: motivoProteccion })}
+          >
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+            <span>Protegido</span>
+          </button>
+        )}
+      </div>
+
+      {examen && !preguntasAbiertas && preguntasTotales.length < (reglaEducativaNueva ? 20 : 50) && (
+        <div className="examenCabezaControles">
+          <button
+            type="button"
+            className={`docenteBoton cursosFormBotonPrimario examenBtnAgregar${cursoProtegido ? ' accionBloqueadaInfo' : ''}`}
+            disabled={!cursoProtegido && !editable}
+            aria-disabled={cursoProtegido ? 'true' : undefined}
+            onClick={() => {
+              if (cursoProtegido) {
+                notificar({ tipo: 'advertencia', mensaje: motivoProteccion })
+                return
+              }
+              setPreguntasAbiertas(true); setErrorModal(''); setMenuId(null); setModal({ tipo: 'selector' })
+            }}
           >
             <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
               <path d="M10 4.5v11M4.5 10h11" />
@@ -734,7 +786,8 @@ export function PasoExamenFinal({
         </aside>
       )}
 
-      <section className="examenParametrosBloque" aria-label="Parámetros principales del examen">
+      <section className="examenParametrosBloque" aria-label="Configuración del examen">
+        <h3>Configuración</h3>
         <div className="examenSelectoresFila">
           <div className={`examenSelectorBox${erroresCampo.tiempoLimiteMinutos ? ' conError' : ''}`}>
             <svg className="examenSelectorIcono" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -744,7 +797,7 @@ export function PasoExamenFinal({
             <label htmlFor="examen-duracion-select" className="examenSelectorEtiqueta">Duración:</label>
             <select
               id="examen-duracion-select"
-              className="examenSelectorSelect"
+              className="examenSelectorSelect axSelectControl"
               value={valorSelectDuracion}
               disabled={!editable}
               aria-invalid={Boolean(erroresCampo.tiempoLimiteMinutos)}
@@ -780,7 +833,7 @@ export function PasoExamenFinal({
             <label htmlFor="examen-intentos-select" className="examenSelectorEtiqueta">Intentos:</label>
             <select
               id="examen-intentos-select"
-              className="examenSelectorSelect"
+              className="examenSelectorSelect axSelectControl"
               value={intentosTexto}
               disabled={!editable}
               aria-invalid={Boolean(erroresCampo.intentosPermitidos)}
@@ -803,7 +856,7 @@ export function PasoExamenFinal({
             <label htmlFor="examen-aprobacion-select" className="examenSelectorEtiqueta">Aprobación mínima:</label>
             <select
               id="examen-aprobacion-select"
-              className="examenSelectorSelect"
+              className="examenSelectorSelect axSelectControl"
               value={valorSelectAprobacion}
               disabled={!editable}
               aria-invalid={Boolean(erroresCampo.porcentajeAprobacion)}
@@ -921,12 +974,12 @@ export function PasoExamenFinal({
               type="button"
               className="examenSecundariaToggle"
               aria-expanded={mostrarConfigSecundaria}
+              aria-controls="examen-secundaria-panel"
               onClick={() => setMostrarConfigSecundaria(v => !v)}
             >
-              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 7h16M4 17h16" />
-                <circle cx="9" cy="7" r="2.2" fill="currentColor" />
-                <circle cx="15" cy="17" r="2.2" fill="currentColor" />
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                <path d="M14 2v6h6M8 13h8M8 17h5" />
               </svg>
               <span>Título e instrucciones del examen</span>
               {!mostrarConfigSecundaria && (haySecundariaPersonalizada || hayInstrucciones) && (
@@ -934,7 +987,20 @@ export function PasoExamenFinal({
                   {haySecundariaPersonalizada ? titulo.trim() : 'Instrucciones agregadas'}
                 </span>
               )}
-              <span className="examenSecundariaFlecha" aria-hidden="true">{mostrarConfigSecundaria ? '▲' : '▼'}</span>
+              <svg
+                className={`examenPlegableChevron${mostrarConfigSecundaria ? ' abierto' : ''}`}
+                viewBox="0 0 20 20"
+                width="16"
+                height="16"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m5 7.5 5 5 5-5" />
+              </svg>
             </button>
 
             {configSucia && examen.puedeEditar && (
@@ -942,6 +1008,7 @@ export function PasoExamenFinal({
                 type="button"
                 className="docenteBoton secundario examenGuardarConfigBtn"
                 disabled={guardandoConfig}
+                aria-busy={guardandoConfig || undefined}
                 onClick={() => { void guardarConfiguracion(false) }}
               >
                 {guardandoConfig ? 'Guardando…' : 'Guardar configuración'}
@@ -950,7 +1017,7 @@ export function PasoExamenFinal({
           </div>
 
           {mostrarConfigSecundaria && (
-            <div className="examenSecundariaCuerpo">
+            <div id="examen-secundaria-panel" className="examenSecundariaCuerpo">
               <div className="examenSecundariaCampo">
                 <label htmlFor="examen-titulo">
                   Título del examen <span className="cursosObligatorio" aria-hidden="true">*</span>
@@ -990,41 +1057,104 @@ export function PasoExamenFinal({
         </div>
       </section>
 
-      {aviso && (
-        <div className="practicasToastInline" role="status" aria-live="polite">
-          <span>{aviso}</span>
-          <button type="button" className="materialesToastCerrar" onClick={() => setAviso('')} aria-label="Cerrar aviso">×</button>
-        </div>
-      )}
-
       {errorGeneral && <p className="docenteAlerta cursosFormAlerta" role="alert">{errorGeneral}</p>}
 
-      <section className="examenPreguntasSeccion" aria-label="Preguntas del examen final">
-        <div className="examenPreguntasBarra">
-          <div className="examenPreguntasTitulo">
+      <section className="examenPlegableCard" aria-label="Preguntas del examen final">
+        <button
+          type="button"
+          className="examenPlegableHeader"
+          aria-expanded={preguntasAbiertas}
+          aria-controls="examen-preguntas-panel"
+          onClick={() => setPreguntasAbiertas(v => !v)}
+        >
+          <span className="examenPlegableIzq">
             <IconoModalidad modalidad="ALTERNATIVAS" size={16} />
-            <h3>Preguntas ({preguntasTotales.length})</h3>
+            <h3>Preguntas ({preguntasTotales.length}{reglaEducativaNueva ? '/20' : ''})</h3>
             {preguntasTotales.length > 0 && (
-              <span className="examenPuntajePill">{formatearPuntos(Number(examen.puntajeTotal))}</span>
+              <span className="examenPuntajePill">{formatearPuntos(puntajeTotalSeguro)}</span>
             )}
-          </div>
+          </span>
+          <span className="examenPlegableDer">
+            {reglaEducativaNueva && (
+              examenCompleto ? (
+                <span className="examenCompletoCheck" role="status" aria-live="polite">
+                  <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="10" cy="10" r="8" />
+                    <path d="m6.5 10.2 2.3 2.3 4.7-4.8" />
+                  </svg>
+                  <span>Completo</span>
+                </span>
+              ) : (
+                <span className="examenPendientesBadge" role="status" aria-live="polite">
+                  Pendientes: {20 - preguntasTotales.length} {20 - preguntasTotales.length === 1 ? 'pregunta' : 'preguntas'}
+                </span>
+              )
+            )}
+            <svg
+              className={`examenPlegableChevron${preguntasAbiertas ? ' abierto' : ''}`}
+              viewBox="0 0 20 20"
+              width="16"
+              height="16"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m5 7.5 5 5 5-5" />
+            </svg>
+          </span>
+        </button>
 
-          {textoFiltro && (
-            <div className="examenFiltroMeta">
-              <span>{preguntasVisibles.length} de {preguntasTotales.length}</span>
-              <button type="button" className="cursosEnlaceBoton" onClick={() => setQ('')}>
-                Limpiar
+        {preguntasAbiertas && (
+          <div id="examen-preguntas-panel" className="examenPlegableCuerpo">
+            <div className="examenPreguntasToolbar">
+              {preguntasTotales.length > 0 ? (
+                <label className="examenBuscadorLabel">
+                  <span className="sr-only">Buscar preguntas del examen</span>
+                  <svg className="practicasBuscadorIcono" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                  </svg>
+                  <input
+                    type="search"
+                    value={q}
+                    placeholder="Buscar preguntas..."
+                    aria-label="Buscar preguntas del examen"
+                    onChange={e => setQ(e.target.value)}
+                  />
+                </label>
+              ) : <span />}
+
+              <button
+                type="button"
+                className="docenteBoton cursosFormBotonPrimario examenBtnAgregar"
+                disabled={!editable || preguntasTotales.length >= (reglaEducativaNueva ? 20 : 50)}
+                onClick={() => { setErrorModal(''); setMenuId(null); setModal({ tipo: 'selector' }) }}
+              >
+                <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                  <path d="M10 4.5v11M4.5 10h11" />
+                </svg>
+                <span>Agregar pregunta</span>
               </button>
             </div>
-          )}
-        </div>
+
+            {textoFiltro && (
+              <div className="examenFiltroMeta">
+                <span>{preguntasVisibles.length} de {preguntasTotales.length}</span>
+                <button type="button" className="cursosEnlaceBoton" onClick={() => setQ('')}>
+                  Limpiar
+                </button>
+              </div>
+            )}
 
         {preguntasVisibles.length === 0 ? (
           <div className="materialesVacio examenVacio" role="status">
             <p>
               {textoFiltro
                 ? 'Ninguna pregunta coincide con tu búsqueda.'
-                : 'Aún no hay preguntas cargadas. Haz clic en «Agregar pregunta» para crear la primera.'}
+                : 'Aún no hay preguntas. Usa «Agregar pregunta» para comenzar.'}
             </p>
             {textoFiltro && (
               <button type="button" className="cursosEnlaceBoton" onClick={() => setQ('')}>
@@ -1155,16 +1285,10 @@ export function PasoExamenFinal({
             })}
           </ol>
         )}
+          </div>
+        )}
       </section>
 
-      <aside className="materialesPrivacidad practicasBanner" aria-label="Aviso de seguridad del examen">
-        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="9.5" />
-          <path d="M12 11v5" />
-          <circle cx="12" cy="7.6" r="0.8" fill="currentColor" stroke="none" />
-        </svg>
-        <p>Las soluciones se corrigen en servidor y nunca se revelan durante un intento activo del examen.</p>
-      </aside>
     </>}
 
     <ModalSelectorPregunta

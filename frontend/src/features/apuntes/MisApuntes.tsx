@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { api, ApiError, type Apunte, type ApunteIn, type Pagina } from '../../lib/api'
 import { textoError } from '../../lib/errores'
 import { formatearFechaCorta as fechaCorta } from '../../lib/formato'
-import { consumirBorradorApunteExplorador, prepararApunteDesdeExplorador } from './borradorApunte'
+import { leerBorradorApunteExplorador, limpiarBorradorApunteExplorador, prepararApunteDesdeExplorador } from './borradorApunte'
 import { extraerTextoPlanoApunte, sanitizarHtmlApunte } from './sanitizarHtmlApunte'
 import './mis-apuntes.css'
 
@@ -29,11 +29,12 @@ type ModalEstado =
 
 export function MisApuntes() {
   const [borradorInicial] = useState(() => {
-    const borrador = consumirBorradorApunteExplorador()
+    const borrador = leerBorradorApunteExplorador()
     return {
       titulo: borrador?.titulo ?? '',
       categoria: borrador?.categoriaAnatomica ?? '',
       contenidoHtml: borrador?.contenido ? sanitizarHtmlApunte(borrador.contenido) : '',
+      estructuraId: borrador?.estructuraId ?? null,
     }
   })
   const [modo, setModo] = useState<ModoPanel>('crear')
@@ -41,6 +42,7 @@ export function MisApuntes() {
   const [titulo, setTitulo] = useState(borradorInicial.titulo)
   const [contenidoHtml, setContenidoHtml] = useState(borradorInicial.contenidoHtml)
   const [categoria, setCategoria] = useState(borradorInicial.categoria)
+  const [estructuraId, setEstructuraId] = useState<string | null>(borradorInicial.estructuraId)
   const [estiloBloque, setEstiloBloque] = useState('p')
   const [formatosActivos, setFormatosActivos] = useState({ bold: false, italic: false, underline: false, ul: false, ol: false })
 
@@ -61,6 +63,8 @@ export function MisApuntes() {
   const [modal, setModal] = useState<ModalEstado>({ tipo: 'cerrado' })
 
   const editorRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => limpiarBorradorApunteExplorador(), [])
 
   const sincronizarEditorDom = useCallback((htmlSeguro: string) => {
     const el = editorRef.current
@@ -181,6 +185,7 @@ export function MisApuntes() {
     setTitulo('')
     setContenidoHtml('')
     setCategoria(filtroCat && filtroCat !== 'SIN_CATEGORIA' ? filtroCat : '')
+    setEstructuraId(null)
     setErrorEditor('')
     requestAnimationFrame(() => sincronizarEditorDom(''))
   }
@@ -191,6 +196,7 @@ export function MisApuntes() {
     setTitulo(apunte.titulo)
     setContenidoHtml(htmlSeguro)
     setCategoria(apunte.categoriaAnatomica ?? '')
+    setEstructuraId(apunte.estructuraId)
     setErrorEditor('')
     setModo(paraEditar ? 'editar' : 'ver')
     requestAnimationFrame(() => sincronizarEditorDom(htmlSeguro))
@@ -217,7 +223,7 @@ export function MisApuntes() {
         titulo: titulo.trim(),
         contenido: htmlActual,
         categoriaAnatomica: categoria || null,
-        estructuraId: seleccionado?.estructuraId ?? null,
+        estructuraId,
         version: modo === 'editar' && seleccionado ? seleccionado.version : undefined,
       }
       const esEdicion = modo === 'editar' && Boolean(seleccionado)
@@ -251,6 +257,7 @@ export function MisApuntes() {
         setTitulo('')
         setContenidoHtml('')
         setCategoria('')
+        setEstructuraId(null)
         requestAnimationFrame(() => sincronizarEditorDom(''))
       }
       setRecarga(actual => actual + 1)

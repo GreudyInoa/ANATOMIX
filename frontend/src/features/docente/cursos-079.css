@@ -1,0 +1,436 @@
+.cursosVista {
+  max-width: none;
+}
+
+.cursosVista .doc079Encabezado {
+  margin-bottom: 22px;
+}
+
+.cursosVista .docenteBoton {
+  min-height: 42px;
+  border-radius: var(--ax-doc-radius-sm, 9px);
+  padding: 0 16px;
+  background: var(--ax-doc-btn-primary, linear-gradient(100deg, #a84ef0 0%, #8436dc 100%));
+  border: 1px solid var(--ax-doc-btn-primary-border, rgba(198, 138, 255, 0.44));
+  box-shadow: var(--ax-doc-btn-primary-shadow, 0 6px 18px rgba(132, 54, 220, 0.28));
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+}
+
+.cursosVista .docenteBoton:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.cursosVista .docenteBoton.secundario {
+  background: var(--ax-doc-btn-secondary-bg, rgba(18, 28, 66, 0.56));
+  border: 1px solid var(--ax-doc-btn-secondary-border, rgba(148, 128, 214, 0.42));
+  box-shadow: none;
+}
+
+.cursosVista .docenteBoton.secundario:hover:not(:disabled) {
+  filter: none;
+  background: rgba(138, 86, 232, 0.16);
+  border-color: var(--ax-doc-border-strong, rgba(172, 116, 250, 0.5));
+}
+
+.cursosVista .docenteBoton:focus-visible,
+.cursosVista .cursosMenuBoton:focus-visible {
+  outline: 2.5px solid var(--ax-doc-cyan, #30dfff);
+  outline-offset: 2px;
+}
+
+.cursosCabeceraAcciones {
+  gap: 14px;
+  flex-wrap: nowrap;
+}
+
+.cursosVista .cursosFiltros {
+  display: grid;
+  grid-template-columns: minmax(240px, 2fr) minmax(145px, 1fr) minmax(165px, 1fr);
+  align-items: end;
+  gap: 14px;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.cursosVista .cursosFiltros label,
+.cursosVista .cursosFiltros label:first-child {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  flex: auto;
+  color: #d6dff1;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.cursosVista .cursosFiltros .cursosBuscar span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.cursosVista .cursosFiltros input,
+.cursosVista .cursosFiltros select {
+  height: 42px;
+  min-height: 42px;
+  border: 1px solid rgba(132, 146, 208, 0.36);
+  border-radius: var(--ax-doc-radius-sm, 9px);
+  background: var(--ax-doc-field, #0a132e);
+  color: #f5f7ff;
+  padding: 0 14px;
+  font-size: 14px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cursosVista .cursosFiltros input:hover,
+.cursosVista .cursosFiltros select:hover {
+  border-color: rgba(164, 116, 248, 0.52);
+}
+
+.cursosVista .cursosFiltros input:focus-visible,
+.cursosVista .cursosFiltros select:focus-visible {
+  outline: none;
+  border-color: var(--ax-doc-cyan, #30dfff);
+  box-shadow: 0 0 0 2px rgba(48, 223, 255, 0.2);
+}
+
+.cursosVista .cursosFiltros input {
+  padding-left: 42px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c4cee5' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 19px;
+  background-position: 14px center;
+}
+
+.cursosVista .cursosFiltros input::placeholder {
+  color: #9fb0d4;
+}
+
+.doc079Tabla {
+  border: 1px solid var(--ax-doc-border, rgba(144, 114, 224, 0.28));
+  border-radius: var(--ax-doc-radius, 13px);
+  background: var(--ax-doc-surface, linear-gradient(145deg, rgba(22, 30, 72, 0.92) 0%, rgba(14, 22, 54, 0.95) 100%));
+  box-shadow: var(--ax-doc-shadow, 0 12px 28px rgba(3, 8, 24, 0.36));
+  padding: 0 24px;
+  min-width: 0;
+}
+
+.doc079TablaCabecera,
+.cursosVista .cursosTarjeta {
+  display: grid;
+  grid-template-columns: minmax(0, 42fr) minmax(100px, 14fr) minmax(100px, 14fr) minmax(300px, 30fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.doc079TablaCabecera {
+  min-height: 44px;
+  border-bottom: 1px solid var(--ax-doc-divider, rgba(138, 120, 206, 0.2));
+  color: #aebbd8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.doc079TablaCabecera span:last-child {
+  text-align: right;
+}
+
+.cursosVista .cursosLista {
+  display: block;
+  gap: 0;
+}
+
+.cursosVista .cursosTarjeta {
+  min-height: 56px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ax-doc-divider, rgba(138, 120, 206, 0.2));
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: none;
+}
+
+.cursosVista .cursosTarjeta:last-child {
+  border-bottom: 0;
+}
+
+.cursosVista .cursosTarjeta:hover {
+  border-color: var(--ax-doc-divider, rgba(138, 120, 206, 0.2));
+  box-shadow: none;
+}
+
+.cursosTarjetaCuerpo {
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cursosVista .cursosTexto h2 {
+  font-size: 16.5px;
+  line-height: 1.3;
+  margin: 0;
+  color: #f5f7ff;
+}
+
+.doc079Inscritos {
+  font-size: 14.5px;
+  color: #e0e7f6;
+  white-space: nowrap;
+}
+
+.cursosVista .cursosAcciones {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.cursosVista .cursosAcciones .docenteBoton,
+.cursosVista .cursosAcciones .docenteBoton.secundario {
+  min-height: 36px;
+  padding: 0 13px;
+  background: var(--ax-doc-btn-secondary-bg, rgba(18, 28, 66, 0.56));
+  border: 1px solid var(--ax-doc-btn-secondary-border, rgba(148, 128, 214, 0.42));
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 13px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.cursosVista .cursosAcciones .docenteBoton:hover:not(:disabled) {
+  background: rgba(138, 86, 232, 0.18);
+  border-color: var(--ax-doc-border-strong, rgba(172, 116, 250, 0.5));
+}
+
+.cursosVista .cursosAcciones .cursosBotonInvitar {
+  border-color: rgba(178, 110, 252, 0.58);
+  background: rgba(116, 58, 204, 0.34);
+}
+
+.cursosVista .cursosAcciones .cursosBotonInvitar:hover:not(:disabled) {
+  background: rgba(136, 70, 230, 0.48);
+  border-color: rgba(200, 140, 255, 0.78);
+}
+
+.cursosVista .cursosMenuBoton {
+  width: 38px;
+  height: 36px;
+  border: 1px solid var(--ax-doc-btn-secondary-border, rgba(148, 128, 214, 0.42));
+  border-radius: 8px;
+  background: var(--ax-doc-btn-secondary-bg, rgba(18, 28, 66, 0.56));
+  color: #fff;
+  font-size: 21px;
+  line-height: 1;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.cursosVista .cursosMenuBoton:hover {
+  background: rgba(138, 86, 232, 0.18);
+  border-color: var(--ax-doc-border-strong, rgba(172, 116, 250, 0.5));
+}
+
+.cursosVista .cursosMenuLista {
+  z-index: 15;
+  background: var(--ax-doc-surface-elevated, linear-gradient(150deg, #172150 0%, #0e1738 100%));
+  border: 1px solid var(--ax-doc-border-strong, rgba(172, 116, 250, 0.5));
+  box-shadow: 0 14px 30px rgba(3, 8, 25, 0.65);
+}
+
+.cursosVista .cursosMenuLista button {
+  color: #f5f7ff;
+}
+
+.cursosVista .cursosMenuLista button:hover {
+  background: rgba(146, 86, 240, 0.2);
+}
+
+.cursosVista .cursosVacio {
+  min-height: 130px;
+  padding: 24px;
+  border: 1px solid var(--ax-doc-border, rgba(144, 114, 224, 0.28));
+  border-radius: var(--ax-doc-radius, 13px);
+  background: var(--ax-doc-surface, linear-gradient(145deg, rgba(22, 30, 72, 0.92) 0%, rgba(14, 22, 54, 0.95) 100%));
+  box-shadow: var(--ax-doc-shadow, 0 12px 28px rgba(3, 8, 24, 0.36));
+}
+
+.cursosVista .cursosVacio h2 {
+  font-size: 19px;
+}
+
+.cursosVista .cursosVacio p {
+  font-size: 14px;
+}
+
+.cursosVista .cursosVacioIcono {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--ax-doc-border-strong, rgba(172, 116, 250, 0.5));
+  background: rgba(20, 30, 70, 0.85);
+  box-shadow: none;
+}
+
+.cursosVista .cursosVacio .cursosVacioIcono img {
+  width: 24px;
+  height: 24px;
+}
+
+.cursosVista .cursosBotonCrear,
+.cursosVista .cursosBotonPapelera,
+.cursosVista .cursosBotonInvitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.cursosVista .cursosBotonCrear:before {
+  content: "+";
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.cursosVista .cursosBotonPapelera svg,
+.cursosVista .cursosBotonInvitar svg {
+  flex: none;
+}
+
+@media (max-width: 1450px) {
+  .doc079TablaCabecera,
+  .cursosVista .cursosTarjeta {
+    grid-template-columns: minmax(180px, 1fr) 100px 110px minmax(290px, auto);
+    gap: 8px;
+  }
+  .cursosVista .cursosAcciones {
+    gap: 5px;
+  }
+  .cursosVista .cursosAcciones .docenteBoton {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 1220px) {
+  .doc079TablaCabecera {
+    display: none;
+  }
+  .cursosVista .cursosTarjeta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px 12px;
+    padding: 12px 0;
+  }
+  .cursosVista .cursosTarjetaCuerpo {
+    grid-column: 1 / 3;
+  }
+  .cursosVista .cursosTarjeta > .doc079Estado {
+    grid-column: 1;
+  }
+  .cursosVista .doc079Inscritos {
+    grid-column: 2;
+  }
+  .cursosVista .cursosAcciones {
+    grid-column: 1 / 3;
+    justify-content: flex-start;
+  }
+  .doc079Tabla {
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 900px) {
+  .cursosVista .cursosFiltros {
+    grid-template-columns: minmax(0, 2fr) minmax(135px, 1fr) minmax(155px, 1fr);
+  }
+  .doc079TablaCabecera {
+    display: none;
+  }
+  .cursosVista .cursosTarjeta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px 12px;
+    padding: 12px 0;
+  }
+  .cursosVista .cursosTarjetaCuerpo {
+    grid-column: 1 / 3;
+  }
+  .cursosVista .cursosTarjeta > .doc079Estado {
+    grid-column: 1;
+  }
+  .cursosVista .doc079Inscritos {
+    grid-column: 2;
+  }
+  .cursosVista .cursosAcciones {
+    grid-column: 1 / 3;
+    justify-content: flex-start;
+  }
+  .doc079Tabla {
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .cursosVista .doc079Accion {
+    width: 100%;
+  }
+  .cursosCabeceraAcciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .cursosVista .cursosFiltros {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .cursosVista .cursosFiltros .cursosBuscar {
+    grid-column: 1 / 3;
+  }
+  .cursosVista .cursosFiltros input,
+  .cursosVista .cursosFiltros select {
+    height: 44px;
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .cursosVista .cursosTarjetaCuerpo {
+    gap: 9px;
+  }
+  .cursosVista .cursosTexto h2 {
+    font-size: 14px;
+  }
+  .cursosVista .cursosAcciones {
+    flex-wrap: wrap;
+  }
+  .cursosVista .cursosAcciones .docenteBoton,
+  .cursosVista .cursosAcciones .docenteBoton.secundario,
+  .cursosVista .cursosMenuBoton {
+    min-height: 40px;
+  }
+  .cursosVista .cursosPaginas {
+    flex-wrap: wrap;
+  }
+}
+
+.axSelectControl {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 44px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d6dff1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 16px center !important;
+  background-size: 16px 16px !important;
+}
+
+.axSelectControl:focus-visible {
+  outline: 2px solid #30dfff;
+  outline-offset: 2px;
+  border-color: #30dfff !important;
+}

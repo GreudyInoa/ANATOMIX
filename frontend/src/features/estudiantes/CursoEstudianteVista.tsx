@@ -1,14 +1,21 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { useNotificaciones } from '../../components/Notificaciones'
+import { VisorRecurso } from '../../components/VisorRecurso'
 import {
   api,
   type CursoEstudiante,
   type FichaEstudianteDetalle,
   type FichaEstudianteResumen,
   type Pagina,
+  type SolicitudAmpliacion,
 } from '../../lib/api'
 import { textoError } from '../../lib/errores'
-import { formatearFechaCorta as fecha, formatearTamanoArchivo as formatearTamano } from '../../lib/formato'
+import {
+  formatearFechaCorta as fecha,
+  formatearFechaHora,
+  formatearTamanoArchivo as formatearTamano,
+} from '../../lib/formato'
 import { sanitizarHtmlApunte } from '../apuntes/sanitizarHtmlApunte'
 import { guardarContextoCursoExplorador, infoVisualAnatomia } from './anatomiaVisual'
 import './invitacion-estudiante.css'
@@ -37,11 +44,6 @@ function tipoMaterial(mat: MaterialItem): Exclude<FiltroMaterial, 'TODOS'> {
 
 function urlArchivoEstudiante(cursoId: string, recursoId: string, disposicion: 'inline' | 'attachment'): string {
   return `/api/me/cursos/${cursoId}/recursos/${recursoId}/archivo?disposicion=${disposicion}`
-}
-
-function urlEmbedYoutube(videoId: string | null): string | null {
-  if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null
-  return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`
 }
 
 function IconoMaterial({ tipo }: { tipo: Exclude<FiltroMaterial, 'TODOS'> }) {
@@ -94,6 +96,7 @@ export function CursoEstudianteVista({ cursoId, ir }: { cursoId: string; ir: (de
 }
 
 function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (destino: string) => void }) {
+  const { notificar } = useNotificaciones()
   const [curso, setCurso] = useState<CursoEstudiante | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
@@ -103,6 +106,11 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
   const [paginaFichas, setPaginaFichas] = useState<Pagina<FichaEstudianteResumen> | null>(null)
   const [errorFichas, setErrorFichas] = useState('')
   const [fichaAbiertaId, setFichaAbiertaId] = useState<string | null>(null)
+  const [modalAmpliacionAbierto, setModalAmpliacionAbierto] = useState(false)
+  const [motivoAmpliacion, setMotivoAmpliacion] = useState('')
+  const [errorAmpliacion, setErrorAmpliacion] = useState('')
+  const [enviandoAmpliacion, setEnviandoAmpliacion] = useState(false)
+  const [recargaCurso, setRecargaCurso] = useState(0)
   const fichas = paginaFichas?.items ?? []
   const totalFichas = paginaFichas?.totalElements ?? 0
 
@@ -125,7 +133,33 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
       .catch(fallo => { if (vigente) setError(textoError(fallo, 'No se pudo cargar el curso.')) })
       .finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
-  }, [cursoId])
+  }, [cursoId, recargaCurso])
+
+  async function enviarSolicitudAmpliacion(evento: FormEvent) {
+    evento.preventDefault()
+    if (enviandoAmpliacion) return
+    const texto = motivoAmpliacion.trim()
+    if (texto.length < 5) {
+      setErrorAmpliacion('Describe brevemente el motivo de tu solicitud (mínimo 5 caracteres).')
+      return
+    }
+    setEnviandoAmpliacion(true)
+    setErrorAmpliacion('')
+    try {
+      await api<SolicitudAmpliacion>(`/api/me/cursos/${cursoId}/ampliaciones`, {
+        method: 'POST',
+        body: JSON.stringify({ motivo: texto }),
+      })
+      setModalAmpliacionAbierto(false)
+      setMotivoAmpliacion('')
+      setRecargaCurso(v => v + 1)
+      notificar({ tipo: 'exito', mensaje: 'Solicitud de ampliación enviada a tu docente.' })
+    } catch (fallo) {
+      setErrorAmpliacion(textoError(fallo))
+    } finally {
+      setEnviandoAmpliacion(false)
+    }
+  }
 
   async function cambiarPaginaFichas(nuevaPagina: number) {
     setErrorFichas('')
@@ -140,10 +174,12 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
   }
 
   useEffect(() => {
-    if (!visorMaterial && !fichaAbiertaId) return
+    if (!visorMaterial && !fichaAbiertaId && !modalAmpliacionAbierto) return
     const alEscape = (evento: KeyboardEvent) => {
       if (evento.key !== 'Escape') return
-      if (fichaAbiertaId) {
+      if (modalAmpliacionAbierto && !enviandoAmpliacion) {
+        setModalAmpliacionAbierto(false)
+      } else if (fichaAbiertaId) {
         setFichaAbiertaId(null)
       } else {
         setVisorMaterial(null)
@@ -151,7 +187,7 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
     }
     document.addEventListener('keydown', alEscape)
     return () => document.removeEventListener('keydown', alEscape)
-  }, [visorMaterial, fichaAbiertaId])
+  }, [visorMaterial, fichaAbiertaId, modalAmpliacionAbierto, enviandoAmpliacion])
 
   const conteosMaterial = useMemo(() => {
     const lista = curso?.materiales ?? []
@@ -205,6 +241,9 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
   const visualCabecera = primerModelo
     ? infoVisualAnatomia(primerModelo.unidadSlug, primerModelo.unidadNombre)
     : null
+  const plazo = curso.plazoEducativo
+  const puedeIniciarEvaluaciones = plazo ? plazo.puedeIniciarEvaluaciones : true
+  const ultimaSolicitud = curso.solicitudesAmpliacion?.[0] ?? null
 
   return <section className="estContenedor" aria-label={curso.nombre}>
     <nav className="estMigas" aria-label="Ubicación">
@@ -230,6 +269,12 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
           <div className="estBadgesFila">
             <span className="estBadgeExito">Inscripción activa</span>
             <span className="estBadgeVioleta">Curso privado</span>
+            {plazo?.estadoEducativo === 'FINALIZADO' && (
+              <span className="estBadgeAviso">Finalizado</span>
+            )}
+            {plazo?.estadoEducativo === 'AMPLIADO' && (
+              <span className="estBadgeCian">Plazo ampliado</span>
+            )}
             {curso.duracionSemanas != null && (
               <span className="estBadgeNeutro">
                 {curso.duracionSemanas} {curso.duracionSemanas === 1 ? 'semana' : 'semanas'}
@@ -297,6 +342,65 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
         </dl>
       </aside>
     </header>
+
+    {plazo?.fechaLimiteGeneral && (
+      <section className={`estCard estPlazoBanda ${(plazo.estadoEducativo || 'VIGENTE').toLowerCase()}`} aria-label="Plazo educativo del curso">
+        <div className="estPlazoBandaInfo">
+          <div className="estPlazoBandaTop">
+            <strong>
+              {plazo.estadoEducativo === 'FINALIZADO'
+                ? 'Período educativo finalizado'
+                : plazo.estadoEducativo === 'AMPLIADO'
+                  ? 'Ampliación individual vigente'
+                  : 'Período educativo vigente'}
+            </strong>
+            {plazo.fechaLimiteEfectiva && (
+              <span className="estPlazoFecha">
+                {plazo.estadoEducativo === 'FINALIZADO'
+                  ? `Venció el ${formatearFechaHora(plazo.fechaLimiteEfectiva)}`
+                  : `Fecha límite: ${formatearFechaHora(plazo.fechaLimiteEfectiva)}`}
+              </span>
+            )}
+          </div>
+          <p className="estPlazoBandaTexto">
+            {plazo.estadoEducativo === 'FINALIZADO'
+              ? 'Conservas acceso a la exploración 3D, materiales, videos y resultados anteriores. Los nuevos intentos de práctica y examen están cerrados.'
+              : plazo.estadoEducativo === 'AMPLIADO'
+                ? 'Tu docente autorizó tiempo adicional individual para completar las evaluaciones pendientes de este curso.'
+                : 'Puedes explorar los contenidos y rendir prácticas y evaluaciones dentro del plazo establecido.'}
+          </p>
+          {ultimaSolicitud && (
+            <div className={`estPlazoSolicitudResumen ${ultimaSolicitud.estado.toLowerCase()}`}>
+              <strong>
+                {ultimaSolicitud.estado === 'PENDIENTE'
+                  ? 'Solicitud de ampliación pendiente de revisión docente'
+                  : ultimaSolicitud.estado === 'APROBADA'
+                    ? `Solicitud aprobada${ultimaSolicitud.fechaLimiteOtorgada ? ` · Nuevo plazo hasta ${formatearFechaHora(ultimaSolicitud.fechaLimiteOtorgada)}` : ''}`
+                    : 'Solicitud de ampliación rechazada · Se conserva tu plazo vigente'}
+              </strong>
+              {ultimaSolicitud.comentarioDocente && (
+                <span>Comentario docente: {ultimaSolicitud.comentarioDocente}</span>
+              )}
+            </div>
+          )}
+        </div>
+        {plazo.puedeSolicitarAmpliacion && (
+          <div className="estPlazoBandaAccion">
+            <button
+              type="button"
+              className="estBtnSecundario estBtnChico"
+              onClick={() => {
+                setErrorAmpliacion('')
+                setMotivoAmpliacion('')
+                setModalAmpliacionAbierto(true)
+              }}
+            >
+              Solicitar ampliación
+            </button>
+          </div>
+        )}
+      </section>
+    )}
 
     <div className="estTabsBarra" role="tablist" aria-label="Secciones del curso">
       {([
@@ -628,10 +732,9 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
                         )}
                       </div>
                       <h3>{mat.titulo}</h3>
-                      {mat.descripcion && <p className="estMaterialDesc">{mat.descripcion}</p>}
                       <small className="estMetaLinea">
                         {tipo === 'VIDEO'
-                          ? 'Video educativo externo en YouTube'
+                          ? 'Video educativo en YouTube'
                           : `${mat.nombreOriginal ?? 'Archivo del curso'}${mat.tamanoBytes ? ` · ${formatearTamano(mat.tamanoBytes)}` : ''}`}
                       </small>
                     </div>
@@ -818,6 +921,19 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
                 >
                   Continuar práctica →
                 </button>
+              ) : !puedeIniciarEvaluaciones ? (
+                <>
+                  {curso.practicaCurso.ultimoIntentoEntregadoId && (
+                    <button
+                      type="button"
+                      className="estBtnSecundario"
+                      onClick={() => ir(`/cursos/${curso.cursoId}/practica?resultado=${curso.practicaCurso.ultimoIntentoEntregadoId}`)}
+                    >
+                      Ver resultado
+                    </button>
+                  )}
+                  <span className="estBadgeAviso">Plazo finalizado · Nuevos intentos cerrados</span>
+                </>
               ) : curso.practicaCurso.estado === 'COMPLETADA' ? (
                 <>
                   {curso.practicaCurso.ultimoIntentoEntregadoId && (
@@ -915,6 +1031,8 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
                 >
                   Continuar examen →
                 </button>
+              ) : !puedeIniciarEvaluaciones ? (
+                <span className="estBadgeAviso">Plazo finalizado · Nuevos intentos cerrados</span>
               ) : curso.examenFinal.intentosRestantes > 0 && curso.examenFinal.cantidadPreguntas > 0 ? (
                 <button
                   type="button"
@@ -946,14 +1064,12 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
       </div>
     )}
 
-    {visorMaterial && createPortal(
-      <ModalVisorMaterial
-        cursoId={curso.cursoId}
-        material={visorMaterial}
-        onCerrar={() => setVisorMaterial(null)}
-      />,
-      document.body,
-    )}
+    {visorMaterial && <VisorRecurso
+      recurso={visorMaterial}
+      urlArchivo={visorMaterial.subtipo === 'ARCHIVO' ? urlArchivoEstudiante(curso.cursoId, visorMaterial.id, 'inline') : null}
+      urlDescarga={visorMaterial.subtipo === 'ARCHIVO' ? urlArchivoEstudiante(curso.cursoId, visorMaterial.id, 'attachment') : null}
+      onCerrar={() => setVisorMaterial(null)}
+    />}
 
     {fichaAbiertaId && createPortal(
       <ModalFichaEstudiante
@@ -962,6 +1078,81 @@ function CursoEstudianteContenido({ cursoId, ir }: { cursoId: string; ir: (desti
         fichaId={fichaAbiertaId}
         onCerrar={() => setFichaAbiertaId(null)}
       />,
+      document.body,
+    )}
+
+    {modalAmpliacionAbierto && createPortal(
+      <div
+        className="estModalFondo"
+        role="presentation"
+        onClick={e => { if (e.target === e.currentTarget && !enviandoAmpliacion) setModalAmpliacionAbierto(false) }}
+      >
+        <div
+          className="estModalCaja estAmpliacionModal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="estAmpliacionModalTitulo"
+        >
+          <div className="estModalCabecera">
+            <div className="estModalTituloGrupo">
+              <h2 id="estAmpliacionModalTitulo">Solicitar ampliación de plazo</h2>
+              <small>{curso.nombre}</small>
+            </div>
+            <button
+              type="button"
+              className="estModalCerrar"
+              aria-label="Cerrar solicitud"
+              disabled={enviandoAmpliacion}
+              onClick={() => setModalAmpliacionAbierto(false)}
+            >
+              ×
+            </button>
+          </div>
+
+          <form className="estAmpliacionForm" onSubmit={enviarSolicitudAmpliacion} noValidate>
+            {plazo?.fechaLimiteEfectiva && (
+              <div className="estAmpliacionActual">
+                <span>Fecha límite actual</span>
+                <strong>{formatearFechaHora(plazo.fechaLimiteEfectiva)}</strong>
+              </div>
+            )}
+            <p className="estAmpliacionNota">
+              Tu solicitud será revisada por tu docente. Mientras esté pendiente, tu plazo actual no cambia automáticamente.
+            </p>
+            <label className="estAmpliacionCampo">
+              <span>Motivo de la solicitud</span>
+              <textarea
+                rows={4}
+                maxLength={1000}
+                value={motivoAmpliacion}
+                disabled={enviandoAmpliacion}
+                onChange={e => { setMotivoAmpliacion(e.target.value); setErrorAmpliacion('') }}
+                placeholder="Explica brevemente por qué necesitas más tiempo para completar las evaluaciones."
+                required
+              />
+            </label>
+            {errorAmpliacion && <p className="estAlerta error" role="alert">{errorAmpliacion}</p>}
+            <div className="estVisorPie estAmpliacionPie">
+              <button
+                type="button"
+                className="estBtnSecundario estBtnChico"
+                disabled={enviandoAmpliacion}
+                onClick={() => setModalAmpliacionAbierto(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="estBtnPrimario estBtnChico"
+                disabled={enviandoAmpliacion}
+                aria-busy={enviandoAmpliacion}
+              >
+                {enviandoAmpliacion ? 'Enviando…' : 'Enviar solicitud'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>,
       document.body,
     )}
   </section>
@@ -1044,115 +1235,3 @@ function ModalFichaEstudiante({
   )
 }
 
-function ModalVisorMaterial({
-  cursoId,
-  material,
-  onCerrar,
-}: {
-  cursoId: string
-  material: MaterialItem
-  onCerrar: () => void
-}) {
-  const tipo = tipoMaterial(material)
-  const urlInline = tipo !== 'VIDEO' ? urlArchivoEstudiante(cursoId, material.id, 'inline') : null
-  const urlDescarga = tipo !== 'VIDEO' ? urlArchivoEstudiante(cursoId, material.id, 'attachment') : null
-  const embedYoutube = tipo === 'VIDEO' ? urlEmbedYoutube(material.youtubeVideoId) : null
-
-  return (
-    <div
-      className="estModalFondo"
-      role="presentation"
-      onClick={e => { if (e.target === e.currentTarget) onCerrar() }}
-    >
-      <div
-        className={`estModalCaja ${tipo === 'PDF' ? 'estModalPdf' : 'estModalMedia'}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="estVisorTitulo"
-      >
-        <div className="estModalCabecera">
-          <div className="estModalTituloGrupo">
-            <h2 id="estVisorTitulo">{material.titulo}</h2>
-            {material.nombreOriginal && (
-              <small>{material.nombreOriginal}{material.tamanoBytes ? ` · ${formatearTamano(material.tamanoBytes)}` : ''}</small>
-            )}
-          </div>
-          <button type="button" className="estModalCerrar" aria-label="Cerrar visor" onClick={onCerrar}>×</button>
-        </div>
-
-        {material.descripcion && <p className="estVisorDesc">{material.descripcion}</p>}
-
-        {tipo === 'PDF' && urlInline && (
-          <div className="estVisorPdfWrap">
-            <iframe
-              src={urlInline}
-              title={material.titulo}
-              className="estVisorPdfFrame"
-            />
-          </div>
-        )}
-
-        {tipo === 'IMAGEN' && urlInline && (
-          <div className="estVisorImagenWrap">
-            <img src={urlInline} alt={material.titulo} />
-          </div>
-        )}
-
-        {tipo === 'VIDEO' && (
-          <div className="estVisorVideoWrap">
-            {embedYoutube ? (
-              <iframe
-                src={embedYoutube}
-                title={material.titulo}
-                className="estVisorVideoFrame"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
-            ) : (
-              <div className="estAvisoCian">
-                Este video no permite reproducción integrada. Puedes abrirlo directamente en YouTube.
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="estVisorPie">
-          {tipo === 'VIDEO' ? (
-            <>
-              <span className="estVisorAyuda">¿El reproductor integrado está restringido por el autor?</span>
-              {material.urlExterna && (
-                <a
-                  href={material.urlExterna}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="estBtnSecundario estBtnChico"
-                >
-                  Abrir video original en YouTube ↗
-                </a>
-              )}
-            </>
-          ) : (
-            <>
-              {urlInline && (
-                <a
-                  href={urlInline}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="estBtnSecundario estBtnChico"
-                >
-                  Abrir en nueva pestaña ↗
-                </a>
-              )}
-              {urlDescarga && (
-                <a href={urlDescarga} download className="estBtnPrimario estBtnChico">
-                  Descargar archivo
-                </a>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}

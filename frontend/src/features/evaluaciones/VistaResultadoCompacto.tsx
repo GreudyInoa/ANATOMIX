@@ -32,6 +32,7 @@ type PropsResultadoCompacto = {
   aprobado: boolean | null
   totalPreguntas: number
   correctas: number
+  parciales?: number
   incorrectas: number
   sinResponder: number
   porcentajeAprobacion?: number | null
@@ -60,6 +61,7 @@ export function VistaResultadoCompacto({
   aprobado,
   totalPreguntas,
   correctas,
+  parciales = 0,
   incorrectas,
   sinResponder,
   porcentajeAprobacion,
@@ -71,6 +73,8 @@ export function VistaResultadoCompacto({
 }: PropsResultadoCompacto) {
   const [abiertas, setAbiertas] = useState<Record<string, boolean>>({})
 
+  const formatearDecimal = (valor: number) =>
+    Number(valor).toLocaleString('es-CL', { maximumFractionDigits: 2 })
   const porcentajeClamped = Math.max(0, Math.min(100, Math.round(Number(porcentaje) || 0)))
   const radio = 33
   const circunferencia = 2 * Math.PI * radio
@@ -135,7 +139,7 @@ export function VistaResultadoCompacto({
             <span className="evalResAnilloTexto">{porcentajeClamped}%</span>
           </div>
           <div className="evalResMarcadorInfo">
-            <strong>{puntajeObtenido} / {puntajeMaximo} pts</strong>
+            <strong>{formatearDecimal(puntajeObtenido)} / {formatearDecimal(puntajeMaximo)} pts</strong>
             {aprobado !== null && (
               <span className={aprobado ? 'evalResEstadoTxt ok' : 'evalResEstadoTxt err'}>
                 {aprobado ? 'Aprobado' : 'No aprobado'}
@@ -154,6 +158,12 @@ export function VistaResultadoCompacto({
           <dt>Correctas</dt>
           <dd>{correctas}</dd>
         </div>
+        {parciales > 0 && (
+          <div className="evalResStatItem parcial">
+            <dt>Parciales</dt>
+            <dd>{parciales}</dd>
+          </div>
+        )}
         <div className="evalResStatItem err">
           <dt>Incorrectas</dt>
           <dd>{incorrectas}</dd>
@@ -194,9 +204,25 @@ export function VistaResultadoCompacto({
       <ul className="evalResAcordeonLista">
         {preguntas.map(p => {
           const abierta = Boolean(abiertas[p.id])
-          const estadoClase = p.correcta ? 'ok' : p.sinResponder ? 'warn' : 'err'
-          const estadoTexto = p.correcta ? 'Correcta' : p.sinResponder ? 'Sin responder' : 'Incorrecta'
-          const badgeClase = p.correcta ? 'estBadgeExito' : p.sinResponder ? 'estBadgeNeutro' : 'estBadgeError'
+          const esParcial = !p.correcta && p.puntosObtenidos > 0
+          const estadoClase = p.correcta ? 'ok' : esParcial ? 'parcial' : p.sinResponder ? 'warn' : 'err'
+          const estadoTexto = p.correcta
+            ? 'Correcta'
+            : esParcial
+              ? 'Parcialmente correcta'
+              : p.sinResponder
+                ? 'Sin responder'
+                : 'Incorrecta'
+          const badgeClase = p.correcta
+            ? 'estBadgeExito'
+            : esParcial
+              ? 'estBadgeAmbar'
+              : p.sinResponder
+                ? 'estBadgeNeutro'
+                : 'estBadgeError'
+          const aciertos = mostrarSoluciones && p.respuestasCorrectas.length > 1
+            ? p.respuestasEstudiante.filter(r => p.respuestasCorrectas.includes(r)).length
+            : null
 
           return (
             <li key={p.id} className={`evalResAcordeonItem ${estadoClase}${abierta ? ' abierta' : ''}`}>
@@ -210,7 +236,9 @@ export function VistaResultadoCompacto({
                 <span className="evalResFilaEnunciado">{p.enunciado}</span>
                 <span className="evalResFilaMeta">
                   <span className={badgeClase}>{estadoTexto}</span>
-                  <span className="evalResFilaPts">{p.puntosObtenidos}/{p.puntosMaximos} pts</span>
+                  <span className="evalResFilaPts">
+                    {formatearDecimal(p.puntosObtenidos)}/{formatearDecimal(p.puntosMaximos)} pts
+                  </span>
                   <svg
                     className={`evalResChevron${abierta ? ' rotado' : ''}`}
                     viewBox="0 0 24 24"
@@ -236,6 +264,17 @@ export function VistaResultadoCompacto({
                       {p.respuestasEstudiante.length > 0 ? p.respuestasEstudiante.join(' · ') : 'Sin responder'}
                     </span>
                   </div>
+
+                  {mostrarSoluciones && (
+                    <div className="evalResMetricasFila">
+                      {aciertos != null && (
+                        <span>Aciertos: <strong>{aciertos}/{p.respuestasCorrectas.length}</strong></span>
+                      )}
+                      <span>
+                        Puntaje: <strong>{formatearDecimal(p.puntosObtenidos)}/{formatearDecimal(p.puntosMaximos)} pts</strong>
+                      </span>
+                    </div>
+                  )}
 
                   {mostrarSoluciones && p.respuestasCorrectas.length > 0 && (
                     <div className="evalResDetalleDato">

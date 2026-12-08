@@ -2,12 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { api, ApiError, type CatalogoAnatomia, type Curso, type CursoIn, type ExamenCurso, type Pagina, type PracticaCurso, type RecursoCurso, type SeleccionAnatomica } from '../../lib/api'
 import { textoError } from '../../lib/errores'
-import { formatearFechaCorta as fecha } from '../../lib/formato'
-import iconoCandado from '../../assets/docente/candado.svg'
-import { CatalogoCompletoAnatomia, construirItemsCatalogo, PasoAnatomia } from './AnatomiaCurso'
-import { PasoMateriales, ResumenMateriales, type ResumenRecursos } from './MaterialesCurso'
+import { useNotificaciones } from '../../components/Notificaciones'
+import { construirItemsCatalogo } from './AnatomiaCurso'
+import { ModelosCurso079 } from './ModelosCurso079'
+import { PasoMateriales, type ResumenRecursos } from './MaterialesCurso'
 import { PasoPracticas, type ResumenPracticas } from './PracticasCurso'
-import { PasoExamenFinal, ResumenExamenFinal, type AccionesExamenHandle, type ResumenExamen } from './ExamenFinalCurso'
+import { PasoExamenFinal, type AccionesExamenHandle, type ResumenExamen } from './ExamenFinalCurso'
+import { evaluarRequisitosPracticas } from './validacionAnatomicaCurso'
+import {
+  esCursoFinalizado,
+  esCursoProtegido,
+  motivoBloqueoAnatomia,
+  motivoBloqueoExamen,
+  motivoBloqueoMaterial,
+  motivoBloqueoPracticas,
+} from './proteccionCurso'
 
 type Datos = { nombre: string; descripcion: string; duracionSemanas: string }
 type Pestana = { numero: number; titulo: string }
@@ -20,13 +29,7 @@ const ETAPAS: Pestana[] = [
   { numero: 4, titulo: 'Prácticas' },
   { numero: 5, titulo: 'Examen final' },
 ]
-const PROXIMOS = [
-  { numero: 2, titulo: 'Anatomía', detalle: 'Modelos y estructuras del curso.' },
-  { numero: 3, titulo: 'Materiales y videos', detalle: 'Archivos privados y enlaces de YouTube.' },
-  { numero: 4, titulo: 'Prácticas', detalle: 'Actividades y preguntas con retroalimentación.' },
-  { numero: 5, titulo: 'Examen final', detalle: 'Evaluación final, tiempo límite y aprobación.' },
-]
-const ETIQUETA = { BORRADOR: 'Borrador', PUBLICADO: 'Publicado', ELIMINADO: 'Eliminado' }
+const ETIQUETA: Record<Curso['estado'], string> = { BORRADOR: 'Borrador', PUBLICADO: 'Publicado', FINALIZADO: 'Finalizado', ELIMINADO: 'Eliminado' }
 const valoresDe = (c: Curso | null): Datos => ({ nombre: c?.nombre ?? '', descripcion: c?.descripcion ?? '', duracionSemanas: c?.duracionSemanas != null ? String(c.duracionSemanas) : '' })
 const clonarSelecciones = (lista?: SeleccionAnatomica[] | null): SeleccionAnatomica[] =>
   (lista ?? []).map(s => ({ modeloId: s.modeloId, estructuraIds: [...s.estructuraIds] }))
@@ -76,35 +79,39 @@ function ConfirmarSalida({ abierto, onConfirmar, onCancelar }: { abierto: boolea
 }
 
 export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null; cancelar: () => void; guardado: (texto: string) => void }) {
+  const { notificar } = useNotificaciones()
   const { register, handleSubmit, setError, reset, control, formState: { errors } } = useForm<Datos>({ defaultValues: valoresDe(curso) })
   const [actual, setActual] = useState<Curso | null>(curso)
   const actualRef = useRef<Curso | null>(curso)
   const ocupadoRef = useRef(false)
   const [ocupado, setOcupado] = useState(false)
   const [etapa, setEtapa] = useState(1)
-  const [vistaCatalogo, setVistaCatalogo] = useState(false)
+  const stepperRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const stepper = stepperRef.current
+    if (stepper && stepper.scrollWidth > stepper.clientWidth) {
+      stepper.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    }
+  }, [etapa])
   const [confirmarSalida, setConfirmarSalida] = useState(false)
-  const [errorGeneral, setErrorGeneral] = useState('')
   const [conflicto, setConflicto] = useState(false)
-  const [aviso, setAviso] = useState('')
   const [catalogo, setCatalogo] = useState<CatalogoAnatomia | null>(null)
   const [errorCatalogo, setErrorCatalogo] = useState('')
   const [intentoCatalogo, setIntentoCatalogo] = useState(0)
   const [selecciones, setSelecciones] = useState<SeleccionAnatomica[]>(() => clonarSelecciones(curso?.seleccionesAnatomicas))
   const [baseline, setBaseline] = useState<BaselineCurso>(() => construirBaseline(curso))
-  const [borradorCatalogoSucio, setBorradorCatalogoSucio] = useState(false)
   const [modalPaso3Sucio, setModalPaso3Sucio] = useState(false)
   const [modalPaso4Sucio, setModalPaso4Sucio] = useState(false)
   const [modalPaso5Sucio, setModalPaso5Sucio] = useState(false)
   const [examenOcupado, setExamenOcupado] = useState(false)
   const examenAccionesRef = useRef<AccionesExamenHandle>(null)
-  const [resumenRecursos, setResumenRecursos] = useState<ResumenRecursos>({
+  const [, setResumenRecursos] = useState<ResumenRecursos>({
     total: null,
     archivos: null,
     videos: null,
     cargando: Boolean(curso),
   })
-  const [resumenPracticas, setResumenPracticas] = useState<ResumenPracticas>({
+  const [, setResumenPracticas] = useState<ResumenPracticas>({
     total: null,
     cargando: Boolean(curso),
   })
@@ -128,9 +135,8 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
     if (descripcionActual !== baseline.descripcion) return true
     if (duracionActual !== baseline.duracionSemanas) return true
     if (!seleccionesIguales(selecciones, baseline.selecciones)) return true
-    if (vistaCatalogo && borradorCatalogoSucio) return true
     return false
-  }, [valoresVivos.nombre, valoresVivos.descripcion, valoresVivos.duracionSemanas, selecciones, baseline, vistaCatalogo, borradorCatalogoSucio])
+  }, [valoresVivos.nombre, valoresVivos.descripcion, valoresVivos.duracionSemanas, selecciones, baseline])
 
   const hayCambiosSinGuardar = hayCambiosCurso || modalPaso3Sucio || modalPaso4Sucio || modalPaso5Sucio
   const ocupadoTotal = ocupado || examenOcupado
@@ -198,7 +204,7 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
     if (ocupadoRef.current) return null
     ocupadoRef.current = true
     setOcupado(true)
-    setErrorGeneral(''); setAviso(''); setConflicto(false)
+    setConflicto(false)
     try {
       const base = actualRef.current
       const cuerpo: CursoIn = {
@@ -212,15 +218,20 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
       fijar(guardadoCurso)
       reset(valoresDe(guardadoCurso))
       setSelecciones(clonarSelecciones(guardadoCurso.seleccionesAnatomicas))
-      setBorradorCatalogoSucio(false)
       return guardadoCurso
     } catch (fallo) {
       if (fallo instanceof ApiError) {
         fallo.problema.fieldErrors?.forEach(campo => { if (['nombre', 'descripcion', 'duracionSemanas'].includes(campo.field)) setError(campo.field as keyof Datos, { message: campo.message }) })
         if (fallo.status === 409 && /nombre/.test(fallo.message)) setError('nombre', { message: fallo.message })
+        if ((fallo.status === 400 || fallo.status === 409) && /duraci[oó]n|fecha l[ií]mite/i.test(fallo.message)) {
+          setError('duracionSemanas', { message: fallo.message })
+        }
         if (fallo.status === 409 && /cambió/.test(fallo.message)) setConflicto(true)
       }
-      setErrorGeneral(textoError(fallo))
+      notificar({
+        tipo: fallo instanceof ApiError && (fallo.status === 409 || fallo.status === 400) ? 'advertencia' : 'error',
+        mensaje: textoError(fallo),
+      })
       return null
     } finally {
       ocupadoRef.current = false
@@ -236,9 +247,9 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
       fijar(fresco)
       reset(valoresDe(fresco))
       setSelecciones(clonarSelecciones(fresco.seleccionesAnatomicas))
-      setBorradorCatalogoSucio(false)
-      setErrorGeneral(''); setConflicto(false); setAviso('Datos del curso actualizados desde el servidor.')
-    } catch (fallo) { setErrorGeneral(textoError(fallo)) }
+      setConflicto(false)
+      notificar({ tipo: 'info', mensaje: 'Datos del curso actualizados desde el servidor.' })
+    } catch (fallo) { notificar({ tipo: 'error', mensaje: textoError(fallo) }) }
   }
 
   async function guardarYSalir() {
@@ -254,7 +265,7 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
     await handleSubmit(async datos => {
       const c = await persistir(datos)
       if (c) guardado(esEdicion ? 'Curso actualizado.' : 'Borrador del curso guardado.')
-    }, () => { setVistaCatalogo(false); setEtapa(1) })()
+    }, () => { setEtapa(1) })()
   }
 
   async function finalizarCurso() {
@@ -263,14 +274,18 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
       const okExamen = await examenAccionesRef.current.finalizarExamen()
       if (!okExamen) return
     }
+    const yaPublicado = actualRef.current?.estado === 'PUBLICADO' || actualRef.current?.estado === 'FINALIZADO'
+    const mensajeOk = yaPublicado
+      ? 'Cambios del curso guardados.'
+      : 'Curso y examen final guardados. Puedes publicarlo cuando decidas desde Mis cursos.'
     if (actualRef.current && !hayCambiosCurso) {
-      guardado('Curso y examen final guardados. Puedes publicarlo cuando decidas desde Mis cursos.')
+      guardado(mensajeOk)
       return
     }
     await handleSubmit(async datos => {
       const c = await persistir(datos)
-      if (c) guardado('Curso y examen final guardados. Puedes publicarlo cuando decidas desde Mis cursos.')
-    }, () => { setVistaCatalogo(false); setEtapa(1) })()
+      if (c) guardado(mensajeOk)
+    }, () => { setEtapa(1) })()
   }
 
   function solicitarVolver() {
@@ -279,67 +294,55 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
     else cancelar()
   }
 
+  async function practicasCompletas(cursoActual: Curso): Promise<boolean> {
+    if ((cursoActual.versionReglaEducativa ?? 1) < 3) return true
+    const modelosCurso = selecciones.length > 0 ? selecciones : (cursoActual.seleccionesAnatomicas ?? [])
+    try {
+      const pagina = await api<Pagina<PracticaCurso>>(`/api/docente/cursos/${cursoActual.id}/practicas?page=0&size=50&sort=orden,asc`)
+      const evaluacion = evaluarRequisitosPracticas(modelosCurso, pagina.items, itemsCatalogo)
+      if (!evaluacion.valida) {
+        notificar({ tipo: 'advertencia', mensaje: evaluacion.mensaje })
+        setEtapa(evaluacion.pasoDestino)
+        return false
+      }
+      return true
+    } catch (fallo) {
+      notificar({
+        tipo: fallo instanceof ApiError && fallo.status === 409 ? 'advertencia' : 'error',
+        mensaje: textoError(fallo),
+      })
+      return false
+    }
+  }
+
   async function irA(destino: number) {
     if (ocupadoRef.current || examenOcupado) return
-    if (vistaCatalogo) {
-      setVistaCatalogo(false)
-      setBorradorCatalogoSucio(false)
-    }
     if (etapa === 5 && destino !== 5 && examenAccionesRef.current) {
       const okExamen = await examenAccionesRef.current.guardarConfigSiSucio()
       if (!okExamen) return
     }
     if (destino <= etapa) {
       setEtapa(destino)
-      setErrorGeneral('')
-      setAviso('')
       return
     }
     if (actualRef.current && !hayCambiosCurso && destino >= 2 && destino <= 5) {
+      if (destino === 5 && !await practicasCompletas(actualRef.current)) return
       setEtapa(destino)
-      setErrorGeneral('')
-      setAviso('')
       return
     }
     await handleSubmit(async datos => {
       const c = await persistir(datos)
       if (!c) return
+      if (destino === 5 && !await practicasCompletas(c)) return
       setEtapa(destino)
     }, () => { setEtapa(1) })()
   }
 
-  const esAncho = etapa === 2 || etapa === 4 || vistaCatalogo
-  const esCompletado = (n: number) => n < etapa
-  const subtitulo = (n: number) => {
-    if (esCompletado(n)) return 'Completado'
-    if (n === etapa) return 'En progreso'
-    if (n === 1) return actual ? 'Guardado' : 'Por completar'
-    if (n === 2) return selecciones.length > 0 ? `${selecciones.length} ${selecciones.length === 1 ? 'modelo' : 'modelos'}` : 'Configura el contenido'
-    if (n === 3) {
-      if (resumenRecursos.total !== null) {
-        return resumenRecursos.total === 0 ? 'Sin recursos' : `${resumenRecursos.total} ${resumenRecursos.total === 1 ? 'recurso' : 'recursos'}`
-      }
-      return 'Archivos y videos'
-    }
-    if (n === 4) {
-      if (resumenPracticas.total !== null) {
-        return resumenPracticas.total === 0 ? 'Sin prácticas' : `${resumenPracticas.total} ${resumenPracticas.total === 1 ? 'práctica' : 'prácticas'}`
-      }
-      return 'Actividades de práctica'
-    }
-    if (resumenExamen.cantidadPreguntas !== null && (resumenExamen.configurado || resumenExamen.cantidadPreguntas > 0)) {
-      return `${resumenExamen.cantidadPreguntas} ${resumenExamen.cantidadPreguntas === 1 ? 'pregunta' : 'preguntas'}`
-    }
-    return 'Evaluación final'
-  }
-
-  const descripcionCabecera = etapa === 5
-    ? 'Configura la evaluación final del curso.'
-    : etapa === 4
-      ? 'Configura las actividades de práctica de tus estudiantes.'
-      : esEdicion
-        ? 'Actualiza la configuración del curso. Los cambios se guardan con control de versión.'
-        : 'Completa la configuración del curso. Puedes guardarlo como borrador y continuar más tarde.'
+  const esAncho = etapa === 2 || etapa === 4
+  const cursoProtegido = esCursoProtegido(actual)
+  const cursoFinalizado = esCursoFinalizado(actual)
+  const cursoYaPublicado = actual?.estado === 'PUBLICADO' || actual?.estado === 'FINALIZADO'
+  const examenNuevoIncompleto = (actual?.versionReglaEducativa ?? 1) >= 2 && resumenExamen.cantidadPreguntas !== 20
 
   return <section className="cursosFormVista cursosFormVistaCompacta" aria-label={esEdicion ? 'Editar curso' : 'Crear curso'}>
     <header className="cursosFormCabecera">
@@ -347,33 +350,24 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
         <span className="cursosIndicador" aria-hidden="true" />
         <div className="cursosFormTituloTexto">
           <h1>{esEdicion ? 'Editar curso' : 'Crear curso'}</h1>
-          <p>{descripcionCabecera}</p>
         </div>
         {actual && <span className={`cursosFormEstado ${actual.estado.toLowerCase()}`}>{ETIQUETA[actual.estado]}</span>}
       </div>
     </header>
 
-    <nav className="cursosStepper" aria-label="Etapas de creación del curso">
+    <nav ref={stepperRef} className="cursosStepper" aria-label="Etapas de creación del curso">
       <ol className="cursosStepperLista">
         {ETAPAS.map(paso => {
-          const completado = esCompletado(paso.numero)
           const activo = etapa === paso.numero
           return <li key={paso.numero} className="cursosStepperItem">
             <button
               type="button"
-              className={`cursosStepperBoton${activo ? ' activo' : ''}${completado ? ' completado' : ''}`}
+              className={`cursosStepperBoton${activo ? ' activo' : ''}`}
               aria-current={activo ? 'step' : undefined}
               disabled={ocupadoTotal}
               onClick={() => { void irA(paso.numero) }}
             >
-              <span className="cursosStepperBarra" aria-hidden="true" />
-              <span className="cursosStepperMeta">
-                <span className="cursosStepperNombre">
-                  {completado && <span className="cursosStepperCheck" aria-hidden="true">✓</span>}
-                  <span>{paso.numero}. {paso.titulo}</span>
-                </span>
-                <span className="cursosStepperEtiqueta">{subtitulo(paso.numero)}</span>
-              </span>
+              <span className="cursosStepperNombre">{paso.numero}. {paso.titulo}</span>
             </button>
           </li>
         })}
@@ -383,17 +377,14 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
     <div className={`cursosFormGrid${esAncho ? ' cursosFormGridAncho' : ''}${etapa === 3 ? ' cursosFormGridPaso3' : ''}${etapa === 5 ? ' cursosFormGridPaso5' : ''}`}>
       <form
         className={`cursosFormulario cursosFormPanel${etapa === 3 ? ' cursosFormPanelPaso3' : ''}${etapa === 4 ? ' cursosFormPanelPaso4' : ''}${etapa === 5 ? ' cursosFormPanelPaso5' : ''}`}
-        hidden={vistaCatalogo}
         onSubmit={e => { e.preventDefault(); if (etapa < 5) void irA(etapa + 1) }}
         noValidate
       >
         <div className="cursosFormCampos" hidden={etapa !== 1}>
           <div className="cursosFormPanelCabeza">
             <div>
-              <h2>Paso 1 · Datos básicos</h2>
-              <p>Define el nombre, la descripción y la duración del curso.</p>
+              <h2>Datos básicos</h2>
             </div>
-            <span className="cursosFormBadge borrador">{actual ? ETIQUETA[actual.estado] : 'Borrador'}</span>
           </div>
           <div className="cursosFormCampo">
             <label htmlFor="curso-nombre">Nombre del curso <span className="cursosObligatorio" aria-hidden="true">*</span></label>
@@ -408,34 +399,41 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
           <div className="cursosFormCampo">
             <label htmlFor="curso-duracion">Duración del curso <span className="cursosObligatorio" aria-hidden="true">*</span></label>
             <div className="cursosFormDuracion">
-              <input id="curso-duracion" type="number" inputMode="numeric" min={1} max={104} step={1} placeholder="Cantidad" aria-required="true" aria-invalid={Boolean(errors.duracionSemanas)} {...register('duracionSemanas', { required: 'Ingresa la duración en semanas.', validate: v => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 104) || 'Usa un número entero de semanas entre 1 y 104.' })} />
+              <input id="curso-duracion" type="number" inputMode="numeric" min={1} max={104} step={1} placeholder="Cantidad" disabled={cursoFinalizado} aria-required="true" aria-invalid={Boolean(errors.duracionSemanas)} {...register('duracionSemanas', { required: 'Ingresa la duración en semanas.', validate: v => (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= 104) || 'Usa un número entero de semanas entre 1 y 104.' })} />
               <span className="cursosFormUnidad" aria-label="Unidad de duración">Semanas</span>
             </div>
             {errors.duracionSemanas && <small className="cursosFormError" role="alert">{errors.duracionSemanas.message}</small>}
           </div>
         </div>
 
-        {etapa === 2 && <PasoAnatomia
+        {etapa === 2 && <ModelosCurso079
           catalogo={catalogo}
           errorCatalogo={errorCatalogo}
           reintentarCatalogo={() => { setErrorCatalogo(''); setIntentoCatalogo(n => n + 1) }}
           items={itemsCatalogo}
           selecciones={selecciones}
           onCambiarSelecciones={setSelecciones}
-          onAbrirCatalogoCompleto={() => { setErrorGeneral(''); setAviso(''); setBorradorCatalogoSucio(false); setVistaCatalogo(true) }}
+          protegido={cursoProtegido}
+          onAccionBloqueada={() => notificar({ tipo: 'advertencia', mensaje: motivoBloqueoAnatomia(actual) })}
         />}
 
         {etapa === 3 && actual && <PasoMateriales
           cursoId={actual.id}
-          estadoCurso={actual.estado}
           selecciones={selecciones}
           itemsCatalogo={itemsCatalogo}
+          cursoProtegido={cursoProtegido}
+          motivoEliminar={motivoBloqueoMaterial(actual, 'eliminar')}
           onCambioResumen={setResumenRecursos}
           onCambioSucio={setModalPaso3Sucio}
         />}
 
         {etapa === 4 && actual && <PasoPracticas
           cursoId={actual.id}
+          cursoPublicado={actual.estado === 'PUBLICADO'}
+          cursoProtegido={cursoProtegido}
+          motivoProteccion={motivoBloqueoPracticas(actual)}
+          reglaEducativaNueva={(actual.versionReglaEducativa ?? 1) >= 2}
+          reglaPorModelo={(actual.versionReglaEducativa ?? 1) >= 3}
           selecciones={selecciones}
           itemsCatalogo={itemsCatalogo}
           onCambioResumen={setResumenPracticas}
@@ -444,162 +442,69 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
 
         {etapa === 5 && actual && <PasoExamenFinal
           cursoId={actual.id}
+          cursoProtegido={cursoProtegido}
+          motivoProteccion={motivoBloqueoExamen(actual)}
+          reglaEducativaNueva={(actual.versionReglaEducativa ?? 1) >= 2}
           accionesRef={examenAccionesRef}
           onCambioResumen={setResumenExamen}
           onCambioSucio={setModalPaso5Sucio}
           onOcupado={setExamenOcupado}
         />}
 
-        {aviso && <p className="cursosAviso cursosFormAviso" role="status">{aviso}</p>}
-        {errorGeneral && <p className="docenteAlerta cursosFormAlerta" role="alert">{errorGeneral}{conflicto && actual && <> <button type="button" className="cursosEnlaceBoton" onClick={recargar}>Recargar datos del curso</button></>}</p>}
-
-        {etapa !== 3 && etapa !== 4 && etapa !== 5 && <div className="cursosFormAcciones">
-          {etapa === 1 && <button type="button" className="docenteBoton secundario cursosFormBotonSecundario cursosFormCancelar" disabled={ocupadoTotal} onClick={solicitarVolver}>← Mis cursos</button>}
-          {etapa > 1 && <button type="button" className="docenteBoton secundario cursosFormBotonSecundario cursosFormCancelar" disabled={ocupadoTotal} onClick={() => { void irA(etapa - 1) }}>{`← Anterior: ${ETAPAS[etapa - 2].titulo}`}</button>}
-          <div className="cursosFormAccionesDerecha">
-            <button type="button" className="docenteBoton secundario cursosFormBotonSecundario cursosFormGuardar" disabled={ocupadoTotal} onClick={() => { void guardarYSalir() }}>
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8M7 3v5h8" /></svg>
-              {ocupadoTotal ? 'Guardando…' : 'Guardar y salir'}
-            </button>
-            {etapa < 5 && <button type="submit" className="docenteBoton cursosFormBotonPrimario" disabled={ocupadoTotal}>
-              {`Siguiente: ${ETAPAS[etapa].titulo} →`}
-            </button>}
-          </div>
-        </div>}
+        {conflicto && actual && (
+          <p className="docenteAlerta cursosFormAlerta" role="alert">
+            El curso fue modificado en otra sesión.{' '}
+            <button type="button" className="cursosEnlaceBoton" onClick={recargar}>Recargar datos del curso</button>
+          </p>
+        )}
       </form>
 
-      {vistaCatalogo && <CatalogoCompletoAnatomia
-        items={itemsCatalogo}
-        seleccionesActuales={selecciones}
-        onCambioSucio={setBorradorCatalogoSucio}
-        onCancelar={() => { setBorradorCatalogoSucio(false); setVistaCatalogo(false) }}
-        onConfirmar={nuevas => {
-          setSelecciones(clonarSelecciones(nuevas))
-          setBorradorCatalogoSucio(false)
-          setVistaCatalogo(false)
-        }}
-      />}
-
-      {etapa === 3 && actual && !vistaCatalogo && <ResumenMateriales
-        curso={actual}
-        selecciones={selecciones}
-        itemsCatalogo={itemsCatalogo}
-        resumen={resumenRecursos}
-      />}
-
-      {etapa === 5 && actual && !vistaCatalogo && <ResumenExamenFinal
-        curso={actual}
-        selecciones={selecciones}
-        itemsCatalogo={itemsCatalogo}
-        resumen={resumenExamen}
-      />}
-
-      {!esAncho && etapa !== 3 && etapa !== 5 && <aside className="cursosInfoPanel" aria-label="Acceso privado y próximos pasos">
-        <div className="cursosInfoCabeza">
-          <span className="cursosInfoIcono" aria-hidden="true"><img src={iconoCandado} alt="" /></span>
-          <div>
-            <h2>Acceso privado</h2>
-            <p>{actual ? 'Curso privado del docente.' : 'Borrador privado al crear.'}</p>
-          </div>
-        </div>
-        <p className="cursosInfoTexto">Solo tú puedes ver el curso. Publicarlo es una decisión posterior desde Mis cursos; aún no se genera código ni enlace de invitación.</p>
-        {actual && <dl className="cursosInfoDatos">
-          <div><dt>Estado actual</dt><dd>{ETIQUETA[actual.estado]}</dd></div>
-          <div><dt>Última actualización</dt><dd>{fecha(actual.actualizadoEn)}</dd></div>
-        </dl>}
-        <hr className="cursosInfoSeparador" />
-        <div className="cursosInfoBloque">
-          <h3>Próximos pasos</h3>
-          <ol className="cursosPasosLista">
-            {PROXIMOS.map(p => <li key={p.numero}><span className="cursosPasoNumero" aria-hidden="true">{p.numero}</span><span><strong>{p.titulo}</strong><small>{p.detalle}</small></span></li>)}
-          </ol>
-        </div>
-      </aside>}
     </div>
 
-    {etapa === 3 && !vistaCatalogo && <footer className="materialesPieNavegacion" aria-label="Navegación del curso">
+    <footer className="cursosPieUnificado" aria-label="Navegación del curso">
       <button
         type="button"
-        className="docenteBoton secundario cursosFormBotonSecundario materialesPieBtn"
-        disabled={ocupado}
-        onClick={() => irA(2)}
+        className="docenteBoton secundario cursosPieBtn"
+        disabled={ocupadoTotal}
+        onClick={() => { if (etapa === 1) solicitarVolver(); else void irA(etapa - 1) }}
       >
-        ← Anterior: Anatomía
+        ← Anterior
       </button>
-      <button
-        type="button"
-        className="docenteBoton secundario cursosFormBotonSecundario materialesPieBtn materialesPieGuardar"
-        disabled={ocupado}
-        onClick={guardarYSalir}
-      >
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8M7 3v5h8" /></svg>
-        {ocupado ? 'Guardando…' : 'Guardar y salir'}
-      </button>
-      <button
-        type="button"
-        className="docenteBoton cursosFormBotonPrimario materialesPieBtn materialesPieSiguiente"
-        disabled={ocupado}
-        onClick={() => irA(4)}
-      >
-        Siguiente: Prácticas →
-      </button>
-    </footer>}
 
-    {etapa === 4 && !vistaCatalogo && <footer className="materialesPieNavegacion practicasPieNavegacion" aria-label="Navegación del curso">
-      <button
-        type="button"
-        className="docenteBoton secundario cursosFormBotonSecundario materialesPieBtn"
-        disabled={ocupadoTotal}
-        onClick={() => { void irA(3) }}
-      >
-        ← Anterior: Materiales y videos
-      </button>
-      <button
-        type="button"
-        className="docenteBoton secundario cursosFormBotonSecundario materialesPieBtn materialesPieGuardar"
-        disabled={ocupadoTotal}
-        onClick={() => { void guardarYSalir() }}
-      >
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8M7 3v5h8" /></svg>
-        {ocupadoTotal ? 'Guardando…' : 'Guardar y salir'}
-      </button>
-      <button
-        type="button"
-        className="docenteBoton cursosFormBotonPrimario materialesPieBtn materialesPieSiguiente"
-        disabled={ocupadoTotal}
-        onClick={() => { void irA(5) }}
-      >
-        Siguiente: Examen final →
-      </button>
-    </footer>}
+      <div className="cursosPieDerecha">
+        <button
+          type="button"
+          className="docenteBoton secundario cursosPieBtn"
+          disabled={ocupadoTotal}
+          aria-busy={ocupadoTotal || undefined}
+          onClick={() => { void guardarYSalir() }}
+        >
+          {ocupadoTotal ? 'Guardando…' : etapa === 5 && examenNuevoIncompleto ? 'Guardar borrador y salir' : 'Guardar y salir'}
+        </button>
 
-    {etapa === 5 && !vistaCatalogo && <footer className="materialesPieNavegacion examenPieNavegacion" aria-label="Navegación del curso">
-      <button
-        type="button"
-        className="docenteBoton secundario cursosFormBotonSecundario materialesPieBtn"
-        disabled={ocupadoTotal}
-        onClick={() => { void irA(4) }}
-      >
-        ← Anterior: Prácticas
-      </button>
-      <button
-        type="button"
-        className="docenteBoton secundario cursosFormBotonSecundario materialesPieBtn materialesPieGuardar"
-        disabled={ocupadoTotal}
-        onClick={() => { void guardarYSalir() }}
-      >
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8M7 3v5h8" /></svg>
-        {ocupadoTotal ? 'Guardando…' : 'Guardar y salir'}
-      </button>
-      <button
-        type="button"
-        className="docenteBoton cursosFormBotonPrimario materialesPieBtn materialesPieSiguiente"
-        disabled={ocupadoTotal}
-        onClick={() => { void finalizarCurso() }}
-      >
-        {ocupadoTotal ? 'Finalizando…' : 'Finalizar curso →'}
-      </button>
-    </footer>}
+        {etapa < 5 ? (
+          <button
+            type="button"
+            className="docenteBoton cursosFormBotonPrimario cursosPieBtn cursosPiePrimario"
+            disabled={ocupadoTotal}
+            aria-busy={ocupadoTotal || undefined}
+            onClick={() => { void irA(etapa + 1) }}
+          >
+            Siguiente →
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="docenteBoton cursosFormBotonPrimario cursosPieBtn cursosPiePrimario"
+            disabled={ocupadoTotal || examenNuevoIncompleto}
+            aria-busy={ocupadoTotal || undefined}
+            onClick={() => { void finalizarCurso() }}
+          >
+            {ocupadoTotal ? (cursoYaPublicado ? 'Guardando…' : 'Finalizando…') : (cursoYaPublicado ? 'Guardar cambios' : 'Finalizar curso →')}
+          </button>
+        )}
+      </div>
+    </footer>
 
     <ConfirmarSalida
       abierto={confirmarSalida}

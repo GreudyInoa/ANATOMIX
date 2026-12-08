@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, type InvitacionCurso, type Pagina, type ParticipanteCurso } from '../../lib/api'
 import { textoError } from '../../lib/errores'
 import { formatearFechaCorta as fecha } from '../../lib/formato'
+import { useNotificaciones } from '../../components/Notificaciones'
 import './invitar-curso.css'
 
 const etiquetaInscritos = (n: number) => `${n} ${n === 1 ? 'inscrito' : 'inscritos'}`
@@ -29,13 +30,6 @@ function IconoEnlace() {
   </svg>
 }
 
-function IconoCheckCirculo() {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" />
-    <path d="m9 12 2 2 4-4" />
-  </svg>
-}
-
 function IconoRefrescar() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -49,14 +43,6 @@ function IconoBirrete() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
     <path d="M6 12v5c3 3 9 3 12 0v-5" />
-  </svg>
-}
-
-function IconoInfo() {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 16v-4" />
-    <path d="M12 8h.01" />
   </svg>
 }
 
@@ -75,31 +61,41 @@ function DialogoRegenerar({ abierto, ocupado, onConfirmar, onCancelar }: {
   }, [abierto])
   return <dialog
     ref={ref}
-    className="invitarDialogo"
+    className="invitarDialogo cursosDialogo editorCurso079 axDocModal"
     aria-labelledby="invitarRegenerarTitulo"
     aria-describedby="invitarRegenerarTexto"
     onCancel={evento => { evento.preventDefault(); if (!ocupado) onCancelar() }}
   >
-    <h2 id="invitarRegenerarTitulo">¿Regenerar código de invitación?</h2>
-    <p id="invitarRegenerarTexto">
-      El código y el enlace anteriores quedarán revocados de inmediato. Los estudiantes que ya están inscritos mantendrán su acceso al curso.
+    <div className="axDocModalTop">
+      <span className="axDocModalIcono ambar" aria-hidden="true">
+        <IconoRefrescar />
+      </span>
+      <button type="button" className="axDocModalCerrar" disabled={ocupado} onClick={onCancelar} aria-label="Cerrar ventana">×</button>
+    </div>
+    <h2 id="invitarRegenerarTitulo" className="axDocModalTitulo">Regenerar código de invitación</h2>
+    <p id="invitarRegenerarTexto" className="axDocModalMensaje">
+      El código y el enlace anteriores dejarán de funcionar de inmediato.
     </p>
-    <div className="invitarDialogoAcciones">
-      <button type="button" className="invitarBotonSecundario" disabled={ocupado} onClick={onCancelar}>Cancelar</button>
-      <button type="button" className="invitarBotonPrimario" disabled={ocupado} onClick={onConfirmar}>
-        {ocupado ? 'Regenerando…' : 'Confirmar y regenerar'}
+    <p className="axDocModalNota">
+      Los estudiantes ya inscritos mantendrán su acceso al curso sin interrupciones.
+    </p>
+    <hr className="axDocModalDivisor" />
+    <div className="axDocModalAcciones">
+      <button type="button" className="docenteBoton secundario" disabled={ocupado} onClick={onCancelar}>Cancelar</button>
+      <button type="button" className="docenteBoton cursosFormBotonPrimario" disabled={ocupado} aria-busy={ocupado || undefined} onClick={onConfirmar}>
+        {ocupado ? 'Regenerando…' : 'Regenerar código'}
       </button>
     </div>
   </dialog>
 }
 
 export function InvitarCurso({ cursoId, ir }: { cursoId: string; ir: (destino: string) => void }) {
+  const { notificar } = useNotificaciones()
   const [invitacion, setInvitacion] = useState<InvitacionCurso | null>(null)
   const [recientes, setRecientes] = useState<ParticipanteCurso[]>([])
   const [cursoCargado, setCursoCargado] = useState('')
   const [error, setError] = useState('')
   const [copiado, setCopiado] = useState<'codigo' | 'enlace' | null>(null)
-  const [anuncio, setAnuncio] = useState('')
   const [confirmarRegenerar, setConfirmarRegenerar] = useState(false)
   const [regenerando, setRegenerando] = useState(false)
   const temporizadorCopia = useRef<number | null>(null)
@@ -140,7 +136,10 @@ export function InvitarCurso({ cursoId, ir }: { cursoId: string; ir: (destino: s
         document.body.removeChild(area)
       }
       setCopiado(tipo)
-      setAnuncio(tipo === 'codigo' ? 'Código de acceso copiado al portapapeles.' : 'Enlace de invitación copiado al portapapeles.')
+      notificar({
+        tipo: 'exito',
+        mensaje: tipo === 'codigo' ? 'Código copiado.' : 'Enlace copiado.',
+      })
       if (temporizadorCopia.current) clearTimeout(temporizadorCopia.current)
       temporizadorCopia.current = window.setTimeout(() => setCopiado(null), 2200)
     } catch {
@@ -155,7 +154,7 @@ export function InvitarCurso({ cursoId, ir }: { cursoId: string; ir: (destino: s
       const nueva = await api<InvitacionCurso>(`/api/docente/cursos/${cursoId}/invitacion/regenerar`, { method: 'POST' })
       setInvitacion(nueva)
       setConfirmarRegenerar(false)
-      setAnuncio('Se generó un nuevo código de invitación y se revocó el anterior.')
+      notificar({ tipo: 'exito', mensaje: 'Código regenerado correctamente.' })
     } catch (fallo) {
       setError(textoError(fallo))
       setConfirmarRegenerar(false)
@@ -167,23 +166,14 @@ export function InvitarCurso({ cursoId, ir }: { cursoId: string; ir: (destino: s
   const enlaceVisible = invitacion?.enlace ? invitacion.enlace.replace(/^https?:\/\//, '') : ''
 
   return <section className="invitarVista" aria-label="Invitar estudiantes">
-    <nav className="invitarMigas" aria-label="Ubicación">
-      <button type="button" className="invitarMigaVolver" onClick={() => ir('/docente/cursos')}>
-        <span aria-hidden="true">‹</span> Mis cursos
-      </button>
-      <span className="invitarMigaSep" aria-hidden="true">/</span>
-      <span className="invitarMigaActual">{invitacion?.cursoNombre ?? 'Curso'}</span>
-    </nav>
-
     <header className="invitarEncabezado">
       <span className="invitarIndicador" aria-hidden="true" />
       <div>
         <h1>Invitar estudiantes</h1>
-        <p>Comparte el acceso privado a tu curso.</p>
+        {invitacion?.cursoNombre && <p>{invitacion.cursoNombre}</p>}
       </div>
     </header>
 
-    {anuncio && <p className="invitarAnuncio" role="status" aria-live="polite">{anuncio}</p>}
     {error && <p className="docenteAlerta invitarError" role="alert">{error}</p>}
     {cargando && <p className="docenteCarga" role="status">Cargando invitación del curso…</p>}
 
@@ -194,7 +184,6 @@ export function InvitarCurso({ cursoId, ir }: { cursoId: string; ir: (destino: s
             <span className="invitarIconoCaja"><IconoUsuarios /></span>
             <div className="invitarTarjetaTitulo">
               <h2>Invitación del curso</h2>
-              <p>Código y enlace de acceso para tus estudiantes.</p>
             </div>
           </div>
 
@@ -235,11 +224,6 @@ export function InvitarCurso({ cursoId, ir }: { cursoId: string; ir: (destino: s
             </div>
 
             <div className="invitarEstadoFila">
-              <span className="invitarEstadoPildora activa">
-                <IconoCheckCirculo />
-                <span>Invitación activa</span>
-              </span>
-              <span className="invitarEstadoSep" aria-hidden="true" />
               <button
                 type="button"
                 className="invitarRegenerarBtn"
@@ -264,7 +248,6 @@ export function InvitarCurso({ cursoId, ir }: { cursoId: string; ir: (destino: s
               <span className="invitarIconoCaja"><IconoUsuarios /></span>
               <div className="invitarTarjetaTitulo">
                 <h2>Estudiantes inscritos</h2>
-                <p>Participantes en este curso.</p>
               </div>
             </div>
             <span className="invitarContadorPildora">{etiquetaInscritos(invitacion.cantidadInscritos)}</span>
@@ -310,18 +293,7 @@ export function InvitarCurso({ cursoId, ir }: { cursoId: string; ir: (destino: s
           </div>
         </article>
       </div>
-
-      <aside className="invitarAvisoPrivacidad" aria-label="Aviso de privacidad">
-        <IconoInfo />
-        <p>Solo los estudiantes con acceso al curso podrán ver su contenido.</p>
-      </aside>
     </>}
-
-    <div className="invitarPie">
-      <button type="button" className="invitarBotonVolver" onClick={() => ir('/docente/cursos')}>
-        <span aria-hidden="true">←</span> Volver a Mis cursos
-      </button>
-    </div>
 
     <DialogoRegenerar
       abierto={confirmarRegenerar}

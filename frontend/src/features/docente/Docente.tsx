@@ -2,24 +2,32 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api, ApiError, type Actividad, type Curso, type EstudiantesDocentePagina, type Pagina, type Sesion, type SolicitudDocente } from '../../lib/api'
 import { textoError } from '../../lib/errores'
 import { MarcaNavbar } from '../../components/MarcaNavbar'
+import { CargaDiferida } from '../../components/CargaDiferida'
 import iconoInicio from '../../assets/docente/inicio.svg'
 import iconoCursos from '../../assets/docente/cursos.svg'
 import iconoCandado from '../../assets/docente/candado.svg'
 import iconoActividades from '../../assets/docente/actividades.svg'
+import iconoBiblioteca from '../../assets/docente/biblioteca.svg'
 import iconoEstudiantes from '../../assets/docente/estudiantes.svg'
 import iconoSolicitud from '../../assets/docente/solicitud.svg'
-import { PerfilBoton } from '../../components/PerfilMenu'
-import { Perfil } from '../perfil/Perfil'
+import { MenuUsuarioDocente } from '../../components/PerfilMenu'
 import iconoPendiente from '../../assets/docente/pendiente.svg'
 import iconoCorreccion from '../../assets/docente/correccion.svg'
 import iconoAprobada from '../../assets/docente/aprobada.svg'
+import curvasLuminosas from '../../assets/portada/curvas-luminosas.svg'
+import curvaSuperior from '../../assets/login/curva-superior.svg'
 import { Cursos, CursosBloqueado } from './Cursos'
+import { EstudianteDetalleDocente } from './EstudianteDetalleDocente'
 import { EstudiantesDocente } from './EstudiantesDocente'
 import { InvitarCurso } from './InvitarCurso'
 import { MiSolicitud } from './MiSolicitud'
+import { ModalCerrarSesionDocente, ModalMiSolicitudDocente } from './ModalesCuentaDocente'
 import { PapeleraCursos } from './PapeleraCursos'
 import { ParticipantesCurso } from './ParticipantesCurso'
+import { PerfilDocente } from './PerfilDocente'
+import { EncabezadoDocente, EstadoCurso, IconoCurso } from './DocenteUI'
 import './docente.css'
+import './docente-079.css'
 
 export type { SolicitudDocente } from '../../types/docente'
 
@@ -38,6 +46,9 @@ export function EspacioDocente({ ruta, sesion, ir, salir, actualizarSesion, acti
   const [solicitud, setSolicitud] = useState<SolicitudDocente | null>(null)
   const [cargando, setCargando] = useState(esElegible)
   const [error, setError] = useState('')
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
+  const [modalSolicitudAbierto, setModalSolicitudAbierto] = useState(false)
+  const [cursoPorAbrir, setCursoPorAbrir] = useState<Curso | null>(null)
 
   useEffect(() => {
     if (!esElegible) return
@@ -53,6 +64,8 @@ export function EspacioDocente({ ruta, sesion, ir, salir, actualizarSesion, acti
 
   const coincidenciaInvitar = /^\/docente\/cursos\/([0-9a-f-]{36})\/invitar$/.exec(ruta)
   const coincidenciaParticipantes = /^\/docente\/cursos\/([0-9a-f-]{36})\/participantes$/.exec(ruta)
+  const coincidenciaEstudianteDetalle = /^\/docente\/estudiantes\/([0-9a-f-]{36})$/.exec(ruta)
+  const estudianteDetalleId = coincidenciaEstudianteDetalle ? coincidenciaEstudianteDetalle[1] : null
   const cursoSubvista = coincidenciaInvitar
     ? { tipo: 'invitar' as const, cursoId: coincidenciaInvitar[1] }
     : coincidenciaParticipantes
@@ -61,54 +74,72 @@ export function EspacioDocente({ ruta, sesion, ir, salir, actualizarSesion, acti
 
   const seccion = ruta === '/docente/perfil' ? 'perfil' : ruta === '/docente/solicitud' || ruta === '/solicitar-docencia' ? 'solicitud'
     : ruta.startsWith('/docente/actividades') ? 'actividades'
-      : ruta === '/docente/cursos' || cursoSubvista !== null ? 'cursos'
-        : ruta === '/docente/estudiantes' ? 'estudiantes'
+      : ruta.startsWith('/docente/cursos') || cursoSubvista !== null ? 'cursos'
+        : ruta === '/docente/estudiantes' || estudianteDetalleId !== null ? 'estudiantes'
           : ruta === '/docente/papelera' ? 'papelera' : 'general'
 
-  if (seccion === 'perfil') return <div className="docenteCanvas docentePerfilCanvas">
-    <a className="saltar" href="#docenteContenido">Saltar al contenido</a>
-    <header className="docenteCabecera">
-      <MarcaNavbar destino="/docente" ir={ir} className="docenteMarca" />
-      <PerfilBoton destino="/docente/perfil" ir={ir} />
-    </header>
-    <main id="docenteContenido" className="docentePerfilContenido">
-      {error && <p className="docenteAlerta" role="alert">{error}</p>}
-      {cargando ? <p className="docenteCarga" role="status">Consultando tu acceso docente…</p>
-        : <Perfil sesion={sesion} contexto="docente" estado={solicitud?.estado ?? null} ir={ir} salir={salir} actualizarSesion={actualizarSesion} />}
-    </main>
-  </div>
-
   return <div className="docenteCanvas">
+    <div className="docenteFondoDecorativo" aria-hidden="true">
+      <span className="docenteFondoHalo docenteFondoHaloSupDer" />
+      <span className="docenteFondoHalo docenteFondoHaloInfIzq" />
+      <span className="docenteFondoHalo docenteFondoHaloInfDer" />
+      <img className="docenteFondoCurvaSupDer" src={curvaSuperior} alt="" decoding="async" />
+      <img className="docenteFondoCurvasBase" src={curvasLuminosas} alt="" decoding="async" />
+    </div>
     <a className="saltar" href="#docenteContenido">Saltar al contenido</a>
     <header className="docenteCabecera">
       <MarcaNavbar destino="/docente" ir={ir} className="docenteMarca" />
-      <PerfilBoton destino="/docente/perfil" ir={ir} />
+      <MenuUsuarioDocente
+        nombre={sesion.nombre}
+        esDocente={esDocente}
+        ruta={ruta}
+        ir={ir}
+        onAbrirSolicitud={() => setModalSolicitudAbierto(true)}
+        onCerrarSesion={() => setConfirmarSalida(true)}
+      />
     </header>
     <div className="docenteCuerpo">
       <aside className="docenteLateral" aria-label="Secciones del espacio docente">
-        <NavegacionItem etiqueta="Vista general" icono={iconoInicio} activo={seccion === 'general'} onClick={() => ir('/docente')} />
-        <NavegacionItem etiqueta="Mis cursos" icono={iconoCursos} activo={seccion === 'cursos'} bloqueado={!esDocente} onClick={() => ir('/docente/cursos')} />
-        <NavegacionItem etiqueta="Actividades" icono={iconoActividades} activo={seccion === 'actividades'} bloqueado={!esDocente} onClick={() => ir('/docente/actividades')} />
+        <NavegacionItem etiqueta="Inicio" icono={iconoInicio} activo={seccion === 'general'} onClick={() => ir('/docente')} />
+        <NavegacionItem etiqueta="Cursos" icono={iconoCursos} activo={seccion === 'cursos' || seccion === 'papelera'} bloqueado={!esDocente} onClick={() => ir('/docente/cursos')} />
+        <NavegacionItem etiqueta="Mi biblioteca" icono={iconoBiblioteca} activo={seccion === 'actividades'} bloqueado={!esDocente} onClick={() => ir('/docente/actividades')} />
         <NavegacionItem etiqueta="Estudiantes" icono={iconoEstudiantes} activo={seccion === 'estudiantes'} bloqueado={!esDocente} onClick={() => ir('/docente/estudiantes')} />
-        <NavegacionItem etiqueta="Papelera" icono={iconoActividades} activo={seccion === 'papelera'} bloqueado={!esDocente} onClick={() => ir('/docente/papelera')} />
-        <NavegacionItem etiqueta="Mi solicitud" icono={iconoSolicitud} activo={seccion === 'solicitud'} onClick={() => ir('/docente/solicitud')} />
+        {!esDocente && <NavegacionItem etiqueta="Mi solicitud" icono={iconoSolicitud} activo={seccion === 'solicitud'} onClick={() => ir('/docente/solicitud')} />}
       </aside>
-      <main id="docenteContenido" className={`docenteContenido${seccion === 'general' ? ' docenteContenidoGeneral' : seccion === 'cursos' ? ' docenteContenidoCursos' : seccion === 'actividades' ? ' docenteContenidoActividades' : seccion === 'estudiantes' || seccion === 'papelera' || seccion === 'solicitud' ? ' docenteContenidoCompacto' : ''}`}>
+      <main id="docenteContenido" className={`docenteContenido${seccion === 'general' ? ' docenteContenidoGeneral' : seccion === 'cursos' ? ' docenteContenidoCursos' : seccion === 'actividades' ? ' docenteContenidoActividades' : seccion === 'estudiantes' ? ' docenteContenidoEstudiantes' : seccion === 'papelera' ? ' docenteContenidoPapelera' : seccion === 'perfil' ? ' docenteContenidoPerfil' : seccion === 'solicitud' ? ' docenteContenidoSolicitud' : ''}`}>
         {error && <p className="docenteAlerta" role="alert">{error}</p>}
         {cargando ? <p className="docenteCarga" role="status">Consultando tu acceso docente…</p>
           : <Contenido
             seccion={seccion}
+            crearCursoAlEntrar={ruta === '/docente/cursos/nuevo'}
+            cursoPorAbrir={cursoPorAbrir}
+            onAbrirCurso={curso => { setCursoPorAbrir(curso); ir('/docente/cursos') }}
+            onLimpiarCursoPorAbrir={() => setCursoPorAbrir(null)}
             cursoSubvista={cursoSubvista}
+            estudianteDetalleId={estudianteDetalleId}
             sesion={sesion}
             esDocente={esDocente}
             esElegible={esElegible}
             solicitud={solicitud}
             setSolicitud={setSolicitud}
             ir={ir}
+            onAbrirSolicitud={() => setModalSolicitudAbierto(true)}
+            actualizarSesion={actualizarSesion}
             actividades={actividades}
           />}
       </main>
     </div>
+    <ModalMiSolicitudDocente
+      abierto={modalSolicitudAbierto}
+      solicitud={solicitud}
+      esDocente={esDocente}
+      onCerrar={() => setModalSolicitudAbierto(false)}
+    />
+    <ModalCerrarSesionDocente
+      abierto={confirmarSalida}
+      onCerrar={() => setConfirmarSalida(false)}
+      onConfirmar={salir}
+    />
   </div>
 }
 
@@ -117,41 +148,52 @@ function NavegacionItem({ etiqueta, icono, activo, bloqueado = false, onClick }:
     type="button"
     className={`docenteNavItem${activo ? ' activo' : ''}`}
     aria-label={bloqueado ? `${etiqueta}, bloqueado` : etiqueta}
+    aria-current={activo ? 'page' : undefined}
     onClick={onClick}
   >
     <img src={icono} alt="" /><span>{etiqueta}</span>{bloqueado && <img className="docenteCandado" src={iconoCandado} alt="" />}
   </button>
 }
 
-function Contenido({ seccion, cursoSubvista, sesion, esDocente, esElegible, solicitud, setSolicitud, ir, actividades }: {
+function Contenido({ seccion, crearCursoAlEntrar, cursoPorAbrir, onAbrirCurso, onLimpiarCursoPorAbrir, cursoSubvista, estudianteDetalleId, sesion, esDocente, esElegible, solicitud, setSolicitud, ir, onAbrirSolicitud, actualizarSesion, actividades }: {
   seccion: string
+  crearCursoAlEntrar: boolean
+  cursoPorAbrir: Curso | null
+  onAbrirCurso: (curso: Curso) => void
+  onLimpiarCursoPorAbrir: () => void
   cursoSubvista: { tipo: 'invitar' | 'participantes'; cursoId: string } | null
+  estudianteDetalleId: string | null
   sesion: Sesion
   esDocente: boolean
   esElegible: boolean
   solicitud: SolicitudDocente | null
   setSolicitud: (solicitud: SolicitudDocente) => void
   ir: (destino: string) => void
+  onAbrirSolicitud: () => void
+  actualizarSesion: (datos: Pick<Sesion, 'nombre'>) => void
   actividades?: ReactNode
 }) {
-  if (seccion === 'solicitud') return <MiSolicitud sesion={sesion} solicitud={solicitud} esDocente={esDocente} esElegible={esElegible} setSolicitud={setSolicitud} />
+  if (seccion === 'perfil') return <PerfilDocente sesion={sesion} solicitud={solicitud} ir={ir} onAbrirSolicitud={onAbrirSolicitud} actualizarSesion={actualizarSesion} />
+  if (seccion === 'solicitud') return <MiSolicitud sesion={sesion} solicitud={solicitud} esDocente={esDocente} esElegible={esElegible} setSolicitud={setSolicitud} onVolver={() => ir('/docente/perfil')} />
   if (seccion === 'actividades') {
-    if (!esDocente) return <AccesoNoVigente titulo="Actividades" solicitud={solicitud} ir={ir} />
+    if (!esDocente) return <AccesoNoVigente titulo="Mi biblioteca" solicitud={solicitud} ir={ir} />
     return <>{actividades}</>
   }
   if (seccion === 'cursos') {
     if (!esDocente) return <CursosBloqueado aprobadaSinRol={solicitud?.estado === 'APROBADA'} ir={ir} />
     if (cursoSubvista?.tipo === 'invitar') return <InvitarCurso cursoId={cursoSubvista.cursoId} ir={ir} />
     if (cursoSubvista?.tipo === 'participantes') return <ParticipantesCurso cursoId={cursoSubvista.cursoId} ir={ir} />
-    return <Cursos onAbrirPapelera={() => ir('/docente/papelera')} onInvitar={cursoId => ir(`/docente/cursos/${cursoId}/invitar`)} />
+    return <Cursos crearAlEntrar={crearCursoAlEntrar} cursoInicial={cursoPorAbrir} onSalirEditor={onLimpiarCursoPorAbrir} onAbrirPapelera={() => ir('/docente/papelera')} onInvitar={cursoId => ir(`/docente/cursos/${cursoId}/invitar`)} />
   }
-  if (seccion === 'estudiantes') return esDocente
-    ? <EstudiantesDocente />
-    : <AccesoNoVigente titulo="Estudiantes" solicitud={solicitud} ir={ir} />
+  if (seccion === 'estudiantes') {
+    if (!esDocente) return <AccesoNoVigente titulo="Estudiantes" solicitud={solicitud} ir={ir} />
+    if (estudianteDetalleId) return <EstudianteDetalleDocente inscripcionId={estudianteDetalleId} ir={ir} />
+    return <EstudiantesDocente ir={ir} />
+  }
   if (seccion === 'papelera') return esDocente
-    ? <PapeleraCursos />
+    ? <PapeleraCursos onVolver={() => ir('/docente/cursos')} />
     : <AccesoNoVigente titulo="Papelera" solicitud={solicitud} ir={ir} />
-  return <VistaGeneral esDocente={esDocente} solicitud={solicitud} ir={ir} />
+  return <VistaGeneral sesion={sesion} esDocente={esDocente} solicitud={solicitud} ir={ir} onAbrirCurso={onAbrirCurso} />
 }
 
 type ResumenDocente = {
@@ -161,14 +203,15 @@ type ResumenDocente = {
   cargado: boolean
 }
 
-function VistaGeneral({ esDocente, solicitud, ir }: { esDocente: boolean; solicitud: SolicitudDocente | null; ir: (destino: string) => void }) {
+function VistaGeneral({ sesion, esDocente, solicitud, ir, onAbrirCurso }: { sesion: Sesion; esDocente: boolean; solicitud: SolicitudDocente | null; ir: (destino: string) => void; onAbrirCurso: (curso: Curso) => void }) {
   const [resumen, setResumen] = useState<ResumenDocente>({ cursos: null, actividades: null, estudiantes: null, cargado: false })
+  const [recientes, setRecientes] = useState<Curso[]>([])
 
   useEffect(() => {
     if (!esDocente) return
     let vigente = true
     Promise.allSettled([
-      api<Pagina<Curso>>('/api/docente/cursos?page=0&size=1'),
+      api<Pagina<Curso>>('/api/docente/cursos?page=0&size=3&sort=actualizadoEn,desc'),
       api<Pagina<Actividad>>('/api/docente/actividades?page=0&size=1'),
       api<EstudiantesDocentePagina>('/api/docente/estudiantes?page=0&size=1'),
     ]).then(([resCursos, resActividades, resEstudiantes]) => {
@@ -181,17 +224,21 @@ function VistaGeneral({ esDocente, solicitud, ir }: { esDocente: boolean; solici
         && typeof resEstudiantes.value?.resumen?.estudiantesUnicos === 'number'
         ? resEstudiantes.value.resumen.estudiantesUnicos : null
       setResumen({ cursos, actividades, estudiantes, cargado: true })
+      if (resCursos.status === 'fulfilled') setRecientes(resCursos.value.items)
     })
     return () => { vigente = false }
   }, [esDocente])
 
   const cargandoResumen = esDocente && !resumen.cargado
-  const valorCursos = cargandoResumen ? '…' : esDocente && resumen.cursos !== null ? String(resumen.cursos) : 'No disponible'
-  const valorActividades = cargandoResumen ? '…' : esDocente && resumen.actividades !== null ? String(resumen.actividades) : 'No disponible'
-  const valorEstudiantes = cargandoResumen ? '…' : esDocente && resumen.estudiantes !== null ? String(resumen.estudiantes) : 'No disponible'
+  const valorCursos = cargandoResumen ? <CargaDiferida>…</CargaDiferida> : esDocente && resumen.cursos !== null ? String(resumen.cursos) : 'No disponible'
+  const valorActividades = cargandoResumen ? <CargaDiferida>…</CargaDiferida> : esDocente && resumen.actividades !== null ? String(resumen.actividades) : 'No disponible'
+  const valorEstudiantes = cargandoResumen ? <CargaDiferida>…</CargaDiferida> : esDocente && resumen.estudiantes !== null ? String(resumen.estudiantes) : 'No disponible'
 
-  return <section className="docenteVistaGeneral" aria-label="Vista general docente">
-    <Encabezado titulo="Vista general" descripcion="Tu espacio para organizar la enseñanza de anatomía." />
+  const nombreCorto = sesion.nombre.trim().split(/\s+/)[0] || 'docente'
+
+  return <section className="docenteVistaGeneral" aria-label="Inicio docente">
+    {esDocente ? <EncabezadoDocente titulo="Inicio" descripcion={`Hola, ${nombreCorto}`} accion={<button type="button" className="doc079Boton principal" onClick={() => ir('/docente/cursos/nuevo')}>Crear curso</button>} />
+      : <Encabezado titulo="Inicio" descripcion="Tu espacio para organizar la enseñanza de anatomía." />}
     {!solicitud && !esDocente && <article className="docenteGeneralSolicitud">
       <span className="docenteGeneralSolicitudIcono"><img src={iconoCursos} alt="" /></span>
       <h2>Solicita acceso docente</h2>
@@ -200,43 +247,13 @@ function VistaGeneral({ esDocente, solicitud, ir }: { esDocente: boolean; solici
     </article>}
     {solicitud && !esDocente && <ResumenSolicitud solicitud={solicitud} ir={ir} />}
     {esDocente && <>
-      <article className="docenteGeneralBienvenida">
-        <span className="docenteGeneralBienvenidaIcono"><img src={iconoCursos} alt="" /></span>
-        <span className="docenteGeneralSeparador" aria-hidden="true" />
-        <div className="docenteGeneralBienvenidaTexto">
-          <h2>¡Bienvenido, docente!</h2>
-          <p>Gestiona tus cursos, actividades y estudiantes en ANATOMIX desde un solo lugar.</p>
-        </div>
-      </article>
-      <div className="docenteGeneralMetricas" aria-label="Resumen docente">
-        <article className="docenteGeneralMetrica">
-          <span className="docenteGeneralMetricaIcono cian"><img src={iconoCursos} alt="" /></span>
-          <div className="docenteGeneralMetricaTexto">
-            <h3>Cursos</h3>
-            <p className={`docenteGeneralMetricaValor${resumen.cursos === null && !cargandoResumen ? ' noDisponible' : ''}`}>{valorCursos}</p>
-          </div>
-        </article>
-        <article className="docenteGeneralMetrica">
-          <span className="docenteGeneralMetricaIcono violeta"><img src={iconoActividades} alt="" /></span>
-          <div className="docenteGeneralMetricaTexto">
-            <h3>Actividades</h3>
-            <p className={`docenteGeneralMetricaValor${resumen.actividades === null && !cargandoResumen ? ' noDisponible' : ''}`}>{valorActividades}</p>
-          </div>
-        </article>
-        <article className="docenteGeneralMetrica">
-          <span className="docenteGeneralMetricaIcono cian"><img src={iconoEstudiantes} alt="" /></span>
-          <div className="docenteGeneralMetricaTexto">
-            <h3>Estudiantes</h3>
-            <p className={`docenteGeneralMetricaValor${resumen.estudiantes === null && !cargandoResumen ? ' noDisponible' : ''}`}>{valorEstudiantes}</p>
-          </div>
-        </article>
+      <div className="doc079Metricas" aria-label="Resumen docente">
+        {([['Cursos', valorCursos, iconoCursos], ['Actividades', valorActividades, iconoActividades], ['Estudiantes', valorEstudiantes, iconoEstudiantes]] as const).map(([etiqueta, valor, icono]) => <div className="doc079Metrica" key={etiqueta}><img src={icono} alt="" /><strong>{valor}</strong><span>{etiqueta}</span></div>)}
       </div>
-      <section className="docenteGeneralActividad" aria-labelledby="docenteActividadRecienteTitulo">
-        <h2 id="docenteActividadRecienteTitulo">Actividad reciente</h2>
-        <div className="docenteGeneralActividadVacio">
-          <span className="docenteGeneralActividadIcono"><img src={iconoSolicitud} alt="" /></span>
-          <p>Sin actividad reciente disponible</p>
-        </div>
+      <section className="doc079Recientes" aria-labelledby="doc079RecientesTitulo">
+        <div className="doc079Subtitulo"><h2 id="doc079RecientesTitulo">Mis cursos</h2><button type="button" onClick={() => ir('/docente/cursos')}>Ver cursos →</button></div>
+        {resumen.cargado && recientes.length === 0 && <p className="doc079Vacio">{resumen.cursos === null ? 'No se pudieron consultar los cursos.' : 'Aún no tienes cursos. Crea el primero para comenzar.'}</p>}
+        {recientes.length > 0 && <ul className="doc079Lista">{recientes.map(curso => <li key={curso.id}><IconoCurso /><strong>{curso.nombre}</strong><EstadoCurso estado={curso.estado} /><button type="button" onClick={() => onAbrirCurso(curso)}>Ver curso</button></li>)}</ul>}
       </section>
     </>}
   </section>

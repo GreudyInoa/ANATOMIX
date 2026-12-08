@@ -7,6 +7,10 @@ export type OpcionInteractiva = {
   correcta?: boolean | null
 }
 
+function formatearNumero(valor: number): string {
+  return Number(valor).toLocaleString('es-CL', { maximumFractionDigits: 2 })
+}
+
 /**
  * Componente de respuesta reutilizable compartido entre vista previa docente y experiencia estudiantil.
  * Soporta ALTERNATIVAS (selección única o múltiple) y VERDADERO_FALSO.
@@ -19,6 +23,7 @@ export function RespuestaPreguntaInteractiva({
   enunciado,
   puntos,
   seleccionMultiple,
+  cantidadRespuestasCorrectas,
   opciones,
   seleccionadas,
   onCambiarSeleccion,
@@ -32,6 +37,7 @@ export function RespuestaPreguntaInteractiva({
   enunciado: string
   puntos: number
   seleccionMultiple: boolean
+  cantidadRespuestasCorrectas?: number
   opciones: OpcionInteractiva[]
   seleccionadas: string[]
   onCambiarSeleccion: (nuevas: string[]) => void
@@ -40,11 +46,30 @@ export function RespuestaPreguntaInteractiva({
   explicacion?: string | null
 }) {
   const esMultiple = tipo === 'ALTERNATIVAS' && seleccionMultiple
+  const cantidadRequerida = Math.max(
+    1,
+    cantidadRespuestasCorrectas ?? (opciones.some(opcion => opcion.correcta != null)
+      ? opciones.filter(opcion => opcion.correcta).length
+      : esMultiple ? opciones.length : 1),
+  )
+  const aciertos = opciones.filter(opcion => opcion.correcta && seleccionadas.includes(opcion.clave)).length
+  const puntajeObtenido = resultado?.correcta
+    ? Math.round(puntos * 100) / 100
+    : esMultiple && cantidadRequerida > 0
+      ? Math.round(((puntos * aciertos) / cantidadRequerida) * 100) / 100
+      : 0
+  const esParcial = Boolean(resultado && !resultado.correcta && puntajeObtenido > 0)
+  const limiteAlcanzado = esMultiple && seleccionadas.length >= cantidadRequerida
+  const mostrarContadorMultiple = esMultiple && cantidadRequerida > 1
+  const textoInstruccion = mostrarContadorMultiple
+    ? `Selecciona ${cantidadRequerida} respuestas`
+    : 'Selecciona una respuesta'
 
   function elegir(clave: string) {
     if (deshabilitado) return
     if (esMultiple) {
       const yaEsta = seleccionadas.includes(clave)
+      if (!yaEsta && seleccionadas.length >= cantidadRequerida) return
       onCambiarSeleccion(yaEsta ? seleccionadas.filter(c => c !== clave) : [...seleccionadas, clave])
     } else {
       onCambiarSeleccion([clave])
@@ -63,7 +88,14 @@ export function RespuestaPreguntaInteractiva({
       <p className="motorRespEnunciado">
         {indice != null ? `${indice + 1}. ` : ''}{enunciado.trim() || 'Escribe un enunciado para previsualizar esta pregunta.'}
       </p>
-      {esMultiple && <small className="motorRespIndicacion">Selecciona todas las respuestas correctas.</small>}
+      <div className="motorRespIndicacionFila">
+        <span className="motorRespIndicacion">{textoInstruccion}</span>
+        {mostrarContadorMultiple && (
+          <span className="motorRespContador" aria-live="polite">
+            {seleccionadas.length}/{cantidadRequerida} seleccionadas
+          </span>
+        )}
+      </div>
     </div>
 
     <div className={`motorRespOpciones${tipo === 'VERDADERO_FALSO' ? ' vf' : ''}`}>
@@ -71,6 +103,7 @@ export function RespuestaPreguntaInteractiva({
         const marcada = seleccionadas.includes(op.clave)
         const mostrarEstado = Boolean(resultado)
         const esCorrecta = Boolean(op.correcta)
+        const deshabilitarOpcion = deshabilitado || (limiteAlcanzado && !marcada)
         const claseEstado = mostrarEstado
           ? (esCorrecta ? ' correcta' : marcada ? ' incorrecta' : '')
           : ''
@@ -82,7 +115,7 @@ export function RespuestaPreguntaInteractiva({
             type={esMultiple ? 'checkbox' : 'radio'}
             name={esMultiple ? `${idGrupo}-${op.clave}` : idGrupo}
             checked={marcada}
-            disabled={deshabilitado}
+            disabled={deshabilitarOpcion}
             onChange={() => elegir(op.clave)}
           />
           <span className="motorRespTexto">{op.texto.trim() || 'Opción sin texto'}</span>
@@ -93,9 +126,21 @@ export function RespuestaPreguntaInteractiva({
     </div>
 
     {resultado && (
-      <div className={`motorRespFeedback${resultado.correcta ? ' ok' : ' err'}`} role="status">
-        <strong>{resultado.correcta ? 'Respuesta correcta.' : 'Respuesta incorrecta.'}</strong>
-        {explicacion?.trim() && <p>{explicacion.trim()}</p>}
+      <div className={`motorRespFeedback${resultado.correcta ? ' ok' : esParcial ? ' parcial' : ' err'}`} role="status">
+        <strong className="motorRespFeedbackEstado">
+          {resultado.correcta
+            ? 'Respuesta correcta'
+            : esParcial
+              ? 'Respuesta parcialmente correcta'
+              : 'Respuesta incorrecta'}
+        </strong>
+        <div className="motorRespMetricas">
+          {mostrarContadorMultiple && (
+            <span>Aciertos: <strong>{aciertos}/{cantidadRequerida}</strong></span>
+          )}
+          <span>Puntaje: <strong>{formatearNumero(puntajeObtenido)}/{formatearNumero(puntos)} pts</strong></span>
+        </div>
+        {explicacion?.trim() && <p className="motorRespExplicacion">{explicacion.trim()}</p>}
       </div>
     )}
   </fieldset>

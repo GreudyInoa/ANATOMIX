@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { api, type AdminResumenSolicitudes, type Sesion } from '../../lib/api'
 import { textoError } from '../../lib/errores'
 import { MarcaNavbar } from '../../components/MarcaNavbar'
-import iconoPerfil from '../../assets/docente/perfil.svg'
-import '../../components/perfil-menu.css'
+import { MenuPerfilAnimado } from '../../components/PerfilMenu'
 import { Perfil } from '../perfil/Perfil'
 import { AdminVistaGeneral } from './AdminVistaGeneral'
 import { AdminSolicitudes } from './AdminSolicitudes'
@@ -54,36 +53,10 @@ export function PanelAdmin({
   actualizarSesion: (datos: Pick<Sesion, 'nombre'>) => void
 }) {
   const seccion = resolverSeccion(ruta)
-  const [rutaAnterior, setRutaAnterior] = useState(ruta)
   const [pendientes, setPendientes] = useState<number>(0)
-  const [menuAbierto, setMenuAbierto] = useState(false)
   const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [cerrandoSesion, setCerrandoSesion] = useState(false)
   const [errorSalida, setErrorSalida] = useState('')
-  const contenedorMenu = useRef<HTMLDivElement>(null)
-
-  if (ruta !== rutaAnterior) {
-    setRutaAnterior(ruta)
-    setMenuAbierto(false)
-  }
-
-  useEffect(() => {
-    if (!menuAbierto) return
-    const alClickFuera = (evento: MouseEvent) => {
-      if (contenedorMenu.current && !contenedorMenu.current.contains(evento.target as Node)) {
-        setMenuAbierto(false)
-      }
-    }
-    const alEscape = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') setMenuAbierto(false)
-    }
-    document.addEventListener('mousedown', alClickFuera)
-    document.addEventListener('keydown', alEscape)
-    return () => {
-      document.removeEventListener('mousedown', alClickFuera)
-      document.removeEventListener('keydown', alEscape)
-    }
-  }, [menuAbierto])
 
   useEffect(() => {
     let vigente = true
@@ -94,7 +67,6 @@ export function PanelAdmin({
   }, [])
 
   function navegar(destino: string) {
-    setMenuAbierto(false)
     ir(destino)
   }
 
@@ -116,56 +88,32 @@ export function PanelAdmin({
     <a className="saltar" href="#adminContenido">Saltar al contenido</a>
     <header className="adminCabecera">
       <MarcaNavbar destino="/admin" ir={navegar} className="adminMarca" />
-      <div className="adminNavCuenta" ref={contenedorMenu}>
-        <button
-          type="button"
-          className="perfilBoton adminPerfilBtn"
-          aria-label="Menú de cuenta"
-          aria-haspopup="menu"
-          aria-expanded={menuAbierto}
-          onClick={() => setMenuAbierto(v => !v)}
-        >
-          <img src={iconoPerfil} alt="" />
-        </button>
-
-        {menuAbierto && (
-          <div className="adminCuentaMenu" role="menu" aria-label="Opciones de cuenta">
-            <div className="adminCuentaCabecera">
-              <strong>{limpiarNombrePersona(sesion.nombre, 'Administrador')}</strong>
-              <span>Cuenta administrativa</span>
-            </div>
-            <button
-              type="button"
-              role="menuitem"
-              className={`adminCuentaOpcion${seccion === 'perfil' ? ' activa' : ''}`}
-              onClick={() => navegar('/admin/perfil')}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M5 20a7 7 0 0 1 14 0" />
-              </svg>
-              Mi perfil
-            </button>
-            <span className="adminCuentaSep" aria-hidden="true" />
-            <button
-              type="button"
-              role="menuitem"
-              className="adminCuentaOpcion salir"
-              onClick={() => {
-                setMenuAbierto(false)
-                setErrorSalida('')
-                setConfirmarSalida(true)
-              }}
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-              Cerrar sesión
-            </button>
-          </div>
-        )}
+      <div className="adminNavCuenta">
+        <MenuPerfilAnimado
+          nombre={limpiarNombrePersona(sesion.nombre, 'Administrador')}
+          tipoCuenta="Cuenta administrativa"
+          opciones={[
+            {
+              id: 'perfil',
+              etiqueta: 'Mi perfil',
+              activa: seccion === 'perfil',
+              icono: (
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M5 20a7 7 0 0 1 14 0" />
+                </svg>
+              ),
+              onClick: () => navegar('/admin/perfil'),
+            },
+          ]}
+          onCerrarSesion={() => {
+            setErrorSalida('')
+            setConfirmarSalida(true)
+          }}
+          ariaLabelBoton="Menú de cuenta"
+          ariaLabelMenu="Opciones de cuenta"
+          claveRuta={ruta}
+        />
       </div>
     </header>
 
@@ -181,6 +129,19 @@ export function PanelAdmin({
       </main>
     ) : (
       <div className="adminCuerpo">
+        <label className="adminNavegacionMovil">
+          <span>Sección administrativa</span>
+          <select value={seccion === 'general' ? '/admin' : `/admin/${seccion}`} onChange={evento => navegar(evento.target.value)}>
+            <option value="/admin">Vista general</option>
+            <option value="/admin/solicitudes">Solicitudes docentes</option>
+            <option value="/admin/actividades">Actividades educativas</option>
+            <option value="/admin/videos">Videos educativos</option>
+            <option value="/admin/papelera">Papelera</option>
+            <option value="/admin/auditoria">Auditoría</option>
+            <option value="/admin/usuarios">Usuarios</option>
+            <option value="/admin/catalogo">Catálogo anatómico</option>
+          </select>
+        </label>
         <aside className="adminLateral" aria-label="Navegación administrativa">
           <span className="adminNavGrupo">Principal</span>
           <NavItem
@@ -241,9 +202,9 @@ export function PanelAdmin({
         <main id="adminContenido" className="adminContenido">
           {seccion === 'general' && <AdminVistaGeneral ir={navegar} onResumenCargado={setPendientes} />}
           {seccion === 'solicitudes' && <AdminSolicitudes onPendientesActualizadas={setPendientes} />}
-          {seccion === 'actividades' && <AdminActividades onVolverGeneral={() => navegar('/admin')} />}
-          {seccion === 'videos' && <AdminVideos onVolverGeneral={() => navegar('/admin')} />}
-          {seccion === 'papelera' && <AdminPapelera onVolverGeneral={() => navegar('/admin')} />}
+          {seccion === 'actividades' && <AdminActividades />}
+          {seccion === 'videos' && <AdminVideos />}
+          {seccion === 'papelera' && <AdminPapelera />}
           {seccion === 'auditoria' && <AdminAuditoria />}
           {seccion === 'usuarios' && <AdminUsuarios />}
           {seccion === 'catalogo' && <AdminCatalogo />}

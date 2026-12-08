@@ -1,98 +1,87 @@
 .docenteContenido.docenteContenidoActividades {
-  padding: 24px 36px 40px;
+  padding: 24px 38px 50px 32px;
+  max-width: 1377px;
 }
 
 .bibActPagina {
   width: 100%;
   max-width: 1180px;
   display: grid;
-  gap: 16px;
+  gap: 20px;
+  color: var(--ax-doc-text, #f5f7ff);
 }
 
-.bibActCabecera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+.bibActSoloLector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.bibActTituloWrap {
-  display: flex;
-  align-items: stretch;
-  gap: 14px;
-  min-width: 0;
-}
-
-.bibActAcento {
-  width: 4px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #c66cff 0%, #7d4dff 100%);
-  box-shadow: 0 0 14px rgba(173, 92, 255, 0.78);
-  flex: none;
-}
-
-.bibActTituloWrap h1 {
-  margin: 0;
-  font-size: 29px;
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.018em;
-  color: #ffffff;
-}
-
-.bibActTituloWrap p {
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 1.35;
-  color: #b8c2e2;
+.bibActPagina .doc079Encabezado {
+  margin-bottom: 2px;
 }
 
 .bibActNuevaBtn {
-  height: 38px;
-  min-height: 38px;
+  height: 42px;
+  min-height: 42px;
   padding: 0 18px;
-  border: 1px solid rgba(204, 152, 255, 0.45);
-  border-radius: 10px;
-  background: linear-gradient(90deg, #9d4eff 0%, #7a35ec 100%);
+  border: 1px solid var(--ax-doc-btn-primary-border, rgba(204, 146, 255, 0.48));
+  border-radius: var(--ax-doc-radius-sm, 9px);
+  background: var(--ax-doc-btn-primary, linear-gradient(100deg, #a84ef0 0%, #8436dc 100%));
   color: #ffffff;
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 14.5px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   white-space: nowrap;
-  box-shadow: 0 6px 20px rgba(140, 62, 255, 0.36);
-  transition: filter 0.15s ease, transform 0.12s ease;
+  cursor: pointer;
+  box-shadow: var(--ax-doc-btn-primary-shadow, 0 6px 18px rgba(132, 54, 220, 0.32));
+  transition: filter 0.16s ease, border-color 0.16s ease;
+}
+
+.bibActNuevaBtn > span:first-child {
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .bibActNuevaBtn:hover {
-  filter: brightness(1.09);
+  filter: brightness(1.07);
+  border-color: rgba(220, 174, 255, 0.68);
 }
 
 .bibActNuevaBtn:focus-visible {
-  outline: 3px solid #47d6ff;
+  outline: 2.5px solid var(--ax-doc-cyan, #30dfff);
   outline-offset: 2px;
 }
 
+/* Buscador y filtros */
 .bibActFiltros {
   display: grid;
-  grid-template-columns: minmax(220px, 2.15fr) repeat(4, minmax(120px, 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(240px, 2.2fr) repeat(2, minmax(155px, 1fr));
+  gap: 14px;
   align-items: end;
 }
 
 .bibActCampoFiltro {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   margin: 0;
   min-width: 0;
 }
 
 .bibActCampoFiltro > span {
   font-size: 12.5px;
-  font-weight: 600;
-  color: #d6ddf7;
+  font-weight: 500;
+  color: #d6dff1;
   line-height: 1.2;
 }
 
@@ -104,10 +93,10 @@
 
 .bibActBuscadorIcono {
   position: absolute;
-  left: 12px;
+  left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #9ba7cf;
+  color: #a4b2d8;
   display: grid;
   place-items: center;
   pointer-events: none;
@@ -117,31 +106,34 @@
 .bibActPagina .bibActBuscadorWrap input.bibActBuscadorInput[type="search"],
 .bibActPagina select.bibActSelect {
   width: 100%;
-  height: 39px;
-  min-height: 39px;
-  border-radius: 10px;
-  border: 1px solid rgba(118, 138, 214, 0.36);
-  background: rgba(11, 20, 56, 0.88);
-  color: #f3f6ff;
-  font-size: 13.5px;
+  box-sizing: border-box;
+  height: 42px;
+  min-height: 42px;
+  border-radius: var(--ax-doc-radius-sm, 9px);
+  border: 1px solid rgba(132, 146, 208, 0.36);
+  background-color: var(--ax-doc-field, rgba(9, 18, 46, 0.9));
+  color: var(--ax-doc-text, #f5f7ff);
+  font-size: 14px;
   line-height: 1.2;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .bibActPagina .bibActBuscadorWrap input.bibActBuscadorInput[type="search"] {
-  padding: 0 12px 0 38px;
+  padding: 0 14px 0 42px;
 }
 
 .bibActPagina .bibActBuscadorWrap input.bibActBuscadorInput[type="search"]::placeholder {
-  color: #8f9bc4;
+  color: #9fb0d4;
 }
 
 .bibActPagina select.bibActSelect {
-  padding: 0 32px 0 12px;
+  padding: 0 40px 0 14px;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23b5c0e6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c4cee5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 11px center;
+  background-position: right 14px center;
+  background-size: 16px 16px;
   cursor: pointer;
 }
 
@@ -150,35 +142,19 @@
   color: #f3f6ff;
 }
 
-.bibActPagina .bibActBuscadorWrap input.bibActBuscadorInput[type="search"]:focus,
-.bibActPagina select.bibActSelect:focus {
+.bibActPagina .bibActBuscadorWrap input.bibActBuscadorInput[type="search"]:hover,
+.bibActPagina select.bibActSelect:hover {
+  border-color: rgba(164, 116, 248, 0.52);
+}
+
+.bibActPagina .bibActBuscadorWrap input.bibActBuscadorInput[type="search"]:focus-visible,
+.bibActPagina select.bibActSelect:focus-visible {
   outline: none;
-  border-color: rgba(164, 102, 255, 0.85);
-  box-shadow: 0 0 0 2px rgba(154, 92, 255, 0.24);
+  border-color: var(--ax-doc-cyan, #30dfff);
+  box-shadow: 0 0 0 2px rgba(48, 223, 255, 0.2);
 }
 
-.bibActAviso {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(64, 224, 168, 0.45);
-  background: rgba(16, 86, 74, 0.32);
-  color: #a9fbe0;
-  font-size: 13.5px;
-}
-
-.bibActAviso button {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-size: 18px;
-  line-height: 1;
-  padding: 2px 6px;
-}
-
+/* Error persistente */
 .bibActErrorBox {
   display: flex;
   align-items: center;
@@ -186,7 +162,7 @@
   gap: 12px;
   padding: 12px 16px;
   border-radius: 12px;
-  border: 1px solid rgba(238, 108, 128, 0.55);
+  border: 1px solid rgba(238, 108, 128, 0.52);
   background: rgba(158, 34, 58, 0.18);
   color: #ffd0d7;
   font-size: 13.5px;
@@ -197,52 +173,140 @@
   min-height: 34px;
   padding: 0 14px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 168, 182, 0.5);
-  background: rgba(176, 48, 72, 0.25);
+  border: 1px solid rgba(255, 168, 182, 0.48);
+  background: rgba(176, 48, 72, 0.26);
   color: #ffe4e8;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.bibActGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+/* Tabla semántica alineada */
+.bibActTablaWrap {
+  border: 1px solid var(--ax-doc-border, rgba(152, 114, 236, 0.34));
+  border-radius: var(--ax-doc-radius, 13px);
+  background: var(--ax-doc-surface, linear-gradient(145deg, rgba(20, 28, 70, 0.88) 0%, rgba(12, 20, 52, 0.92) 100%));
+  backdrop-filter: blur(10px);
+  box-shadow: var(--ax-doc-shadow, 0 12px 28px rgba(3, 8, 24, 0.38));
+  overflow: visible;
 }
 
-.bibActCard {
+.bibActTabla {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+}
+
+.bibActTabla col.colActividad {
+  width: 44%;
+}
+
+.bibActTabla col.colModelo {
+  width: 19%;
+}
+
+.bibActTabla col.colPreguntas {
+  width: 11%;
+}
+
+.bibActTabla col.colCursos {
+  width: 13%;
+}
+
+.bibActTabla col.colAcciones {
+  width: 13%;
+}
+
+.bibActTabla.conEstado col.colActividad {
+  width: 36%;
+}
+
+.bibActTabla.conEstado col.colModelo {
+  width: 17%;
+}
+
+.bibActTabla.conEstado col.colPreguntas {
+  width: 10%;
+}
+
+.bibActTabla.conEstado col.colCursos {
+  width: 12%;
+}
+
+.bibActTabla.conEstado col.colEstado {
+  width: 12%;
+}
+
+.bibActTabla.conEstado col.colAcciones {
+  width: 13%;
+}
+
+.bibActTabla thead th {
+  padding: 14px 16px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: #aebbd8;
+  border-bottom: 1px solid var(--ax-doc-divider, rgba(146, 122, 218, 0.22));
+  white-space: nowrap;
+}
+
+.bibActTabla thead th:first-child,
+.bibActTabla tbody td:first-child {
+  padding-left: 22px;
+}
+
+.bibActTabla thead th:last-child,
+.bibActTabla tbody td:last-child {
+  padding-right: 22px;
+}
+
+.bibActTabla thead th.celdaAcciones,
+.bibActTabla tbody td.celdaAcciones {
+  text-align: right;
+}
+
+.bibActTabla tbody tr {
   position: relative;
-  min-height: 110px;
-  padding: 16px;
-  border-radius: 16px;
-  border: 1px solid rgba(143, 98, 255, 0.5);
-  background: linear-gradient(120deg, rgba(21, 28, 74, 0.92) 0%, rgba(13, 20, 56, 0.92) 100%);
-  box-shadow: 0 10px 28px rgba(4, 8, 28, 0.36), inset 0 0 24px rgba(114, 72, 224, 0.07);
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
+  border-bottom: 1px solid rgba(146, 122, 218, 0.14);
+  transition: background 0.14s ease;
+}
+
+.bibActTabla tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.bibActTabla tbody tr:hover {
+  background: rgba(132, 88, 232, 0.06);
+}
+
+.bibActTabla tbody tr.menuAbierto {
+  z-index: 20;
+}
+
+.bibActTabla tbody td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  color: #e4e9fc;
+}
+
+.bibActIdentidad {
+  display: flex;
+  align-items: center;
   gap: 14px;
-  align-items: stretch;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.bibActCard:hover {
-  border-color: rgba(172, 122, 255, 0.78);
-  box-shadow: 0 12px 30px rgba(8, 10, 36, 0.45), 0 0 18px rgba(144, 88, 255, 0.16);
-}
-
-.bibActCard.menuAbierto {
-  z-index: 15;
+  min-width: 0;
 }
 
 .bibActThumb {
-  width: 72px;
-  height: 72px;
-  align-self: center;
-  border-radius: 12px;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 11px;
   overflow: hidden;
-  border: 1px solid rgba(124, 148, 226, 0.24);
-  background: radial-gradient(circle at 50% 45%, rgba(36, 56, 118, 0.5), rgba(8, 15, 42, 0.95));
+  border: 1px solid rgba(146, 128, 224, 0.34);
+  background: radial-gradient(circle at 50% 45%, rgba(42, 60, 124, 0.56), rgba(9, 16, 44, 0.94));
   display: grid;
   place-items: center;
 }
@@ -254,85 +318,79 @@
   display: block;
 }
 
-.bibActCentro {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 8px;
+.bibActThumbVacia {
+  display: grid;
+  place-items: center;
+  color: #b7a8f6;
 }
 
-.bibActCardTitulo {
-  margin: 0;
-  font-size: 17px;
+.bibActNombre {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bibActNombre strong {
+  display: block;
+  max-width: 100%;
+  font-size: 15px;
+  font-weight: 650;
   line-height: 1.25;
-  font-weight: 700;
   color: #f6f8ff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.bibActMetaFila {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  flex-wrap: nowrap;
-}
-
 .bibActTipoBadge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 26px;
-  padding: 0 10px;
+  height: 24px;
+  padding: 0 9px;
   border-radius: 999px;
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 11.5px;
+  font-weight: 600;
   white-space: nowrap;
-  flex: none;
 }
 
 .bibActTipoBadge.quiz {
-  background: linear-gradient(90deg, rgba(134, 72, 236, 0.85), rgba(102, 54, 198, 0.85));
-  border: 1px solid rgba(182, 134, 255, 0.58);
-  color: #ffffff;
+  background: rgba(124, 68, 224, 0.28);
+  border: 1px solid rgba(176, 126, 255, 0.44);
+  color: #e6d7ff;
 }
 
 .bibActTipoBadge.vf {
-  background: rgba(14, 64, 88, 0.56);
-  border: 1px solid rgba(56, 212, 232, 0.68);
-  color: #79effd;
+  background: rgba(16, 72, 98, 0.48);
+  border: 1px solid rgba(56, 212, 232, 0.52);
+  color: #8cf2ff;
 }
 
 .bibActTipoBadge.mixta {
-  background: rgba(64, 56, 146, 0.65);
-  border: 1px solid rgba(154, 138, 255, 0.62);
+  background: rgba(66, 58, 148, 0.52);
+  border: 1px solid rgba(154, 138, 255, 0.48);
   color: #e4ddff;
 }
 
-.bibActSep {
-  width: 1px;
-  height: 14px;
-  background: rgba(164, 179, 232, 0.34);
-  flex: none;
-}
-
-.bibActConteo {
-  font-size: 13px;
-  color: #c7d1ef;
+.celdaModelo span {
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: #dce4fa;
 }
 
-.bibActDerecha {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 10px;
+.celdaPreguntas {
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  color: #f0f4ff;
+}
+
+.celdaCursos {
+  color: var(--ax-doc-muted, #c4cfe8);
+  white-space: nowrap;
 }
 
 .bibActEstado {
@@ -343,55 +401,80 @@
   padding: 0 11px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .bibActEstado.borrador {
-  background: rgba(66, 82, 132, 0.44);
-  border: 1px solid rgba(134, 152, 212, 0.42);
-  color: #d2dbf6;
+  background: rgba(54, 68, 116, 0.65);
+  border: 1px solid rgba(132, 148, 208, 0.34);
+  color: #eef1ff;
 }
 
 .bibActEstado.publicada {
-  background: rgba(18, 128, 92, 0.28);
-  border: 1px solid rgba(56, 224, 158, 0.7);
-  color: #60f3b8;
+  background: rgba(16, 82, 74, 0.56);
+  border: 1px solid rgba(45, 212, 191, 0.55);
+  color: #8ff5da;
+}
+
+.bibActEstado.archivada {
+  background: rgba(102, 34, 56, 0.56);
+  border: 1px solid rgba(242, 107, 138, 0.42);
+  color: #ffd8df;
 }
 
 .bibActAcciones {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .bibActIconoBtn {
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
   border-radius: 9px;
-  border: 1px solid rgba(124, 142, 212, 0.34);
-  background: rgba(16, 26, 68, 0.84);
-  color: #d7e0fb;
+  border: 1px solid var(--ax-doc-btn-secondary-border, rgba(152, 128, 222, 0.42));
+  background: var(--ax-doc-btn-secondary-bg, rgba(16, 26, 64, 0.64));
+  color: #dfe6fb;
   display: grid;
   place-items: center;
-  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .bibActIconoBtn:hover:not(:disabled) {
-  border-color: rgba(168, 124, 255, 0.78);
-  background: rgba(44, 46, 112, 0.9);
+  border-color: var(--ax-doc-border-strong, rgba(182, 118, 255, 0.56));
+  background: rgba(138, 86, 232, 0.22);
   color: #ffffff;
 }
 
-.bibActIconoBtn:disabled {
-  opacity: 0.42;
+.bibActIconoBtn.peligro:hover:not(:disabled) {
+  border-color: rgba(244, 114, 138, 0.62);
+  background: rgba(196, 48, 82, 0.24);
+  color: #ffd0da;
+}
+
+.bibActIconoBtn:disabled,
+.bibActIconoBtn.bloqueada {
+  opacity: 0.48;
   cursor: not-allowed;
 }
 
+.bibActIconoBtn.bloqueada:hover {
+  border-color: rgba(146, 128, 214, 0.34);
+  background: rgba(18, 25, 62, 0.72);
+  color: #b7c2e2;
+}
+
+.bibActIconoBtn:disabled[aria-busy="true"] {
+  cursor: progress;
+}
+
 .bibActIconoBtn:focus-visible {
-  outline: 2px solid #47d6ff;
+  outline: 2.5px solid var(--ax-doc-cyan, #30dfff);
   outline-offset: 2px;
 }
 
@@ -403,15 +486,20 @@
   position: absolute;
   right: 0;
   top: calc(100% + 6px);
-  min-width: 186px;
+  min-width: 192px;
   padding: 6px;
   border-radius: 12px;
-  border: 1px solid rgba(148, 110, 255, 0.52);
-  background: #101944;
-  box-shadow: 0 16px 36px rgba(4, 8, 28, 0.65);
+  border: 1px solid var(--ax-doc-border-strong, rgba(182, 118, 255, 0.52));
+  background: var(--ax-doc-surface-elevated, linear-gradient(150deg, #172150 0%, #0e1738 100%));
+  box-shadow: 0 16px 36px rgba(4, 8, 28, 0.68);
   display: grid;
   gap: 3px;
-  z-index: 30;
+  z-index: 40;
+}
+
+.bibActMenuLista.arriba {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 
 .bibActMenuItem {
@@ -427,10 +515,11 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  cursor: pointer;
 }
 
 .bibActMenuItem:hover:not(:disabled) {
-  background: rgba(128, 86, 236, 0.24);
+  background: rgba(146, 86, 240, 0.22);
   color: #ffffff;
 }
 
@@ -439,7 +528,7 @@
 }
 
 .bibActMenuItem.peligro:hover:not(:disabled) {
-  background: rgba(214, 58, 92, 0.2);
+  background: rgba(214, 58, 92, 0.22);
   color: #ffc2cd;
 }
 
@@ -454,11 +543,13 @@
   color: #9ba8d1;
 }
 
+/* Estados vacíos y carga */
 .bibActEstadoCaja {
   padding: 36px 24px;
-  border-radius: 16px;
-  border: 1px solid rgba(132, 108, 224, 0.36);
-  background: linear-gradient(120deg, rgba(21, 28, 74, 0.72) 0%, rgba(13, 20, 56, 0.78) 100%);
+  border-radius: var(--ax-doc-radius, 13px);
+  border: 1px solid var(--ax-doc-border, rgba(152, 114, 236, 0.34));
+  background: var(--ax-doc-surface, linear-gradient(145deg, rgba(20, 28, 70, 0.88) 0%, rgba(12, 20, 52, 0.92) 100%));
+  backdrop-filter: blur(10px);
   text-align: center;
   display: grid;
   justify-items: center;
@@ -475,15 +566,20 @@
 .bibActEstadoCaja p {
   margin: 0;
   font-size: 14px;
-  color: #b7c2e2;
+  color: var(--ax-doc-muted, #c4cfe8);
   max-width: 440px;
 }
 
-.bibActSkeletonCard {
-  height: 110px;
-  border-radius: 16px;
+.bibActCargando {
+  display: grid;
+  gap: 10px;
+}
+
+.bibActSkeletonFila {
+  height: 76px;
+  border-radius: var(--ax-doc-radius, 13px);
   border: 1px solid rgba(126, 104, 214, 0.24);
-  background: linear-gradient(90deg, rgba(20, 28, 72, 0.75) 0%, rgba(34, 44, 102, 0.62) 50%, rgba(20, 28, 72, 0.75) 100%);
+  background: linear-gradient(90deg, rgba(20, 28, 72, 0.72) 0%, rgba(34, 44, 102, 0.58) 50%, rgba(20, 28, 72, 0.72) 100%);
   background-size: 200% 100%;
   animation: bibActPulso 1.4s ease-in-out infinite;
 }
@@ -493,6 +589,7 @@
   100% { background-position: -200% 0; }
 }
 
+/* Paginación */
 .bibActPaginacion {
   display: flex;
   align-items: center;
@@ -517,16 +614,17 @@
   min-height: 36px;
   padding: 0 14px;
   border-radius: 9px;
-  border: 1px solid rgba(124, 142, 212, 0.36);
-  background: rgba(16, 26, 68, 0.84);
+  border: 1px solid var(--ax-doc-btn-secondary-border, rgba(152, 128, 222, 0.46));
+  background: var(--ax-doc-btn-secondary-bg, rgba(16, 26, 64, 0.64));
   color: #e6ecff;
   font-size: 13px;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .bibActPagBtn:hover:not(:disabled) {
-  border-color: rgba(166, 118, 255, 0.75);
-  background: rgba(40, 44, 108, 0.88);
+  border-color: var(--ax-doc-border-strong, rgba(182, 118, 255, 0.56));
+  background: rgba(138, 86, 232, 0.22);
 }
 
 .bibActPagBtn:disabled {
@@ -541,38 +639,261 @@
   padding: 0 6px;
 }
 
-.bibActEstructurasChips {
+.bibActNotaEstructuras {
+  color: #aebbd8;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.materialesModal.editorCurso079 select.axSelectControl {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23d6dff1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+}
+
+/* Previsualización simplificada (1 pregunta a la vez) */
+.bibPrevModal {
+  gap: 14px;
+}
+
+.bibPrevTitulo {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 4px;
+  gap: 10px;
+  min-width: 0;
 }
 
-.bibActEstructuraChip {
-  height: 30px;
-  padding: 0 11px;
+.bibPrevTitulo h2 {
+  margin: 0;
+}
+
+.bibPrevChip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
   border-radius: 999px;
-  border: 1px solid rgba(126, 146, 218, 0.36);
-  background: rgba(14, 24, 62, 0.82);
-  color: #cdd7f7;
-  font-size: 12.5px;
-  font-weight: 550;
+  border: 1px solid rgba(48, 223, 255, 0.42);
+  background: rgba(16, 62, 86, 0.44);
+  color: #93f1ff;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.bibActEstructuraChip.activa {
-  border-color: rgba(74, 224, 244, 0.78);
-  background: rgba(20, 86, 112, 0.56);
-  color: #8af4ff;
+.bibPrevProgreso {
+  display: grid;
+  gap: 8px;
 }
 
+.bibPrevProgresoTextos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ax-doc-muted, #c4cfe8);
+}
+
+.bibPrevProgresoTextos strong {
+  color: #f5f7ff;
+  font-weight: 650;
+}
+
+.bibPrevBarra {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(146, 128, 218, 0.22);
+  overflow: hidden;
+}
+
+.bibPrevBarra > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a84ef0 0%, #30dfff 100%);
+  transition: width 0.2s ease;
+}
+
+.bibPrevInstrucciones {
+  border: 1px solid rgba(146, 122, 218, 0.24);
+  border-radius: 10px;
+  background: rgba(10, 18, 46, 0.56);
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--ax-doc-muted, #c4cfe8);
+}
+
+.bibPrevInstrucciones summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #dce4fa;
+  user-select: none;
+}
+
+.bibPrevInstrucciones p {
+  margin: 8px 0 2px;
+  line-height: 1.45;
+}
+
+.bibPrevCuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(144, 116, 218, 0.44) transparent;
+}
+
+.bibPrevComprobar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.bibPrevVacio {
+  padding: 24px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(146, 122, 218, 0.24);
+  background: rgba(10, 18, 46, 0.56);
+  text-align: center;
+  color: var(--ax-doc-muted, #c4cfe8);
+  font-size: 14px;
+}
+
+.bibPrevVacio p {
+  margin: 0;
+}
+
+.bibPrevPie {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(112, 130, 188, 0.24);
+}
+
+.bibPrevNavegacion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Tablet */
 @media (max-width: 1120px) {
   .bibActFiltros {
-    grid-template-columns: minmax(200px, 1.8fr) repeat(2, minmax(120px, 1fr));
+    grid-template-columns: minmax(200px, 1.8fr) repeat(2, minmax(130px, 1fr));
+  }
+  .bibActTabla col.colActividad {
+    width: 34%;
+  }
+  .bibActTabla col.colModelo {
+    width: 16%;
+  }
+  .bibActTabla col.colAcciones {
+    width: 16%;
   }
 }
 
-@media (max-width: 960px) {
-  .bibActGrid {
-    grid-template-columns: 1fr;
+@media (max-width: 900px) {
+  .docenteContenido.docenteContenidoActividades {
+    padding: 22px 22px 48px;
+  }
+  .bibActTabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .bibActTabla,
+  .bibActTabla tbody {
+    display: block;
+    width: 100%;
+  }
+  .bibActTabla tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding: 16px;
+  }
+  .bibActTabla tbody td {
+    padding: 0;
+  }
+  .bibActTabla tbody td:first-child,
+  .bibActTabla tbody td:last-child {
+    padding: 0;
+  }
+  .bibActTabla tbody td.celdaActividad {
+    grid-column: 1 / -1;
+  }
+  .bibActTabla tbody td.celdaModelo,
+  .bibActTabla tbody td.celdaPreguntas,
+  .bibActTabla tbody td.celdaCursos,
+  .bibActTabla tbody td.celdaEstado {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 13.5px;
+  }
+  .bibActTabla tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 600;
+    color: #9ba8d1;
+    letter-spacing: 0.02em;
+  }
+  .bibActTabla tbody td.celdaEstado .bibActEstado {
+    align-self: flex-start;
+  }
+  .bibActTabla tbody td.celdaAcciones {
+    grid-column: 1 / -1;
+    text-align: left;
+    padding-top: 6px;
+    border-top: 1px solid rgba(146, 122, 218, 0.14);
+  }
+  .bibActAcciones {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* Móvil */
+@media (max-width: 600px) {
+  .docenteContenido.docenteContenidoActividades {
+    padding: 18px 16px 38px;
+  }
+  .bibActNuevaBtn {
+    width: 100%;
+  }
+  .bibActFiltros {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .bibActCampoBuscar {
+    grid-column: 1 / -1;
+  }
+  .bibActPaginacion {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bibActPaginacionBotones {
+    justify-content: space-between;
+  }
+  .bibPrevPie {
+    flex-wrap: wrap;
+  }
+  .bibPrevNavegacion {
+    margin-left: auto;
   }
 }

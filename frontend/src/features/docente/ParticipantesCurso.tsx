@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api, type InvitacionCurso, type Pagina, type ParticipanteCurso } from '../../lib/api'
 import { textoError } from '../../lib/errores'
-import { formatearFechaHora as fecha } from '../../lib/formato'
+import { formatearFechaCorta, formatearFechaHora } from '../../lib/formato'
 import './invitar-curso.css'
 
 export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (destino: string) => void }) {
-  const [cursoNombre, setCursoNombre] = useState('Curso')
+  const [cursoNombre, setCursoNombre] = useState('')
   const [cursoPublicado, setCursoPublicado] = useState(false)
   const [q, setQ] = useState('')
   const [orden, setOrden] = useState('inscritoEn,desc')
@@ -50,29 +50,23 @@ export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (dest
   const total = pagina?.totalElements ?? 0
 
   return <section className="invitarVista" aria-label="Participantes del curso">
-    <nav className="invitarMigas" aria-label="Ubicación">
-      <button type="button" className="invitarMigaVolver" onClick={() => ir('/docente/cursos')}>
-        <span aria-hidden="true">‹</span> Mis cursos
-      </button>
-      <span className="invitarMigaSep" aria-hidden="true">/</span>
-      <button type="button" className="invitarMigaVolver" onClick={() => ir(`/docente/cursos/${cursoId}/invitar`)}>
-        {cursoNombre}
-      </button>
-      <span className="invitarMigaSep" aria-hidden="true">/</span>
-      <span className="invitarMigaActual">Participantes</span>
-    </nav>
-
     <header className="invitarEncabezado participantesEncabezado">
       <div className="participantesTituloGrupo">
         <span className="invitarIndicador" aria-hidden="true" />
         <div>
-          <h1>Participantes</h1>
-          <p>Estudiantes con inscripción activa en {cursoNombre}.</p>
+          <div className="participantesTituloFila">
+            <h1>Participantes</h1>
+            {pagina && (
+              <span className="invitarContadorPildora">
+                {total} {total === 1 ? 'inscrito' : 'inscritos'}
+              </span>
+            )}
+          </div>
+          {cursoNombre && <p>{cursoNombre}</p>}
         </div>
       </div>
-      <div className="participantesAccionesTop">
-        <span className="invitarContadorPildora">{total} {total === 1 ? 'inscrito' : 'inscritos'}</span>
-        {cursoPublicado && (
+      {cursoPublicado && (
+        <div className="participantesAccionesTop">
           <button
             type="button"
             className="invitarBotonCopiar"
@@ -80,8 +74,8 @@ export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (dest
           >
             Invitar estudiantes
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </header>
 
     <div className="participantesFiltros">
@@ -91,7 +85,7 @@ export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (dest
           type="search"
           value={q}
           onChange={e => { setQ(e.target.value); setNumero(0) }}
-          placeholder="Nombre o correo electrónico"
+          placeholder="Buscar por nombre o correo..."
         />
       </label>
       <label className="participantesCampoOrden">
@@ -125,7 +119,6 @@ export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (dest
             <tr>
               <th>Estudiante</th>
               <th>Correo</th>
-              <th>Estado</th>
               <th>Fecha de inscripción</th>
             </tr>
           </thead>
@@ -134,8 +127,9 @@ export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (dest
               <tr key={p.inscripcionId}>
                 <td className="participantesNombre">{p.nombre}</td>
                 <td className="participantesCorreo">{p.email}</td>
-                <td><span className="invitarEstadoPildora activa">Activa</span></td>
-                <td className="participantesFecha">{fecha(p.inscritoEn)}</td>
+                <td className="participantesFecha" title={formatearFechaHora(p.inscritoEn)}>
+                  {formatearFechaCorta(p.inscritoEn)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -150,14 +144,5 @@ export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (dest
         <button type="button" className="invitarBotonSecundario" disabled={pagina.page + 1 >= pagina.totalPages} onClick={() => setNumero(pagina.page + 1)}>Siguiente</button>
       </nav>
     )}
-
-    <div className="invitarPie participantesPie">
-      <button type="button" className="invitarBotonVolver" onClick={() => ir(`/docente/cursos/${cursoId}/invitar`)}>
-        <span aria-hidden="true">←</span> Volver a Invitar estudiantes
-      </button>
-      <button type="button" className="invitarBotonVolver" onClick={() => ir('/docente/cursos')}>
-        Volver a Mis cursos
-      </button>
-    </div>
   </section>
 }

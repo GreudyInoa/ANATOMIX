@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CargaDiferida } from '../../components/CargaDiferida'
+import { VisorRecurso } from '../../components/VisorRecurso'
+import { useNotificaciones } from '../../components/Notificaciones'
 import { useForm, useWatch } from 'react-hook-form'
 import {
   api,
@@ -32,7 +34,6 @@ type FormArchivoDatos = {
   titulo: string
   descripcion: string
   modeloId: string
-  estructuraId: string
 }
 
 type FormVideoDatos = {
@@ -40,7 +41,6 @@ type FormVideoDatos = {
   urlYoutube: string
   descripcion: string
   modeloId: string
-  estructuraId: string
 }
 
 const MAX_BYTES_ARCHIVO = 10 * 1024 * 1024
@@ -48,6 +48,7 @@ const EXTENSIONES_PERMITIDAS = new Set(['pdf', 'png', 'jpg', 'jpeg'])
 const ETIQUETA_CURSO: Record<Curso['estado'], string> = {
   BORRADOR: 'Borrador',
   PUBLICADO: 'Publicado',
+  FINALIZADO: 'Finalizado',
   ELIMINADO: 'Eliminado',
 }
 
@@ -59,8 +60,7 @@ function lineaSecundariaRecurso(recurso: RecursoCurso): string {
       : (recurso.mimeType === 'image/png' || recurso.mimeType === 'image/jpeg')
         ? 'Imagen'
         : 'Archivo'
-  const descripcion = recurso.descripcion?.trim() ?? ''
-  return descripcion ? `${tipo} · ${descripcion}` : tipo
+  return tipo
 }
 
 function claseIconoRecurso(recurso: RecursoCurso): string {
@@ -117,44 +117,28 @@ function SelectorAnatomiaOpcional({
   selecciones,
   porModeloId,
   modeloId,
-  estructuraId,
   onCambiarModelo,
-  onCambiarEstructura,
   deshabilitado,
 }: {
   prefijoId: string
   selecciones: SeleccionAnatomica[]
   porModeloId: Map<string, ItemCatalogo>
   modeloId: string
-  estructuraId: string
   onCambiarModelo: (id: string) => void
-  onCambiarEstructura: (id: string) => void
   deshabilitado: boolean
 }) {
-  const seleccionActiva = selecciones.find(s => s.modeloId === modeloId)
-  const itemActivo = modeloId ? porModeloId.get(modeloId) : undefined
-  const estructurasDisponibles = useMemo(() => {
-    if (!seleccionActiva || seleccionActiva.estructuraIds.length === 0 || !itemActivo) return []
-    const permitidas = new Set(seleccionActiva.estructuraIds)
-    return itemActivo.estructuras.filter(e => permitidas.has(e.id))
-  }, [seleccionActiva, itemActivo])
-
-  if (selecciones.length === 0) return null
-
   return <div className="materialesAnatomiaCampos">
     <div className="cursosFormCampo">
       <label htmlFor={`${prefijoId}-modelo`}>Modelo anatómico <span className="materialesOpcional">(opcional)</span></label>
       <select
         id={`${prefijoId}-modelo`}
-        className="materialesSelect"
+        className="materialesSelect axSelectControl"
         value={modeloId}
         disabled={deshabilitado}
-        onChange={e => {
-          onCambiarModelo(e.target.value)
-          onCambiarEstructura('')
-        }}
+        onChange={e => onCambiarModelo(e.target.value)}
       >
-        <option value="">General del curso (sin asociar)</option>
+        <option value="">General del curso</option>
+        {modeloId && !selecciones.some(sel => sel.modeloId === modeloId) && <option value={modeloId}>Modelo asociado previamente</option>}
         {selecciones.map(sel => {
           const item = porModeloId.get(sel.modeloId)
           return <option key={sel.modeloId} value={sel.modeloId}>
@@ -164,21 +148,6 @@ function SelectorAnatomiaOpcional({
       </select>
     </div>
 
-    {modeloId && estructurasDisponibles.length > 0 && <div className="cursosFormCampo">
-      <label htmlFor={`${prefijoId}-estructura`}>Estructura anatómica <span className="materialesOpcional">(opcional)</span></label>
-      <select
-        id={`${prefijoId}-estructura`}
-        className="materialesSelect"
-        value={estructuraId}
-        disabled={deshabilitado}
-        onChange={e => onCambiarEstructura(e.target.value)}
-      >
-        <option value="">General del modelo</option>
-        {estructurasDisponibles.map(est => (
-          <option key={est.id} value={est.id}>{est.nombre}</option>
-        ))}
-      </select>
-    </div>}
   </div>
 }
 
@@ -187,6 +156,7 @@ function ModalArchivo({
   recurso,
   selecciones,
   porModeloId,
+  soloDescriptivo = false,
   onGuardado,
   onCerrar,
   onSucio,
@@ -195,6 +165,7 @@ function ModalArchivo({
   recurso: RecursoCurso | null
   selecciones: SeleccionAnatomica[]
   porModeloId: Map<string, ItemCatalogo>
+  soloDescriptivo?: boolean
   onGuardado: (mensaje: string) => void
   onCerrar: () => void
   onSucio: (sucio: boolean) => void
@@ -207,22 +178,17 @@ function ModalArchivo({
   const [errorArchivo, setErrorArchivo] = useState('')
   const [errorGeneral, setErrorGeneral] = useState('')
 
-  const modeloInicial = recurso?.modeloId && selecciones.some(s => s.modeloId === recurso.modeloId) ? recurso.modeloId : ''
-  const estructuraInicial = modeloInicial && recurso?.estructuraId
-    && selecciones.find(s => s.modeloId === modeloInicial)?.estructuraIds.includes(recurso.estructuraId)
-    ? recurso.estructuraId : ''
+  const modeloInicial = recurso?.modeloId ?? ''
 
   const { register, handleSubmit, setValue, setError, control, formState: { errors, isDirty } } = useForm<FormArchivoDatos>({
     defaultValues: {
       titulo: recurso?.titulo ?? '',
       descripcion: recurso?.descripcion ?? '',
       modeloId: modeloInicial,
-      estructuraId: estructuraInicial,
     },
   })
 
   const modeloActual = useWatch({ control, name: 'modeloId' })
-  const estructuraActual = useWatch({ control, name: 'estructuraId' })
 
   useEffect(() => {
     const dialogo = dialogoRef.current
@@ -262,7 +228,7 @@ function ModalArchivo({
         titulo: datos.titulo.trim(),
         descripcion: datos.descripcion.trim(),
         modeloId: datos.modeloId || null,
-        estructuraId: datos.modeloId && datos.estructuraId ? datos.estructuraId : null,
+        estructuraId: datos.modeloId === recurso?.modeloId ? recurso?.estructuraId ?? null : null,
         version: recurso?.version ?? 0,
       }
       const cuerpo = new FormData()
@@ -301,14 +267,13 @@ function ModalArchivo({
 
   return createPortal(<dialog
     ref={dialogoRef}
-    className="cursosDialogo materialesModal"
+    className="cursosDialogo materialesModal editorCurso079"
     aria-labelledby="modalArchivoTitulo"
     onCancel={e => { e.preventDefault(); if (!enviandoRef.current) onCerrar() }}
   >
     <div className="materialesModalCabeza">
       <div>
         <h2 id="modalArchivoTitulo">{esEdicion ? 'Editar archivo' : 'Subir archivo al curso'}</h2>
-        <p>{esEdicion ? 'Actualiza los datos o reemplaza el archivo privado.' : 'Almacenamiento privado exclusivo para este curso.'}</p>
       </div>
       <button type="button" className="materialesModalCerrar" onClick={onCerrar} disabled={enviando} aria-label="Cerrar ventana">×</button>
     </div>
@@ -333,7 +298,7 @@ function ModalArchivo({
         {errors.titulo && <small className="cursosFormError" role="alert">{errors.titulo.message}</small>}
       </div>
 
-      <div className="cursosFormCampo">
+      {!soloDescriptivo && <div className="cursosFormCampo">
         <label htmlFor="material-archivo-input">
           {esEdicion ? 'Reemplazar archivo' : 'Archivo'}{' '}
           {esEdicion ? <span className="materialesOpcional">(opcional)</span> : <span className="cursosObligatorio" aria-hidden="true">*</span>}
@@ -346,7 +311,7 @@ function ModalArchivo({
         )}
         <input
           id="material-archivo-input"
-          className="materialesFileInput"
+          className="editorArchivoInput"
           type="file"
           accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
           aria-required={!esEdicion}
@@ -358,9 +323,18 @@ function ModalArchivo({
             setErrorArchivo(elegido ? (validarArchivoCliente(elegido) ?? '') : '')
           }}
         />
+        <label htmlFor="material-archivo-input" className="editorArchivoBoton">Seleccionar archivo</label>
+        <span className="editorArchivoNombre">{archivo?.name ?? (esEdicion ? 'Conservar archivo actual' : 'Ningún archivo seleccionado')}</span>
         <small className="materialesAyuda">Formatos admitidos: PDF, PNG, JPG/JPEG. Tamaño máximo: 10 MB.</small>
         {errorArchivo && <small className="cursosFormError" role="alert">{errorArchivo}</small>}
-      </div>
+      </div>}
+
+      {soloDescriptivo && recurso?.nombreOriginal && (
+        <p className="materialesArchivoActual">
+          Archivo conservado: <strong>{recurso.nombreOriginal}</strong>
+          {recurso.tamanoBytes ? ` (${formatearTamano(recurso.tamanoBytes)})` : ''}
+        </p>
+      )}
 
       <div className="cursosFormCampo">
         <label htmlFor="material-archivo-desc">Descripción <span className="materialesOpcional">(opcional)</span></label>
@@ -381,10 +355,8 @@ function ModalArchivo({
         selecciones={selecciones}
         porModeloId={porModeloId}
         modeloId={modeloActual}
-        estructuraId={estructuraActual}
         onCambiarModelo={id => setValue('modeloId', id, { shouldDirty: true })}
-        onCambiarEstructura={id => setValue('estructuraId', id, { shouldDirty: true })}
-        deshabilitado={enviando}
+        deshabilitado={enviando || soloDescriptivo}
       />
 
       {errorGeneral && <p className="docenteAlerta cursosFormAlerta" role="alert">{errorGeneral}</p>}
@@ -404,6 +376,7 @@ function ModalVideo({
   recurso,
   selecciones,
   porModeloId,
+  soloDescriptivo = false,
   onGuardado,
   onCerrar,
   onSucio,
@@ -412,6 +385,7 @@ function ModalVideo({
   recurso: RecursoCurso | null
   selecciones: SeleccionAnatomica[]
   porModeloId: Map<string, ItemCatalogo>
+  soloDescriptivo?: boolean
   onGuardado: (mensaje: string) => void
   onCerrar: () => void
   onSucio: (sucio: boolean) => void
@@ -422,10 +396,7 @@ function ModalVideo({
   const [enviando, setEnviando] = useState(false)
   const [errorGeneral, setErrorGeneral] = useState('')
 
-  const modeloInicial = recurso?.modeloId && selecciones.some(s => s.modeloId === recurso.modeloId) ? recurso.modeloId : ''
-  const estructuraInicial = modeloInicial && recurso?.estructuraId
-    && selecciones.find(s => s.modeloId === modeloInicial)?.estructuraIds.includes(recurso.estructuraId)
-    ? recurso.estructuraId : ''
+  const modeloInicial = recurso?.modeloId ?? ''
 
   const { register, handleSubmit, setValue, setError, control, formState: { errors, isDirty } } = useForm<FormVideoDatos>({
     defaultValues: {
@@ -433,12 +404,10 @@ function ModalVideo({
       urlYoutube: recurso?.urlExterna ?? '',
       descripcion: recurso?.descripcion ?? '',
       modeloId: modeloInicial,
-      estructuraId: estructuraInicial,
     },
   })
 
   const modeloActual = useWatch({ control, name: 'modeloId' })
-  const estructuraActual = useWatch({ control, name: 'estructuraId' })
 
   useEffect(() => {
     const dialogo = dialogoRef.current
@@ -465,7 +434,7 @@ function ModalVideo({
         descripcion: datos.descripcion.trim(),
         urlYoutube: datos.urlYoutube.trim(),
         modeloId: datos.modeloId || null,
-        estructuraId: datos.modeloId && datos.estructuraId ? datos.estructuraId : null,
+        estructuraId: datos.modeloId === recurso?.modeloId ? recurso?.estructuraId ?? null : null,
         version: recurso?.version ?? 0,
       }
       const ruta = recurso
@@ -501,14 +470,13 @@ function ModalVideo({
 
   return createPortal(<dialog
     ref={dialogoRef}
-    className="cursosDialogo materialesModal"
+    className="cursosDialogo materialesModal editorCurso079"
     aria-labelledby="modalVideoTitulo"
     onCancel={e => { e.preventDefault(); if (!enviandoRef.current) onCerrar() }}
   >
     <div className="materialesModalCabeza">
       <div>
         <h2 id="modalVideoTitulo">{esEdicion ? 'Editar video de YouTube' : 'Agregar video de YouTube'}</h2>
-        <p>Solo se guarda el enlace normalizado y tus datos; no se consultan servidores externos.</p>
       </div>
       <button type="button" className="materialesModalCerrar" onClick={onCerrar} disabled={enviando} aria-label="Cerrar ventana">×</button>
     </div>
@@ -542,6 +510,7 @@ function ModalVideo({
           placeholder="https://www.youtube.com/watch?v=..."
           aria-required="true"
           aria-invalid={Boolean(errors.urlYoutube)}
+          readOnly={soloDescriptivo}
           disabled={enviando}
           {...register('urlYoutube', {
             required: 'Ingresa el enlace HTTPS de YouTube.',
@@ -573,10 +542,8 @@ function ModalVideo({
         selecciones={selecciones}
         porModeloId={porModeloId}
         modeloId={modeloActual}
-        estructuraId={estructuraActual}
         onCambiarModelo={id => setValue('modeloId', id, { shouldDirty: true })}
-        onCambiarEstructura={id => setValue('estructuraId', id, { shouldDirty: true })}
-        deshabilitado={enviando}
+        deshabilitado={enviando || soloDescriptivo}
       />
 
       {errorGeneral && <p className="docenteAlerta cursosFormAlerta" role="alert">{errorGeneral}</p>}
@@ -635,19 +602,22 @@ function ModalEliminarRecurso({
 
 export function PasoMateriales({
   cursoId,
-  estadoCurso,
   selecciones,
   itemsCatalogo,
+  cursoProtegido = false,
+  motivoEliminar = 'No puedes eliminar materiales educativos de un curso protegido.',
   onCambioResumen,
   onCambioSucio,
 }: {
   cursoId: string
-  estadoCurso: Curso['estado']
   selecciones: SeleccionAnatomica[]
   itemsCatalogo: ItemCatalogo[]
+  cursoProtegido?: boolean
+  motivoEliminar?: string
   onCambioResumen: (resumen: ResumenRecursos) => void
   onCambioSucio: (sucio: boolean) => void
 }) {
+  const { notificar } = useNotificaciones()
   const [q, setQ] = useState('')
   const [numero, setNumero] = useState(0)
   const [pagina, setPagina] = useState<Pagina<RecursoCurso> | null>(null)
@@ -659,6 +629,7 @@ export function PasoMateriales({
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [modal, setModal] = useState<ModalEstado>({ tipo: 'cerrado' })
   const [porEliminar, setPorEliminar] = useState<RecursoCurso | null>(null)
+  const [visorRecurso, setVisorRecurso] = useState<RecursoCurso | null>(null)
   const [eliminando, setEliminando] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const eliminandoRef = useRef(false)
@@ -795,15 +766,11 @@ export function PasoMateriales({
   const cantidadReal = totalCurso ?? pagina?.totalElements ?? 0
   const items = pagina?.items ?? []
   const conScroll = items.length > 5
-  const textoPrivacidad = estadoCurso === 'PUBLICADO'
-    ? 'Este curso es privado. Solo tú y los estudiantes autorizados pueden verlo.'
-    : 'Este curso es privado mientras esté en borrador. Solo tú puedes verlo y editarlo.'
 
   return <div className="cursosFormEtapa materialesPaso" role="region" aria-label="Paso 3: Materiales y videos">
     <div className="cursosFormPanelCabeza materialesCabeza">
       <div>
-        <h2>Paso 3 · Materiales y videos</h2>
-        <p>Agrega recursos de apoyo como guías, presentaciones, lecturas o videos.</p>
+        <h2>Materiales y videos</h2>
       </div>
       {aviso && (
         <div className="materialesToast" role="status" aria-live="polite">
@@ -811,24 +778,6 @@ export function PasoMateriales({
           <button type="button" className="materialesToastCerrar" onClick={() => setAviso('')} aria-label="Cerrar aviso">×</button>
         </div>
       )}
-    </div>
-
-    <div className="materialesToolbar">
-      <label className="anatomiaControlCampo materialesBuscador">
-        <span className="sr-only">Buscar materiales y videos del curso</span>
-        <svg className="materialesBuscadorIcono" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-        <input
-          type="search"
-          value={q}
-          onChange={e => { setQ(e.target.value); setNumero(0) }}
-          placeholder="Buscar en mis recursos..."
-          aria-label="Buscar materiales y videos del curso"
-        />
-      </label>
-
       <div className="materialesDropdown" ref={menuRef}>
         <button
           type="button"
@@ -868,6 +817,15 @@ export function PasoMateriales({
       </div>
     </div>
 
+    {(cantidadReal > 0 || hayBusqueda) && <div className="materialesToolbar"><label className="anatomiaControlCampo materialesBuscador">
+      <span className="sr-only">Buscar materiales y videos del curso</span>
+      <svg className="materialesBuscadorIcono" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input type="search" value={q} onChange={e => { setQ(e.target.value); setNumero(0) }} placeholder="Buscar en mis recursos..." aria-label="Buscar materiales y videos del curso" />
+    </label></div>}
+
     {error && <p className="docenteAlerta cursosFormAlerta" role="alert">{error}</p>}
 
     <div className="materialesListaCabeza">
@@ -886,7 +844,7 @@ export function PasoMateriales({
         <p>
           {hayBusqueda
             ? 'Ningún recurso coincide con tu búsqueda.'
-            : 'Aún no has agregado materiales ni videos a este curso. Usa «Agregar material» para comenzar.'}
+            : 'Aún no hay materiales ni videos en este curso.'}
         </p>
         {hayBusqueda && (
           <button type="button" className="cursosEnlaceBoton" onClick={() => { setQ(''); setNumero(0) }}>
@@ -916,20 +874,13 @@ export function PasoMateriales({
             </div>
 
             <div className="materialesFilaAcciones">
-              {esArchivo ? <>
-                <a
-                  href={urlArchivoAutorizado(cursoId, recurso.id, 'inline')}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="materialesIconBtn"
-                  aria-label={`Previsualizar ${recurso.titulo}`}
-                  title="Previsualizar archivo"
-                >
+              <button type="button" className="materialesIconBtn" onClick={() => setVisorRecurso(recurso)} aria-label={`Previsualizar ${recurso.titulo}`} title="Previsualizar recurso">
                   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" />
                     <circle cx="12" cy="12" r="2.8" />
                   </svg>
-                </a>
+              </button>
+              {esArchivo && <>
                 <a
                   href={urlArchivoAutorizado(cursoId, recurso.id, 'attachment')}
                   download
@@ -942,28 +893,13 @@ export function PasoMateriales({
                     <path d="M4 18.5v1a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5v-1" />
                   </svg>
                 </a>
-              </> : (
-                recurso.urlExterna && <a
-                  href={recurso.urlExterna}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="materialesIconBtn"
-                  aria-label={`Abrir video ${recurso.titulo} en YouTube`}
-                  title="Abrir en YouTube"
-                >
-                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M14 4h6v6" />
-                    <path d="M10 14 20 4" />
-                    <path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" />
-                  </svg>
-                </a>
-              )}
+              </>}
               <button
                 type="button"
                 className="materialesIconBtn"
                 onClick={() => abrirModal(esArchivo ? 'archivo' : 'video', recurso)}
                 aria-label={`Editar ${recurso.titulo}`}
-                title={esArchivo ? 'Editar material' : 'Editar video'}
+                title={cursoProtegido ? 'Editar título o descripción' : (esArchivo ? 'Editar material' : 'Editar video')}
               >
                 <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 20h9" />
@@ -972,10 +908,17 @@ export function PasoMateriales({
               </button>
               <button
                 type="button"
-                className="materialesIconBtn peligro"
-                onClick={() => { setAviso(''); setError(''); setPorEliminar(recurso) }}
+                className={`materialesIconBtn peligro${cursoProtegido ? ' accionBloqueadaInfo' : ''}`}
+                aria-disabled={cursoProtegido ? 'true' : undefined}
+                onClick={() => {
+                  if (cursoProtegido) {
+                    notificar({ tipo: 'advertencia', mensaje: motivoEliminar })
+                    return
+                  }
+                  setAviso(''); setError(''); setPorEliminar(recurso)
+                }}
                 aria-label={`Eliminar ${recurso.titulo}`}
-                title={esArchivo ? 'Eliminar material' : 'Eliminar video'}
+                title={cursoProtegido ? motivoEliminar : (esArchivo ? 'Eliminar material' : 'Eliminar video')}
               >
                 <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 6h18" />
@@ -998,21 +941,13 @@ export function PasoMateriales({
       </nav>
     )}
 
-    <aside className="materialesPrivacidad" aria-label="Aviso de privacidad del curso">
-      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="9.5" />
-        <path d="M12 11v5" />
-        <circle cx="12" cy="7.6" r="0.8" fill="currentColor" stroke="none" />
-      </svg>
-      <p>{textoPrivacidad}</p>
-    </aside>
-
     {modal.tipo === 'archivo' && (
       <ModalArchivo
         cursoId={cursoId}
         recurso={modal.recurso}
         selecciones={selecciones}
         porModeloId={porModeloId}
+        soloDescriptivo={Boolean(modal.recurso && cursoProtegido)}
         onCerrar={cerrarModal}
         onSucio={onCambioSucio}
         onGuardado={msg => {
@@ -1029,6 +964,7 @@ export function PasoMateriales({
         recurso={modal.recurso}
         selecciones={selecciones}
         porModeloId={porModeloId}
+        soloDescriptivo={Boolean(modal.recurso && cursoProtegido)}
         onCerrar={cerrarModal}
         onSucio={onCambioSucio}
         onGuardado={msg => {
@@ -1045,6 +981,7 @@ export function PasoMateriales({
       onCancelar={() => setPorEliminar(null)}
       onConfirmar={confirmarEliminar}
     />
+    {visorRecurso && <VisorRecurso recurso={visorRecurso} urlArchivo={visorRecurso.subtipo === 'ARCHIVO' ? urlArchivoAutorizado(cursoId, visorRecurso.id, 'inline') : null} urlDescarga={visorRecurso.subtipo === 'ARCHIVO' ? urlArchivoAutorizado(cursoId, visorRecurso.id, 'attachment') : null} onCerrar={() => setVisorRecurso(null)} />}
   </div>
 }
 

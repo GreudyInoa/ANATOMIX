@@ -54,6 +54,7 @@ function PracticaUnificadaContenido({
   const seleccionesRef = useRef<Record<string, string[]>>({})
   const dirtyRef = useRef(false)
   const guardadoEnVueloRef = useRef<Promise<boolean> | null>(null)
+  const entregaEnVueloRef = useRef(false)
   const timerGuardadoRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -150,24 +151,23 @@ function PracticaUnificadaContenido({
 
   const guardarBorradorServidor = useCallback(async (
     activo: PracticaUnificadaActiva,
-    mapa: Record<string, string[]>,
     mostrarError = false,
   ): Promise<boolean> => {
-    if (guardadoEnVueloRef.current) {
-      await guardadoEnVueloRef.current
-    }
+    const guardadoAnterior = guardadoEnVueloRef.current
     const promesa = (async () => {
+      if (guardadoAnterior) await guardadoAnterior
+      const mapaEnviado = seleccionesRef.current
       setGuardandoBorrador(true)
       try {
         const resp = await api<GuardarRespuestasOut>(`${baseUrl}/intentos/${activo.intentoId}/respuestas`, {
           method: 'PUT',
           body: JSON.stringify({
             version: versionRef.current,
-            respuestas: construirPayloadRespuestas(mapa),
+            respuestas: construirPayloadRespuestas(mapaEnviado),
           }),
         })
         versionRef.current = resp.version
-        dirtyRef.current = false
+        dirtyRef.current = seleccionesRef.current !== mapaEnviado
         setUltimoGuardado(resp.guardadoEn)
         setError('')
         return true
@@ -186,10 +186,12 @@ function PracticaUnificadaContenido({
         return false
       } finally {
         setGuardandoBorrador(false)
-        guardadoEnVueloRef.current = null
       }
     })()
     guardadoEnVueloRef.current = promesa
+    void promesa.then(() => {
+      if (guardadoEnVueloRef.current === promesa) guardadoEnVueloRef.current = null
+    })
     return promesa
   }, [baseUrl, construirPayloadRespuestas, cargarResumen, abrirResultado])
 
@@ -199,8 +201,11 @@ function PracticaUnificadaContenido({
       clearTimeout(timerGuardadoRef.current)
       timerGuardadoRef.current = null
     }
-    if (!forzar && !dirtyRef.current) return true
-    return guardarBorradorServidor(intento, seleccionesRef.current, true)
+    if (!forzar && !dirtyRef.current) {
+      if (guardadoEnVueloRef.current) return guardadoEnVueloRef.current
+      return true
+    }
+    return guardarBorradorServidor(intento, true)
   }, [intento, guardarBorradorServidor])
 
   const irAPregunta = useCallback(async (nuevoIndice: number, exigirGuardado = false) => {
@@ -229,7 +234,8 @@ function PracticaUnificadaContenido({
   }, [entregando, guardandoPaso, guardarPendiente, ir, rutaCurso])
 
   const ejecutarEntrega = useCallback(async () => {
-    if (!intento || entregando) return
+    if (!intento || entregaEnVueloRef.current) return
+    entregaEnVueloRef.current = true
     if (timerGuardadoRef.current) {
       clearTimeout(timerGuardadoRef.current)
       timerGuardadoRef.current = null
@@ -264,19 +270,20 @@ function PracticaUnificadaContenido({
       setError(textoError(fallo))
     } finally {
       setEntregando(false)
+      entregaEnVueloRef.current = false
     }
-  }, [intento, entregando, baseUrl, construirPayloadRespuestas, cargarResumen, abrirResultado])
+  }, [intento, baseUrl, construirPayloadRespuestas, cargarResumen, abrirResultado])
 
   function cambiarRespuesta(preguntaId: string, nuevas: string[]) {
     if (!intento || entregando || guardandoPaso) return
-    const actualizado = { ...selecciones, [preguntaId]: nuevas }
+    const actualizado = { ...seleccionesRef.current, [preguntaId]: nuevas }
     seleccionesRef.current = actualizado
     dirtyRef.current = true
     setSelecciones(actualizado)
     setError('')
     if (timerGuardadoRef.current) clearTimeout(timerGuardadoRef.current)
     timerGuardadoRef.current = setTimeout(() => {
-      void guardarBorradorServidor(intento, actualizado, false)
+      void guardarBorradorServidor(intento, false)
     }, 450)
   }
 
@@ -308,8 +315,9 @@ function PracticaUnificadaContenido({
   }
 
   if (resultado) {
+    const parciales = resultado.preguntas.filter(p => !p.correcta && Number(p.puntosObtenidos) > 0).length
     const sinResponder = resultado.preguntas.filter(p => p.opcionesSeleccionadasIds.length === 0).length
-    const incorrectasRespondidas = Math.max(0, resultado.totalPreguntas - resultado.correctas - sinResponder)
+    const incorrectasRespondidas = Math.max(0, resultado.totalPreguntas - resultado.correctas - parciales - sinResponder)
 
     return <VistaResultadoCompacto
       ariaLabel="Resultado de la práctica del curso"
@@ -328,6 +336,7 @@ function PracticaUnificadaContenido({
       aprobado={null}
       totalPreguntas={resultado.totalPreguntas}
       correctas={resultado.correctas}
+      parciales={parciales}
       incorrectas={incorrectasRespondidas}
       sinResponder={sinResponder}
       mostrarSoluciones={true}
@@ -420,6 +429,7 @@ function PracticaUnificadaContenido({
             enunciado={preguntaActual.enunciado}
             puntos={preguntaActual.puntos}
             seleccionMultiple={preguntaActual.seleccionMultiple}
+            cantidadRespuestasCorrectas={preguntaActual.cantidadRespuestasCorrectas}
             opciones={preguntaActual.opciones.map(o => ({ clave: o.id, texto: o.texto }))}
             seleccionadas={selecciones[preguntaActual.preguntaId] ?? []}
             onCambiarSeleccion={nuevas => cambiarRespuesta(preguntaActual.preguntaId, nuevas)}

@@ -95,7 +95,7 @@ export function Perfil({ sesion, contexto, estado, ir, salir, actualizarSesion }
           <dl>
             <div><dt>Nombre completo</dt><dd><img src={nombreIcono} alt="" />{nombre}</dd></div>
             <div><dt>Correo electrónico</dt><dd><img src={correoIcono} alt="" />{perfil?.email ?? (errorCarga ? 'No disponible por ahora' : <CargaDiferida>Consultando…</CargaDiferida>)}</dd></div>
-            {docente && <div className={`perfilEstadoDocente ${claseEstado}`}><dt>Acceso docente</dt><dd>{estadoDocente}</dd></div>}
+            {docente && <div className={`perfilEstadoDocente ${claseEstado}`}><dt>Acceso docente</dt><dd>{estadoDocente} {accesoDocente && <button type="button" className="perfilSolicitudEnlace" onClick={() => ir('/docente/solicitud')}>Ver solicitud</button>}</dd></div>}
           </dl>
         </article>
         <article className="perfilSeguridad">

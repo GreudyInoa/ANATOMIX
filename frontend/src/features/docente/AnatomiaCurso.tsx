@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CatalogoAnatomia, SeleccionAnatomica } from '../../lib/api'
+import { modulosAnatomicos } from '../catalogo/modulosAnatomicos'
 import ojoImg from '../../assets/catalogo/ojo.webp'
-import corazonImg from '../../assets/catalogo/corazon.webp'
-import oidoImg from '../../assets/catalogo/oido.webp'
-import pulmonesImg from '../../assets/catalogo/pulmones.webp'
-import craneoImg from '../../assets/catalogo/craneo.webp'
 import iconoCandado from '../../assets/docente/candado.svg'
 
 export type EstructuraCatalogo = CatalogoAnatomia['unidades'][number]['modelos'][number]['estructuras'][number]
@@ -24,12 +21,9 @@ export type ItemCatalogo = {
   estructuras: EstructuraCatalogo[]
 }
 
-const PLACEHOLDERS_UI: Omit<ItemCatalogo, 'disponible' | 'modeloId' | 'estructuras'>[] = [
-  { clave: 'placeholder-corazon', nombre: 'Corazón', slug: 'corazon', sistema: 'Sistema cardiovascular', imagen: corazonImg },
-  { clave: 'placeholder-oido', nombre: 'Oído', slug: 'oido', sistema: 'Sistema sensorial', imagen: oidoImg },
-  { clave: 'placeholder-pulmones', nombre: 'Pulmones', slug: 'pulmones', sistema: 'Sistema respiratorio', imagen: pulmonesImg },
-  { clave: 'placeholder-craneo', nombre: 'Cráneo', slug: 'craneo', sistema: 'Sistema óseo', imagen: craneoImg },
-]
+const PLACEHOLDERS_UI: Omit<ItemCatalogo, 'disponible' | 'modeloId' | 'estructuras'>[] = modulosAnatomicos
+  .filter(modulo => modulo.organo !== 'ojo')
+  .map(modulo => ({ clave: `placeholder-${modulo.organo}`, nombre: modulo.nombre, slug: modulo.organo, sistema: modulo.sistema, imagen: modulo.imagen }))
 
 function normalizarTexto(valor: string): string {
   return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
@@ -37,11 +31,8 @@ function normalizarTexto(valor: string): string {
 
 function metadatosVisuales(slug: string, nombre: string): { sistema: string; imagen: string; claveCanon: string } {
   const norm = normalizarTexto(`${slug} ${nombre}`)
-  if (norm.includes('ojo')) return { sistema: 'Sistema sensorial', imagen: ojoImg, claveCanon: 'ojo' }
-  if (norm.includes('coraz')) return { sistema: 'Sistema cardiovascular', imagen: corazonImg, claveCanon: 'corazon' }
-  if (norm.includes('oido')) return { sistema: 'Sistema sensorial', imagen: oidoImg, claveCanon: 'oido' }
-  if (norm.includes('pulm') || norm.includes('respirat')) return { sistema: 'Sistema respiratorio', imagen: pulmonesImg, claveCanon: 'pulmones' }
-  if (norm.includes('cran') || norm.includes('oseo')) return { sistema: 'Sistema óseo', imagen: craneoImg, claveCanon: 'craneo' }
+  const modulo = modulosAnatomicos.find(item => norm.includes(normalizarTexto(item.organo)) || norm.includes(normalizarTexto(item.nombre)))
+  if (modulo) return { sistema: modulo.sistema, imagen: modulo.imagen, claveCanon: modulo.organo }
   return { sistema: 'Anatomía general', imagen: ojoImg, claveCanon: normalizarTexto(slug || nombre) }
 }
 

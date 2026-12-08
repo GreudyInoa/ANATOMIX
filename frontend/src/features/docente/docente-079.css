@@ -1,0 +1,595 @@
+.docenteCanvas {
+  --ax-doc-bg: radial-gradient(circle at 12% 12%, rgba(92, 62, 212, 0.2), transparent 38%),
+    radial-gradient(circle at 86% 10%, rgba(154, 58, 242, 0.24), transparent 40%),
+    radial-gradient(circle at 92% 86%, rgba(40, 198, 238, 0.14), transparent 38%),
+    radial-gradient(circle at 8% 92%, rgba(156, 52, 244, 0.22), transparent 36%),
+    linear-gradient(155deg, #0e1744 0%, #091233 54%, #060d26 100%);
+  --ax-doc-sidebar: linear-gradient(180deg, rgba(9, 16, 46, 0.78) 0%, rgba(7, 13, 38, 0.56) 100%);
+  --ax-doc-surface: linear-gradient(145deg, rgba(20, 28, 70, 0.88) 0%, rgba(12, 20, 52, 0.92) 100%);
+  --ax-doc-surface-solid: #131d44;
+  --ax-doc-surface-elevated: linear-gradient(150deg, rgba(24, 34, 82, 0.96) 0%, rgba(13, 22, 56, 0.98) 100%);
+  --ax-doc-field: rgba(9, 18, 46, 0.9);
+  --ax-doc-border: rgba(152, 114, 236, 0.34);
+  --ax-doc-border-strong: rgba(182, 118, 255, 0.56);
+  --ax-doc-divider: rgba(146, 122, 218, 0.22);
+  --ax-doc-accent: #a64ef2;
+  --ax-doc-accent-soft: rgba(154, 86, 240, 0.24);
+  --ax-doc-cyan: #30dfff;
+  --ax-doc-btn-primary: linear-gradient(100deg, #a84ef0 0%, #8436dc 100%);
+  --ax-doc-btn-primary-border: rgba(204, 146, 255, 0.48);
+  --ax-doc-btn-primary-shadow: 0 6px 18px rgba(132, 54, 220, 0.32);
+  --ax-doc-btn-secondary-bg: rgba(16, 26, 64, 0.64);
+  --ax-doc-btn-secondary-border: rgba(152, 128, 222, 0.46);
+  --ax-doc-shadow: 0 12px 28px rgba(3, 8, 24, 0.38);
+  --ax-doc-shadow-modal: 0 22px 52px rgba(2, 7, 22, 0.74);
+  --ax-doc-text: #f5f7ff;
+  --ax-doc-muted: #c4cfe8;
+  --ax-doc-radius: 13px;
+  --ax-doc-radius-sm: 9px;
+  --doc079-fondo: #08112b;
+  --doc079-superficie: var(--ax-doc-surface-solid);
+  --doc079-linea: var(--ax-doc-border);
+  --doc079-texto: var(--ax-doc-text);
+  --doc079-suave: var(--ax-doc-muted);
+  position: relative;
+  isolation: isolate;
+  background: var(--ax-doc-bg);
+  color: var(--ax-doc-text);
+}
+
+.docenteFondoDecorativo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+}
+
+.docenteFondoHalo {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(46px);
+}
+
+.docenteFondoHaloSupDer {
+  top: -110px;
+  right: -80px;
+  width: min(560px, 46vw);
+  height: min(360px, 34vh);
+  background: radial-gradient(circle, rgba(168, 66, 255, 0.34) 0%, rgba(114, 48, 224, 0.14) 52%, transparent 76%);
+}
+
+.docenteFondoHaloInfIzq {
+  bottom: -120px;
+  left: -90px;
+  width: min(520px, 44vw);
+  height: min(360px, 36vh);
+  background: radial-gradient(circle, rgba(176, 62, 255, 0.32) 0%, rgba(110, 44, 212, 0.14) 54%, transparent 76%);
+}
+
+.docenteFondoHaloInfDer {
+  right: -100px;
+  bottom: -100px;
+  width: min(540px, 44vw);
+  height: min(340px, 34vh);
+  background: radial-gradient(circle, rgba(44, 210, 245, 0.22) 0%, rgba(74, 118, 232, 0.12) 52%, transparent 76%);
+}
+
+.docenteFondoCurvaSupDer {
+  position: absolute;
+  top: -22px;
+  right: -28px;
+  width: min(560px, 45vw);
+  height: auto;
+  transform: scaleX(-1);
+  opacity: 0.78;
+  filter: saturate(1.12);
+}
+
+.docenteFondoCurvasBase {
+  position: absolute;
+  left: 0;
+  bottom: -18px;
+  width: 100%;
+  height: min(86vh, 760px);
+  object-fit: cover;
+  object-position: bottom center;
+  opacity: 0.82;
+}
+
+.docenteCabecera {
+  position: relative;
+  z-index: 2;
+  height: 66px;
+  grid-template-columns: 250px 1fr;
+  padding: 0 44px 0 30px;
+  background: linear-gradient(90deg, rgba(8, 15, 42, 0.9) 0%, rgba(15, 22, 58, 0.82) 52%, rgba(15, 21, 56, 0.86) 100%);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(154, 118, 236, 0.24);
+}
+
+.docenteCabecera::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(146, 110, 232, 0.12) 0%, rgba(176, 98, 255, 0.48) 38%, rgba(48, 223, 255, 0.28) 76%, rgba(146, 110, 232, 0.14) 100%);
+}
+
+.docenteMarca {
+  gap: 12px;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.docenteMarca img {
+  width: 42px;
+  height: 42px;
+}
+
+.docenteCabecera .perfilBoton {
+  background: rgba(18, 26, 62, 0.9);
+  border: 1.5px solid rgba(176, 102, 255, 0.72);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 0 14px rgba(166, 78, 242, 0.18);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.docenteCabecera .perfilBoton:hover {
+  border-color: #c280ff;
+  background: rgba(34, 34, 88, 0.95);
+}
+
+.docenteCuerpo {
+  position: relative;
+  z-index: 1;
+  grid-template-columns: 250px minmax(0, 1fr);
+  min-height: calc(100vh - 66px);
+}
+
+.docenteLateral {
+  padding: 16px 22px;
+  background: var(--ax-doc-sidebar);
+  backdrop-filter: blur(6px);
+  border-right: 1px solid var(--ax-doc-divider);
+}
+
+.docenteNavItem {
+  position: relative;
+  width: 100%;
+  height: 52px;
+  grid-template-columns: 28px 1fr 20px;
+  gap: 12px;
+  padding: 0 16px;
+  margin-bottom: 5px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  color: #d6ddf2;
+  font-size: 16px;
+  font-weight: 600;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.docenteNavItem > img {
+  width: 22px;
+  height: 22px;
+}
+
+.docenteNavItem:hover:not(:disabled):not(.activo) {
+  background: rgba(132, 82, 224, 0.14);
+  border-color: rgba(154, 106, 240, 0.24);
+  color: #fff;
+}
+
+.docenteNavItem.activo {
+  color: #fff;
+  background: linear-gradient(95deg, #9844ee 0%, #7d32dc 100%);
+  border-color: rgba(208, 156, 255, 0.52);
+  box-shadow: 0 6px 18px rgba(138, 56, 232, 0.32);
+}
+
+.docenteContenido {
+  max-width: none;
+  padding: 24px 38px 50px 32px;
+}
+
+.docenteContenido.docenteContenidoGeneral,
+.docenteContenido.docenteContenidoCursos,
+.docenteContenido.docenteContenidoEstudiantes,
+.docenteContenido.docenteContenidoPapelera,
+.docenteContenido.docenteContenidoPerfil,
+.docenteContenido.docenteContenidoSolicitud {
+  max-width: 1377px;
+}
+
+.docenteContenido.docenteContenidoGeneral {
+  padding: 24px 38px 50px 32px;
+}
+
+.docenteVistaGeneral {
+  max-width: none;
+}
+
+.doc079Boton {
+  min-height: 44px;
+  border: 1px solid var(--ax-doc-btn-secondary-border);
+  border-radius: var(--ax-doc-radius-sm);
+  padding: 0 18px;
+  color: #fff;
+  background: var(--ax-doc-btn-secondary-bg);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+}
+
+.doc079Boton:hover:not(:disabled) {
+  background: rgba(138, 86, 232, 0.18);
+  border-color: var(--ax-doc-border-strong);
+}
+
+.doc079Boton.principal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ax-doc-btn-primary);
+  border-color: var(--ax-doc-btn-primary-border);
+  box-shadow: var(--ax-doc-btn-primary-shadow);
+}
+
+.doc079Boton.principal:hover:not(:disabled) {
+  filter: brightness(1.07);
+  border-color: rgba(214, 168, 255, 0.65);
+}
+
+.doc079Boton.principal:before {
+  content: "+";
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 1;
+  margin-right: 9px;
+}
+
+.doc079Boton:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.doc079Boton:focus-visible,
+.doc079Subtitulo button:focus-visible {
+  outline: 2.5px solid var(--ax-doc-cyan);
+  outline-offset: 2px;
+}
+
+.doc079Metricas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 22px 0 26px;
+  padding: 16px 8px;
+  border: 1px solid var(--ax-doc-border);
+  border-radius: var(--ax-doc-radius);
+  background: var(--ax-doc-surface);
+  box-shadow: var(--ax-doc-shadow);
+}
+
+.doc079Metrica {
+  display: grid;
+  grid-template-columns: 48px auto;
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  border-right: 1px solid var(--ax-doc-divider);
+}
+
+.doc079Metrica:last-child {
+  border-right: 0;
+}
+
+.doc079Metrica img {
+  grid-row: 1 / 3;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.doc079Metrica strong {
+  font-size: 28px;
+  line-height: 1.05;
+  font-weight: 700;
+  color: #fff;
+}
+
+.doc079Metrica span {
+  font-size: 14.5px;
+  color: var(--ax-doc-muted);
+}
+
+.doc079Subtitulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.doc079Subtitulo h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.doc079Subtitulo button {
+  border: 0;
+  background: none;
+  color: #c896ff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.doc079Subtitulo button:hover {
+  color: #dec0ff;
+  text-decoration: underline;
+}
+
+.doc079Lista {
+  list-style: none;
+  padding: 4px 24px;
+  margin: 0;
+  border: 1px solid var(--ax-doc-border);
+  border-radius: var(--ax-doc-radius);
+  background: var(--ax-doc-surface);
+  box-shadow: var(--ax-doc-shadow);
+}
+
+.doc079Lista li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 40%) minmax(100px, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--ax-doc-divider);
+}
+
+.doc079Lista li:last-child {
+  border-bottom: 0;
+}
+
+.doc079Lista strong {
+  font-size: 16.5px;
+  overflow-wrap: anywhere;
+}
+
+.doc079IconoCurso {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(154, 114, 232, 0.28);
+  border-radius: 9px;
+  background: rgba(14, 24, 58, 0.85);
+}
+
+.doc079IconoCurso img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.doc079Lista li > button {
+  border: 0;
+  background: transparent;
+  color: #c896ff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.doc079Lista li > button:hover {
+  color: #e0c4ff;
+  text-decoration: underline;
+}
+
+.doc079Lista li > button:focus-visible {
+  outline: 2.5px solid var(--ax-doc-cyan);
+  outline-offset: 2px;
+}
+
+.doc079Estado {
+  justify-self: start;
+  border-radius: 999px;
+  padding: 3px 11px;
+  background: rgba(54, 68, 116, 0.65);
+  border: 1px solid rgba(132, 148, 208, 0.34);
+  color: #eef1ff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.doc079Estado.publicado {
+  background: rgba(16, 82, 74, 0.56);
+  color: #8ff5da;
+  border: 1px solid rgba(45, 212, 191, 0.55);
+}
+
+.doc079Estado.finalizado {
+  background: rgba(102, 72, 24, 0.56);
+  color: #ffd88a;
+  border: 1px solid rgba(246, 190, 82, 0.5);
+}
+
+.doc079Estado.eliminado {
+  background: rgba(102, 34, 56, 0.62);
+  border-color: rgba(242, 107, 138, 0.42);
+  color: #ffd8df;
+}
+
+.doc079Vacio {
+  border: 1px solid var(--ax-doc-border);
+  border-radius: var(--ax-doc-radius);
+  background: var(--ax-doc-surface);
+  padding: 18px;
+  color: var(--ax-doc-muted);
+}
+
+.docentePerfilCanvas .perfilSolicitudEnlace {
+  margin-left: 12px;
+  border: 0;
+  background: none;
+  color: #c28cff;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.docentePerfilCanvas .perfilSolicitudEnlace:focus-visible {
+  outline: 2.5px solid var(--ax-doc-cyan);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .docenteFondoCurvaSupDer {
+    width: min(360px, 68vw);
+    opacity: 0.62;
+  }
+  .docenteFondoCurvasBase {
+    height: min(68vh, 520px);
+    opacity: 0.66;
+  }
+  .docenteCabecera {
+    height: 64px;
+    min-height: 64px;
+    grid-template-columns: 1fr auto;
+    padding: 0 20px;
+  }
+  .docenteCuerpo {
+    display: block;
+    min-height: calc(100vh - 64px);
+  }
+  .docenteLateral {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--ax-doc-divider);
+  }
+  .docenteNavItem {
+    flex: 0 0 auto;
+    width: auto;
+    height: 44px;
+    margin: 0;
+    padding: 0 13px;
+    grid-template-columns: 22px auto 16px;
+    font-size: 14px;
+  }
+  .docenteNavItem > img {
+    width: 20px;
+    height: 20px;
+  }
+  .docenteContenido,
+  .docenteContenido.docenteContenidoGeneral,
+  .docenteContenido.docenteContenidoCursos {
+    padding: 22px 22px 48px;
+  }
+  .doc079Lista li {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 14px;
+  }
+  .doc079Lista strong {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 600px) {
+  .docenteFondoCurvaSupDer {
+    width: 240px;
+    top: -12px;
+    right: -18px;
+    opacity: 0.52;
+  }
+  .docenteFondoCurvasBase {
+    height: 360px;
+    opacity: 0.54;
+  }
+  .docenteMarca {
+    font-size: 20px;
+  }
+  .docenteMarca img {
+    width: 34px;
+    height: 34px;
+  }
+  .docenteCabecera .perfilBoton {
+    width: 40px;
+    height: 40px;
+  }
+  .docenteContenido,
+  .docenteContenido.docenteContenidoGeneral,
+  .docenteContenido.docenteContenidoCursos {
+    padding: 18px 16px 38px;
+  }
+  .doc079Metricas {
+    margin: 18px 0 22px;
+    padding: 12px 4px;
+  }
+  .doc079Metrica {
+    grid-template-columns: 1fr;
+    grid-template-rows: 26px 24px 18px;
+    gap: 0;
+    justify-items: center;
+  }
+  .doc079Metrica img {
+    grid-row: auto;
+    width: 22px;
+    height: 22px;
+  }
+  .doc079Metrica strong {
+    font-size: 20px;
+  }
+  .doc079Metrica span {
+    font-size: 11px;
+  }
+  .doc079Subtitulo h2 {
+    font-size: 20px;
+  }
+  .doc079Lista {
+    padding: 2px 12px;
+  }
+  .doc079Lista li {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 9px;
+    min-height: 54px;
+  }
+  .doc079Lista li > button {
+    grid-column: 2 / 4;
+    justify-self: end;
+  }
+  .doc079Lista strong {
+    font-size: 13.5px;
+  }
+  .doc079IconoCurso {
+    width: 30px;
+    height: 30px;
+  }
+  .doc079IconoCurso img {
+    width: 17px;
+    height: 17px;
+  }
+  .doc079Estado {
+    font-size: 10.5px;
+    padding: 3px 7px;
+  }
+}

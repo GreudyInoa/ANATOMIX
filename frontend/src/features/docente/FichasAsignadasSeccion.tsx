@@ -9,8 +9,12 @@ import {
   type Pagina,
 } from '../../lib/api'
 import { textoError } from '../../lib/errores'
+import { useNotificaciones } from '../../components/Notificaciones'
+import { EditorEducativoVisual } from '../../components/EditorEducativoVisual'
+import { SelectorBuscable } from '../../components/SelectorBuscable'
 import { formatearFechaHora } from '../../lib/formato'
 import { extraerTextoPlanoApunte, sanitizarHtmlApunte } from '../apuntes/sanitizarHtmlApunte'
+import { IconoDocumento, IconoPapelera } from './estudiantesUi'
 
 type Props = {
   inscripcionId: string
@@ -18,28 +22,32 @@ type Props = {
   estudianteEmail: string
   cursoNombre: string
   inscripcionActiva: boolean
+  ocultarTitulo?: boolean
+  onTotalActivasChange?: (total: number) => void
   onAvisoGlobal?: (mensaje: string) => void
   onSubmodalAbiertoChange?: (abierto: boolean) => void
 }
 
 const ETIQUETA_ACCION_AUDITORIA: Record<string, string> = {
-  CREADA: 'Creada en borrador',
+  CREADA: 'Creada como borrador',
   EDITADA: 'Editada',
   PUBLICADA: 'Publicada al estudiante',
   DESPUBLICADA: 'Retirada a borrador',
-  ELIMINADA_LOGICA: 'Enviada a papelera de fichas',
+  ELIMINADA_LOGICA: 'Enviada a la papelera',
   RESTAURADA_BORRADOR: 'Restaurada como borrador',
 }
 
 export function FichasAsignadasSeccion({
   inscripcionId,
   estudianteNombre,
-  estudianteEmail,
   cursoNombre,
   inscripcionActiva,
+  ocultarTitulo = false,
+  onTotalActivasChange,
   onAvisoGlobal,
   onSubmodalAbiertoChange,
 }: Props) {
+  const { notificar } = useNotificaciones()
   const [vista, setVista] = useState<'ACTIVAS' | 'PAPELERA'>('ACTIVAS')
   const [paginaActivas, setPaginaActivas] = useState<Pagina<FichaDocenteResumen> | null>(null)
   const [paginaEliminadas, setPaginaEliminadas] = useState<Pagina<FichaDocenteResumen> | null>(null)
@@ -52,15 +60,14 @@ export function FichasAsignadasSeccion({
   const numPaginaEliminadas = paginacion.inscripcionId === inscripcionId ? paginacion.eliminadas : 0
   const activas = paginaActivas?.items ?? []
   const eliminadas = paginaEliminadas?.items ?? []
-  const totalActivas = paginaActivas?.totalElements ?? 0
   const totalEliminadas = paginaEliminadas?.totalElements ?? 0
   const [catalogo, setCatalogo] = useState<CatalogoAnatomiaDocente | null>(null)
   const [recarga, setRecarga] = useState(0)
   const [claveCargada, setClaveCargada] = useState('')
   const [error, setError] = useState('')
-  const [avisoLocal, setAvisoLocal] = useState('')
   const [operandoId, setOperandoId] = useState<string | null>(null)
   const [confirmarEliminar, setConfirmarEliminar] = useState<FichaDocenteResumen | null>(null)
+  const [errorEliminar, setErrorEliminar] = useState('')
 
   const [fichaConsultada, setFichaConsultada] = useState<FichaDocenteDetalle | null>(null)
   const [cargandoDetalle, setCargandoDetalle] = useState(false)
@@ -74,9 +81,13 @@ export function FichasAsignadasSeccion({
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({})
   const [errorEditor, setErrorEditor] = useState('')
   const [guardandoEditor, setGuardandoEditor] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const [claveEditor, setClaveEditor] = useState('nueva-0')
+  const onTotalActivasChangeRef = useRef(onTotalActivasChange)
+  useEffect(() => {
+    onTotalActivasChangeRef.current = onTotalActivasChange
+  }, [onTotalActivasChange])
 
-  const haySubmodal = Boolean(editorAbierto || fichaConsultada)
+  const haySubmodal = Boolean(editorAbierto || fichaConsultada || confirmarEliminar)
 
   useEffect(() => {
     onSubmodalAbiertoChange?.(haySubmodal)
@@ -104,6 +115,7 @@ export function FichasAsignadasSeccion({
         }
         setPaginaActivas(listaActivas)
         setPaginaEliminadas(listaEliminadas)
+        onTotalActivasChangeRef.current?.(listaActivas.totalElements)
       })
       .catch(err => {
         if (vigente) setError(textoError(err))
@@ -127,7 +139,10 @@ export function FichasAsignadasSeccion({
     const alEscape = (ev: KeyboardEvent) => {
       if (ev.key !== 'Escape') return
       ev.stopPropagation()
-      if (editorAbierto && !guardandoEditor) {
+      if (confirmarEliminar && !operandoId) {
+        setConfirmarEliminar(null)
+        setErrorEliminar('')
+      } else if (editorAbierto && !guardandoEditor) {
         setEditorAbierto(false)
       } else if (fichaConsultada) {
         setFichaConsultada(null)
@@ -135,7 +150,7 @@ export function FichasAsignadasSeccion({
     }
     document.addEventListener('keydown', alEscape, true)
     return () => document.removeEventListener('keydown', alEscape, true)
-  }, [haySubmodal, editorAbierto, guardandoEditor, fichaConsultada])
+  }, [haySubmodal, editorAbierto, guardandoEditor, fichaConsultada, confirmarEliminar, operandoId])
 
   const estructurasDisponibles = useMemo(() => {
     if (!catalogo || !unidadId) return []
@@ -152,6 +167,21 @@ export function FichasAsignadasSeccion({
     return Array.from(mapa.values()).sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre, 'es'))
   }, [catalogo, unidadId])
 
+  const opcionesUnidades = useMemo(
+    () => (catalogo?.unidades ?? []).map(u => ({ valor: u.id, etiqueta: u.nombre })),
+    [catalogo],
+  )
+
+  const opcionesEstructuras = useMemo(
+    () => estructurasDisponibles.map(est => ({ valor: est.id, etiqueta: est.nombre })),
+    [estructurasDisponibles],
+  )
+
+  function avisarExito(mensaje: string) {
+    notificar({ tipo: 'exito', mensaje })
+    onAvisoGlobal?.(mensaje)
+  }
+
   function abrirNuevaFicha() {
     setFichaEditando(null)
     setTitulo('')
@@ -160,6 +190,7 @@ export function FichasAsignadasSeccion({
     setContenido('')
     setErroresCampo({})
     setErrorEditor('')
+    setClaveEditor(`nueva-${Date.now()}`)
     setEditorAbierto(true)
   }
 
@@ -172,9 +203,10 @@ export function FichasAsignadasSeccion({
       setTitulo(detalle.titulo)
       setUnidadId(detalle.unidadId ?? '')
       setEstructuraId(detalle.estructuraId ?? '')
-      setContenido(detalle.contenido)
+      setContenido(sanitizarHtmlApunte(detalle.contenido))
       setErroresCampo({})
       setErrorEditor('')
+      setClaveEditor(`editar-${detalle.id}-${detalle.version}-${Date.now()}`)
       setEditorAbierto(true)
     } catch (err) {
       setError(textoError(err))
@@ -196,20 +228,6 @@ export function FichasAsignadasSeccion({
       setCargandoDetalle(false)
       setOperandoId(null)
     }
-  }
-
-  function aplicarFormatoTexto(prefijo: string, sufijo: string, ejemplo: string) {
-    const el = textareaRef.current
-    if (!el) return
-    const ini = el.selectionStart
-    const fin = el.selectionEnd
-    const sel = contenido.slice(ini, fin) || ejemplo
-    const nuevo = contenido.slice(0, ini) + prefijo + sel + sufijo + contenido.slice(fin)
-    setContenido(nuevo)
-    setTimeout(() => {
-      el.focus()
-      el.setSelectionRange(ini + prefijo.length, ini + prefijo.length + sel.length)
-    }, 0)
   }
 
   function validarCliente(): boolean {
@@ -251,11 +269,7 @@ export function FichasAsignadasSeccion({
             publicar: publicarAlGuardar,
           }),
         })
-        const msg = publicarAlGuardar
-          ? `Ficha creada y publicada para ${estudianteNombre}.`
-          : `Ficha guardada como borrador para ${estudianteNombre}.`
-        setAvisoLocal(msg)
-        onAvisoGlobal?.(msg)
+        avisarExito(publicarAlGuardar ? 'Ficha publicada para el estudiante.' : 'Ficha guardada como borrador.')
       } else {
         let actualizada = await api<FichaDocenteDetalle>(`/api/docente/fichas/${fichaEditando.id}`, {
           method: 'PUT',
@@ -273,13 +287,10 @@ export function FichasAsignadasSeccion({
             body: JSON.stringify({ publicar: true, version: actualizada.version }),
           })
         }
-        const msg = publicarAlGuardar
-          ? `Ficha «${actualizada.titulo}» actualizada y publicada.`
-          : `Ficha «${actualizada.titulo}» actualizada.`
-        setAvisoLocal(msg)
-        onAvisoGlobal?.(msg)
+        avisarExito(publicarAlGuardar ? 'Ficha actualizada y publicada.' : 'Cambios guardados en la ficha.')
       }
       setEditorAbierto(false)
+      setVista('ACTIVAS')
       setRecarga(actual => actual + 1)
     } catch (err) {
       if (err instanceof ApiError && err.problema.fieldErrors?.length) {
@@ -303,11 +314,7 @@ export function FichasAsignadasSeccion({
         method: 'PATCH',
         body: JSON.stringify({ publicar, version: ficha.version }),
       })
-      const msg = publicar
-        ? `Ficha «${ficha.titulo}» publicada para ${estudianteNombre}.`
-        : `Ficha «${ficha.titulo}» retirada a borrador.`
-      setAvisoLocal(msg)
-      onAvisoGlobal?.(msg)
+      avisarExito(publicar ? 'Ficha publicada para el estudiante.' : 'Ficha retirada a borrador.')
       setRecarga(actual => actual + 1)
     } catch (err) {
       setError(textoError(err))
@@ -320,19 +327,16 @@ export function FichasAsignadasSeccion({
     if (!confirmarEliminar || operandoId) return
     const objetivo = confirmarEliminar
     setOperandoId(objetivo.id)
-    setError('')
+    setErrorEliminar('')
     try {
       await api<void>(`/api/docente/fichas/${objetivo.id}?version=${objetivo.version}`, {
         method: 'DELETE',
       })
       setConfirmarEliminar(null)
-      const msg = `Ficha «${objetivo.titulo}» enviada a la papelera de fichas.`
-      setAvisoLocal(msg)
-      onAvisoGlobal?.(msg)
+      avisarExito('Ficha enviada a la papelera.')
       setRecarga(actual => actual + 1)
     } catch (err) {
-      setError(textoError(err))
-      setConfirmarEliminar(null)
+      setErrorEliminar(textoError(err))
     } finally {
       setOperandoId(null)
     }
@@ -347,9 +351,7 @@ export function FichasAsignadasSeccion({
         method: 'POST',
         body: JSON.stringify({ version: ficha.version }),
       })
-      const msg = `Ficha «${ficha.titulo}» restaurada como borrador.`
-      setAvisoLocal(msg)
-      onAvisoGlobal?.(msg)
+      avisarExito('Ficha restaurada como borrador.')
       setVista('ACTIVAS')
       setRecarga(actual => actual + 1)
     } catch (err) {
@@ -360,71 +362,55 @@ export function FichasAsignadasSeccion({
   }
 
   return (
-    <section className="estDocModalBloque fichaSeccionBloque" aria-label="Fichas educativas asignadas">
-      <div className="fichaCabeceraSeccion">
-        <div>
-          <h3>Fichas asignadas</h3>
-          <p className="fichaSubtituloSeccion">
-            Recursos educativos personalizados creados por ti para este estudiante (independientes de sus apuntes privados).
-          </p>
+    <section className={`fichaSeccionBloque${ocultarTitulo ? ' fichaSeccionIntegrada' : ''}`} aria-label="Material de refuerzo">
+      <div className={`fichaCabeceraSeccion${ocultarTitulo ? ' soloAcciones' : ''}`}>
+        {!ocultarTitulo && (
+          <h2 className="estDetSeccionTitulo">
+            {vista === 'PAPELERA' ? 'Material de refuerzo · Papelera' : 'Material de refuerzo'}
+          </h2>
+        )}
+        {ocultarTitulo && vista === 'PAPELERA' && (
+          <span className="fichaVistaEtiqueta">Papelera</span>
+        )}
+        <div className="fichaCabeceraAcciones">
+          <button
+            type="button"
+            className="estDocBtnPrimario estDocBtnPeq fichaBtnNueva"
+            disabled={!inscripcionActiva}
+            title={!inscripcionActiva ? 'Reactiva la inscripción para crear nuevo material de refuerzo' : undefined}
+            onClick={abrirNuevaFicha}
+          >
+            <span aria-hidden="true">+</span>
+            <span>Nueva ficha</span>
+          </button>
+          <button
+            type="button"
+            className={`estDocBtnSecundario estDocBtnPeq fichaBtnPapelera${vista === 'PAPELERA' ? ' activa' : ''}`}
+            aria-pressed={vista === 'PAPELERA'}
+            onClick={() => setVista(actual => actual === 'PAPELERA' ? 'ACTIVAS' : 'PAPELERA')}
+          >
+            <IconoPapelera />
+            <span>{vista === 'PAPELERA' ? 'Ver activas' : 'Papelera'}</span>
+            {vista === 'ACTIVAS' && totalEliminadas > 0 && (
+              <span className="fichaPapeleraConteo">{totalEliminadas}</span>
+            )}
+          </button>
         </div>
-        <button
-          type="button"
-          className="estDocBtnPrimario fichaBtnNueva"
-          disabled={!inscripcionActiva}
-          title={!inscripcionActiva ? 'Reactiva la inscripción para crear nuevas fichas' : undefined}
-          onClick={abrirNuevaFicha}
-        >
-          + Nueva ficha
-        </button>
       </div>
 
-      <div className="fichaPestanasBarra" role="tablist" aria-label="Vista de fichas asignadas">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={vista === 'ACTIVAS'}
-          className={`fichaPestanaBtn${vista === 'ACTIVAS' ? ' activa' : ''}`}
-          onClick={() => setVista('ACTIVAS')}
-        >
-          <span>Fichas activas</span>
-          <span className="fichaPestanaConteo">{totalActivas}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={vista === 'PAPELERA'}
-          className={`fichaPestanaBtn${vista === 'PAPELERA' ? ' activa' : ''}`}
-          onClick={() => setVista('PAPELERA')}
-        >
-          <span>Papelera de fichas</span>
-          <span className="fichaPestanaConteo">{totalEliminadas}</span>
-        </button>
-      </div>
-
-      {vista === 'PAPELERA' && (
+      {vista === 'PAPELERA' && eliminadas.length > 0 && (
         <p className="fichaNotaPapelera">
-          Papelera exclusiva de fichas asignadas (separada de la papelera de cursos D18). Al restaurar una ficha, regresa siempre a estado <strong>Borrador</strong>.
+          Las fichas restauradas vuelven a estado <strong>Borrador</strong> antes de ser visibles para el estudiante.
         </p>
-      )}
-
-      {avisoLocal && (
-        <div className="estDocAviso fichaAvisoCompacto" role="status">
-          <span>{avisoLocal}</span>
-          <button type="button" aria-label="Cerrar aviso" onClick={() => setAvisoLocal('')}>×</button>
-        </div>
       )}
 
       {error && <p className="docenteAlerta estDocModalError" role="alert">{error}</p>}
 
       {cargando ? (
-        <p className="estDocVacioLinea" role="status">Cargando fichas asignadas…</p>
+        <p className="estDocVacioLinea" role="status">Cargando material de refuerzo…</p>
       ) : vista === 'ACTIVAS' ? (
         activas.length === 0 ? (
-          <div className="fichaVacioBox">
-            <strong>Sin fichas asignadas</strong>
-            <p>Todavía no has registrado fichas de apoyo para {estudianteNombre} en este curso.</p>
-          </div>
+          <p className="fichaVacioCompacto">Sin material asignado.</p>
         ) : (
           <ul className="fichaListaDocente">
             {activas.map(f => {
@@ -455,7 +441,7 @@ export function FichasAsignadasSeccion({
                       disabled={ocupado}
                       onClick={() => abrirDetalleFicha(f)}
                     >
-                      Consultar
+                      Ver
                     </button>
                     <button
                       type="button"
@@ -477,7 +463,10 @@ export function FichasAsignadasSeccion({
                       type="button"
                       className="fichaBtnAccion peligro"
                       disabled={ocupado}
-                      onClick={() => setConfirmarEliminar(f)}
+                      onClick={() => {
+                        setErrorEliminar('')
+                        setConfirmarEliminar(f)
+                      }}
                     >
                       Eliminar
                     </button>
@@ -488,10 +477,7 @@ export function FichasAsignadasSeccion({
           </ul>
         )
       ) : eliminadas.length === 0 ? (
-        <div className="fichaVacioBox">
-          <strong>Papelera de fichas vacía</strong>
-          <p>No existen fichas eliminadas para este estudiante.</p>
-        </div>
+        <p className="fichaVacioCompacto">Papelera vacía.</p>
       ) : (
         <ul className="fichaListaDocente">
           {eliminadas.map(f => {
@@ -501,7 +487,7 @@ export function FichasAsignadasSeccion({
                 <div className="fichaItemPrincipal">
                   <div className="fichaItemTop">
                     <strong>{f.titulo}</strong>
-                    <span className="fichaEstadoBadge eliminada">Eliminada</span>
+                    <span className="fichaEstadoBadge eliminada">En papelera</span>
                   </div>
                   <small className="fichaItemFecha">
                     Eliminada: {formatearFechaHora(f.eliminadoEn)}
@@ -514,7 +500,7 @@ export function FichasAsignadasSeccion({
                     disabled={ocupado}
                     onClick={() => abrirDetalleFicha(f)}
                   >
-                    Historial
+                    Ver
                   </button>
                   <button
                     type="button"
@@ -522,7 +508,7 @@ export function FichasAsignadasSeccion({
                     disabled={ocupado}
                     onClick={() => restaurarFicha(f)}
                   >
-                    Restaurar a borrador
+                    Restaurar
                   </button>
                 </div>
               </li>
@@ -532,7 +518,7 @@ export function FichasAsignadasSeccion({
       )}
 
       {!cargando && vista === 'ACTIVAS' && paginaActivas && paginaActivas.totalPages > 1 && (
-        <footer className="estDocPaginacion">
+        <footer className="estDocPaginacion fichaPaginacion">
           <span className="estDocPaginacionInfo">
             Página {paginaActivas.page + 1} de {paginaActivas.totalPages} ({paginaActivas.totalElements} fichas)
           </span>
@@ -558,7 +544,7 @@ export function FichasAsignadasSeccion({
       )}
 
       {!cargando && vista === 'PAPELERA' && paginaEliminadas && paginaEliminadas.totalPages > 1 && (
-        <footer className="estDocPaginacion">
+        <footer className="estDocPaginacion fichaPaginacion">
           <span className="estDocPaginacionInfo">
             Página {paginaEliminadas.page + 1} de {paginaEliminadas.totalPages} ({paginaEliminadas.totalElements} en papelera)
           </span>
@@ -583,83 +569,127 @@ export function FichasAsignadasSeccion({
         </footer>
       )}
 
-      {confirmarEliminar && (
-        <div className="estDocConfirmacionInline" role="region" aria-label="Confirmar eliminación lógica de ficha">
-          <p>
-            ¿Enviar la ficha <strong>«{confirmarEliminar.titulo}»</strong> a la papelera de fichas? Dejará de ser visible para el estudiante y podrás restaurarla posteriormente como borrador.
-          </p>
-          <div className="estDocConfirmacionAcciones">
-            <button
-              type="button"
-              className="estDocBtnSecundario"
-              disabled={Boolean(operandoId)}
-              onClick={() => setConfirmarEliminar(null)}
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              className="estDocBtnPeligro"
-              disabled={Boolean(operandoId)}
-              onClick={confirmarEliminacionLogica}
-            >
-              {operandoId ? 'Eliminando…' : 'Eliminar ficha'}
-            </button>
+      {confirmarEliminar && createPortal(
+        <div
+          className="estDocModalFondo estDocSubmodalFondo"
+          role="presentation"
+          onClick={ev => {
+            if (ev.target === ev.currentTarget && !operandoId) {
+              setConfirmarEliminar(null)
+              setErrorEliminar('')
+            }
+          }}
+        >
+          <div
+            className="editorCurso079 axDocModal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="fichaEliminarTit"
+          >
+            <div className="axDocModalTop">
+              <span className="axDocModalIcono peligro" aria-hidden="true">
+                <IconoPapelera />
+              </span>
+              <button
+                type="button"
+                className="axDocModalCerrar"
+                aria-label="Cerrar ventana"
+                disabled={Boolean(operandoId)}
+                onClick={() => {
+                  setConfirmarEliminar(null)
+                  setErrorEliminar('')
+                }}
+              >
+                ×
+              </button>
+            </div>
+
+            <h2 id="fichaEliminarTit" className="axDocModalTitulo">Eliminar ficha</h2>
+
+            <div className="axDocModalRecurso">
+              <span className="axDocModalRecursoEtiqueta">Ficha seleccionada</span>
+              <strong className="axDocModalRecursoNombre">{confirmarEliminar.titulo}</strong>
+            </div>
+
+            <p className="axDocModalCuerpo">
+              Dejará de estar disponible para el estudiante y pasará a la papelera, donde podrás restaurarla como borrador.
+            </p>
+
+            {errorEliminar && <p className="axDocModalError" role="alert">{errorEliminar}</p>}
+
+            <hr className="axDocModalDivisor" />
+            <div className="axDocModalAcciones">
+              <button
+                type="button"
+                className="docenteBoton secundario"
+                disabled={Boolean(operandoId)}
+                onClick={() => {
+                  setConfirmarEliminar(null)
+                  setErrorEliminar('')
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="docenteBoton cursosPeligro"
+                disabled={Boolean(operandoId)}
+                aria-busy={Boolean(operandoId)}
+                onClick={confirmarEliminacionLogica}
+              >
+                {operandoId ? 'Eliminando…' : 'Eliminar ficha'}
+              </button>
+            </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {editorAbierto && createPortal(
         <div
-          className="estDocModalFondo fichaSubmodalFondo"
+          className="estDocModalFondo estDocSubmodalFondo"
           role="presentation"
           onClick={ev => { if (ev.target === ev.currentTarget && !guardandoEditor) setEditorAbierto(false) }}
         >
           <div
-            className="estDocModal fichaFormModal"
+            className="editorCurso079 axDocModal fichaFormModal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="fichaEditorTit"
           >
-            <header className="estDocModalCabecera">
-              <div className="estDocModalPersona">
-                <h2 id="fichaEditorTit">{fichaEditando ? 'Editar ficha asignada' : 'Nueva ficha asignada'}</h2>
-                <p>Recurso docente personalizado a nombre del estudiante</p>
-              </div>
+            <div className="axDocModalTop">
+              <span className="axDocModalIcono violeta" aria-hidden="true">
+                <IconoDocumento />
+              </span>
               <button
                 type="button"
-                className="estDocModalCerrar"
+                className="axDocModalCerrar"
                 aria-label="Cerrar editor de ficha"
                 disabled={guardandoEditor}
                 onClick={() => setEditorAbierto(false)}
               >
                 ×
               </button>
-            </header>
+            </div>
 
-            <div className="estDocModalCuerpo">
-              <div className="fichaContextoDestinatario">
-                <div>
-                  <span className="estDocMetaEtiqueta">Estudiante titular</span>
-                  <strong>{estudianteNombre}</strong>
-                  <small>{estudianteEmail}</small>
-                </div>
-                <div>
-                  <span className="estDocMetaEtiqueta">Curso</span>
-                  <strong>{cursoNombre}</strong>
-                </div>
-              </div>
+            <h2 id="fichaEditorTit" className="axDocModalTitulo">
+              {fichaEditando ? 'Editar ficha' : 'Nueva ficha'}
+            </h2>
+            <p className="fichaModalSub">
+              Para <strong>{estudianteNombre}</strong> · {cursoNombre}
+            </p>
 
-              {errorEditor && <p className="docenteAlerta estDocModalError" role="alert">{errorEditor}</p>}
+            <div className="fichaFormCuerpo">
+              {errorEditor && <p className="axDocModalError" role="alert">{errorEditor}</p>}
 
               <div className="fichaCampoGrupo">
-                <label htmlFor="fichaInputTitulo">Título de la ficha *</label>
+                <label htmlFor="fichaInputTitulo">Título *</label>
                 <input
                   id="fichaInputTitulo"
                   type="text"
                   className="fichaInput"
                   maxLength={200}
-                  placeholder="Ej.: Guía de refuerzo sobre refracción en córnea y cristalino"
+                  placeholder="Ej.: Guía de refuerzo sobre estructuras y funciones principales"
                   value={titulo}
                   onChange={e => setTitulo(e.target.value)}
                 />
@@ -668,113 +698,99 @@ export function FichasAsignadasSeccion({
 
               <div className="fichaGridAnatomia">
                 <div className="fichaCampoGrupo">
-                  <label htmlFor="fichaSelectUnidad">Categoría anatómica (opcional)</label>
-                  <select
+                  <label htmlFor="fichaSelectUnidad">Unidad anatómica (opcional)</label>
+                  <SelectorBuscable
                     id="fichaSelectUnidad"
-                    className="fichaSelect"
-                    value={unidadId}
-                    onChange={e => {
-                      setUnidadId(e.target.value)
+                    valor={unidadId}
+                    opciones={opcionesUnidades}
+                    etiquetaVacia="Sin unidad específica"
+                    etiquetaValorHistorico={fichaEditando?.unidadNombre}
+                    deshabilitado={guardandoEditor}
+                    buscable
+                    placeholderBusqueda="Buscar unidad anatómica…"
+                    ariaLabel="Unidad anatómica (opcional)"
+                    onChange={nuevoValor => {
+                      setUnidadId(nuevoValor)
                       setEstructuraId('')
                     }}
-                  >
-                    <option value="">Sin categoría específica</option>
-                    {catalogo?.unidades.map(u => (
-                      <option key={u.id} value={u.id}>{u.nombre}</option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 <div className="fichaCampoGrupo">
-                  <label htmlFor="fichaSelectEstructura">Estructura asociada (opcional)</label>
-                  <select
+                  <label htmlFor="fichaSelectEstructura">Estructura anatómica (opcional)</label>
+                  <SelectorBuscable
                     id="fichaSelectEstructura"
-                    className="fichaSelect"
-                    disabled={!unidadId || estructurasDisponibles.length === 0}
-                    value={estructuraId}
-                    onChange={e => setEstructuraId(e.target.value)}
-                  >
-                    <option value="">Todas / Sin estructura específica</option>
-                    {estructurasDisponibles.map(est => (
-                      <option key={est.id} value={est.id}>{est.nombre}</option>
-                    ))}
-                  </select>
+                    valor={estructuraId}
+                    opciones={opcionesEstructuras}
+                    etiquetaVacia="Sin estructura específica"
+                    etiquetaValorHistorico={fichaEditando?.estructuraNombre}
+                    deshabilitado={guardandoEditor || !unidadId || estructurasDisponibles.length === 0}
+                    buscable
+                    placeholderBusqueda="Buscar estructura…"
+                    ariaLabel="Estructura anatómica (opcional)"
+                    onChange={nuevoValor => setEstructuraId(nuevoValor)}
+                  />
                   {erroresCampo.estructuraId && <small className="fichaErrorCampo">{erroresCampo.estructuraId}</small>}
                 </div>
               </div>
 
               <div className="fichaCampoGrupo">
-                <div className="fichaBarraEditorTop">
-                  <label htmlFor="fichaInputContenido">Contenido educativo *</label>
-                  <div className="fichaToolbarMini" role="toolbar" aria-label="Formato básico seguro">
-                    <button type="button" onClick={() => aplicarFormatoTexto('<strong>', '</strong>', 'concepto clave')}>
-                      <strong>B</strong>
-                    </button>
-                    <button type="button" onClick={() => aplicarFormatoTexto('<em>', '</em>', 'énfasis')}>
-                      <em>I</em>
-                    </button>
-                    <button type="button" onClick={() => aplicarFormatoTexto('<h3>', '</h3>', 'Subtítulo')}>
-                      H3
-                    </button>
-                    <button type="button" onClick={() => aplicarFormatoTexto('<ul>\n<li>', '</li>\n</ul>', 'Punto importante')}>
-                      • Lista
-                    </button>
-                  </div>
-                </div>
-                <textarea
-                  ref={textareaRef}
+                <span id="fichaLabelContenido" className="fichaLabelTexto">Contenido educativo *</span>
+                <EditorEducativoVisual
                   id="fichaInputContenido"
-                  className="fichaTextarea"
-                  rows={7}
-                  placeholder="Escribe las indicaciones, síntesis conceptual o retroalimentación personalizada para el estudiante…"
-                  value={contenido}
-                  onChange={e => setContenido(e.target.value)}
+                  claveEdicion={claveEditor}
+                  valorHtml={contenido}
+                  deshabilitado={guardandoEditor}
+                  ariaLabelledBy="fichaLabelContenido"
+                  placeholder="Escribe indicaciones, síntesis conceptual o retroalimentación personalizada para este estudiante…"
+                  onChange={htmlLimpio => setContenido(htmlLimpio)}
                 />
                 {erroresCampo.contenido && <small className="fichaErrorCampo">{erroresCampo.contenido}</small>}
               </div>
             </div>
 
-            <footer className="estDocModalPie fichaModalPie">
+            <hr className="axDocModalDivisor" />
+            <div className="axDocModalAcciones tres">
               <button
                 type="button"
-                className="estDocBtnSecundario"
+                className="docenteBoton secundario"
                 disabled={guardandoEditor}
                 onClick={() => setEditorAbierto(false)}
               >
                 Cancelar
               </button>
-              <div className="fichaModalPieDer">
+              <button
+                type="button"
+                className="docenteBoton secundario"
+                disabled={guardandoEditor}
+                aria-busy={guardandoEditor}
+                onClick={() => guardarFicha(false)}
+              >
+                {guardandoEditor ? 'Guardando…' : fichaEditando ? 'Guardar cambios' : 'Guardar borrador'}
+              </button>
+              {(!fichaEditando || fichaEditando.estado !== 'PUBLICADA') && inscripcionActiva && (
                 <button
                   type="button"
-                  className="estDocBtnSecundario"
+                  className="docenteBoton"
                   disabled={guardandoEditor}
-                  onClick={() => guardarFicha(false)}
+                  aria-busy={guardandoEditor}
+                  onClick={() => guardarFicha(true)}
                 >
-                  {guardandoEditor ? 'Guardando…' : fichaEditando ? 'Guardar cambios' : 'Guardar borrador'}
+                  {guardandoEditor ? 'Publicando…' : fichaEditando ? 'Guardar y publicar' : 'Publicar ficha'}
                 </button>
-                {(!fichaEditando || fichaEditando.estado !== 'PUBLICADA') && inscripcionActiva && (
-                  <button
-                    type="button"
-                    className="estDocBtnPrimario"
-                    disabled={guardandoEditor}
-                    onClick={() => guardarFicha(true)}
-                  >
-                    {guardandoEditor ? 'Publicando…' : fichaEditando ? 'Guardar y publicar' : 'Publicar ficha'}
-                  </button>
-                )}
-              </div>
-            </footer>
+              )}
+            </div>
           </div>
         </div>,
         document.body,
       )}
 
-      {(fichaConsultada || cargandoDetalle) && fDetallePortal(fichaConsultada, cargandoDetalle, () => setFichaConsultada(null))}
+      {(fichaConsultada || cargandoDetalle) && renderDetalleFicha(fichaConsultada, cargandoDetalle, () => setFichaConsultada(null))}
     </section>
   )
 }
 
-function fDetallePortal(
+function renderDetalleFicha(
   detalle: FichaDocenteDetalle | null,
   cargando: boolean,
   cerrar: () => void,
@@ -782,45 +798,41 @@ function fDetallePortal(
   if (!detalle && !cargando) return null
   return createPortal(
     <div
-      className="estDocModalFondo fichaSubmodalFondo"
+      className="estDocModalFondo estDocSubmodalFondo"
       role="presentation"
       onClick={ev => { if (ev.target === ev.currentTarget) cerrar() }}
     >
       <div
-        className="estDocModal fichaDetalleModal"
+        className="editorCurso079 axDocModal fichaDetalleModal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="fichaDetTit"
       >
-        <header className="estDocModalCabecera">
-          <div className="estDocModalPersona">
-            <h2 id="fichaDetTit">{detalle?.titulo ?? 'Cargando ficha…'}</h2>
-            {detalle && (
-              <p>
-                Estudiante titular: {detalle.titularNombre} · Curso: {detalle.cursoNombre}
-              </p>
-            )}
-          </div>
-          <button type="button" className="estDocModalCerrar" aria-label="Cerrar lectura de ficha" onClick={cerrar}>
+        <div className="axDocModalTop">
+          <span className="axDocModalIcono violeta" aria-hidden="true">
+            <IconoDocumento />
+          </span>
+          <button type="button" className="axDocModalCerrar" aria-label="Cerrar lectura de ficha" onClick={cerrar}>
             ×
           </button>
-        </header>
+        </div>
 
-        <div className="estDocModalCuerpo">
+        <h2 id="fichaDetTit" className="axDocModalTitulo">{detalle?.titulo ?? 'Cargando ficha…'}</h2>
+
+        <div className="fichaFormCuerpo">
           {cargando || !detalle ? (
-            <p className="estDocModalCarga" role="status">Cargando detalle de la ficha…</p>
+            <p className="estDocModalCarga" role="status">Cargando contenido de la ficha…</p>
           ) : (
             <>
               <div className="fichaItemTop">
                 <span className={`fichaEstadoBadge ${detalle.estado === 'PUBLICADA' ? 'publicada' : detalle.estado === 'ELIMINADA' ? 'eliminada' : 'borrador'}`}>
-                  {detalle.estado === 'PUBLICADA' ? 'Publicada' : detalle.estado === 'ELIMINADA' ? 'Eliminada' : 'Borrador'}
+                  {detalle.estado === 'PUBLICADA' ? 'Publicada' : detalle.estado === 'ELIMINADA' ? 'En papelera' : 'Borrador'}
                 </span>
                 {(detalle.unidadNombre || detalle.estructuraNombre) && (
                   <span className="fichaAnatBadge">
                     {[detalle.unidadNombre, detalle.estructuraNombre].filter(Boolean).join(' · ')}
                   </span>
                 )}
-                <small className="fichaItemFecha">Versión #{detalle.version} · Docente: {detalle.docenteNombre}</small>
               </div>
 
               <article
@@ -828,30 +840,33 @@ function fDetallePortal(
                 dangerouslySetInnerHTML={{ __html: sanitizarHtmlApunte(detalle.contenido) }}
               />
 
-              <section className="fichaHistorialBox" aria-label="Historial de auditoría de la ficha">
-                <h4>Registro de auditoría ({detalle.historial.length})</h4>
-                <ul className="fichaHistorialLista">
-                  {detalle.historial.map(item => (
-                    <li key={item.id}>
-                      <div>
-                        <strong>{ETIQUETA_ACCION_AUDITORIA[item.accion] ?? item.accion}</strong>
-                        <span> · por {item.actorNombre}</span>
-                      </div>
-                      <p>{item.detalleCambio}</p>
-                      <small>{formatearFechaHora(item.ocurridoEn)}</small>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              {detalle.historial.length > 0 && (
+                <section className="fichaHistorialBox" aria-label="Historial de cambios">
+                  <h4>Historial de cambios ({detalle.historial.length})</h4>
+                  <ul className="fichaHistorialLista">
+                    {detalle.historial.map(item => (
+                      <li key={item.id}>
+                        <div>
+                          <strong>{ETIQUETA_ACCION_AUDITORIA[item.accion] ?? item.accion}</strong>
+                          <span> · {item.actorNombre}</span>
+                        </div>
+                        {item.detalleCambio && <p>{item.detalleCambio}</p>}
+                        <small>{formatearFechaHora(item.ocurridoEn)}</small>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </>
           )}
         </div>
 
-        <footer className="estDocModalPie">
-          <button type="button" className="estDocBtnSecundario estDocModalBtnDerecha" onClick={cerrar}>
+        <hr className="axDocModalDivisor" />
+        <div className="axDocModalAcciones">
+          <button type="button" className="docenteBoton secundario" onClick={cerrar}>
             Cerrar
           </button>
-        </footer>
+        </div>
       </div>
     </div>,
     document.body,

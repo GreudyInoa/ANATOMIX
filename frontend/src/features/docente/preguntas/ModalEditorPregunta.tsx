@@ -109,7 +109,8 @@ function ModalEditorPreguntaContenido({
 
   function comprobarPreview() {
     if (previewSeleccion.length === 0) return
-    setPreviewResultado(evaluarVistaPreviaLocal(opciones, previewSeleccion))
+    const pts = Number.isFinite(Number(puntosTexto)) && Number(puntosTexto) > 0 ? Number(puntosTexto) : 1
+    setPreviewResultado(evaluarVistaPreviaLocal(opciones, previewSeleccion, pts, tipoEfectivo === 'ALTERNATIVAS' && seleccionMultiple))
   }
 
   function enviar(e: FormEvent) {
@@ -203,10 +204,10 @@ function ModalEditorPreguntaContenido({
             <button
               type="button"
               className="docenteBoton cursosFormBotonPrimario motorBtnPrimario"
-              disabled={previewSeleccion.length === 0}
+              disabled={previewSeleccion.length === 0 || Boolean(previewResultado)}
               onClick={comprobarPreview}
             >
-              Comprobar respuesta
+              {previewResultado ? 'Respuesta comprobada' : 'Comprobar respuesta'}
             </button>
           </div>
         </div>
@@ -277,7 +278,7 @@ function ModalEditorPreguntaContenido({
           {tipoEfectivo === 'ALTERNATIVAS' ? (
             <div className="motorOpcionesSeccion">
               <div className="motorSwitchFila">
-                <span id="motor-multiple-label">Una o varias respuestas correctas</span>
+                <span id="motor-multiple-label">Permitir varias respuestas correctas</span>
                 <button
                   type="button"
                   role="switch"

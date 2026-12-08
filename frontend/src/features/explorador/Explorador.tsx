@@ -30,6 +30,7 @@ import { IconoEstructuraOjo } from './IconosAnatomiaOjo'
 import { VideosEstructuraPanel } from './VideosEstructuraPanel'
 import { leerContextoCursoExplorador, limpiarContextoCursoExplorador } from '../estudiantes/anatomiaVisual'
 import { prepararApunteDesdeExplorador } from '../apuntes/borradorApunte'
+import { estructuraOjoUuid } from './estructuraOjoUuid'
 import {
   crearUuidExploracion,
   registrarEventoExploracion,
@@ -808,6 +809,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
       titulo: info ? `Apunte: ${info.nombre} (Ojo humano)` : 'Apunte sobre el ojo humano',
       categoriaAnatomica: 'Ojo humano',
       contenido: info ? `${info.nombre}: ${info.funcion}` : '',
+      estructuraId: estructuraOjoUuid(selected),
     })
     ir('/apuntes')
   }

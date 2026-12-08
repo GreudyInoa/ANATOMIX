@@ -268,6 +268,22 @@ export function MisCursosEstudiante({ ir }: { ir: (destino: string) => void }) {
                     <> · {item.duracionSemanas} {item.duracionSemanas === 1 ? 'semana' : 'semanas'}</>
                   )}
                 </p>
+                {item.fechaLimiteEfectiva && (
+                  <p className="estCursoPlazoLinea">
+                    <span className={`estPlazoChip ${(item.estadoEducativo ?? 'VIGENTE').toLowerCase()}`}>
+                      {item.estadoEducativo === 'FINALIZADO'
+                        ? 'Finalizado'
+                        : item.estadoEducativo === 'AMPLIADO'
+                          ? 'Plazo ampliado'
+                          : 'Vigente'}
+                    </span>
+                    <span>
+                      {item.estadoEducativo === 'FINALIZADO'
+                        ? `Finalizó el ${fecha(item.fechaLimiteEfectiva)}`
+                        : `Hasta el ${fecha(item.fechaLimiteEfectiva)}`}
+                    </span>
+                  </p>
+                )}
                 {item.cursoDescripcion && (
                   <p className="estCursoDesc">{item.cursoDescripcion}</p>
                 )}

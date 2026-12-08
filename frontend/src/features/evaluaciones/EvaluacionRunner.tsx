@@ -66,6 +66,7 @@ function EvaluacionRunnerContenido({
   const seleccionesRef = useRef<Record<string, string[]>>({})
   const dirtyRef = useRef(false)
   const guardadoEnVueloRef = useRef<Promise<boolean> | null>(null)
+  const entregaEnVueloRef = useRef(false)
   const entregaAutoDisparadaRef = useRef(false)
   const timerGuardadoRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -181,26 +182,25 @@ function EvaluacionRunnerContenido({
 
   const guardarBorradorServidor = useCallback(async (
     activo: IntentoEvaluacionActivo,
-    mapa: Record<string, string[]>,
     mostrarError = false,
   ): Promise<boolean> => {
-    if (guardadoEnVueloRef.current) {
-      await guardadoEnVueloRef.current
-    }
+    const guardadoAnterior = guardadoEnVueloRef.current
     const promesa = (async () => {
+      if (guardadoAnterior) await guardadoAnterior
+      const mapaEnviado = seleccionesRef.current
       setGuardandoBorrador(true)
       try {
         const resp = await api<GuardarRespuestasOut>(`${urlIntentoBase(activo.actividadId, activo.intentoId)}/respuestas`, {
           method: 'PUT',
           body: JSON.stringify({
             version: versionRef.current,
-            respuestas: construirPayloadRespuestas(mapa),
+            respuestas: construirPayloadRespuestas(mapaEnviado),
           }),
         })
         versionRef.current = resp.version
         offsetServidorRef.current = Date.parse(resp.ahoraServidor) - Date.now()
         setReloj({ intentoId: activo.intentoId, ahoraMs: Date.parse(resp.ahoraServidor) })
-        dirtyRef.current = false
+        dirtyRef.current = seleccionesRef.current !== mapaEnviado
         setUltimoGuardado(resp.guardadoEn)
         setError('')
         return true
@@ -219,10 +219,12 @@ function EvaluacionRunnerContenido({
         return false
       } finally {
         setGuardandoBorrador(false)
-        guardadoEnVueloRef.current = null
       }
     })()
     guardadoEnVueloRef.current = promesa
+    void promesa.then(() => {
+      if (guardadoEnVueloRef.current === promesa) guardadoEnVueloRef.current = null
+    })
     return promesa
   }, [urlIntentoBase, construirPayloadRespuestas, cargarResumen, abrirResultado])
 
@@ -232,8 +234,11 @@ function EvaluacionRunnerContenido({
       clearTimeout(timerGuardadoRef.current)
       timerGuardadoRef.current = null
     }
-    if (!forzar && !dirtyRef.current) return true
-    return guardarBorradorServidor(intento, seleccionesRef.current, true)
+    if (!forzar && !dirtyRef.current) {
+      if (guardadoEnVueloRef.current) return guardadoEnVueloRef.current
+      return true
+    }
+    return guardarBorradorServidor(intento, true)
   }, [intento, guardarBorradorServidor])
 
   const irAPregunta = useCallback(async (nuevoIndice: number, exigirGuardado = false) => {
@@ -251,7 +256,8 @@ function EvaluacionRunnerContenido({
   }, [intento, entregando, guardandoPaso, indicePregunta, guardarPendiente])
 
   const ejecutarEntrega = useCallback(async (forzarPorTiempo = false) => {
-    if (!intento || entregando) return
+    if (!intento || entregaEnVueloRef.current) return
+    entregaEnVueloRef.current = true
     if (timerGuardadoRef.current) {
       clearTimeout(timerGuardadoRef.current)
       timerGuardadoRef.current = null
@@ -286,8 +292,9 @@ function EvaluacionRunnerContenido({
       setError(textoError(fallo))
     } finally {
       setEntregando(false)
+      entregaEnVueloRef.current = false
     }
-  }, [intento, entregando, urlIntentoBase, construirPayloadRespuestas, cargarResumen, abrirResultado])
+  }, [intento, urlIntentoBase, construirPayloadRespuestas, cargarResumen, abrirResultado])
 
   const segundosRestantes = intento?.expiraEn
     ? Math.max(
@@ -321,14 +328,14 @@ function EvaluacionRunnerContenido({
 
   function cambiarRespuesta(preguntaId: string, nuevas: string[]) {
     if (!intento || entregando || guardandoPaso) return
-    const actualizado = { ...selecciones, [preguntaId]: nuevas }
+    const actualizado = { ...seleccionesRef.current, [preguntaId]: nuevas }
     seleccionesRef.current = actualizado
     dirtyRef.current = true
     setSelecciones(actualizado)
     setError('')
     if (timerGuardadoRef.current) clearTimeout(timerGuardadoRef.current)
     timerGuardadoRef.current = setTimeout(() => {
-      void guardarBorradorServidor(intento, actualizado, false)
+      void guardarBorradorServidor(intento, false)
     }, 450)
   }
 
@@ -372,8 +379,9 @@ function EvaluacionRunnerContenido({
     const puedeReintentar = resultado.intentosRestantes === null || resultado.intentosRestantes > 0
     const total = resultado.preguntas.length
     const correctas = resultado.preguntas.filter(p => p.correcta).length
+    const parciales = resultado.preguntas.filter(p => !p.correcta && Number(p.puntosObtenidos) > 0).length
     const sinResponder = resultado.preguntas.filter(p => p.opcionesSeleccionadasIds.length === 0).length
-    const incorrectas = Math.max(0, total - correctas - sinResponder)
+    const incorrectas = Math.max(0, total - correctas - parciales - sinResponder)
 
     return <>
       <VistaResultadoCompacto
@@ -394,6 +402,7 @@ function EvaluacionRunnerContenido({
         aprobado={esExamen ? aprobado : null}
         totalPreguntas={total}
         correctas={correctas}
+        parciales={parciales}
         incorrectas={incorrectas}
         sinResponder={sinResponder}
         porcentajeAprobacion={esExamen ? resultado.porcentajeAprobacion : null}
@@ -536,6 +545,7 @@ function EvaluacionRunnerContenido({
             enunciado={preguntaActual.enunciado}
             puntos={preguntaActual.puntos}
             seleccionMultiple={preguntaActual.seleccionMultiple}
+            cantidadRespuestasCorrectas={preguntaActual.cantidadRespuestasCorrectas}
             opciones={preguntaActual.opciones.map(o => ({ clave: o.id, texto: o.texto }))}
             seleccionadas={selecciones[preguntaActual.id] ?? []}
             onCambiarSeleccion={nuevas => cambiarRespuesta(preguntaActual.id, nuevas)}

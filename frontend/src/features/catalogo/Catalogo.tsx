@@ -6,10 +6,7 @@ import { NavbarEstudiante } from '../../components/NavbarEstudiante'
 import { limpiarContextoCursoExplorador } from '../estudiantes/anatomiaVisual'
 import curvas from '../../assets/portada/curvas-luminosas.svg'
 import ojo from '../../assets/catalogo/ojo.webp'
-import corazon from '../../assets/catalogo/corazon.webp'
-import oido from '../../assets/catalogo/oido.webp'
-import pulmones from '../../assets/catalogo/pulmones.webp'
-import craneo from '../../assets/catalogo/craneo.webp'
+import { modulosAnatomicos } from './modulosAnatomicos'
 import iconoAcceso from '../../assets/catalogo/icono-acceso.svg'
 import './catalogo.css'
 
@@ -36,13 +33,13 @@ type Modulo = {
 // Los extremos repiten solo la imagen para que la secuencia visual sea continua.
 // Las copias nunca ofrecen acciones ni aparecen en la navegación accesible.
 const modulos: Modulo[] = [
-  { clave: 'craneo-inicio', nombre: 'Sistema óseo', organo: 'craneo', imagen: craneo, ancho: 640, alto: 640, disponible: false, copia: true },
-  { clave: 'ojo', nombre: 'Ojo humano', organo: 'ojo', imagen: ojo, ancho: 800, alto: 789, disponible: true, detalle: 'Explora sus partes y funciones.' },
-  { clave: 'corazon', nombre: 'Corazón', organo: 'corazon', imagen: corazon, ancho: 640, alto: 640, disponible: false },
-  { clave: 'oido', nombre: 'Oído', organo: 'oido', imagen: oido, ancho: 640, alto: 640, disponible: false },
-  { clave: 'pulmones', nombre: 'Sistema respiratorio', organo: 'pulmones', imagen: pulmones, ancho: 640, alto: 640, disponible: false },
-  { clave: 'craneo-final', nombre: 'Sistema óseo', organo: 'craneo', imagen: craneo, ancho: 640, alto: 640, disponible: false },
-  { clave: 'ojo-final', nombre: 'Ojo humano', organo: 'ojo', imagen: ojo, ancho: 800, alto: 789, disponible: true, copia: true },
+  { ...modulosAnatomicos[4], clave: 'craneo-inicio', nombre: 'Sistema óseo', disponible: false, copia: true },
+  { ...modulosAnatomicos[0], clave: 'ojo', disponible: true },
+  { ...modulosAnatomicos[1], clave: 'corazon', disponible: false },
+  { ...modulosAnatomicos[2], clave: 'oido', nombre: 'Oído', disponible: false },
+  { ...modulosAnatomicos[3], clave: 'pulmones', nombre: 'Sistema respiratorio', disponible: false },
+  { ...modulosAnatomicos[4], clave: 'craneo-final', nombre: 'Sistema óseo', disponible: false },
+  { ...modulosAnatomicos[0], clave: 'ojo-final', disponible: true, copia: true },
 ]
 
 export function Catalogo({ ir, acceso, salir, sesion, sesionPendiente = false }: Props) {

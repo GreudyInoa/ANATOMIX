@@ -12,6 +12,7 @@ import {
   type TipoPreguntaFuncional,
 } from '../../lib/api'
 import { textoError } from '../../lib/errores'
+import { useNotificaciones } from '../../components/Notificaciones'
 import ojoImg from '../../assets/catalogo/ojo.webp'
 import corazonImg from '../../assets/catalogo/corazon.webp'
 import oidoImg from '../../assets/catalogo/oido.webp'
@@ -46,7 +47,8 @@ type ModalEstado =
 type ConfirmacionEstado =
   | { tipo: 'ninguna' }
   | { tipo: 'retirar'; practica: PracticaCurso }
-  | { tipo: 'eliminar'; practica: PracticaCurso }
+  | { tipo: 'copiar'; practica: PracticaCurso }
+  | { tipo: 'biblioteca'; practica: PracticaCurso }
 
 type SubModalPregunta =
   | { tipo: 'cerrado' }
@@ -57,12 +59,6 @@ const ETIQUETA_TIPO: Record<TipoPractica, string> = {
   QUIZ: 'Quiz',
   VERDADERO_FALSO: 'Verdadero / Falso',
   MIXTA: 'Mixta',
-}
-
-const ETIQUETA_ESTADO_ACTIVIDAD: Record<string, string> = {
-  BORRADOR: 'Borrador',
-  PUBLICADA: 'Publicada',
-  ELIMINADA: 'Eliminada',
 }
 
 function resolverMiniatura(
@@ -106,6 +102,7 @@ function ModalEditorPractica({
   practica,
   selecciones,
   porModeloId,
+  reglaPorModelo,
   onGuardado,
   onCerrar,
   onSucio,
@@ -114,6 +111,7 @@ function ModalEditorPractica({
   practica: PracticaCurso | null
   selecciones: SeleccionAnatomica[]
   porModeloId: Map<string, ItemCatalogo>
+  reglaPorModelo: boolean
   onGuardado: (mensaje: string) => void
   onCerrar: () => void
   onSucio: (sucio: boolean) => void
@@ -126,20 +124,15 @@ function ModalEditorPractica({
   const [errorGeneral, setErrorGeneral] = useState('')
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({})
 
-  const modeloInicial = practica?.modeloId && selecciones.some(s => s.modeloId === practica.modeloId)
-    ? practica.modeloId
-    : ''
-  const estructurasIniciales = useMemo(() => {
-    if (!modeloInicial || !practica) return []
-    const permitidas = new Set(selecciones.find(s => s.modeloId === modeloInicial)?.estructuraIds ?? [])
-    return practica.estructuras.map(e => e.id).filter(id => permitidas.has(id))
-  }, [modeloInicial, practica, selecciones])
+  const modeloInicial = practica?.modeloId ?? (reglaPorModelo && selecciones.length === 1 ? selecciones[0].modeloId : '')
 
   const [titulo, setTitulo] = useState(practica?.titulo ?? '')
   const [descripcion, setDescripcion] = useState(practica?.descripcion ?? '')
   const [modeloId, setModeloId] = useState(modeloInicial)
-  const [estructuraIds, setEstructuraIds] = useState<string[]>(estructurasIniciales)
-  const [mostrarEstructuras, setMostrarEstructuras] = useState(estructurasIniciales.length > 0)
+  const [preguntasObjetivoTexto, setPreguntasObjetivoTexto] = useState(String(practica?.preguntasObjetivo ?? 20))
+  const objetivoParsed = Number(preguntasObjetivoTexto)
+  const objetivoValido = /^\d+$/.test(preguntasObjetivoTexto.trim()) && objetivoParsed >= 1 && objetivoParsed <= 20
+  const preguntasObjetivo = objetivoValido ? objetivoParsed : 20
   const [preguntas, setPreguntas] = useState<PreguntaBorrador[]>(() => {
     if (practica && practica.preguntas.length > 0) {
       return practica.preguntas.map(p => borradorDesdePracticaPregunta(p, practica.tipoPractica))
@@ -157,13 +150,6 @@ function ModalEditorPractica({
     [preguntas],
   )
 
-  const seleccionModeloActual = selecciones.find(s => s.modeloId === modeloId)
-  const itemModeloActual = modeloId ? porModeloId.get(modeloId) : undefined
-  const estructurasDisponibles = useMemo(() => {
-    if (!seleccionModeloActual || seleccionModeloActual.estructuraIds.length === 0 || !itemModeloActual) return []
-    const permitidas = new Set(seleccionModeloActual.estructuraIds)
-    return itemModeloActual.estructuras.filter(e => permitidas.has(e.id))
-  }, [seleccionModeloActual, itemModeloActual])
 
   useEffect(() => {
     const dialogo = dialogoRef.current
@@ -186,13 +172,6 @@ function ModalEditorPractica({
   function cambiarModelo(nuevoModeloId: string) {
     marcarSucio()
     setModeloId(nuevoModeloId)
-    setEstructuraIds([])
-    setMostrarEstructuras(false)
-  }
-
-  function alternarEstructura(estId: string) {
-    marcarSucio()
-    setEstructuraIds(prev => prev.includes(estId) ? prev.filter(id => id !== estId) : [...prev, estId])
   }
 
   function guardarPreguntaDesdeModal(borrador: PreguntaBorrador) {
@@ -269,11 +248,17 @@ function ModalEditorPractica({
 
     if (!descripcion.trim()) errs.descripcion = 'Ingresa la descripción o instrucciones.'
     else if (descripcion.trim().length > 2000) errs.descripcion = 'La descripción no puede superar 2000 caracteres.'
+    if (reglaPorModelo && !objetivoValido) {
+      errs.preguntasObjetivo = 'Configura una cantidad entera entre 1 y 20 preguntas.'
+    }
 
-    if (preguntas.length === 0) {
+    if (reglaPorModelo && !modeloId) errs.modeloId = 'Selecciona un modelo anatómico del curso.'
+    if (preguntas.length === 0 && !reglaPorModelo) {
       errs.preguntas = 'Agrega al menos una pregunta usando el botón «Agregar pregunta».'
-    } else if (preguntas.length > 20) {
-      errs.preguntas = 'Una práctica admite un máximo de 20 preguntas.'
+    } else if (reglaPorModelo && objetivoValido && preguntas.length > preguntasObjetivo) {
+      errs.preguntas = `Tienes ${preguntas.length} preguntas y el objetivo configurado es ${preguntasObjetivo}. Retira las sobrantes o ajusta la cantidad objetivo antes de guardar.`
+    } else if (!reglaPorModelo && preguntas.length > 20) {
+      errs.preguntas = 'La práctica admite hasta 20 preguntas.'
     }
 
     setErroresCampo(errs)
@@ -287,10 +272,11 @@ function ModalEditorPractica({
       descripcion: descripcion.trim(),
       tipoPractica: tipoDerivado,
       modeloId: modeloId || null,
-      estructuraIds: modeloId ? estructuraIds : [],
+      estructuraIds: modeloId && practica?.modeloId === modeloId ? practica.estructuras.map(estructura => estructura.id) : [],
       orden: practica ? practica.orden : null,
       version: practica?.version ?? 0,
       preguntas: preguntas.map(borradorAPreguntaMotorIn),
+      preguntasObjetivo: reglaPorModelo ? preguntasObjetivo : undefined,
     }
   }
 
@@ -342,7 +328,7 @@ function ModalEditorPractica({
   return createPortal(<>
     <dialog
       ref={dialogoRef}
-      className="cursosDialogo materialesModal practicasModalEditor"
+      className="cursosDialogo materialesModal practicasModalEditor editorCurso079"
       aria-labelledby="modalEditorPracticaTitulo"
       onCancel={e => {
         e.preventDefault()
@@ -357,137 +343,123 @@ function ModalEditorPractica({
         <button type="button" className="materialesModalCerrar" onClick={onCerrar} disabled={enviando} aria-label="Cerrar ventana">×</button>
       </div>
 
-      <form className="materialesModalForm practicasModalForm" onSubmit={enviar} noValidate>
-        <div className="practicasFormGridSimple">
+      <form className="practicasEditorForm" onSubmit={enviar} noValidate>
+        <div className="practicasEditorScroll">
+          <div className="practicasFormGridSimple">
+            <div className="cursosFormCampo">
+              <label htmlFor="practica-titulo">Nombre de la práctica <span className="cursosObligatorio" aria-hidden="true">*</span></label>
+              <input
+                id="practica-titulo"
+                type="text"
+                maxLength={200}
+                placeholder="Ej. Partes del ojo humano"
+                value={titulo}
+                disabled={enviando}
+                aria-required="true"
+                aria-invalid={Boolean(erroresCampo.titulo)}
+                onChange={e => { marcarSucio(); setTitulo(e.target.value) }}
+              />
+              {erroresCampo.titulo && <small className="cursosFormError" role="alert">{erroresCampo.titulo}</small>}
+            </div>
+
+            <div className="practicasTipoResumenBox" aria-label="Tipo derivado de la práctica">
+              <span className="practicasTipoResumenLabel">Modalidad</span>
+              <BadgeTipoPractica tipo={tipoDerivado} />
+            </div>
+          </div>
+
           <div className="cursosFormCampo">
-            <label htmlFor="practica-titulo">Nombre de la práctica <span className="cursosObligatorio" aria-hidden="true">*</span></label>
-            <input
-              id="practica-titulo"
-              type="text"
-              maxLength={200}
-              placeholder="Ej. Partes del ojo humano"
-              value={titulo}
+            <label htmlFor="practica-descripcion">Descripción e instrucciones <span className="cursosObligatorio" aria-hidden="true">*</span></label>
+            <textarea
+              id="practica-descripcion"
+              rows={2}
+              maxLength={2000}
+              placeholder="Explica brevemente qué practicará el estudiante y cómo responder."
+              value={descripcion}
               disabled={enviando}
               aria-required="true"
-              aria-invalid={Boolean(erroresCampo.titulo)}
-              onChange={e => { marcarSucio(); setTitulo(e.target.value) }}
+              aria-invalid={Boolean(erroresCampo.descripcion)}
+              onChange={e => { marcarSucio(); setDescripcion(e.target.value) }}
             />
-            {erroresCampo.titulo && <small className="cursosFormError" role="alert">{erroresCampo.titulo}</small>}
+            {erroresCampo.descripcion && <small className="cursosFormError" role="alert">{erroresCampo.descripcion}</small>}
           </div>
 
-          <div className="practicasTipoResumenBox" aria-label="Tipo derivado de la práctica">
-            <span className="practicasTipoResumenLabel">Modalidad</span>
-            <BadgeTipoPractica tipo={tipoDerivado} />
-          </div>
-        </div>
+          {(selecciones.length > 0 || reglaPorModelo) && (
+            <div className="practicasConfigFila">
+              {selecciones.length > 0 && (
+                <div className="cursosFormCampo practicasModeloCampo">
+                  <label htmlFor="practica-modelo">
+                    Modelo anatómico del curso {!reglaPorModelo && <span className="materialesOpcional">(opcional)</span>}
+                  </label>
+                  <select
+                    id="practica-modelo"
+                    className="materialesSelect axSelectControl"
+                    value={modeloId}
+                    disabled={enviando}
+                    onChange={e => cambiarModelo(e.target.value)}
+                  >
+                    <option value="">{reglaPorModelo ? 'Selecciona un modelo' : 'General del curso (sin asociar)'}</option>
+                    {modeloId && !selecciones.some(sel => sel.modeloId === modeloId) && <option value={modeloId}>Modelo asociado previamente</option>}
+                    {selecciones.map(sel => {
+                      const item = porModeloId.get(sel.modeloId)
+                      return <option key={sel.modeloId} value={sel.modeloId}>
+                        {item ? item.nombre : 'Modelo seleccionado'}
+                      </option>
+                    })}
+                  </select>
+                  {erroresCampo.modeloId && <small className="cursosFormError" role="alert">{erroresCampo.modeloId}</small>}
+                </div>
+              )}
 
-        <div className="cursosFormCampo">
-          <label htmlFor="practica-descripcion">Descripción e instrucciones <span className="cursosObligatorio" aria-hidden="true">*</span></label>
-          <textarea
-            id="practica-descripcion"
-            rows={2}
-            maxLength={2000}
-            placeholder="Explica brevemente qué practicará el estudiante y cómo responder."
-            value={descripcion}
-            disabled={enviando}
-            aria-required="true"
-            aria-invalid={Boolean(erroresCampo.descripcion)}
-            onChange={e => { marcarSucio(); setDescripcion(e.target.value) }}
-          />
-          {erroresCampo.descripcion && <small className="cursosFormError" role="alert">{erroresCampo.descripcion}</small>}
-        </div>
-
-        {selecciones.length > 0 && <div className="practicasAnatomiaBloque">
-          <div className="practicasAnatomiaFila">
-            <div className="cursosFormCampo">
-              <label htmlFor="practica-modelo">Modelo anatómico del curso <span className="materialesOpcional">(opcional)</span></label>
-              <select
-                id="practica-modelo"
-                className="materialesSelect"
-                value={modeloId}
-                disabled={enviando}
-                onChange={e => cambiarModelo(e.target.value)}
-              >
-                <option value="">General del curso (sin asociar)</option>
-                {selecciones.map(sel => {
-                  const item = porModeloId.get(sel.modeloId)
-                  return <option key={sel.modeloId} value={sel.modeloId}>
-                    {item ? item.nombre : 'Modelo seleccionado'}
-                  </option>
-                })}
-              </select>
+              {reglaPorModelo && (
+                <div className="cursosFormCampo practicasObjetivoCampo">
+                  <label htmlFor="practica-objetivo">
+                    Cantidad de preguntas <span className="cursosObligatorio" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="practica-objetivo"
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={preguntasObjetivoTexto}
+                    disabled={enviando}
+                    aria-invalid={Boolean(erroresCampo.preguntasObjetivo)}
+                    onChange={e => { marcarSucio(); setPreguntasObjetivoTexto(e.target.value) }}
+                  />
+                  {erroresCampo.preguntasObjetivo && <small className="cursosFormError" role="alert">{erroresCampo.preguntasObjetivo}</small>}
+                </div>
+              )}
             </div>
+          )}
 
-            {modeloId && estructurasDisponibles.length > 0 && <div className="practicasEstructurasToggleWrap">
+          {reglaPorModelo && objetivoValido && preguntas.length > preguntasObjetivo && (
+            <small className="cursosFormError" role="status">
+              Tienes {preguntas.length} preguntas redactadas y configuraste {preguntasObjetivo}. No se eliminarán automáticamente; retira {preguntas.length - preguntasObjetivo} o aumenta el límite antes de guardar.
+            </small>
+          )}
+
+          <section className="practicasPreguntasSeccion" aria-label="Preguntas de la práctica">
+            <div className="practicasPreguntasCabeza">
+              <div className="practicasPreguntasTituloWrap">
+                <h3>Preguntas ({preguntas.length}/{reglaPorModelo ? preguntasObjetivo : 20})</h3>
+                {preguntas.length > 0 && (
+                  <span className="examenPuntajePill">{formatearPuntos(puntajeTotal)}</span>
+                )}
+                {reglaPorModelo && preguntas.length < preguntasObjetivo && (
+                  <span className="practicasPendientesTag">
+                    Faltan {preguntasObjetivo - preguntas.length}
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
-                className="practicasEstructurasToggle"
-                aria-expanded={mostrarEstructuras}
-                disabled={enviando}
-                onClick={() => setMostrarEstructuras(v => !v)}
+                className="docenteBoton cursosFormBotonPrimario practicasAgregarPreguntaBtn"
+                disabled={enviando || preguntas.length >= (reglaPorModelo ? preguntasObjetivo : 20)}
+                onClick={() => { setErrorSubModal(''); setSubModal({ tipo: 'selector' }) }}
               >
-                <span>Estructuras ({estructuraIds.length}/{estructurasDisponibles.length})</span>
-                <span aria-hidden="true">{mostrarEstructuras ? '▲' : '▼'}</span>
+                + Agregar pregunta
               </button>
-            </div>}
-          </div>
-
-          {modeloId && mostrarEstructuras && estructurasDisponibles.length > 0 && <div className="practicasEstructurasCaja">
-            <div className="practicasEstructurasAcciones">
-              <small>Solo estructuras seleccionadas en la etapa Anatomía:</small>
-              <div>
-                <button
-                  type="button"
-                  className="cursosEnlaceBoton"
-                  disabled={enviando || estructuraIds.length === estructurasDisponibles.length}
-                  onClick={() => { marcarSucio(); setEstructuraIds(estructurasDisponibles.map(e => e.id)) }}
-                >
-                  Todas
-                </button>
-                <button
-                  type="button"
-                  className="cursosEnlaceBoton"
-                  disabled={enviando || estructuraIds.length === 0}
-                  onClick={() => { marcarSucio(); setEstructuraIds([]) }}
-                >
-                  Ninguna
-                </button>
-              </div>
             </div>
-            <ul className="practicasEstructurasGrid">
-              {estructurasDisponibles.map(est => {
-                const marcada = estructuraIds.includes(est.id)
-                return <li key={est.id}>
-                  <label className={`cursosEstructura practicasEstructuraChip${marcada ? ' activa' : ''}`}>
-                    <input
-                      type="checkbox"
-                      checked={marcada}
-                      disabled={enviando}
-                      onChange={() => alternarEstructura(est.id)}
-                    />
-                    <span>{est.nombre}</span>
-                  </label>
-                </li>
-              })}
-            </ul>
-          </div>}
-        </div>}
-
-        <section className="practicasPreguntasSeccion" aria-label="Preguntas de la práctica">
-          <div className="practicasPreguntasCabeza">
-            <div>
-              <h3>Preguntas ({preguntas.length}/20){preguntas.length > 0 ? ` · ${formatearPuntos(puntajeTotal)}` : ''}</h3>
-              <small>Agrega preguntas desde el selector común y ordénalas arrastrando o con las flechas.</small>
-            </div>
-            <button
-              type="button"
-              className="docenteBoton cursosFormBotonPrimario practicasAgregarPreguntaBtn"
-              disabled={enviando || preguntas.length >= 20}
-              onClick={() => { setErrorSubModal(''); setSubModal({ tipo: 'selector' }) }}
-            >
-              + Agregar pregunta
-            </button>
-          </div>
 
           {erroresCampo.preguntas && <small className="cursosFormError" role="alert">{erroresCampo.preguntas}</small>}
 
@@ -571,9 +543,10 @@ function ModalEditorPractica({
           )}
         </section>
 
-        {errorGeneral && <p className="docenteAlerta cursosFormAlerta" role="alert">{errorGeneral}</p>}
+          {errorGeneral && <p className="docenteAlerta cursosFormAlerta" role="alert">{errorGeneral}</p>}
+        </div>
 
-        <div className="cursosAcciones cursosDialogoAcciones materialesModalAcciones">
+        <div className="cursosAcciones cursosDialogoAcciones materialesModalAcciones practicasEditorPie">
           <button type="button" className="docenteBoton secundario" onClick={onCerrar} disabled={enviando}>Cancelar</button>
           <button type="submit" className="docenteBoton cursosFormBotonPrimario" disabled={enviando}>
             {enviando ? 'Guardando…' : (esEdicion ? 'Guardar cambios' : 'Crear práctica')}
@@ -604,6 +577,7 @@ function ModalEditorPractica({
 
 function ModalAnadirExistente({
   cursoId,
+  reglaEducativaNueva = false,
   selecciones,
   porModeloId,
   onAsociadas,
@@ -611,6 +585,7 @@ function ModalAnadirExistente({
   onSucio,
 }: {
   cursoId: string
+  reglaEducativaNueva?: boolean
   selecciones: SeleccionAnatomica[]
   porModeloId: Map<string, ItemCatalogo>
   onAsociadas: (mensaje: string) => void
@@ -627,6 +602,7 @@ function ModalAnadirExistente({
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [seleccionadas, setSeleccionadas] = useState<string[]>([])
+  const [modoIncorporacion, setModoIncorporacion] = useState<'VINCULAR' | 'COPIA'>('VINCULAR')
   const [enviando, setEnviando] = useState(false)
 
   useEffect(() => {
@@ -674,7 +650,8 @@ function ModalAnadirExistente({
   }, [cursoId, q, tipo, modeloFiltro, numero])
 
   function alternar(id: string) {
-    setSeleccionadas(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+    setSeleccionadas(prev => prev.includes(id) ? prev.filter(x => x !== id)
+      : reglaEducativaNueva ? [id] : [...prev, id])
   }
 
   async function confirmar() {
@@ -683,13 +660,20 @@ function ModalAnadirExistente({
     setEnviando(true)
     setError('')
     try {
+      const cuerpo = modoIncorporacion === 'COPIA'
+        ? { actividadIds: seleccionadas, modoIncorporacion: 'COPIA', guardarEnBiblioteca: false }
+        : { actividadIds: seleccionadas }
       await api<PracticaCurso[]>(`/api/docente/cursos/${cursoId}/practicas/asociar`, {
         method: 'POST',
-        body: JSON.stringify({ actividadIds: seleccionadas }),
+        body: JSON.stringify(cuerpo),
       })
       const n = seleccionadas.length
       onSucio(false)
-      onAsociadas(n === 1 ? 'Actividad añadida al curso.' : `${n} actividades añadidas al curso.`)
+      if (modoIncorporacion === 'COPIA') {
+        onAsociadas(n === 1 ? 'Copia editable creada para este curso.' : `${n} copias editables creadas para este curso.`)
+      } else {
+        onAsociadas(n === 1 ? 'Actividad vinculada al curso.' : `${n} actividades vinculadas al curso.`)
+      }
     } catch (fallo) {
       setError(textoError(fallo))
     } finally {
@@ -702,14 +686,14 @@ function ModalAnadirExistente({
 
   return createPortal(<dialog
     ref={dialogoRef}
-    className="cursosDialogo materialesModal practicasModalExistente"
+    className="cursosDialogo materialesModal practicasModalExistente editorCurso079"
     aria-labelledby="modalExistenteTitulo"
     onCancel={e => { e.preventDefault(); if (!enviandoRef.current) onCerrar() }}
   >
     <div className="materialesModalCabeza">
       <div>
-        <h2 id="modalExistenteTitulo">Añadir prácticas existentes</h2>
-        <p>Selecciona actividades propias disponibles para reutilizarlas en este curso sin duplicarlas.</p>
+        <h2 id="modalExistenteTitulo">Desde mi biblioteca</h2>
+        <p>Elige una actividad y decide si vincularla o crear una copia editable para este curso.</p>
       </div>
       <button type="button" className="materialesModalCerrar" onClick={onCerrar} disabled={enviando} aria-label="Cerrar ventana">×</button>
     </div>
@@ -731,7 +715,7 @@ function ModalAnadirExistente({
       </label>
 
       <select
-        className="materialesSelect practicasSelectorFiltro"
+        className="materialesSelect axSelectControl practicasSelectorFiltro"
         aria-label="Filtrar por tipo de práctica"
         value={tipo}
         onChange={e => { setTipo(e.target.value); setNumero(0) }}
@@ -743,7 +727,7 @@ function ModalAnadirExistente({
       </select>
 
       {selecciones.length > 0 && <select
-        className="materialesSelect practicasSelectorFiltro"
+        className="materialesSelect axSelectControl practicasSelectorFiltro"
         aria-label="Filtrar por modelo anatómico"
         value={modeloFiltro}
         onChange={e => { setModeloFiltro(e.target.value); setNumero(0) }}
@@ -784,7 +768,8 @@ function ModalAnadirExistente({
         return <li key={act.id} className={`practicaDisponibleItem${marcada ? ' seleccionada' : ''}${!act.compatibleConCurso ? ' incompatible' : ''}`}>
           <label className="practicaDisponibleLabel">
             <input
-              type="checkbox"
+              type={reglaEducativaNueva ? 'radio' : 'checkbox'}
+              name={reglaEducativaNueva ? 'actividad-biblioteca-curso' : undefined}
               checked={marcada}
               disabled={!act.compatibleConCurso || enviando}
               onChange={() => alternar(act.id)}
@@ -796,15 +781,14 @@ function ModalAnadirExistente({
               <span className="practicaDisponibleTop">
                 <strong>{act.titulo}</strong>
                 <BadgeTipoPractica tipo={act.tipoPractica} />
-                <span className="practicaEstadoTag">{ETIQUETA_ESTADO_ACTIVIDAD[act.estado] ?? act.estado}</span>
               </span>
               <small>
                 {act.cantidadPreguntas} {act.cantidadPreguntas === 1 ? 'pregunta' : 'preguntas'}
                 {act.modeloNombre ? ` · ${act.modeloNombre}` : ' · General'}
                 {act.cantidadCursosVinculados > 0 ? ` · En ${act.cantidadCursosVinculados} ${act.cantidadCursosVinculados === 1 ? 'curso' : 'cursos'}` : ''}
               </small>
-              {!act.compatibleConCurso && act.motivoIncompatibilidad && (
-                <small className="practicaIncompatibleNota">{act.motivoIncompatibilidad}</small>
+              {!act.compatibleConCurso && (
+                <small className="practicaIncompatibleNota">{act.motivoIncompatibilidad || 'No compatible con este curso.'}</small>
               )}
             </span>
           </label>
@@ -818,19 +802,56 @@ function ModalAnadirExistente({
       <button type="button" className="materialesPaginaBtn" disabled={pagina.page + 1 >= pagina.totalPages} onClick={() => setNumero(pagina.page + 1)}>Siguiente</button>
     </nav>}
 
+    {pagina && pagina.items.length > 0 && <fieldset className="practicasModoIncorporacion" disabled={enviando}>
+      <legend>¿Cómo deseas incorporar la actividad?</legend>
+      <div className="practicasModoOpciones">
+        <label className={`practicasModoOpcion${modoIncorporacion === 'VINCULAR' ? ' activa' : ''}`}>
+          <input
+            type="radio"
+            name="modo-incorporacion-biblioteca"
+            value="VINCULAR"
+            checked={modoIncorporacion === 'VINCULAR'}
+            onChange={() => setModoIncorporacion('VINCULAR')}
+          />
+          <span>
+            <strong>Vincular actividad original</strong>
+            <small>Reutiliza la actividad sin modificarla desde este curso.</small>
+          </span>
+        </label>
+        <label className={`practicasModoOpcion${modoIncorporacion === 'COPIA' ? ' activa' : ''}`}>
+          <input
+            type="radio"
+            name="modo-incorporacion-biblioteca"
+            value="COPIA"
+            checked={modoIncorporacion === 'COPIA'}
+            onChange={() => setModoIncorporacion('COPIA')}
+          />
+          <span>
+            <strong>Crear copia editable</strong>
+            <small>Personaliza las preguntas sin cambiar la actividad original.</small>
+          </span>
+        </label>
+      </div>
+    </fieldset>}
+
     <div className="practicasExistentePie">
-      <span className="practicasSeleccionConteo" aria-live="polite">
+      {!reglaEducativaNueva && <span className="practicasSeleccionConteo" aria-live="polite">
         {seleccionadas.length} {seleccionadas.length === 1 ? 'seleccionada' : 'seleccionadas'}
-      </span>
+      </span>}
       <div className="cursosAcciones cursosDialogoAcciones materialesModalAcciones">
         <button type="button" className="docenteBoton secundario" onClick={onCerrar} disabled={enviando}>Cancelar</button>
         <button
           type="button"
           className="docenteBoton cursosFormBotonPrimario"
           disabled={seleccionadas.length === 0 || enviando}
+          aria-busy={enviando || undefined}
           onClick={confirmar}
         >
-          {enviando ? 'Añadiendo…' : `Añadir (${seleccionadas.length})`}
+          {enviando
+            ? (modoIncorporacion === 'COPIA' ? 'Creando copia…' : 'Añadiendo…')
+            : modoIncorporacion === 'COPIA'
+              ? 'Crear copia editable'
+              : reglaEducativaNueva ? 'Añadir práctica' : `Añadir (${seleccionadas.length})`}
         </button>
       </div>
     </div>
@@ -856,18 +877,23 @@ function ModalPrevisualizarPractica({
     }
   }, [])
 
-  function comprobarPregunta(preguntaId: string, opciones: { clave: string; correcta: boolean }[]) {
+  function comprobarPregunta(
+    preguntaId: string,
+    opciones: { clave: string; correcta: boolean }[],
+    puntos: number,
+    seleccionMultiple: boolean,
+  ) {
     const elegidas = selecciones[preguntaId] ?? []
     if (elegidas.length === 0) return
     setResultados(prev => ({
       ...prev,
-      [preguntaId]: evaluarVistaPreviaLocal(opciones, elegidas),
+      [preguntaId]: evaluarVistaPreviaLocal(opciones, elegidas, puntos, seleccionMultiple),
     }))
   }
 
   return createPortal(<dialog
     ref={dialogoRef}
-    className="cursosDialogo materialesModal practicasModalPreview"
+    className="cursosDialogo materialesModal practicasModalPreview editorCurso079"
     aria-labelledby="modalPreviewPracticaTitulo"
     onCancel={e => { e.preventDefault(); onCerrar() }}
   >
@@ -875,8 +901,7 @@ function ModalPrevisualizarPractica({
       <div>
         <div className="practicaPreviewBadges">
           <BadgeTipoPractica tipo={practica.tipoPractica} />
-          <span className="practicaEstadoTag">{ETIQUETA_ESTADO_ACTIVIDAD[practica.estado] ?? practica.estado}</span>
-          <span className="practicaEstadoTag">{practica.compartida ? 'Compartida' : 'Exclusiva del curso'}</span>
+          {practica.compartida && <span className="practicaEstadoTag">Compartida</span>}
         </div>
         <h2 id="modalPreviewPracticaTitulo">{practica.titulo}</h2>
         <p>{practica.descripcion}</p>
@@ -925,10 +950,10 @@ function ModalPrevisualizarPractica({
             <button
               type="button"
               className="docenteBoton secundario practicaPreviewCheckBtn"
-              disabled={elegidas.length === 0}
-              onClick={() => comprobarPregunta(p.id, opciones)}
+              disabled={elegidas.length === 0 || Boolean(resultado)}
+              onClick={() => comprobarPregunta(p.id, opciones, Number(p.puntos), Boolean(p.seleccionMultiple))}
             >
-              Comprobar respuesta
+              {resultado ? 'Respuesta comprobada' : 'Comprobar respuesta'}
             </button>
           </div>
         </li>
@@ -951,16 +976,24 @@ function ModalPrevisualizarPractica({
 function ModalConfirmarAccion({
   estado,
   ocupado,
+  errorModal,
+  mostrarCampoNombreRetiro,
   onConfirmar,
   onCancelar,
 }: {
   estado: ConfirmacionEstado
   ocupado: boolean
-  onConfirmar: () => void
+  errorModal: string
+  mostrarCampoNombreRetiro: boolean
+  onConfirmar: (guardarEnBiblioteca?: boolean, titulo?: string) => void
   onCancelar: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const nombrePractica = estado.tipo !== 'ninguna' ? estado.practica.titulo : ''
+  const [nombreBiblioteca, setNombreBiblioteca] = useState(nombrePractica)
+  const [errorLocal, setErrorLocal] = useState('')
   const abierto = estado.tipo !== 'ninguna'
+
   useEffect(() => {
     const dialogo = ref.current
     if (!dialogo) return
@@ -968,49 +1001,239 @@ function ModalConfirmarAccion({
     if (!abierto && dialogo.open) dialogo.close()
   }, [abierto])
 
-  const esEliminar = estado.tipo === 'eliminar'
-  const titulo = esEliminar ? 'Eliminar práctica exclusiva' : 'Retirar práctica del curso'
-  const texto = estado.tipo === 'eliminar'
-    ? `¿Eliminar «${estado.practica.titulo}»? Esta práctica es exclusiva de este curso y dejará de estar disponible.`
-    : estado.tipo === 'retirar'
-      ? `¿Retirar «${estado.practica.titulo}» de este curso? La actividad no se eliminará y podrás volver a añadirla más adelante.`
-      : ''
+  const esRetirar = estado.tipo === 'retirar'
+  const esCopiar = estado.tipo === 'copiar'
+  const esBiblioteca = estado.tipo === 'biblioteca'
+  const esCopiaExclusiva = esRetirar && estado.practica.disponibleBiblioteca === false
+  const mostrarInputNombre = esBiblioteca || (esCopiaExclusiva && mostrarCampoNombreRetiro)
+  const errorVisible = errorLocal || errorModal
+
+  const titulo = esCopiar
+    ? 'Personalizar para este curso'
+    : esBiblioteca
+      ? 'Guardar en Mi biblioteca'
+      : 'Retirar práctica'
+
+  function enviarConNombre(guardarEnBib: boolean) {
+    const limpio = nombreBiblioteca.trim()
+    if (mostrarInputNombre && !limpio) {
+      setErrorLocal('Ingresa un nombre para guardar la actividad.')
+      return
+    }
+    setErrorLocal('')
+    onConfirmar(guardarEnBib, mostrarInputNombre ? limpio : undefined)
+  }
 
   return createPortal(<dialog
     ref={ref}
-    className="cursosDialogo"
+    className="cursosDialogo editorCurso079 axDocModal"
     aria-labelledby="confirmarPracticaTitulo"
     onCancel={e => { e.preventDefault(); if (!ocupado) onCancelar() }}
   >
-    <h2 id="confirmarPracticaTitulo">{titulo}</h2>
-    <p>{texto}</p>
-    <div className="cursosAcciones cursosDialogoAcciones">
-      <button type="button" className="docenteBoton secundario" onClick={onCancelar} disabled={ocupado}>Cancelar</button>
-      <button
-        type="button"
-        className={`docenteBoton${esEliminar ? ' cursosPeligro' : ' cursosFormBotonPrimario'}`}
-        onClick={onConfirmar}
-        disabled={ocupado}
-      >
-        {ocupado ? 'Procesando…' : (esEliminar ? 'Eliminar práctica' : 'Retirar del curso')}
-      </button>
+    <div className="axDocModalTop">
+      <span className={`axDocModalIcono ${esCopiar || esBiblioteca ? 'violeta' : 'ambar'}`} aria-hidden="true">
+        {esCopiar ? (
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="9" y="9" width="11" height="11" rx="2.5" />
+            <path d="M5 15H4.5A2.5 2.5 0 0 1 2 12.5v-8A2.5 2.5 0 0 1 4.5 2h8A2.5 2.5 0 0 1 15 4.5V5" />
+          </svg>
+        ) : esBiblioteca ? (
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+        )}
+      </span>
+      <button type="button" className="axDocModalCerrar" onClick={onCancelar} disabled={ocupado} aria-label="Cerrar ventana">×</button>
     </div>
+
+    <h2 id="confirmarPracticaTitulo" className="axDocModalTitulo">{titulo}</h2>
+
+    {!esBiblioteca && nombrePractica && (
+      <div className="axDocModalRecurso">
+        <span className="axDocModalRecursoEtiqueta">
+          {esCopiaExclusiva ? 'Copia exclusiva' : 'Actividad seleccionada'}
+        </span>
+        <strong className="axDocModalRecursoNombre">{nombrePractica}</strong>
+      </div>
+    )}
+
+    {esCopiar && <>
+      <p className="axDocModalMensaje">
+        Crea una copia que podrás modificar sin afectar a la actividad original.
+      </p>
+      <p className="axDocModalNota">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 16v-4M12 8h.01" />
+        </svg>
+        <span>Podrás guardarla en Mi biblioteca más adelante.</span>
+      </p>
+    </>}
+
+    {esBiblioteca && (
+      <form
+        className="axDocModalForm"
+        onSubmit={e => { e.preventDefault(); e.stopPropagation(); enviarConNombre(true) }}
+        noValidate
+      >
+        <div className="cursosFormCampo">
+          <label htmlFor="guardar-biblioteca-nombre">Nombre de la actividad</label>
+          <input
+            id="guardar-biblioteca-nombre"
+            type="text"
+            maxLength={200}
+            value={nombreBiblioteca}
+            disabled={ocupado}
+            aria-invalid={Boolean(errorVisible)}
+            onChange={e => { setNombreBiblioteca(e.target.value); setErrorLocal('') }}
+          />
+          {errorVisible && (
+            <small className="cursosFormError" role="alert">{errorVisible}</small>
+          )}
+        </div>
+        <p className="axDocModalNota">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 16v-4M12 8h.01" />
+          </svg>
+          <span>Podrás reutilizar esta actividad en otros cursos.</span>
+        </p>
+        <hr className="axDocModalDivisor" />
+        <div className="axDocModalAcciones">
+          <button type="button" className="docenteBoton secundario" onClick={onCancelar} disabled={ocupado}>
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            className="docenteBoton cursosFormBotonPrimario"
+            disabled={ocupado}
+            aria-busy={ocupado || undefined}
+          >
+            {ocupado ? 'Guardando…' : 'Guardar actividad'}
+          </button>
+        </div>
+      </form>
+    )}
+
+    {esCopiaExclusiva && <>
+      <p className="axDocModalMensaje">
+        Esta práctica pertenece únicamente a este curso.
+      </p>
+      <p className="axDocModalNota ambar">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+          <path d="M12 9v4M12 17h.01" />
+        </svg>
+        <span>Si la eliminas, perderás esta copia y sus modificaciones.</span>
+      </p>
+      <p className="axDocModalNota">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 16v-4M12 8h.01" />
+        </svg>
+        <span>Puedes guardarla en Mi biblioteca antes de retirarla.</span>
+      </p>
+      {mostrarCampoNombreRetiro && (
+        <div className="cursosFormCampo axDocModalCampoInline">
+          <label htmlFor="retirar-guardar-nombre">Nombre de la actividad</label>
+          <input
+            id="retirar-guardar-nombre"
+            type="text"
+            maxLength={200}
+            value={nombreBiblioteca}
+            disabled={ocupado}
+            aria-invalid={Boolean(errorVisible)}
+            onChange={e => { setNombreBiblioteca(e.target.value); setErrorLocal('') }}
+          />
+          {errorVisible && (
+            <small className="cursosFormError" role="alert">{errorVisible}</small>
+          )}
+        </div>
+      )}
+    </>}
+
+    {esRetirar && !esCopiaExclusiva && (
+      <p className="axDocModalMensaje">
+        La actividad dejará de estar vinculada a este curso, pero seguirá disponible en Mi biblioteca.
+      </p>
+    )}
+
+    {!esBiblioteca && !mostrarCampoNombreRetiro && errorVisible && (
+      <p className="docenteAlerta cursosFormAlerta axDocModalError" role="alert">{errorVisible}</p>
+    )}
+
+    {!esBiblioteca && <>
+      <hr className="axDocModalDivisor" />
+      <div className={`axDocModalAcciones${esCopiaExclusiva ? ' tres' : ''}`}>
+        <button type="button" className="docenteBoton secundario" onClick={onCancelar} disabled={ocupado}>
+          Cancelar
+        </button>
+        {esCopiaExclusiva ? <>
+          <button
+            type="button"
+            className="docenteBoton cursosPeligro"
+            onClick={() => onConfirmar(false)}
+            disabled={ocupado}
+            aria-busy={ocupado || undefined}
+          >
+            {ocupado ? 'Procesando…' : 'Eliminar copia'}
+          </button>
+          <button
+            type="button"
+            className="docenteBoton cursosFormBotonPrimario"
+            onClick={() => enviarConNombre(true)}
+            disabled={ocupado}
+            aria-busy={ocupado || undefined}
+          >
+            {ocupado ? 'Procesando…' : 'Guardar y retirar'}
+          </button>
+        </> : (
+          <button
+            type="button"
+            className="docenteBoton cursosFormBotonPrimario"
+            onClick={() => onConfirmar(false)}
+            disabled={ocupado}
+            aria-busy={ocupado || undefined}
+          >
+            {ocupado ? 'Procesando…' : esCopiar ? 'Crear copia' : 'Retirar práctica'}
+          </button>
+        )}
+      </div>
+    </>}
   </dialog>, document.body)
 }
 
 export function PasoPracticas({
   cursoId,
+  cursoPublicado = false,
+  cursoProtegido = false,
+  motivoProteccion = 'No puedes modificar las prácticas de un curso con estudiantes inscritos.',
+  reglaEducativaNueva = false,
+  reglaPorModelo = false,
   selecciones,
   itemsCatalogo,
   onCambioResumen,
   onCambioSucio,
 }: {
   cursoId: string
+  cursoPublicado?: boolean
+  cursoProtegido?: boolean
+  motivoProteccion?: string
+  reglaEducativaNueva?: boolean
+  reglaPorModelo?: boolean
   selecciones: SeleccionAnatomica[]
   itemsCatalogo: ItemCatalogo[]
   onCambioResumen: (resumen: ResumenPracticas) => void
   onCambioSucio: (sucio: boolean) => void
 }) {
+  const { notificar } = useNotificaciones()
   const [q, setQ] = useState('')
   const [numero, setNumero] = useState(0)
   const [pagina, setPagina] = useState<Pagina<PracticaCurso> | null>(null)
@@ -1018,11 +1241,12 @@ export function PasoPracticas({
   const [cargando, setCargando] = useState(true)
   const [cargandoDetalle, setCargandoDetalle] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const [aviso, setAviso] = useState('')
   const [recarga, setRecarga] = useState(0)
   const [menuId, setMenuId] = useState<string | null>(null)
   const [modal, setModal] = useState<ModalEstado>({ tipo: 'cerrado' })
   const [confirmacion, setConfirmacion] = useState<ConfirmacionEstado>({ tipo: 'ninguna' })
+  const [errorConfirmacion, setErrorConfirmacion] = useState('')
+  const [pedirNombreEnRetiro, setPedirNombreEnRetiro] = useState(false)
   const [procesandoAccion, setProcesandoAccion] = useState(false)
   const [arrastrandoPracticaId, setArrastrandoPracticaId] = useState<string | null>(null)
   const [sobrePracticaId, setSobrePracticaId] = useState<string | null>(null)
@@ -1035,6 +1259,10 @@ export function PasoPracticas({
     }
     return mapa
   }, [itemsCatalogo])
+  const modelosOcupados = new Set((pagina?.items ?? []).map(practica => practica.modeloId).filter(Boolean))
+  const seleccionesElegibles = reglaPorModelo
+    ? selecciones.filter(seleccion => !modelosOcupados.has(seleccion.modeloId))
+    : selecciones
 
   useEffect(() => {
     if (!menuId) return
@@ -1053,12 +1281,6 @@ export function PasoPracticas({
       document.removeEventListener('keydown', cerrarEsc)
     }
   }, [menuId])
-
-  useEffect(() => {
-    if (!aviso) return
-    const timer = setTimeout(() => setAviso(''), 4500)
-    return () => clearTimeout(timer)
-  }, [aviso])
 
   useEffect(() => {
     let vigente = true
@@ -1115,7 +1337,6 @@ export function PasoPracticas({
   async function abrirDetalle(actividadId: string, destino: 'editor' | 'preview') {
     setMenuId(null)
     setError('')
-    setAviso('')
     setCargandoDetalle(actividadId)
     try {
       const detalle = await api<PracticaCurso>(`/api/docente/cursos/${cursoId}/practicas/${actividadId}`)
@@ -1130,13 +1351,12 @@ export function PasoPracticas({
   async function persistirReordenPracticas(reordenadas: PracticaCurso[]) {
     setMenuId(null)
     setError('')
-    setAviso('')
     try {
       await api<PracticaCurso[]>(`/api/docente/cursos/${cursoId}/practicas/orden`, {
         method: 'PUT',
         body: JSON.stringify({ ids: reordenadas.map(item => item.id) }),
       })
-      setAviso('Orden de prácticas actualizado.')
+      notificar({ tipo: 'exito', mensaje: 'Orden de prácticas actualizado.' })
       refrescar()
     } catch (fallo) {
       setError(textoError(fallo))
@@ -1178,28 +1398,61 @@ export function PasoPracticas({
     void persistirReordenPracticas(reordenadas)
   }
 
-  async function ejecutarConfirmacion() {
+  function abrirGuardarEnBiblioteca(practica: PracticaCurso) {
+    setMenuId(null)
+    setError('')
+    setErrorConfirmacion('')
+    setPedirNombreEnRetiro(false)
+    setConfirmacion({ tipo: 'biblioteca', practica })
+  }
+
+  async function ejecutarConfirmacion(guardarEnBiblioteca = false, tituloNuevo?: string) {
     if (confirmacion.tipo === 'ninguna' || procesandoAccion) return
     const objetivo = confirmacion
     setProcesandoAccion(true)
     setError('')
-    setAviso('')
+    setErrorConfirmacion('')
     try {
-      if (objetivo.tipo === 'retirar') {
-        await api(`/api/docente/cursos/${cursoId}/practicas/${objetivo.practica.id}`, { method: 'DELETE' })
-        setAviso(`«${objetivo.practica.titulo}» se retiró del curso.`)
-      } else {
-        await api(`/api/docente/cursos/${cursoId}/practicas/${objetivo.practica.id}/eliminar?version=${objetivo.practica.version}`, {
-          method: 'DELETE',
+      if (objetivo.tipo === 'biblioteca') {
+        await api<PracticaCurso>(`/api/docente/cursos/${cursoId}/practicas/${objetivo.practica.id}/biblioteca`, {
+          method: 'PATCH',
+          body: JSON.stringify({ titulo: tituloNuevo ?? objetivo.practica.titulo }),
         })
-        setAviso(`«${objetivo.practica.titulo}» se eliminó definitivamente.`)
+        setConfirmacion({ tipo: 'ninguna' })
+        notificar({ tipo: 'exito', mensaje: 'Actividad guardada en Mi biblioteca.' })
+        refrescar()
+      } else if (objetivo.tipo === 'copiar') {
+        await api<PracticaCurso>(`/api/docente/cursos/${cursoId}/practicas/${objetivo.practica.id}/copiar`, {
+          method: 'POST',
+          body: JSON.stringify({ guardarEnBiblioteca: false }),
+        })
+        setConfirmacion({ tipo: 'ninguna' })
+        notificar({ tipo: 'exito', mensaje: 'Copia editable creada para este curso.' })
+        refrescar()
+      } else {
+        const esCopiaExclusiva = objetivo.practica.disponibleBiblioteca === false
+        const params = new URLSearchParams()
+        if (guardarEnBiblioteca) params.set('guardarEnBiblioteca', 'true')
+        if (guardarEnBiblioteca && tituloNuevo) params.set('titulo', tituloNuevo)
+        const sufijo = params.toString() ? `?${params.toString()}` : ''
+        await api(`/api/docente/cursos/${cursoId}/practicas/${objetivo.practica.id}${sufijo}`, { method: 'DELETE' })
+        setConfirmacion({ tipo: 'ninguna' })
+        setPedirNombreEnRetiro(false)
+        notificar({
+          tipo: 'exito',
+          mensaje: guardarEnBiblioteca
+            ? 'Actividad guardada en Mi biblioteca y retirada del curso.'
+            : esCopiaExclusiva
+              ? 'Copia eliminada del curso.'
+              : 'Práctica retirada del curso.',
+        })
+        refrescar()
       }
-      setConfirmacion({ tipo: 'ninguna' })
-      refrescar()
     } catch (fallo) {
-      setConfirmacion({ tipo: 'ninguna' })
-      setError(textoError(fallo))
-      refrescar()
+      if (objetivo.tipo === 'retirar' && guardarEnBiblioteca && fallo instanceof ApiError && fallo.status === 409) {
+        setPedirNombreEnRetiro(true)
+      }
+      setErrorConfirmacion(textoError(fallo))
     } finally {
       setProcesandoAccion(false)
     }
@@ -1213,7 +1466,7 @@ export function PasoPracticas({
   const hayBusqueda = Boolean(q.trim())
   const cantidadReal = totalCurso ?? pagina?.totalElements ?? 0
   const items = pagina?.items ?? []
-  const puedeReordenarPracticas = !hayBusqueda && items.length > 1
+  const puedeReordenarPracticas = !reglaEducativaNueva && !hayBusqueda && items.length > 1
 
   return <div className="cursosFormEtapa practicasPaso" role="region" aria-label="Paso 4: Prácticas del curso">
     <div className="practicasCabeza">
@@ -1227,13 +1480,12 @@ export function PasoPracticas({
           </svg>
         </span>
         <div className="practicasCabezaTexto">
-          <h2>Prácticas del curso ({cantidadReal})</h2>
-          <p>Crea y gestiona actividades para evaluar y reforzar el aprendizaje.</p>
+          <h2>{reglaPorModelo ? 'Prácticas del curso' : reglaEducativaNueva ? 'Práctica del curso' : `Prácticas del curso (${cantidadReal})`}</h2>
         </div>
       </div>
 
       <div className="practicasControles">
-        <label className="practicasBuscadorLabel">
+        {!reglaEducativaNueva && (Boolean(totalCurso && totalCurso > 0) || Boolean(q.trim())) && <label className="practicasBuscadorLabel">
           <span className="sr-only">Buscar prácticas del curso</span>
           <svg className="practicasBuscadorIcono" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="11" cy="11" r="7" />
@@ -1246,38 +1498,45 @@ export function PasoPracticas({
             placeholder="Buscar prácticas..."
             aria-label="Buscar prácticas del curso"
           />
-        </label>
+        </label>}
 
-        <button
+        {(!reglaEducativaNueva || (reglaPorModelo ? seleccionesElegibles.length > 0 : totalCurso === 0)) && <button
           type="button"
-          className="docenteBoton cursosFormBotonPrimario practicasBtnCrear"
-          onClick={() => { setAviso(''); setError(''); setMenuId(null); setModal({ tipo: 'editor', practica: null }) }}
+          className={`docenteBoton cursosFormBotonPrimario practicasBtnCrear${cursoProtegido ? ' accionBloqueadaInfo' : ''}`}
+          aria-disabled={cursoProtegido ? 'true' : undefined}
+          onClick={() => {
+            if (cursoProtegido) {
+              notificar({ tipo: 'advertencia', mensaje: motivoProteccion })
+              return
+            }
+            setError(''); setMenuId(null); setModal({ tipo: 'editor', practica: null })
+          }}
         >
           <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
             <path d="M10 4.5v11M4.5 10h11" />
           </svg>
           <span>Crear práctica</span>
-        </button>
+        </button>}
 
-        <button
+        {(!reglaEducativaNueva || (reglaPorModelo ? seleccionesElegibles.length > 0 : totalCurso === 0)) && <button
           type="button"
-          className="docenteBoton secundario cursosFormBotonSecundario practicasBtnExistente"
-          onClick={() => { setAviso(''); setError(''); setMenuId(null); setModal({ tipo: 'existente' }) }}
+          className={`docenteBoton secundario cursosFormBotonSecundario practicasBtnExistente${cursoProtegido ? ' accionBloqueadaInfo' : ''}`}
+          aria-disabled={cursoProtegido ? 'true' : undefined}
+          onClick={() => {
+            if (cursoProtegido) {
+              notificar({ tipo: 'advertencia', mensaje: motivoProteccion })
+              return
+            }
+            setError(''); setMenuId(null); setModal({ tipo: 'existente' })
+          }}
         >
           <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
           </svg>
-          <span>Añadir existente</span>
-        </button>
+          <span>Desde mi biblioteca</span>
+        </button>}
       </div>
     </div>
-
-    {aviso && (
-      <div className="practicasToastInline" role="status" aria-live="polite">
-        <span>{aviso}</span>
-        <button type="button" className="materialesToastCerrar" onClick={() => setAviso('')} aria-label="Cerrar aviso">×</button>
-      </div>
-    )}
 
     {error && <p className="docenteAlerta cursosFormAlerta" role="alert">{error}</p>}
 
@@ -1299,7 +1558,9 @@ export function PasoPracticas({
         <p>
           {hayBusqueda
             ? 'Ninguna práctica del curso coincide con tu búsqueda.'
-            : 'Aún no has configurado prácticas en este curso. Crea una nueva práctica o añade una actividad existente.'}
+            : reglaEducativaNueva
+              ? 'Este curso aún no tiene práctica. Crea una o elige una actividad de tu biblioteca.'
+              : 'Aún no has configurado prácticas en este curso. Crea una nueva práctica o añade una actividad existente.'}
         </p>
         {hayBusqueda && (
           <button type="button" className="cursosEnlaceBoton" onClick={() => { setQ(''); setNumero(0) }}>
@@ -1315,11 +1576,26 @@ export function PasoPracticas({
           const thumb = resolverMiniatura(practica.modeloId, practica.modeloSlug, porModeloId)
           const menuAbierto = menuId === practica.id
           const estaCargando = cargandoDetalle === practica.id
-          const motivoNoEditable = !practica.puedeEditar
-            ? (practica.tieneIntentos
-                ? 'No editable porque ya tiene entregas registradas'
-                : 'Retira la publicación de la actividad antes de editarla')
-            : undefined
+          const esVinculada = practica.origenIncorporacion === 'VINCULADA'
+          const motivoNoEditable = cursoProtegido
+            ? motivoProteccion
+            : practica.compartida
+              ? 'Compartida entre varios cursos. Usa «Personalizar para este curso» para crear una copia editable.'
+              : !practica.puedeEditar
+                ? (practica.tieneIntentos
+                    ? 'No editable porque conserva entregas registradas.'
+                    : 'Pasa el curso a borrador antes de editar esta práctica.')
+                : undefined
+          const puedePersonalizar = !cursoProtegido
+            && (esVinculada || practica.compartida || (!practica.puedeEditar && practica.tieneIntentos))
+            && !(reglaPorModelo && cursoPublicado)
+          const motivoNoRetirable = cursoProtegido
+            ? motivoProteccion
+            : reglaPorModelo && cursoPublicado
+              ? 'Pasa el curso a borrador desde Cursos para retirar esta práctica.'
+              : reglaPorModelo && practica.tieneIntentos
+                ? 'Conserva intentos registrados y no puede retirarse.'
+                : undefined
 
           return <li
             key={practica.id}
@@ -1342,6 +1618,7 @@ export function PasoPracticas({
               <h3 className="practicaCardTitulo" title={practica.titulo}>{practica.titulo}</h3>
               <div className="practicaCardBadges">
                 <BadgeTipoPractica tipo={practica.tipoPractica} />
+                {reglaPorModelo && <span className={`practicaEstadoTag ${practica.cantidadPreguntas === (practica.preguntasObjetivo ?? 20) ? 'completa' : 'borrador'}`}>{practica.cantidadPreguntas === (practica.preguntasObjetivo ?? 20) ? 'Completa' : 'Incompleta'}</span>}
                 {practica.compartida && <span className="practicaEstadoTag compartida">Compartida</span>}
               </div>
               <p className="practicaCardMeta">
@@ -1352,10 +1629,13 @@ export function PasoPracticas({
                   <circle cx="4.5" cy="18" r="1.2" fill="currentColor" stroke="none" />
                 </svg>
                 <span>
-                  {practica.cantidadPreguntas} {practica.cantidadPreguntas === 1 ? 'pregunta' : 'preguntas'}
+                  {reglaPorModelo ? `${practica.cantidadPreguntas}/${practica.preguntasObjetivo ?? 20} preguntas` : `${practica.cantidadPreguntas} ${practica.cantidadPreguntas === 1 ? 'pregunta' : 'preguntas'}`}
                   {practica.modeloNombre ? ` · ${practica.modeloNombre}` : ''}
                 </span>
               </p>
+              {esVinculada && (
+                <p className="practicaVinculoNota">Actividad original de Mi biblioteca · solo lectura en este curso.</p>
+              )}
             </div>
 
             <div className="practicaCardAcciones">
@@ -1377,19 +1657,26 @@ export function PasoPracticas({
                   onClick={() => moverOrdenEnCurso(idx, 1)}
                 >↓</button>
               </div>}
-              <button
+              {!esVinculada && <button
                 type="button"
-                className="practicaIconBtn"
-                disabled={!practica.puedeEditar || estaCargando}
+                className={`practicaIconBtn${cursoProtegido ? ' accionBloqueadaInfo' : ''}`}
+                disabled={!cursoProtegido && (!practica.puedeEditar || practica.compartida || estaCargando)}
+                aria-disabled={cursoProtegido ? 'true' : undefined}
                 title={motivoNoEditable ?? 'Editar práctica'}
                 aria-label={`Editar ${practica.titulo}`}
-                onClick={() => abrirDetalle(practica.id, 'editor')}
+                onClick={() => {
+                  if (cursoProtegido) {
+                    notificar({ tipo: 'advertencia', mensaje: motivoProteccion })
+                    return
+                  }
+                  abrirDetalle(practica.id, 'editor')
+                }}
               >
                 <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 20h9" />
                   <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" />
                 </svg>
-              </button>
+              </button>}
 
               <div
                 className="practicaMenuWrap"
@@ -1421,7 +1708,23 @@ export function PasoPracticas({
                   >
                     Previsualizar
                   </button>
-                  {items.length > 1 && idx > 0 && <button
+                  {practica.disponibleBiblioteca === false && <button
+                    type="button"
+                    role="menuitem"
+                    className="practicaMenuItem"
+                    onClick={() => abrirGuardarEnBiblioteca(practica)}
+                  >
+                    Guardar en Mi biblioteca
+                  </button>}
+                  {puedePersonalizar && <button
+                    type="button"
+                    role="menuitem"
+                    className="practicaMenuItem"
+                    onClick={() => { setMenuId(null); setErrorConfirmacion(''); setConfirmacion({ tipo: 'copiar', practica }) }}
+                  >
+                    Personalizar para este curso
+                  </button>}
+                  {!reglaPorModelo && items.length > 1 && idx > 0 && <button
                     type="button"
                     role="menuitem"
                     className="practicaMenuItem"
@@ -1429,7 +1732,7 @@ export function PasoPracticas({
                   >
                     Subir orden
                   </button>}
-                  {items.length > 1 && idx < items.length - 1 && <button
+                  {!reglaPorModelo && items.length > 1 && idx < items.length - 1 && <button
                     type="button"
                     role="menuitem"
                     className="practicaMenuItem"
@@ -1441,25 +1744,22 @@ export function PasoPracticas({
                   <button
                     type="button"
                     role="menuitem"
-                    className="practicaMenuItem"
-                    onClick={() => { setMenuId(null); setConfirmacion({ tipo: 'retirar', practica }) }}
+                    className={`practicaMenuItem${cursoProtegido ? ' cursosMenuBloqueado' : ''}`}
+                    disabled={!cursoProtegido && Boolean(motivoNoRetirable)}
+                    aria-disabled={cursoProtegido ? 'true' : undefined}
+                    title={motivoNoRetirable}
+                    onClick={() => {
+                      setMenuId(null)
+                      if (cursoProtegido) {
+                        notificar({ tipo: 'advertencia', mensaje: motivoProteccion })
+                        return
+                      }
+                      setErrorConfirmacion(''); setPedirNombreEnRetiro(false); setConfirmacion({ tipo: 'retirar', practica })
+                    }}
                   >
                     Retirar del curso
                   </button>
-                  {practica.puedeEliminar ? (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="practicaMenuItem peligro"
-                      onClick={() => { setMenuId(null); setConfirmacion({ tipo: 'eliminar', practica }) }}
-                    >
-                      Eliminar práctica
-                    </button>
-                  ) : (
-                    <span className="practicaMenuNota">
-                      Actividad compartida: solo puede retirarse de este curso.
-                    </span>
-                  )}
+                  {motivoNoRetirable && !cursoProtegido && <span className="practicaMenuNota">{motivoNoRetirable}</span>}
                 </div>}
               </div>
             </div>
@@ -1468,7 +1768,7 @@ export function PasoPracticas({
       </ul>
     )}
 
-    {pagina && pagina.totalPages > 1 && (
+    {!reglaEducativaNueva && pagina && pagina.totalPages > 1 && (
       <nav className="materialesPaginas" aria-label="Paginación de prácticas">
         <button type="button" className="materialesPaginaBtn" disabled={pagina.page === 0} onClick={() => setNumero(pagina.page - 1)}>Anterior</button>
         <span>Página {pagina.page + 1} de {pagina.totalPages}</span>
@@ -1476,26 +1776,18 @@ export function PasoPracticas({
       </nav>
     )}
 
-    <aside className="materialesPrivacidad practicasBanner" aria-label="Información sobre prácticas">
-      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="9.5" />
-        <path d="M12 11v5" />
-        <circle cx="12" cy="7.6" r="0.8" fill="currentColor" stroke="none" />
-      </svg>
-      <p>Las prácticas permiten reforzar el aprendizaje con retroalimentación inmediata.</p>
-    </aside>
-
     {modal.tipo === 'editor' && (
       <ModalEditorPractica
         cursoId={cursoId}
         practica={modal.practica}
-        selecciones={selecciones}
+        selecciones={reglaPorModelo && !modal.practica ? seleccionesElegibles : selecciones}
         porModeloId={porModeloId}
+        reglaPorModelo={reglaPorModelo}
         onCerrar={cerrarModal}
         onSucio={onCambioSucio}
         onGuardado={msg => {
           setModal({ tipo: 'cerrado' })
-          setAviso(msg)
+          notificar({ tipo: 'exito', mensaje: msg })
           refrescar()
         }}
       />
@@ -1503,14 +1795,15 @@ export function PasoPracticas({
 
     {modal.tipo === 'existente' && (
       <ModalAnadirExistente
+        reglaEducativaNueva={reglaEducativaNueva}
         cursoId={cursoId}
-        selecciones={selecciones}
+        selecciones={reglaPorModelo ? seleccionesElegibles : selecciones}
         porModeloId={porModeloId}
         onCerrar={cerrarModal}
         onSucio={onCambioSucio}
         onAsociadas={msg => {
           setModal({ tipo: 'cerrado' })
-          setAviso(msg)
+          notificar({ tipo: 'exito', mensaje: msg })
           refrescar()
         }}
       />
@@ -1523,11 +1816,16 @@ export function PasoPracticas({
       />
     )}
 
-    <ModalConfirmarAccion
-      estado={confirmacion}
-      ocupado={procesandoAccion}
-      onCancelar={() => setConfirmacion({ tipo: 'ninguna' })}
-      onConfirmar={ejecutarConfirmacion}
-    />
+    {confirmacion.tipo !== 'ninguna' && (
+      <ModalConfirmarAccion
+        key={`${confirmacion.tipo}-${confirmacion.practica.id}`}
+        estado={confirmacion}
+        ocupado={procesandoAccion}
+        errorModal={errorConfirmacion}
+        mostrarCampoNombreRetiro={pedirNombreEnRetiro}
+        onCancelar={() => { setErrorConfirmacion(''); setPedirNombreEnRetiro(false); setConfirmacion({ tipo: 'ninguna' }) }}
+        onConfirmar={ejecutarConfirmacion}
+      />
+    )}
   </div>
 }

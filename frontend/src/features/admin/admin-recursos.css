@@ -1,0 +1,101 @@
+.adminRecursoFiltros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.adminRecursoFiltros > * {
+  min-width: min(100%, 190px);
+  flex: 1;
+}
+
+.adminRecursoAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.adminRecursoAcciones button,
+.adminRecursoBtn,
+.adminRecursoPaginacion button {
+  min-height: 36px;
+  border: 1px solid #6876a3;
+  border-radius: 8px;
+  padding: 6px 11px;
+  color: #f5f7ff;
+  background: #182752;
+  cursor: pointer;
+}
+
+.adminRecursoAcciones button:disabled,
+.adminRecursoBtn:disabled,
+.adminRecursoPaginacion button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.adminRecursoBtn.principal {
+  background: #5d44b8;
+  border-color: #8f78e8;
+}
+
+.adminRecursoFormulario {
+  display: grid;
+  gap: 12px;
+}
+
+.adminRecursoFormulario label:not(.adminRecursoCheckbox) {
+  display: grid;
+  gap: 5px;
+}
+
+.adminRecursoFormulario .adminInput,
+.adminRecursoFormulario .adminSelect,
+.adminRecursoFormulario .adminTextarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.adminRecursoFormulario .adminTextarea {
+  min-height: 76px;
+}
+
+.adminRecursoFormulario .adminInput,
+.adminRecursoFormulario .adminSelect,
+.adminRecursoFormulario .adminTextarea {
+  border: 1px solid #6876a3;
+  border-radius: 8px;
+  padding: 9px 11px;
+  color: #f5f7ff;
+  background: #101a3e;
+}
+
+.adminRecursoFormulario :is(input, select, textarea, button):focus-visible,
+.adminRecursoAcciones button:focus-visible,
+.adminRecursoBtn:focus-visible {
+  outline: 2px solid #73dff3;
+  outline-offset: 2px;
+}
+
+.adminRecursoCheckbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adminRecursoPaginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+@media (max-width: 480px) {
+  .adminRecursoFiltros > * {
+    min-width: 100%;
+  }
+}
