@@ -60,6 +60,7 @@ public final class PracticaUnificadaDtos {
             String enunciado,
             BigDecimal puntos,
             boolean seleccionMultiple,
+            int cantidadRespuestasCorrectas,
             List<PreguntaMotorOut.OpcionOut> opciones) {}
 
     public record ActivoOut(

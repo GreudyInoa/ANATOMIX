@@ -292,8 +292,15 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
         UUID actQuizId = asegurarActividadDocenteQuiz(docente.id(), ojo, contadores);
         UUID actVfId = asegurarActividadDocenteVf(docente.id(), ojo, contadores);
         asegurarActividadDocenteBorrador(docente.id(), ojo, contadores);
-        asegurarPracticasAsociadas(docente.id(), cursoPublicadoId, List.of(actQuizId, actVfId), contadores);
+        boolean reglaNueva = cursoService.detalle(docente.id(), cursoPublicadoId).versionReglaEducativa() >= 2;
+        asegurarPracticasAsociadas(docente.id(), cursoPublicadoId,
+                reglaNueva ? List.of(actQuizId) : List.of(actQuizId, actVfId), contadores);
         asegurarExamenFinal(docente.id(), cursoPublicadoId, contadores);
+        CursoOut cursoParaPublicar = cursoService.detalle(docente.id(), cursoPublicadoId);
+        if (Curso.BORRADOR.equals(cursoParaPublicar.estado())) {
+            cursoService.cambiarEstado(docente.id(), cursoPublicadoId, cursoParaPublicar.version(), Curso.PUBLICADO);
+            contadores.creados++;
+        }
 
         UUID actAdminPubId = ejecutarComo(admin.id(), List.of("ADMIN"),
                 () -> asegurarActividadAdminPublicada(admin.id(), ojo, contadores));
@@ -510,7 +517,7 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
         Optional<Curso> existente = buscarCursoActivo(docenteId, CURSO_PUBLICADO);
         if (existente.isPresent()) {
             Curso curso = existente.get();
-            if (!Curso.PUBLICADO.equals(curso.getEstado())) {
+            if (!Curso.PUBLICADO.equals(curso.getEstado()) && !curso.usaReglaEducativaNueva()) {
                 cursoService.cambiarEstado(docenteId, curso.getId(), curso.getVersion(), Curso.PUBLICADO);
                 c.creados++;
             } else {
@@ -526,7 +533,6 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
                         ojo.modeloId(),
                         ojo.ids("esclerotica", "cornea", "iris", "cristalino", "retina", "coroides", "nervio_optico"))),
                 0L));
-        cursoService.cambiarEstado(docenteId, creado.id(), creado.version(), Curso.PUBLICADO);
         c.creados++;
         return creado.id();
     }
@@ -749,7 +755,7 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
 
     private void asegurarExamenFinal(UUID docenteId, UUID cursoId, Contadores c) {
         String instrucciones = "Responde todas las preguntas sobre estructuras y funciones del ojo humano. Dispones de 30 minutos y hasta 2 intentos.";
-        List<PreguntaMotorIn> preguntas = List.of(
+        List<PreguntaMotorIn> preguntas = new ArrayList<>(List.of(
                 new PreguntaMotorIn(
                         TipoPregunta.ALTERNATIVAS.name(),
                         "¿Qué capa vascular pigmentada ubicada entre la esclerótica y la retina nutre a la retina y reduce reflejos internos?",
@@ -789,7 +795,33 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
                         false,
                         List.of(
                                 new PreguntaMotorIn.OpcionIn("Verdadero", false),
-                                new PreguntaMotorIn.OpcionIn("Falso", true))));
+                                new PreguntaMotorIn.OpcionIn("Falso", true)))));
+
+        if (cursoService.detalle(docenteId, cursoId).versionReglaEducativa() >= 2) {
+            List<String> afirmaciones = List.of(
+                    "La córnea participa en la refracción inicial de la luz.",
+                    "El cristalino ajusta su curvatura durante la acomodación.",
+                    "La retina transforma la luz en señales nerviosas.",
+                    "Los conos contribuyen a la visión de colores.",
+                    "Los bastones son sensibles a la luz tenue.",
+                    "El iris regula la cantidad de luz que entra al ojo.",
+                    "La pupila es la abertura central del iris.",
+                    "El nervio óptico conduce señales visuales hacia el encéfalo.",
+                    "La esclerótica protege y da forma al globo ocular.",
+                    "El humor vítreo ocupa gran parte de la cavidad posterior del ojo.",
+                    "La fóvea participa en la visión central de alta resolución.",
+                    "La coroides contiene vasos que nutren estructuras oculares.",
+                    "La mácula es una región especializada de la retina.",
+                    "La córnea es una estructura transparente en la parte anterior del ojo.",
+                    "El cristalino se sitúa detrás del iris.",
+                    "La retina contiene fotorreceptores llamados conos y bastones.");
+            for (String afirmacion : afirmaciones) {
+                preguntas.add(new PreguntaMotorIn(TipoPregunta.VERDADERO_FALSO.name(), afirmacion,
+                        "Verdadero: " + afirmacion, new BigDecimal("2.50"), false,
+                        List.of(new PreguntaMotorIn.OpcionIn("Verdadero", true),
+                                new PreguntaMotorIn.OpcionIn("Falso", false))));
+            }
+        }
 
         ExamenCursoOut actual = examenCursoService.obtener(docenteId, cursoId);
         if (actual.tieneIntentos()

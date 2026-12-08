@@ -30,6 +30,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 public class Curso {
     public static final String BORRADOR = "BORRADOR";
     public static final String PUBLICADO = "PUBLICADO";
+    public static final String FINALIZADO = "FINALIZADO";
     public static final String ELIMINADO = "ELIMINADO";
 
     @Id private UUID id;
@@ -45,10 +46,14 @@ public class Curso {
     @Column(name = "restaurado_en") private Instant restauradoEn;
     @Column(name = "restaurado_por") private UUID restauradoPor;
     @Column(name = "duracion_semanas") private Integer duracionSemanas;
+    @Column(name = "primera_publicacion_en") private Instant primeraPublicacionEn;
+    @Column(name = "fecha_fin_general") private Instant fechaFinGeneral;
     @OneToMany(mappedBy = "curso", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @BatchSize(size = 50)
     private Set<CursoModelo> modelos = new LinkedHashSet<>();
     @Version private long version;
+    @Column(name = "version_regla_educativa", nullable = false, updatable = false)
+    private short versionReglaEducativa = 1;
 
     /**
      * Selección anatómica ya validada por el servicio para aplicar sobre el curso.
@@ -65,11 +70,14 @@ public class Curso {
         this.id = UUID.randomUUID();
         this.docenteId = docenteId;
         this.estado = BORRADOR;
+        this.versionReglaEducativa = 3;
         this.creadoEn = Instant.now();
         editar(docenteId, nombre, descripcion, duracionSemanas);
     }
 
     public Integer getDuracionSemanas() { return duracionSemanas; }
+    public Instant getPrimeraPublicacionEn() { return primeraPublicacionEn; }
+    public Instant getFechaFinGeneral() { return fechaFinGeneral; }
     public Set<CursoModelo> getModelos() { return modelos; }
 
     /** Reconcilia las selecciones anatómicas del curso sin violar la unicidad (curso_id, modelo_id). */
@@ -109,6 +117,9 @@ public class Curso {
     public Instant getEliminadoEn() { return eliminadoEn; }
     public Instant getRestauradoEn() { return restauradoEn; }
     public long getVersion() { return version; }
+    public short getVersionReglaEducativa() { return versionReglaEducativa; }
+    public boolean usaReglaEducativaNueva() { return versionReglaEducativa >= 2; }
+    public boolean usaPracticasPorModelo() { return versionReglaEducativa >= 3; }
 
     public void editar(UUID actor, String nombre, String descripcion, Integer duracionSemanas) {
         this.nombre = nombre.trim();
@@ -120,6 +131,21 @@ public class Curso {
     public void cambiarEstado(UUID actor, String nuevoEstado) {
         this.estado = nuevoEstado;
         tocar(actor);
+    }
+
+    /** Registra la primera publicación efectiva y fija el vencimiento general una sola vez. */
+    public void registrarPrimeraPublicacionSiAusente(Instant momento) {
+        if (this.primeraPublicacionEn != null) {
+            return;
+        }
+        this.primeraPublicacionEn = momento;
+        if (this.duracionSemanas != null && this.duracionSemanas > 0) {
+            this.fechaFinGeneral = momento.plus(this.duracionSemanas.longValue() * 7L, java.time.temporal.ChronoUnit.DAYS);
+        }
+    }
+
+    public void actualizarFechaFinGeneral(Instant nuevaFechaFinGeneral) {
+        this.fechaFinGeneral = nuevaFechaFinGeneral;
     }
 
     public void eliminar(UUID actor) {

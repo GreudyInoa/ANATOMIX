@@ -66,6 +66,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
     private final IntentoActividadRepository intentos;
     private final UsuarioRepository usuarios;
     private final MotorPreguntasService motorPreguntas;
+    private final PoliticaPlazosCurso politicaPlazos;
 
     public EvaluacionIntentoServiceImpl(
             ActividadRepository actividades,
@@ -74,7 +75,8 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
             InscripcionCursoRepository inscripciones,
             IntentoActividadRepository intentos,
             UsuarioRepository usuarios,
-            MotorPreguntasService motorPreguntas) {
+            MotorPreguntasService motorPreguntas,
+            PoliticaPlazosCurso politicaPlazos) {
         this.actividades = actividades;
         this.cursos = cursos;
         this.cursoActividades = cursoActividades;
@@ -82,6 +84,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         this.intentos = intentos;
         this.usuarios = usuarios;
         this.motorPreguntas = motorPreguntas;
+        this.politicaPlazos = politicaPlazos;
     }
 
     /**
@@ -132,8 +135,10 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         }
 
         boolean tienePreguntas = !actividad.getPreguntas().isEmpty();
+        boolean puedeEvaluar = ctx.curso() == null
+                || politicaPlazos.puedeIniciarEvaluaciones(ctx.curso(), ctx.inscripcion());
         boolean puedeIniciar = tienePreguntas
-                && (activo.isPresent() || maxIntentos == null || utilizados < maxIntentos);
+                && (activo.isPresent() || (puedeEvaluar && (maxIntentos == null || utilizados < maxIntentos)));
 
         List<EvaluacionResumenEstudianteOut.IntentoHistorialItem> historial = lista.stream()
                 .map(i -> {
@@ -172,7 +177,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
                 activo.isPresent(),
                 activo.map(IntentoActividad::getId).orElse(null),
                 activo.map(IntentoActividad::getExpiraEn).orElse(null),
-                Instant.now(),
+                politicaPlazos.ahora(),
                 estadoReal,
                 mejorPorcentaje,
                 puedeIniciar,
@@ -213,11 +218,16 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         Optional<IntentoActividad> activoOpt = intentos.findActivoEnContexto(actor, actividad.getId(), cursoId);
         if (activoOpt.isPresent()) {
             IntentoActividad activo = activoOpt.get();
-            if (activo.getExpiraEn() != null && Instant.now().isAfter(activo.getExpiraEn())) {
+            if (activo.getExpiraEn() != null && politicaPlazos.ahora().isAfter(activo.getExpiraEn())) {
                 finalizarPorVencimiento(activo, actividad);
             } else {
                 return construirActivoOut(activo, actividad);
             }
+        }
+
+        if (ctx.curso() != null && !politicaPlazos.puedeIniciarEvaluaciones(ctx.curso(), ctx.inscripcion())) {
+            throw error(HttpStatus.CONFLICT,
+                    "El plazo educativo de este curso ha finalizado. No puedes iniciar nuevos intentos de evaluación.");
         }
 
         Integer maxIntentos = resolverMaxIntentos(actividad);
@@ -227,7 +237,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         }
 
         Instant expiraEn = actividad.getTiempoLimiteMinutos() != null
-                ? Instant.now().plus(actividad.getTiempoLimiteMinutos(), ChronoUnit.MINUTES)
+                ? politicaPlazos.ahora().plus(actividad.getTiempoLimiteMinutos(), ChronoUnit.MINUTES)
                 : null;
         BigDecimal puntajeMaximo = motorPreguntas.calcularPuntajeMaximo(actividad);
 
@@ -273,7 +283,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         if (intento.getVersion() != entrada.version()) {
             throw error(HttpStatus.CONFLICT, "El intento se actualizó desde otra pestaña; recarga la evaluación.");
         }
-        if (intento.getExpiraEn() != null && Instant.now().isAfter(intento.getExpiraEn())) {
+        if (intento.getExpiraEn() != null && politicaPlazos.ahora().isAfter(intento.getExpiraEn())) {
             finalizarPorVencimiento(intento, actividad);
             throw error(HttpStatus.CONFLICT, "El tiempo límite expiró y tus respuestas guardadas fueron entregadas.");
         }
@@ -282,7 +292,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         intento.guardarBorrador(borrador);
         try {
             IntentoActividad guardado = intentos.saveAndFlush(intento);
-            Instant ahora = Instant.now();
+            Instant ahora = politicaPlazos.ahora();
             return new GuardarRespuestasOut(
                     guardado.getId(),
                     guardado.getVersion(),
@@ -325,7 +335,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
             throw error(HttpStatus.CONFLICT, "El intento cambió por una operación concurrente.");
         }
 
-        Instant ahora = Instant.now();
+        Instant ahora = politicaPlazos.ahora();
         boolean vencido = intento.getExpiraEn() != null && ahora.isAfter(intento.getExpiraEn());
         boolean fueraDeGracia = intento.getExpiraEn() != null
                 && ahora.isAfter(intento.getExpiraEn().plusSeconds(GRACIA_RED_SEGUNDOS));
@@ -336,7 +346,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         boolean exigirTodas = !vencido;
 
         MotorPreguntasService.ResultadoCorreccion correccion = motorPreguntas.corregirRespuestas(
-                actividad, respuestasAEvaluar, exigirTodas);
+                actividad, respuestasAEvaluar, exigirTodas, intento.getPoliticaPuntuacion());
 
         return persistirYMapearEntrega(intento, actividad, correccion, vencido);
     }
@@ -400,7 +410,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         Optional<IntentoActividad> activoOpt = intentos.findActivoEnContexto(actor, actividad.getId(), cursoId);
         if (activoOpt.isPresent()) {
             IntentoActividad activo = activoOpt.get();
-            if (activo.getExpiraEn() != null && Instant.now().isAfter(activo.getExpiraEn())) {
+            if (activo.getExpiraEn() != null && politicaPlazos.ahora().isAfter(activo.getExpiraEn())) {
                 finalizarPorVencimiento(activo, actividad);
             }
         }
@@ -409,7 +419,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
     private IntentoEvaluacionResultadoOut finalizarPorVencimiento(IntentoActividad intento, Actividad actividad) {
         List<RespuestaEvaluacionIn> borrador = extraerRespuestasDesdeBorrador(intento);
         MotorPreguntasService.ResultadoCorreccion correccion = motorPreguntas.corregirRespuestas(
-                actividad, borrador, false);
+                actividad, borrador, false, intento.getPoliticaPuntuacion());
         return persistirYMapearEntrega(intento, actividad, correccion, true);
     }
 
@@ -497,7 +507,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
                 actividad.getTiempoLimiteMinutos(),
                 intento.getIniciadoEn(),
                 intento.getExpiraEn(),
-                Instant.now(),
+                politicaPlazos.ahora(),
                 intento.getPuntajeMaximo() != null ? intento.getPuntajeMaximo() : motorPreguntas.calcularPuntajeMaximo(actividad),
                 intento.getVersion(),
                 preguntasSeguras,
@@ -565,7 +575,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         return actividad.getIntentosPermitidos();
     }
 
-    private record ContextoAcceso(Actividad actividad, Curso curso) {}
+    private record ContextoAcceso(Actividad actividad, Curso curso, InscripcionCurso inscripcion) {}
 
     private ContextoAcceso verificarAccesoContexto(UUID actor, UUID actividadId, UUID cursoId, boolean soloExamen) {
         Usuario usuario = usuarios.findById(actor).filter(Usuario::estaActivo)
@@ -582,7 +592,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
                     || !Actividad.ESTADO_PUBLICADA.equals(actividad.getEstado())) {
                 throw error(HttpStatus.FORBIDDEN, "Esta evaluación privada requiere inscripción activa en un curso.");
             }
-            return new ContextoAcceso(actividad, null);
+            return new ContextoAcceso(actividad, null, null);
         }
 
         if (!usuario.getRoles().contains("ESTUDIANTE")) {
@@ -594,9 +604,10 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         if (Curso.ELIMINADO.equals(curso.getEstado())) {
             throw error(HttpStatus.NOT_FOUND, "Curso no encontrado.");
         }
-        if (!inscripciones.existsByCursoIdAndEstudianteIdAndEstado(cursoId, actor, InscripcionCurso.ACTIVA)) {
-            throw error(HttpStatus.FORBIDDEN, "Necesitas una inscripción activa para rendir evaluaciones de este curso.");
-        }
+        InscripcionCurso inscripcion = inscripciones
+                .findByCursoIdAndEstudianteIdAndEstado(cursoId, actor, InscripcionCurso.ACTIVA)
+                .orElseThrow(() -> error(HttpStatus.FORBIDDEN,
+                        "Necesitas una inscripción activa para rendir evaluaciones de este curso."));
         if (!Curso.PUBLICADO.equals(curso.getEstado())) {
             throw error(HttpStatus.FORBIDDEN, "Este curso no está disponible actualmente.");
         }
@@ -605,7 +616,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
             if (!cursoId.equals(actividad.getCursoId())) {
                 throw error(HttpStatus.FORBIDDEN, "Este examen no pertenece al curso indicado.");
             }
-            return new ContextoAcceso(actividad, curso);
+            return new ContextoAcceso(actividad, curso, inscripcion);
         }
 
         if (soloExamen) {
@@ -615,7 +626,7 @@ public class EvaluacionIntentoServiceImpl implements EvaluacionIntentoService {
         if (cursoActividades.findActivaPorCursoYActividad(cursoId, actividadId).isEmpty()) {
             throw error(HttpStatus.FORBIDDEN, "Esta práctica no pertenece al curso indicado.");
         }
-        return new ContextoAcceso(actividad, curso);
+        return new ContextoAcceso(actividad, curso, inscripcion);
     }
 
     private void verificarPropiedadYContextoIntento(UUID actor, IntentoActividad intento, UUID cursoId) {

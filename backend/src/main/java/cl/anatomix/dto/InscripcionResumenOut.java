@@ -20,4 +20,10 @@ public record InscripcionResumenOut(
         boolean tieneExamenFinal,
         Integer progresoPorcentaje,
         String progresoEstado,
-        String examenFinalEstado) {}
+        String examenFinalEstado,
+        String estadoEducativo,
+        Instant fechaLimiteGeneral,
+        Instant fechaLimiteIndividual,
+        Instant fechaLimiteEfectiva,
+        boolean tieneAmpliacionActiva,
+        boolean puedeIniciarEvaluaciones) {}

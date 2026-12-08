@@ -23,6 +23,7 @@ import cl.anatomix.repository.ActividadRepository;
 import cl.anatomix.repository.CursoActividadRepository;
 import cl.anatomix.repository.CursoRepository;
 import cl.anatomix.repository.IntentoActividadRepository;
+import cl.anatomix.repository.IntentoPracticaCursoRepository;
 import cl.anatomix.repository.ModeloAnatomicoRepository;
 import cl.anatomix.repository.UnidadAnatomicaRepository;
 import cl.anatomix.repository.UsuarioRepository;
@@ -67,29 +68,35 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
     private final CursoActividadRepository cursoActividades;
     private final ActividadRepository actividades;
     private final IntentoActividadRepository intentos;
+    private final IntentoPracticaCursoRepository intentosPractica;
     private final CursoRepository cursos;
     private final UsuarioRepository usuarios;
     private final ModeloAnatomicoRepository modelos;
     private final UnidadAnatomicaRepository unidades;
     private final MotorPreguntasService motorPreguntas;
+    private final PoliticaProteccionAcademicaCurso politicaProteccion;
 
     public PracticaCursoServiceImpl(
             CursoActividadRepository cursoActividades,
             ActividadRepository actividades,
             IntentoActividadRepository intentos,
+            IntentoPracticaCursoRepository intentosPractica,
             CursoRepository cursos,
             UsuarioRepository usuarios,
             ModeloAnatomicoRepository modelos,
             UnidadAnatomicaRepository unidades,
-            MotorPreguntasService motorPreguntas) {
+            MotorPreguntasService motorPreguntas,
+            PoliticaProteccionAcademicaCurso politicaProteccion) {
         this.cursoActividades = cursoActividades;
         this.actividades = actividades;
         this.intentos = intentos;
+        this.intentosPractica = intentosPractica;
         this.cursos = cursos;
         this.usuarios = usuarios;
         this.modelos = modelos;
         this.unidades = unidades;
         this.motorPreguntas = motorPreguntas;
+        this.politicaProteccion = politicaProteccion;
     }
 
     /** {@inheritDoc} */
@@ -131,15 +138,23 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         if (entrada.version() != 0) {
             throw error(HttpStatus.BAD_REQUEST, "La versión inicial debe ser cero.");
         }
-        Curso curso = cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionPracticas(curso);
+        validarCupoPracticaNueva(curso);
         List<PreguntaMotorIn> preguntasMotor = convertirPreguntasMotor(entrada);
-        validarEntrada(entrada, preguntasMotor);
+        validarEntrada(curso, entrada, preguntasMotor);
+        if (curso.usaPracticasPorModelo() && Curso.PUBLICADO.equals(curso.getEstado())
+                && preguntasMotor.size() != objetivo(entrada)) {
+            throw error(HttpStatus.CONFLICT,
+                    "Pasa el curso a borrador antes de dejar la práctica incompleta.");
+        }
         String tipo = motorPreguntas.derivarTipoPractica(preguntasMotor,
                 limpiarTipoOpcional(entrada.tipoPractica()));
         AnatomiaResuelta anatomia = validarAnatomiaEnCurso(curso, entrada.modeloId(), entrada.estructuraIds());
+        validarModeloDisponible(curso, anatomia.modeloId(), null);
 
         String tituloLimpio = entrada.titulo().trim();
-        verificarDuplicadoTitulo(actor, tituloLimpio, UUID.randomUUID());
+        verificarTituloDisponibleEnBiblioteca(actor, tituloLimpio, UUID.randomUUID());
 
         Actividad nueva = Actividad.crearParaCurso(
                 actor,
@@ -151,12 +166,14 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
                 anatomia.modeloId(),
                 anatomia.estructuras());
         nueva.reemplazarPreguntas(motorPreguntas.construirPreguntas(preguntasMotor));
+        if (curso.usaPracticasPorModelo()) nueva.configurarPreguntasObjetivo(objetivo(entrada));
         Actividad guardada = guardarActividad(nueva);
 
         int orden = entrada.orden() != null
                 ? entrada.orden()
                 : cursoActividades.findMaxOrdenByCursoId(curso.getId()).map(max -> max + 1).orElse(0);
-        CursoActividad vinculo = cursoActividades.saveAndFlush(new CursoActividad(curso, guardada, orden, actor));
+        CursoActividad vinculo = cursoActividades.saveAndFlush(
+                new CursoActividad(curso, guardada, orden, actor, CursoActividad.ORIGEN_CREADA));
 
         ContextoSalida ctx = cargarContexto(List.of(guardada));
         return salida(actor, cursoId, vinculo, guardada, ctx, true);
@@ -171,29 +188,46 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
     @Transactional
     public PracticaCursoOut editar(UUID actor, UUID cursoId, UUID actividadId, PracticaCursoIn entrada) {
         docenteVigente(actor);
-        Curso curso = cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionPracticas(curso);
         CursoActividad vinculo = vinculoActivo(curso.getId(), actividadId);
         Actividad actividad = actividades.detalle(actividadId)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Práctica no encontrada."));
         if (!actividad.getDocenteId().equals(actor)) {
             throw error(HttpStatus.FORBIDDEN, "No tienes permiso para editar esta práctica.");
         }
-        verificarVersion(actividad, entrada.version());
-        if (!Actividad.ESTADO_BORRADOR.equals(actividad.getEstado())) {
-            throw error(HttpStatus.CONFLICT, "Retira la publicación de la actividad antes de editar sus preguntas.");
+        if (vinculo.esVinculada()) {
+            throw error(HttpStatus.CONFLICT,
+                    "Esta práctica está vinculada desde Mi biblioteca y no puede editarse directamente desde el curso. Usa «Personalizar para este curso» para crear una copia editable.");
         }
-        if (intentos.existsByActividadId(actividadId)) {
+        verificarVersion(actividad, entrada.version());
+        if (intentos.existsByActividadId(actividadId) || intentosPractica.countRespuestasPorActividad(actividadId) > 0) {
             throw error(HttpStatus.CONFLICT, "La práctica ya tiene entregas registradas y no puede modificarse.");
+        }
+        if (cursoActividades.countCursosActivosPorActividad(actividadId) > 1) {
+            throw error(HttpStatus.CONFLICT,
+                    "La actividad se comparte con otros cursos. Crea una copia antes de editar su contenido.");
         }
 
         List<PreguntaMotorIn> preguntasMotor = convertirPreguntasMotor(entrada);
-        validarEntrada(entrada, preguntasMotor);
+        validarEntrada(curso, entrada, preguntasMotor);
+        if (curso.usaPracticasPorModelo() && Curso.PUBLICADO.equals(curso.getEstado())
+                && preguntasMotor.size() != objetivo(entrada)) {
+            throw error(HttpStatus.CONFLICT,
+                    "Pasa el curso a borrador antes de dejar la práctica incompleta.");
+        }
         String tipo = motorPreguntas.derivarTipoPractica(preguntasMotor,
                 limpiarTipoOpcional(entrada.tipoPractica()));
         AnatomiaResuelta anatomia = validarAnatomiaEnCurso(curso, entrada.modeloId(), entrada.estructuraIds());
+        validarModeloDisponible(curso, anatomia.modeloId(), actividadId);
 
         String tituloLimpio = entrada.titulo().trim();
-        verificarDuplicadoTitulo(actor, tituloLimpio, actividad.getId());
+        if (actividad.isDisponibleBiblioteca()) {
+            verificarTituloDisponibleEnBiblioteca(actor, tituloLimpio, actividad.getId());
+        } else if (actividades.existeEnCursoConTitulo(curso.getId(), tituloLimpio, actividad.getId())) {
+            throw error(HttpStatus.CONFLICT,
+                    "Ya existe otra práctica con el nombre «" + tituloLimpio + "» en este curso.");
+        }
 
         actividad.editarPractica(
                 actor,
@@ -206,6 +240,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         actividad.reemplazarPreguntas(List.of());
         actividades.flush();
         actividad.reemplazarPreguntas(motorPreguntas.construirPreguntas(preguntasMotor));
+        if (curso.usaPracticasPorModelo()) actividad.configurarPreguntasObjetivo(objetivo(entrada));
         Actividad guardada = guardarActividad(actividad);
 
         if (entrada.orden() != null) {
@@ -222,7 +257,8 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
     @Transactional
     public PracticaCursoOut actualizarOrden(UUID actor, UUID cursoId, UUID actividadId, OrdenPracticaIn entrada) {
         docenteVigente(actor);
-        cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionPracticas(curso);
         CursoActividad vinculo = vinculoActivo(cursoId, actividadId);
         Actividad actividad = vinculo.getActividad();
         if (!actividad.getDocenteId().equals(actor)) {
@@ -239,7 +275,8 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
     @Transactional
     public List<PracticaCursoOut> reordenar(UUID actor, UUID cursoId, ReordenarIdsIn entrada) {
         docenteVigente(actor);
-        cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionPracticas(curso);
 
         Set<UUID> idsUnicos = new LinkedHashSet<>();
         for (UUID id : entrada.ids()) {
@@ -298,7 +335,13 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         List<Actividad> items = resultado.getContent();
         ContextoSalida ctx = cargarContexto(items);
         Map<UUID, Set<UUID>> anatomiaCurso = mapaAnatomiaCurso(curso);
-        return PageDto.de(resultado.map(a -> salidaDisponible(a, anatomiaCurso, ctx)));
+        Set<UUID> ocupados = curso.usaPracticasPorModelo()
+                ? cursoActividades.findActivasPorCurso(cursoId).stream()
+                        .map(vinculo -> vinculo.getActividad().getModeloId())
+                        .collect(Collectors.toSet())
+                : Set.of();
+        return PageDto.de(resultado.map(a -> salidaDisponible(a, anatomiaCurso, ocupados,
+                curso.usaPracticasPorModelo(), ctx)));
     }
 
     /** {@inheritDoc} */
@@ -306,53 +349,93 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
     @Transactional
     public List<PracticaCursoOut> asociarExistentes(UUID actor, UUID cursoId, AsociarPracticasIn entrada) {
         docenteVigente(actor);
-        Curso curso = cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionPracticas(curso);
+        if (curso.usaReglaEducativaNueva()) {
+            if (!curso.usaPracticasPorModelo() && entrada.actividadIds().size() != 1) {
+                throw error(HttpStatus.BAD_REQUEST, "Selecciona una sola práctica para este curso.");
+            }
+            validarCupoPracticaNueva(curso);
+        }
+        String modo = entrada.modoIncorporacion() == null ? "VINCULAR" : entrada.modoIncorporacion().trim().toUpperCase();
+        if (!"VINCULAR".equals(modo) && !"COPIA".equals(modo)) {
+            throw error(HttpStatus.BAD_REQUEST, "Modo de incorporación inválido.");
+        }
+        boolean crearCopia = "COPIA".equals(modo);
+        boolean guardarCopiaEnBiblioteca = crearCopia && entrada.conservarEnBiblioteca();
+        if (curso.usaPracticasPorModelo()) cursos.bloquearPorId(cursoId);
 
         Set<UUID> idsUnicos = new LinkedHashSet<>();
+        Set<UUID> modelosSeleccionados = new HashSet<>();
         for (UUID id : entrada.actividadIds()) {
             if (!idsUnicos.add(id)) {
                 throw error(HttpStatus.BAD_REQUEST, "No puedes repetir la misma actividad en la selección.");
             }
         }
-
-        Map<UUID, Actividad> encontradas = actividades.findAllById(idsUnicos).stream()
-                .collect(Collectors.toMap(Actividad::getId, Function.identity()));
+        Map<UUID, Actividad> encontradas = new HashMap<>();
+        if (crearCopia) {
+            for (UUID id : idsUnicos) {
+                actividades.detalle(id).ifPresent(act -> encontradas.put(act.getId(), act));
+            }
+        } else {
+            actividades.findAllById(idsUnicos).forEach(act -> encontradas.put(act.getId(), act));
+        }
         Map<UUID, Set<UUID>> anatomiaCurso = mapaAnatomiaCurso(curso);
 
         List<Actividad> ordenadas = new ArrayList<>(idsUnicos.size());
         for (UUID id : idsUnicos) {
             Actividad act = encontradas.get(id);
             if (act == null || Actividad.ESTADO_ELIMINADA.equals(act.getEstado())
-                    || Actividad.MODO_EXAMEN_CURSO.equals(act.getModo())) {
-                throw error(HttpStatus.NOT_FOUND, "Alguna actividad seleccionada no existe o fue eliminada.");
+                    || Actividad.MODO_EXAMEN_CURSO.equals(act.getModo())
+                    || !act.isDisponibleBiblioteca()) {
+                throw error(HttpStatus.NOT_FOUND, "Alguna actividad seleccionada no existe o no está disponible en Mi biblioteca.");
             }
             if (!act.getDocenteId().equals(actor)) {
                 throw error(HttpStatus.FORBIDDEN, "No tienes permiso para asociar actividades privadas ajenas.");
             }
-            if (cursoActividades.existsByCursoIdAndActividadId(curso.getId(), act.getId())) {
+            if (!crearCopia && cursoActividades.existsByCursoIdAndActividadId(curso.getId(), act.getId())) {
                 throw error(HttpStatus.CONFLICT, "Una o más actividades ya están asociadas a este curso.");
             }
             String motivo = evaluarIncompatibilidad(act, anatomiaCurso);
             if (motivo != null) {
                 throw error(HttpStatus.BAD_REQUEST, motivo);
             }
+            validarModeloDisponible(curso, act.getModeloId(), null);
+            if (curso.usaPracticasPorModelo() && !modelosSeleccionados.add(act.getModeloId())) {
+                throw error(HttpStatus.CONFLICT, "Selecciona una sola práctica por modelo anatómico.");
+            }
             ordenadas.add(act);
         }
 
         int siguienteOrden = cursoActividades.findMaxOrdenByCursoId(curso.getId()).map(max -> max + 1).orElse(0);
         List<CursoActividad> creadas = new ArrayList<>(ordenadas.size());
+        List<Actividad> resultantes = new ArrayList<>(ordenadas.size());
         for (Actividad act : ordenadas) {
-            // D18: si la actividad era exclusiva de otro curso, pasa a ser compartida (curso_id = NULL)
-            // para evitar que una purga futura del curso original elimine una actividad compartida.
-            if (act.getCursoId() != null && !act.getCursoId().equals(curso.getId())) {
-                act.desasociarExclusividadCurso(actor);
-                actividades.saveAndFlush(act);
+            Actividad destino;
+            if (crearCopia) {
+                destino = clonarActividadParaCurso(actor, curso, act, guardarCopiaEnBiblioteca, UUID.randomUUID());
+            } else {
+                // D18: si la actividad era exclusiva de otro curso, pasa a ser compartida (curso_id = NULL)
+                // para evitar que una purga futura del curso original elimine una actividad compartida.
+                if (act.getCursoId() != null && !act.getCursoId().equals(curso.getId())) {
+                    act.desasociarExclusividadCurso(actor);
+                    actividades.saveAndFlush(act);
+                }
+                if (curso.usaPracticasPorModelo() && act.getPreguntasObjetivo() == null) {
+                    act.configurarPreguntasObjetivo(Math.max(1, Math.min(20, act.getPreguntas().size())));
+                    actividades.saveAndFlush(act);
+                }
+                destino = act;
             }
-            CursoActividad ca = new CursoActividad(curso, act, siguienteOrden++, actor);
+            String origenIncorporacion = crearCopia
+                    ? CursoActividad.ORIGEN_COPIA
+                    : CursoActividad.ORIGEN_VINCULADA;
+            CursoActividad ca = new CursoActividad(curso, destino, siguienteOrden++, actor, origenIncorporacion);
             creadas.add(guardarVinculo(ca));
+            resultantes.add(destino);
         }
 
-        ContextoSalida ctx = cargarContexto(ordenadas);
+        ContextoSalida ctx = cargarContexto(resultantes);
         List<PracticaCursoOut> respuesta = new ArrayList<>(creadas.size());
         for (CursoActividad ca : creadas) {
             respuesta.add(salida(actor, cursoId, ca, ca.getActividad(), ctx, false));
@@ -364,16 +447,54 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
     @Override
     @Transactional
     public void retirarDelCurso(UUID actor, UUID cursoId, UUID actividadId) {
+        retirarDelCurso(actor, cursoId, actividadId, false, null);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void retirarDelCurso(UUID actor, UUID cursoId, UUID actividadId, boolean guardarEnBiblioteca) {
+        retirarDelCurso(actor, cursoId, actividadId, guardarEnBiblioteca, null);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void retirarDelCurso(UUID actor, UUID cursoId, UUID actividadId, boolean guardarEnBiblioteca,
+            String nuevoTitulo) {
         docenteVigente(actor);
-        cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionPracticas(curso);
+        if (curso.usaPracticasPorModelo() && Curso.PUBLICADO.equals(curso.getEstado())) {
+            throw error(HttpStatus.CONFLICT, "Pasa el curso a borrador antes de retirar una práctica.");
+        }
+        boolean tieneHistorial = intentos.existsByActividadId(actividadId)
+                || intentosPractica.countRespuestasPorActividad(actividadId) > 0;
+        if (curso.usaPracticasPorModelo() && tieneHistorial) {
+            throw error(HttpStatus.CONFLICT, "La práctica conserva intentos y no puede retirarse de este curso.");
+        }
         CursoActividad vinculo = vinculoActivo(cursoId, actividadId);
         Actividad actividad = vinculo.getActividad();
         if (!actividad.getDocenteId().equals(actor)) {
             throw error(HttpStatus.FORBIDDEN, "No tienes permiso sobre esta práctica.");
         }
+        if (guardarEnBiblioteca && !actividad.isDisponibleBiblioteca()) {
+            String tituloFinal = resolverTituloParaBiblioteca(actividad, nuevoTitulo, tieneHistorial);
+            verificarTituloDisponibleEnBiblioteca(actor, tituloFinal, actividad.getId());
+            actividad.guardarEnBiblioteca(actor, tituloFinal);
+            guardarActividad(actividad);
+        }
         cursoActividades.delete(vinculo);
         cursoActividades.flush();
-        // Al retirar sin eliminar, si era exclusiva de este curso se desvincula su curso_id para conservarla (D18).
+
+        if (!actividad.isDisponibleBiblioteca()) {
+            long cursosRestantes = cursoActividades.countTodosLosCursosPorActividad(actividadId);
+            if (cursosRestantes == 0 && !tieneHistorial) {
+                actividad.eliminar(actor);
+                guardarActividad(actividad);
+                return;
+            }
+        }
         if (cursoId.equals(actividad.getCursoId())) {
             actividad.desasociarExclusividadCurso(actor);
             actividades.saveAndFlush(actividad);
@@ -383,9 +504,134 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
     /** {@inheritDoc} */
     @Override
     @Transactional
-    public void eliminarExclusiva(UUID actor, UUID cursoId, UUID actividadId, long version) {
+    public PracticaCursoOut guardarEnBiblioteca(UUID actor, UUID cursoId, UUID actividadId) {
+        return guardarEnBiblioteca(actor, cursoId, actividadId, null);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public PracticaCursoOut guardarEnBiblioteca(UUID actor, UUID cursoId, UUID actividadId, String nuevoTitulo) {
         docenteVigente(actor);
         cursoPropioActivo(actor, cursoId);
+        CursoActividad vinculo = vinculoActivo(cursoId, actividadId);
+        Actividad actividad = vinculo.getActividad();
+        if (!actividad.getDocenteId().equals(actor)) {
+            throw error(HttpStatus.FORBIDDEN, "No tienes permiso sobre esta práctica.");
+        }
+        if (!actividad.isDisponibleBiblioteca()) {
+            boolean tieneHistorial = intentos.existsByActividadId(actividadId)
+                    || intentosPractica.countRespuestasPorActividad(actividadId) > 0;
+            String tituloFinal = resolverTituloParaBiblioteca(actividad, nuevoTitulo, tieneHistorial);
+            verificarTituloDisponibleEnBiblioteca(actor, tituloFinal, actividad.getId());
+            actividad.guardarEnBiblioteca(actor, tituloFinal);
+            guardarActividad(actividad);
+        }
+        ContextoSalida ctx = cargarContexto(List.of(actividad));
+        return salida(actor, cursoId, vinculo, actividad, ctx, false);
+    }
+
+    private String resolverTituloParaBiblioteca(Actividad actividad, String nuevoTitulo, boolean tieneHistorial) {
+        if (nuevoTitulo == null) {
+            return actividad.getTitulo().trim();
+        }
+        validarTextoSeguro(nuevoTitulo, "Ingresa un nombre válido para la actividad.");
+        String limpio = nuevoTitulo.trim();
+        if (limpio.length() > 200) {
+            throw error(HttpStatus.BAD_REQUEST, "El nombre puede tener hasta 200 caracteres.");
+        }
+        if (tieneHistorial && !limpio.equalsIgnoreCase(actividad.getTitulo().trim())) {
+            throw error(HttpStatus.CONFLICT,
+                    "Esta práctica conserva entregas registradas y no puede cambiar de nombre.");
+        }
+        return limpio;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public PracticaCursoOut crearCopiaPersonalizada(UUID actor, UUID cursoId, UUID actividadId,
+            boolean guardarEnBiblioteca) {
+        docenteVigente(actor);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionPracticas(curso);
+        if (curso.usaPracticasPorModelo() && Curso.PUBLICADO.equals(curso.getEstado())) {
+            throw error(HttpStatus.CONFLICT,
+                    "Pasa el curso a borrador antes de sustituir la práctica por una copia editable.");
+        }
+        CursoActividad vinculo = vinculoActivo(cursoId, actividadId);
+        Actividad origen = actividades.detalle(actividadId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Práctica no encontrada."));
+        if (!origen.getDocenteId().equals(actor)) {
+            throw error(HttpStatus.FORBIDDEN, "No tienes permiso sobre esta práctica.");
+        }
+        if (intentos.existsByCursoIdAndActividadId(cursoId, actividadId)
+                || intentosPractica.countRespuestasPorCursoYActividad(cursoId, actividadId) > 0) {
+            throw error(HttpStatus.CONFLICT,
+                    "Esta práctica ya tiene entregas registradas en este curso y no puede sustituirse.");
+        }
+
+        int ordenActual = vinculo.getOrden();
+        cursoActividades.delete(vinculo);
+        cursoActividades.flush();
+        if (cursoId.equals(origen.getCursoId())) {
+            origen.desasociarExclusividadCurso(actor);
+            actividades.saveAndFlush(origen);
+        }
+
+        Actividad copia = clonarActividadParaCurso(actor, curso, origen, guardarEnBiblioteca, origen.getId());
+        CursoActividad nuevoVinculo = guardarVinculo(
+                new CursoActividad(curso, copia, ordenActual, actor, CursoActividad.ORIGEN_COPIA));
+        ContextoSalida ctx = cargarContexto(List.of(copia));
+        return salida(actor, cursoId, nuevoVinculo, copia, ctx, true);
+    }
+
+    private Actividad clonarActividadParaCurso(UUID actor, Curso curso, Actividad origen,
+            boolean guardarEnBiblioteca, UUID idExcluidoEnCurso) {
+        String tituloCopia = origen.getTitulo() == null || origen.getTitulo().isBlank()
+                ? "Práctica del curso"
+                : origen.getTitulo().trim();
+        if (guardarEnBiblioteca) {
+            verificarTituloDisponibleEnBiblioteca(actor, tituloCopia, UUID.randomUUID());
+        }
+        if (actividades.existeEnCursoConTitulo(curso.getId(), tituloCopia, idExcluidoEnCurso)) {
+            throw error(HttpStatus.CONFLICT,
+                    "Ya existe una práctica con el nombre «" + tituloCopia
+                            + "» en este curso. Cambia el nombre de la existente antes de crear otra copia.");
+        }
+        Integer objetivoCopia = origen.getPreguntasObjetivo();
+        if (curso.usaPracticasPorModelo() && objetivoCopia == null) {
+            objetivoCopia = Math.max(1, Math.min(20, origen.getPreguntas().size()));
+        }
+        Actividad copia = Actividad.crearCopiaParaCurso(
+                actor, curso.getId(), origen, tituloCopia, guardarEnBiblioteca, objetivoCopia);
+        List<Pregunta> preguntasClonadas = origen.getPreguntas().stream()
+                .sorted(Comparator.comparingInt(Pregunta::getOrden))
+                .map(p -> {
+                    Pregunta nueva = new Pregunta(
+                            p.getTipo(), p.getEnunciado(), p.getExplicacion(),
+                            p.getPuntos(), p.getOrden(), p.isSeleccionMultiple());
+                    p.getOpciones().stream()
+                            .sorted(Comparator.comparingInt(OpcionRespuesta::getOrden))
+                            .forEach(o -> nueva.agregar(new OpcionRespuesta(o.getTexto(), o.getOrden(), o.isCorrecta())));
+                    return nueva;
+                })
+                .toList();
+        copia.reemplazarPreguntas(preguntasClonadas);
+        return guardarActividad(copia);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public void eliminarExclusiva(UUID actor, UUID cursoId, UUID actividadId, long version) {
+        docenteVigente(actor);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionPracticas(curso);
+        if (curso.usaPracticasPorModelo()) {
+            throw error(HttpStatus.CONFLICT,
+                    "Retira la práctica del curso y elimínala desde Actividades si ya no la necesitas.");
+        }
         CursoActividad vinculo = vinculoActivo(cursoId, actividadId);
         Actividad actividad = vinculo.getActividad();
         if (!actividad.getDocenteId().equals(actor)) {
@@ -404,6 +650,33 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         guardarActividad(actividad);
     }
 
+    private void validarCupoPracticaNueva(Curso curso) {
+        if (!curso.usaReglaEducativaNueva()) return;
+        cursos.bloquearPorId(curso.getId());
+        if (curso.usaPracticasPorModelo()) return;
+        if (cursoActividades.countActivasPorCurso(curso.getId()) > 0) {
+            throw error(HttpStatus.CONFLICT,
+                    "Este curso ya tiene una práctica. Puedes consultar o editar la existente.");
+        }
+    }
+
+    private void validarModeloDisponible(Curso curso, UUID modeloId, UUID actividadActual) {
+        if (!curso.usaPracticasPorModelo()) return;
+        if (modeloId == null) {
+            throw error(HttpStatus.BAD_REQUEST, "Selecciona un modelo anatómico del curso para esta práctica.");
+        }
+        boolean ocupado = cursoActividades.findActivasPorCurso(curso.getId()).stream()
+                .anyMatch(vinculo -> !vinculo.getActividad().getId().equals(actividadActual)
+                        && modeloId.equals(vinculo.getActividad().getModeloId()));
+        if (ocupado) {
+            throw error(HttpStatus.CONFLICT, "Este modelo anatómico ya tiene una práctica en el curso.");
+        }
+    }
+
+    private int objetivo(PracticaCursoIn entrada) {
+        return entrada.preguntasObjetivo() == null ? 20 : entrada.preguntasObjetivo();
+    }
+
     private void docenteVigente(UUID actor) {
         Usuario usuario = usuarios.findById(actor).filter(Usuario::estaActivo)
                 .orElseThrow(() -> error(HttpStatus.UNAUTHORIZED, "La sesión no está vigente."));
@@ -414,6 +687,18 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
 
     private Curso cursoPropioActivo(UUID actor, UUID cursoId) {
         Curso curso = cursos.findById(cursoId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Curso no encontrado."));
+        if (!curso.getDocenteId().equals(actor)) {
+            throw error(HttpStatus.FORBIDDEN, "No tienes permiso para acceder a este curso.");
+        }
+        if (Curso.ELIMINADO.equals(curso.getEstado())) {
+            throw error(HttpStatus.NOT_FOUND, "Curso no encontrado.");
+        }
+        return curso;
+    }
+
+    private Curso cursoPropioActivoBloqueado(UUID actor, UUID cursoId) {
+        Curso curso = cursos.bloquearPorId(cursoId)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Curso no encontrado."));
         if (!curso.getDocenteId().equals(actor)) {
             throw error(HttpStatus.FORBIDDEN, "No tienes permiso para acceder a este curso.");
@@ -483,10 +768,15 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return lista;
     }
 
-    private void validarEntrada(PracticaCursoIn entrada, List<PreguntaMotorIn> preguntasMotor) {
+    private void validarEntrada(Curso curso, PracticaCursoIn entrada, List<PreguntaMotorIn> preguntasMotor) {
         validarTextoSeguro(entrada.titulo(), "Ingresa un nombre válido para la práctica.");
         validarTextoSeguro(entrada.descripcion(), "Ingresa una descripción válida para la práctica.");
-        motorPreguntas.validarListaPreguntas(preguntasMotor, 1, 20);
+        if (curso.usaPracticasPorModelo() && preguntasMotor.size() > objetivo(entrada)) {
+            throw error(HttpStatus.BAD_REQUEST, "La práctica supera su cantidad objetivo de preguntas.");
+        }
+        if (!preguntasMotor.isEmpty() || !curso.usaPracticasPorModelo()) {
+            motorPreguntas.validarListaPreguntas(preguntasMotor, 1, 20);
+        }
     }
 
     private record AnatomiaResuelta(UUID unidadId, UUID modeloId, Set<EstructuraAnatomica> estructuras) {}
@@ -560,10 +850,10 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         }
     }
 
-    private void verificarDuplicadoTitulo(UUID actor, String titulo, UUID idExcluido) {
-        if (actividades.existsByDocenteIdAndTituloIgnoreCaseAndEstadoNotAndIdNot(
-                actor, titulo.trim(), Actividad.ESTADO_ELIMINADA, idExcluido)) {
-            throw error(HttpStatus.CONFLICT, "Ya tienes una actividad activa con ese título.");
+    private void verificarTituloDisponibleEnBiblioteca(UUID actor, String titulo, UUID idExcluido) {
+        String limpio = titulo == null ? "" : titulo.trim();
+        if (actividades.existeEnBibliotecaConTitulo(actor, limpio, idExcluido)) {
+            throw error(HttpStatus.CONFLICT, "Ya existe una actividad con este nombre. Elige otro.");
         }
     }
 
@@ -634,6 +924,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         }
 
         Set<UUID> conIntentos = new HashSet<>(intentos.findActividadIdsConIntentos(actividadIds));
+        conIntentos.addAll(intentosPractica.findActividadIdsConRespuestas(actividadIds));
         return new ContextoSalida(modelosMap, conteoPreguntas, conteoCursos, conIntentos);
     }
 
@@ -648,11 +939,13 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
                 ? a.getPreguntas().size()
                 : ctx.preguntasPorActividad().getOrDefault(a.getId(), 0);
         long cursosVinculados = ctx.cursosPorActividad().getOrDefault(a.getId(), 1L);
-        boolean exclusiva = esExclusivaDelCurso(cursoId, a, cursosVinculados);
-        boolean compartida = !exclusiva;
+        boolean disponibleBiblioteca = a.isDisponibleBiblioteca();
+        boolean esVinculada = vinculo.esVinculada();
+        boolean compartida = cursosVinculados > 1;
+        boolean exclusiva = !esVinculada && (esExclusivaDelCurso(cursoId, a, cursosVinculados) || (!disponibleBiblioteca && !compartida));
         boolean tieneIntentos = ctx.actividadesConIntentos().contains(a.getId());
         boolean esPropietario = a.getDocenteId().equals(actor);
-        boolean puedeEditar = esPropietario && Actividad.ESTADO_BORRADOR.equals(a.getEstado()) && !tieneIntentos;
+        boolean puedeEditar = esPropietario && !esVinculada && !tieneIntentos && !compartida;
         boolean puedeEliminar = esPropietario && exclusiva && !compartida;
 
         List<PracticaCursoOut.PreguntaOut> preguntasOut = incluirPreguntas
@@ -689,6 +982,9 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
                 modeloInfo != null ? modeloInfo.slug() : null,
                 estructurasOut,
                 cantidadPreguntas,
+                a.getPreguntasObjetivo(),
+                vinculo.getOrigenIncorporacion(),
+                disponibleBiblioteca,
                 exclusiva,
                 compartida,
                 (int) cursosVinculados,
@@ -702,9 +998,11 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
     }
 
     private ActividadDisponibleOut salidaDisponible(Actividad a, Map<UUID, Set<UUID>> anatomiaCurso,
-            ContextoSalida ctx) {
+            Set<UUID> ocupados, boolean reglaPorModelo, ContextoSalida ctx) {
         ModeloInfo modeloInfo = a.getModeloId() != null ? ctx.modelosPorId().get(a.getModeloId()) : null;
         String motivo = evaluarIncompatibilidad(a, anatomiaCurso);
+        if (reglaPorModelo && a.getModeloId() == null) motivo = "La práctica necesita un modelo anatómico del curso.";
+        if (reglaPorModelo && ocupados.contains(a.getModeloId())) motivo = "Este modelo ya tiene una práctica en el curso.";
         return new ActividadDisponibleOut(
                 a.getId(),
                 a.getTitulo(),
@@ -716,6 +1014,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
                 modeloInfo != null ? modeloInfo.nombre() : null,
                 modeloInfo != null ? modeloInfo.slug() : null,
                 ctx.preguntasPorActividad().getOrDefault(a.getId(), 0),
+                a.getPreguntasObjetivo(),
                 a.getEstructuras().size(),
                 ctx.cursosPorActividad().getOrDefault(a.getId(), 0L).intValue(),
                 motivo == null,

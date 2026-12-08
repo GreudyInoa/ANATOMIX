@@ -51,6 +51,18 @@ public class InscripcionCurso {
     @Column(name = "actualizado_por", nullable = false)
     private UUID actualizadoPor;
 
+    @Column(name = "fecha_limite_individual")
+    private Instant fechaLimiteIndividual;
+
+    @Column(name = "ampliacion_actualizada_en")
+    private Instant ampliacionActualizadaEn;
+
+    @Column(name = "ampliacion_actualizada_por")
+    private UUID ampliacionActualizadaPor;
+
+    @Column(name = "ampliacion_comentario", length = 500)
+    private String ampliacionComentario;
+
     @Version
     private long version;
 
@@ -80,6 +92,10 @@ public class InscripcionCurso {
     public UUID getCreadoPor() { return creadoPor; }
     public Instant getActualizadoEn() { return actualizadoEn; }
     public UUID getActualizadoPor() { return actualizadoPor; }
+    public Instant getFechaLimiteIndividual() { return fechaLimiteIndividual; }
+    public Instant getAmpliacionActualizadaEn() { return ampliacionActualizadaEn; }
+    public UUID getAmpliacionActualizadaPor() { return ampliacionActualizadaPor; }
+    public String getAmpliacionComentario() { return ampliacionComentario; }
     public long getVersion() { return version; }
 
     public boolean estaActiva() { return ACTIVA.equals(estado); }
@@ -100,6 +116,15 @@ public class InscripcionCurso {
     public void reactivarPorDocente(UUID actor) {
         this.estado = ACTIVA;
         this.actualizadoEn = Instant.now();
+        this.actualizadoPor = actor;
+    }
+
+    public void concederAmpliacion(UUID actor, Instant nuevaFechaLimite, String comentario, Instant ahora) {
+        this.fechaLimiteIndividual = nuevaFechaLimite;
+        this.ampliacionActualizadaEn = ahora;
+        this.ampliacionActualizadaPor = actor;
+        this.ampliacionComentario = comentario != null && !comentario.isBlank() ? comentario.trim() : null;
+        this.actualizadoEn = ahora;
         this.actualizadoPor = actor;
     }
 }

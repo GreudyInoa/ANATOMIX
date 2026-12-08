@@ -147,6 +147,27 @@ public class ActividadController {
     }
 
     /**
+     * Consulta los cursos asociados a una actividad propia, incluidos los cursos en papelera.
+     *
+     * @param actor docente autenticado propietario de la actividad.
+     * @param id identificador de la actividad.
+     * @return cursos consultables y cantidad total de vínculos.
+     */
+    @Operation(summary = "Consultar los cursos asociados a una actividad propia",
+            description = "Devuelve los cursos que el docente puede consultar y que usan la actividad, incluidos los de papelera.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cursos asociados"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE o actividad ajena"),
+            @ApiResponse(responseCode = "404", description = "Actividad no encontrada")
+    })
+    @GetMapping("/api/docente/actividades/{id}/cursos-asociados")
+    public ActividadCursosAsociadosOut cursosAsociados(Principal actor,
+            @Parameter(description = "UUID de la actividad") @PathVariable UUID id) {
+        return servicio.cursosAsociados(id(actor), id);
+    }
+
+    /**
      * Elimina lógicamente una actividad propia que no posea cursos activos vinculados.
      *
      * @param actor docente autenticado propietario de la actividad.

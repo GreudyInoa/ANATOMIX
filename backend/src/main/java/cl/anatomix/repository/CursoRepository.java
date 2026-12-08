@@ -15,10 +15,17 @@ import org.springframework.data.repository.query.Param;
 
 public interface CursoRepository extends JpaRepository<Curso, UUID> {
     @Query("select c from Curso c where c.docenteId = :actor and c.estado <> 'ELIMINADO' "
-            + "and (:estado = '' or c.estado = :estado) "
+            + "and (:estado = '' "
+            + "or (:estado = 'BORRADOR' and c.estado = 'BORRADOR') "
+            + "or (:estado = 'PUBLICADO' and c.estado = 'PUBLICADO' and (c.fechaFinGeneral is null or c.fechaFinGeneral > :ahora)) "
+            + "or (:estado = 'FINALIZADO' and c.estado = 'PUBLICADO' and c.fechaFinGeneral is not null and c.fechaFinGeneral <= :ahora)) "
             + "and (lower(c.nombre) like lower(concat('%', :q, '%')) or lower(c.descripcion) like lower(concat('%', :q, '%')))")
     Page<Curso> buscarActivos(@Param("actor") UUID actor, @Param("q") String q,
-            @Param("estado") String estado, Pageable pageable);
+            @Param("estado") String estado, @Param("ahora") Instant ahora, Pageable pageable);
+
+    default Page<Curso> buscarActivos(UUID actor, String q, String estado, Pageable pageable) {
+        return buscarActivos(actor, q, estado, Instant.now(), pageable);
+    }
 
     @Query("select c from Curso c where c.docenteId = :actor and c.estado = 'ELIMINADO' "
             + "and (lower(c.nombre) like lower(concat('%', :q, '%')) or lower(c.descripcion) like lower(concat('%', :q, '%')))")

@@ -11,4 +11,6 @@ public record InscripcionEstudianteFila(
         String docenteNombre,
         Integer duracionSemanas,
         String estadoInscripcion,
-        Instant inscritoEn) {}
+        Instant inscritoEn,
+        Instant fechaFinGeneral,
+        Instant fechaLimiteIndividual) {}

@@ -6,6 +6,7 @@ import cl.anatomix.repository.ActividadRepository;
 import cl.anatomix.repository.CursoActividadRepository;
 import cl.anatomix.repository.EstructuraAnatomicaRepository;
 import cl.anatomix.repository.IntentoActividadRepository;
+import cl.anatomix.repository.IntentoPracticaCursoRepository;
 import cl.anatomix.repository.ModeloAnatomicoRepository;
 import cl.anatomix.repository.UnidadAnatomicaRepository;
 import cl.anatomix.repository.UsuarioRepository;
@@ -44,6 +45,7 @@ public class ActividadServiceImpl implements ActividadService {
     private final ActividadRepository actividades;
     private final IntentoActividadRepository intentos;
     private final CursoActividadRepository cursoActividades;
+    private final IntentoPracticaCursoRepository intentosPractica;
     private final UsuarioRepository usuarios;
     private final ModeloAnatomicoRepository modelos;
     private final UnidadAnatomicaRepository unidades;
@@ -54,6 +56,7 @@ public class ActividadServiceImpl implements ActividadService {
             ActividadRepository actividades,
             IntentoActividadRepository intentos,
             CursoActividadRepository cursoActividades,
+            IntentoPracticaCursoRepository intentosPractica,
             UsuarioRepository usuarios,
             ModeloAnatomicoRepository modelos,
             UnidadAnatomicaRepository unidades,
@@ -62,6 +65,7 @@ public class ActividadServiceImpl implements ActividadService {
         this.actividades = actividades;
         this.intentos = intentos;
         this.cursoActividades = cursoActividades;
+        this.intentosPractica = intentosPractica;
         this.usuarios = usuarios;
         this.modelos = modelos;
         this.unidades = unidades;
@@ -133,18 +137,24 @@ public class ActividadServiceImpl implements ActividadService {
         docenteVigente(actor);
         Actividad actividad = propia(actor, id);
         version(actividad, entrada.version());
-        if (!Actividad.ESTADO_BORRADOR.equals(actividad.getEstado())) {
-            throw error(HttpStatus.CONFLICT, "Retira la publicación antes de editar.");
-        }
-        if (intentos.existsByActividadId(id)) {
+        if (intentos.existsByActividadId(id) || intentosPractica.countRespuestasPorActividad(id) > 0) {
             throw error(HttpStatus.CONFLICT,
                     "La actividad tiene entregas registradas; crea una nueva actividad para conservar el historial.");
+        }
+        if (cursoActividades.countCursosPublicadosPorActividad(id) > 0
+                || cursoActividades.countCursosActivosPorActividad(id) > 0) {
+            throw error(HttpStatus.CONFLICT,
+                    "Esta actividad está vinculada a cursos y no puede editarse desde Mi biblioteca.");
         }
         validarTextoSeguro(entrada.titulo(), "Ingresa un título válido.");
         validarTextoSeguro(entrada.descripcion(), "Ingresa una descripción válida.");
         List<PreguntaMotorIn> preguntasMotor = convertirPreguntasMotor(entrada);
         if (!preguntasMotor.isEmpty()) {
             motorPreguntas.validarListaPreguntas(preguntasMotor, 1, 20);
+        }
+        if (actividad.getPreguntasObjetivo() != null && preguntasMotor.size() > actividad.getPreguntasObjetivo()) {
+            throw error(HttpStatus.BAD_REQUEST, "La actividad admite hasta " + actividad.getPreguntasObjetivo()
+                    + " preguntas según su cantidad objetivo.");
         }
         String tipoPractica = motorPreguntas.derivarTipoPractica(preguntasMotor,
                 limpiarTipoOpcional(entrada.tipoPractica()));
@@ -163,13 +173,34 @@ public class ActividadServiceImpl implements ActividadService {
 
     /** {@inheritDoc} */
     @Override
+    public ActividadCursosAsociadosOut cursosAsociados(UUID actor, UUID id) {
+        docenteVigente(actor);
+        propia(actor, id);
+        List<Curso> visibles = cursoActividades.cursosPropiosPorActividad(id, actor);
+        int total = (int) cursoActividades.countTodosLosCursosPorActividad(id);
+        boolean conResultados = intentos.existsByActividadId(id) || intentosPractica.countRespuestasPorActividad(id) > 0;
+        return new ActividadCursosAsociadosOut(total, Math.max(0, total - visibles.size()), conResultados,
+                visibles.stream()
+                        .map(c -> new ActividadCursosAsociadosOut.CursoAsociado(c.getId(), c.getNombre(), c.getEstado()))
+                        .toList());
+    }
+
+    /** {@inheritDoc} */
+    @Override
     @Transactional
     public void eliminar(UUID actor, UUID id) {
         docenteVigente(actor);
         Actividad actividad = propia(actor, id);
-        if (cursoActividades.countCursosActivosPorActividad(id) > 0) {
+        long cursosVinculados = cursoActividades.countTodosLosCursosPorActividad(id);
+        if (cursosVinculados > 0) {
             throw error(HttpStatus.CONFLICT,
-                    "Esta actividad está vinculada a uno o más cursos activos. Retírala de esos cursos antes de eliminarla.");
+                    "No se puede eliminar «" + actividad.getTitulo() + "»: está asociada a " + cursosVinculados
+                            + (cursosVinculados == 1 ? " curso" : " cursos")
+                            + ". Retírala primero de los cursos asociados.");
+        }
+        if (intentos.existsByActividadId(id) || intentosPractica.countRespuestasPorActividad(id) > 0) {
+            throw error(HttpStatus.CONFLICT,
+                    "No se puede eliminar «" + actividad.getTitulo() + "» porque conserva intentos o resultados académicos.");
         }
         actividad.eliminar(actor);
         guardar(actividad);
@@ -239,7 +270,7 @@ public class ActividadServiceImpl implements ActividadService {
 
         List<RespuestaEvaluacionIn> respuestasMotor = convertirRespuestasDirectas(entrada);
         MotorPreguntasService.ResultadoCorreccion correccion = motorPreguntas.corregirRespuestas(
-                actividad, respuestasMotor, true);
+                actividad, respuestasMotor, true, 2);
 
         Boolean aprobado = calcularAprobacion(actividad, correccion.puntajeObtenido(), correccion.puntajeMaximo());
         IntentoActividad intento = IntentoActividad.iniciar(
@@ -339,15 +370,20 @@ public class ActividadServiceImpl implements ActividadService {
     }
 
     private void duplicado(UUID actor, String titulo, UUID id) {
-        if (actividades.existsByDocenteIdAndTituloIgnoreCaseAndEstadoNotAndIdNot(
-                actor, titulo, Actividad.ESTADO_ELIMINADA, id)) {
-            throw error(HttpStatus.CONFLICT, "Ya tienes una actividad activa con ese título.");
+        if (actividades.existeEnBibliotecaConTitulo(actor, titulo, id)) {
+            throw error(HttpStatus.CONFLICT, "Ya existe una actividad con este nombre. Elige otro.");
         }
     }
 
     private void validarCompleta(Actividad actividad) {
         if (actividad.getPreguntas().isEmpty()) {
             throw error(HttpStatus.CONFLICT, "Agrega al menos una pregunta antes de publicar la actividad.");
+        }
+        Integer objetivo = actividad.getPreguntasObjetivo();
+        if (objetivo != null && actividad.getPreguntas().size() != objetivo) {
+            throw error(HttpStatus.CONFLICT,
+                    "La actividad tiene " + actividad.getPreguntas().size() + " de " + objetivo
+                            + " preguntas configuradas; complétala antes de publicarla.");
         }
     }
 
@@ -465,11 +501,14 @@ public class ActividadServiceImpl implements ActividadService {
             Map<UUID, ModeloInfo> modelosPorId,
             Map<UUID, Integer> preguntasPorActividad,
             Map<UUID, Long> cursosPorActividad,
-            Set<UUID> actividadesConIntentos) {}
+            Map<UUID, Long> cursosPublicadosPorActividad,
+            Map<UUID, Long> cursosTotalesPorActividad,
+            Set<UUID> actividadesConIntentos,
+            Set<UUID> actividadesConResultadosPractica) {}
 
     private ContextoSalida cargarContexto(Collection<Actividad> lista) {
         if (lista.isEmpty()) {
-            return new ContextoSalida(Map.of(), Map.of(), Map.of(), Set.of());
+            return new ContextoSalida(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Set.of(), Set.of());
         }
         Set<UUID> actividadIds = lista.stream().map(Actividad::getId).collect(Collectors.toSet());
         Set<UUID> modeloIds = lista.stream().map(Actividad::getModeloId).filter(Objects::nonNull)
@@ -501,8 +540,20 @@ public class ActividadServiceImpl implements ActividadService {
             conteoCursos.put((UUID) fila[0], ((Number) fila[1]).longValue());
         }
 
+        Map<UUID, Long> conteoCursosPublicados = new HashMap<>();
+        for (Object[] fila : cursoActividades.contarCursosPublicadosPorActividades(actividadIds)) {
+            conteoCursosPublicados.put((UUID) fila[0], ((Number) fila[1]).longValue());
+        }
+
+        Map<UUID, Long> conteoCursosTotales = new HashMap<>();
+        for (Object[] fila : cursoActividades.contarTodosLosCursosPorActividades(actividadIds)) {
+            conteoCursosTotales.put((UUID) fila[0], ((Number) fila[1]).longValue());
+        }
+
         Set<UUID> conIntentos = new HashSet<>(intentos.findActividadIdsConIntentos(actividadIds));
-        return new ContextoSalida(modelosMap, conteoPreguntas, conteoCursos, conIntentos);
+        Set<UUID> conResultadosPractica = new HashSet<>(intentosPractica.findActividadIdsConRespuestas(actividadIds));
+        return new ContextoSalida(modelosMap, conteoPreguntas, conteoCursos, conteoCursosPublicados,
+                conteoCursosTotales, conIntentos, conResultadosPractica);
     }
 
     private ActividadOut salida(Actividad actividad, ContextoSalida ctx, boolean detalle, boolean docente) {
@@ -519,11 +570,15 @@ public class ActividadServiceImpl implements ActividadService {
                 ? actividad.getPreguntas().size()
                 : ctx.preguntasPorActividad().getOrDefault(actividad.getId(), 0);
         int cursosVinculados = ctx.cursosPorActividad().getOrDefault(actividad.getId(), 0L).intValue();
-        boolean tieneIntentos = ctx.actividadesConIntentos().contains(actividad.getId());
+        long cursosPublicados = ctx.cursosPublicadosPorActividad().getOrDefault(actividad.getId(), 0L);
+        boolean tieneIntentos = ctx.actividadesConIntentos().contains(actividad.getId())
+                || ctx.actividadesConResultadosPractica().contains(actividad.getId());
         boolean puedeEditar = docente
-                && Actividad.ESTADO_BORRADOR.equals(actividad.getEstado())
+                && !tieneIntentos
+                && cursosVinculados == 0
+                && cursosPublicados == 0;
+        boolean puedeEliminar = docente && ctx.cursosTotalesPorActividad().getOrDefault(actividad.getId(), 0L) == 0
                 && !tieneIntentos;
-        boolean puedeEliminar = docente && cursosVinculados == 0;
 
         List<ActividadOut.PreguntaOut> preguntasOut = detalle
                 ? actividad.getPreguntas().stream()

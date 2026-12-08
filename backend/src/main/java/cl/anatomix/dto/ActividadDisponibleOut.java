@@ -33,6 +33,7 @@ public record ActividadDisponibleOut(
         String modeloNombre,
         String modeloSlug,
         int cantidadPreguntas,
+        Integer preguntasObjetivo,
         int cantidadEstructuras,
         int cantidadCursosVinculados,
         boolean compatibleConCurso,

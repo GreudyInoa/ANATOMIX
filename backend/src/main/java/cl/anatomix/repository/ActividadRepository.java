@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
     @Query("select a from Actividad a where a.docenteId = :actor and a.estado <> 'ELIMINADA' "
             + "and a.modo <> 'EXAMEN_CURSO' "
+            + "and a.disponibleBiblioteca = true "
             + "and (:estado = '' or a.estado = :estado) "
             + "and (:tipo = '' or a.tipoPractica = :tipo) "
             + "and lower(a.titulo) like lower(concat('%', :q, '%'))")
@@ -23,6 +24,7 @@ public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
 
     @Query("select a from Actividad a where a.docenteId = :actor and a.estado <> 'ELIMINADA' "
             + "and a.modo <> 'EXAMEN_CURSO' "
+            + "and a.disponibleBiblioteca = true "
             + "and (:estado = '' or a.estado = :estado) "
             + "and (:tipo = '' or a.tipoPractica = :tipo) "
             + "and a.modeloId = :modeloId "
@@ -47,8 +49,32 @@ public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
     boolean existsByDocenteIdAndTituloIgnoreCaseAndEstadoNotAndIdNot(UUID docenteId, String titulo,
             String estado, UUID id);
 
+    @Query("""
+            select count(a) > 0 from Actividad a
+            where a.docenteId = :docenteId
+              and a.disponibleBiblioteca = true
+              and a.modo <> 'EXAMEN_CURSO'
+              and a.estado <> 'ELIMINADA'
+              and lower(trim(a.titulo)) = lower(trim(:titulo))
+              and a.id <> :idExcluido
+            """)
+    boolean existeEnBibliotecaConTitulo(@Param("docenteId") UUID docenteId,
+            @Param("titulo") String titulo, @Param("idExcluido") UUID idExcluido);
+
+    @Query("""
+            select count(a) > 0 from Actividad a
+            where a.cursoId = :cursoId
+              and a.modo <> 'EXAMEN_CURSO'
+              and a.estado <> 'ELIMINADA'
+              and lower(trim(a.titulo)) = lower(trim(:titulo))
+              and a.id <> :idExcluido
+            """)
+    boolean existeEnCursoConTitulo(@Param("cursoId") UUID cursoId,
+            @Param("titulo") String titulo, @Param("idExcluido") UUID idExcluido);
+
     @Query("select a from Actividad a where a.docenteId = :actor and a.estado <> 'ELIMINADA' "
             + "and a.modo <> 'EXAMEN_CURSO' "
+            + "and a.disponibleBiblioteca = true "
             + "and not exists (select 1 from CursoActividad ca where ca.curso.id = :cursoId and ca.actividad.id = a.id) "
             + "and (:tipo = '' or a.tipoPractica = :tipo) "
             + "and (lower(a.titulo) like lower(concat('%', :q, '%')) "
@@ -58,6 +84,7 @@ public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
 
     @Query("select a from Actividad a where a.docenteId = :actor and a.estado <> 'ELIMINADA' "
             + "and a.modo <> 'EXAMEN_CURSO' "
+            + "and a.disponibleBiblioteca = true "
             + "and not exists (select 1 from CursoActividad ca where ca.curso.id = :cursoId and ca.actividad.id = a.id) "
             + "and (:tipo = '' or a.tipoPractica = :tipo) "
             + "and a.modeloId = :modeloId "

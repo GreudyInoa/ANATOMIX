@@ -1,6 +1,8 @@
 package cl.anatomix.config;
 
+import java.time.Clock;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
@@ -17,6 +19,12 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
                 type = FilterType.REGEX,
                 pattern = "cl\\.anatomix\\.repository\\.mongo\\..*"))
 class ConfiguracionPersistencia {
+
+    @Bean
+    @ConditionalOnMissingBean
+    Clock relojSistema() {
+        return Clock.systemUTC();
+    }
 
     /** Detecta configuración incompleta antes de iniciar Flyway o abrir conexiones. */
     @Bean

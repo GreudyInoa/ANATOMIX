@@ -69,11 +69,12 @@ public class EstudianteDocenteController {
             @Parameter(description = "Búsqueda por nombre o correo del estudiante") @RequestParam(required = false) String q,
             @Parameter(description = "Filtro por UUID de curso propio") @RequestParam(required = false) UUID cursoId,
             @Parameter(description = "Filtro por estado de inscripción (ACTIVA, CANCELADA)") @RequestParam(required = false) String estado,
+            @Parameter(description = "Orden: nombre_asc, nombre_desc, recientes, fecha_limite") @RequestParam(required = false) String orden,
             @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
             @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(servicio.listar(id(actor), q, cursoId, estado, PageRequest.of(page, size)));
+                .body(servicio.listar(id(actor), q, cursoId, estado, orden, PageRequest.of(page, size)));
     }
 
     /**

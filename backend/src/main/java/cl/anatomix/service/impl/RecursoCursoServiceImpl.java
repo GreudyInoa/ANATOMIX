@@ -66,6 +66,7 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
     private final EstructuraAnatomicaRepository estructuras;
     private final AlmacenamientoMaterialesService almacenamiento;
     private final MaterialesCursoProperties propiedades;
+    private final PoliticaProteccionAcademicaCurso politicaProteccion;
 
     public RecursoCursoServiceImpl(
             RecursoCursoRepository recursos,
@@ -75,7 +76,8 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
             UnidadAnatomicaRepository unidades,
             EstructuraAnatomicaRepository estructuras,
             AlmacenamientoMaterialesService almacenamiento,
-            MaterialesCursoProperties propiedades) {
+            MaterialesCursoProperties propiedades,
+            PoliticaProteccionAcademicaCurso politicaProteccion) {
         this.recursos = recursos;
         this.cursos = cursos;
         this.usuarios = usuarios;
@@ -84,6 +86,7 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         this.estructuras = estructuras;
         this.almacenamiento = almacenamiento;
         this.propiedades = propiedades;
+        this.politicaProteccion = politicaProteccion;
     }
 
     /** {@inheritDoc} */
@@ -140,7 +143,7 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
     public RecursoCursoOut editarVideo(UUID actor, UUID cursoId, UUID recursoId, VideoCursoIn entrada) {
         docenteVigente(actor);
         validarTextoSeguro(entrada.titulo(), entrada.descripcion());
-        Curso curso = cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
         RecursoCurso recurso = recursoActivoEnCurso(curso.getId(), recursoId);
         if (!recurso.esVideoYoutube()) {
             throw error(HttpStatus.CONFLICT, "El recurso seleccionado no es un video de YouTube.");
@@ -148,6 +151,13 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         verificarVersion(recurso, entrada.version());
         validarAnatomiaEnCurso(curso, entrada.modeloId(), entrada.estructuraId());
         ValidadorYoutube.ResultadoYoutube youtube = ValidadorYoutube.parsear(entrada.urlYoutube());
+        if (!Objects.equals(recurso.getYoutubeVideoId(), youtube.videoId())) {
+            politicaProteccion.validarEliminacionOSustitucionMaterial(curso, false);
+        }
+        if (!Objects.equals(recurso.getModeloId(), entrada.modeloId())
+                || !Objects.equals(recurso.getEstructuraId(), entrada.estructuraId())) {
+            politicaProteccion.validarCambioAsociacionMaterial(curso);
+        }
 
         String tituloLimpio = entrada.titulo().trim();
         verificarDuplicadoTitulo(curso.getId(), tituloLimpio, recurso.getId());
@@ -206,7 +216,7 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
             ArchivoCursoMetaIn datos, MultipartFile archivo) {
         docenteVigente(actor);
         validarTextoSeguro(datos.titulo(), datos.descripcion());
-        Curso curso = cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
         RecursoCurso recurso = recursoActivoEnCurso(curso.getId(), recursoId);
         if (!recurso.esArchivo()) {
             throw error(HttpStatus.CONFLICT, "El recurso seleccionado no es un archivo.");
@@ -218,6 +228,13 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         verificarDuplicadoTitulo(curso.getId(), tituloLimpio, recurso.getId());
 
         boolean reemplazaArchivo = archivo != null && !archivo.isEmpty();
+        if (reemplazaArchivo) {
+            politicaProteccion.validarEliminacionOSustitucionMaterial(curso, false);
+        }
+        if (!Objects.equals(recurso.getModeloId(), datos.modeloId())
+                || !Objects.equals(recurso.getEstructuraId(), datos.estructuraId())) {
+            politicaProteccion.validarCambioAsociacionMaterial(curso);
+        }
         String claveAnterior = recurso.getRutaPrivada();
         String claveNueva = null;
 
@@ -254,7 +271,8 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
     @Transactional
     public void eliminar(UUID actor, UUID cursoId, UUID recursoId, long version) {
         docenteVigente(actor);
-        Curso curso = cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarEliminacionOSustitucionMaterial(curso, true);
         RecursoCurso recurso = recursoActivoEnCurso(curso.getId(), recursoId);
         verificarVersion(recurso, version);
 
@@ -293,6 +311,18 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
 
     private Curso cursoPropioActivo(UUID actor, UUID cursoId) {
         Curso curso = cursos.findById(cursoId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Curso no encontrado."));
+        if (!curso.getDocenteId().equals(actor)) {
+            throw error(HttpStatus.FORBIDDEN, "No tienes permiso para acceder a este curso.");
+        }
+        if (Curso.ELIMINADO.equals(curso.getEstado())) {
+            throw error(HttpStatus.NOT_FOUND, "Curso no encontrado.");
+        }
+        return curso;
+    }
+
+    private Curso cursoPropioActivoBloqueado(UUID actor, UUID cursoId) {
+        Curso curso = cursos.bloquearPorId(cursoId)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Curso no encontrado."));
         if (!curso.getDocenteId().equals(actor)) {
             throw error(HttpStatus.FORBIDDEN, "No tienes permiso para acceder a este curso.");

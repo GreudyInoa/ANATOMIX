@@ -2,6 +2,8 @@ package cl.anatomix.controller;
 
 import cl.anatomix.dto.ActividadDisponibleOut;
 import cl.anatomix.dto.AsociarPracticasIn;
+import cl.anatomix.dto.CopiarPracticaIn;
+import cl.anatomix.dto.GuardarEnBibliotecaIn;
 import cl.anatomix.dto.OrdenPracticaIn;
 import cl.anatomix.dto.PageDto;
 import cl.anatomix.dto.PracticaCursoIn;
@@ -315,8 +317,50 @@ public class PracticaCursoController {
     public void retirar(
             Principal actor,
             @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
-            @Parameter(description = "UUID de la actividad práctica") @PathVariable UUID actividadId) {
-        servicio.retirarDelCurso(id(actor), cursoId, actividadId);
+            @Parameter(description = "UUID de la actividad práctica") @PathVariable UUID actividadId,
+            @Parameter(description = "Guardar en Mi biblioteca antes de retirar si es copia exclusiva")
+            @RequestParam(defaultValue = "false") boolean guardarEnBiblioteca,
+            @Parameter(description = "Nuevo nombre opcional al guardar en Mi biblioteca antes de retirar")
+            @RequestParam(required = false) String titulo) {
+        servicio.retirarDelCurso(id(actor), cursoId, actividadId, guardarEnBiblioteca, titulo);
+    }
+
+    @Operation(summary = "Guardar una práctica exclusiva del curso en Mi biblioteca sin duplicarla")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Práctica disponible en Mi biblioteca"),
+            @ApiResponse(responseCode = "400", description = "Nombre inválido"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE o recurso ajeno"),
+            @ApiResponse(responseCode = "404", description = "Curso o práctica no encontrados"),
+            @ApiResponse(responseCode = "409", description = "Ya existe una actividad con este nombre en Mi biblioteca")
+    })
+    @PatchMapping("/{actividadId}/biblioteca")
+    public PracticaCursoOut guardarEnBiblioteca(
+            Principal actor,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la actividad práctica") @PathVariable UUID actividadId,
+            @Valid @RequestBody(required = false) GuardarEnBibliotecaIn entrada) {
+        return servicio.guardarEnBiblioteca(id(actor), cursoId, actividadId,
+                entrada != null ? entrada.titulo() : null);
+    }
+
+    @Operation(summary = "Crear una copia editable independiente a partir de una práctica vinculada")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Copia editable creada y asociada al curso"),
+            @ApiResponse(responseCode = "401", description = "Sin sesión activa"),
+            @ApiResponse(responseCode = "403", description = "Sin autoridad DOCENTE o recurso ajeno"),
+            @ApiResponse(responseCode = "404", description = "Curso o práctica no encontrados"),
+            @ApiResponse(responseCode = "409", description = "El curso está publicado o la práctica conserva entregas en este curso")
+    })
+    @PostMapping("/{actividadId}/copiar")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PracticaCursoOut crearCopiaPersonalizada(
+            Principal actor,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID de la actividad práctica origen") @PathVariable UUID actividadId,
+            @RequestBody(required = false) CopiarPracticaIn entrada) {
+        return servicio.crearCopiaPersonalizada(id(actor), cursoId, actividadId,
+                entrada != null && entrada.conservarEnBiblioteca());
     }
 
     /**

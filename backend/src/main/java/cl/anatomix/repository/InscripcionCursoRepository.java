@@ -58,7 +58,8 @@ public interface InscripcionCursoRepository extends JpaRepository<InscripcionCur
             @Param("q") String q, Pageable pageable);
 
     @Query(value = "select new cl.anatomix.dto.InscripcionEstudianteFila("
-            + "i.id, c.id, c.nombre, c.descripcion, d.nombre, c.duracionSemanas, i.estado, i.inscritoEn) "
+            + "i.id, c.id, c.nombre, c.descripcion, d.nombre, c.duracionSemanas, i.estado, i.inscritoEn, "
+            + "c.fechaFinGeneral, i.fechaLimiteIndividual) "
             + "from InscripcionCurso i "
             + "join Curso c on c.id = i.cursoId "
             + "join Usuario d on d.id = c.docenteId "
@@ -92,16 +93,15 @@ public interface InscripcionCursoRepository extends JpaRepository<InscripcionCur
     List<Object[]> findParesCursoEstudianteActivosPorDocente(@Param("docenteId") UUID docenteId);
 
     @Query(value = "select new cl.anatomix.dto.InscripcionDocenteFila("
-            + "i.id, u.id, u.nombre, u.emailNormalizado, c.id, c.nombre, c.estado, "
-            + "i.estado, i.inscritoEn, i.actualizadoEn, i.version) "
+            + "i.id, u.id, u.nombre, u.emailNormalizado, c.id, c.nombre, c.estado, c.fechaFinGeneral, "
+            + "i.estado, i.inscritoEn, i.actualizadoEn, i.fechaLimiteIndividual, i.ampliacionComentario, i.version) "
             + "from InscripcionCurso i "
             + "join Usuario u on u.id = i.estudianteId "
             + "join Curso c on c.id = i.cursoId "
             + "where c.docenteId = :docenteId and c.estado <> 'ELIMINADO' "
             + "and (:estado = '' or i.estado = :estado) "
             + "and (:q = '' or lower(u.nombre) like lower(concat('%', :q, '%')) "
-            + "or lower(u.emailNormalizado) like lower(concat('%', :q, '%'))) "
-            + "order by i.inscritoEn desc, i.id asc",
+            + "or lower(u.emailNormalizado) like lower(concat('%', :q, '%')))",
             countQuery = "select count(i) from InscripcionCurso i "
             + "join Usuario u on u.id = i.estudianteId "
             + "join Curso c on c.id = i.cursoId "
@@ -113,16 +113,15 @@ public interface InscripcionCursoRepository extends JpaRepository<InscripcionCur
             @Param("q") String q, @Param("estado") String estado, Pageable pageable);
 
     @Query(value = "select new cl.anatomix.dto.InscripcionDocenteFila("
-            + "i.id, u.id, u.nombre, u.emailNormalizado, c.id, c.nombre, c.estado, "
-            + "i.estado, i.inscritoEn, i.actualizadoEn, i.version) "
+            + "i.id, u.id, u.nombre, u.emailNormalizado, c.id, c.nombre, c.estado, c.fechaFinGeneral, "
+            + "i.estado, i.inscritoEn, i.actualizadoEn, i.fechaLimiteIndividual, i.ampliacionComentario, i.version) "
             + "from InscripcionCurso i "
             + "join Usuario u on u.id = i.estudianteId "
             + "join Curso c on c.id = i.cursoId "
             + "where c.docenteId = :docenteId and c.estado <> 'ELIMINADO' and c.id = :cursoId "
             + "and (:estado = '' or i.estado = :estado) "
             + "and (:q = '' or lower(u.nombre) like lower(concat('%', :q, '%')) "
-            + "or lower(u.emailNormalizado) like lower(concat('%', :q, '%'))) "
-            + "order by i.inscritoEn desc, i.id asc",
+            + "or lower(u.emailNormalizado) like lower(concat('%', :q, '%')))",
             countQuery = "select count(i) from InscripcionCurso i "
             + "join Usuario u on u.id = i.estudianteId "
             + "join Curso c on c.id = i.cursoId "
@@ -134,8 +133,8 @@ public interface InscripcionCursoRepository extends JpaRepository<InscripcionCur
             @Param("cursoId") UUID cursoId, @Param("q") String q, @Param("estado") String estado, Pageable pageable);
 
     @Query("select new cl.anatomix.dto.InscripcionDocenteFila("
-            + "i.id, u.id, u.nombre, u.emailNormalizado, c.id, c.nombre, c.estado, "
-            + "i.estado, i.inscritoEn, i.actualizadoEn, i.version) "
+            + "i.id, u.id, u.nombre, u.emailNormalizado, c.id, c.nombre, c.estado, c.fechaFinGeneral, "
+            + "i.estado, i.inscritoEn, i.actualizadoEn, i.fechaLimiteIndividual, i.ampliacionComentario, i.version) "
             + "from InscripcionCurso i "
             + "join Usuario u on u.id = i.estudianteId "
             + "join Curso c on c.id = i.cursoId "

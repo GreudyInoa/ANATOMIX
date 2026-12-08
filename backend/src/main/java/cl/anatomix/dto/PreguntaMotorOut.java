@@ -25,6 +25,7 @@ public record PreguntaMotorOut(
         BigDecimal puntos,
         int orden,
         boolean seleccionMultiple,
+        int cantidadRespuestasCorrectas,
         List<OpcionOut> opciones) {
 
     public record OpcionOut(

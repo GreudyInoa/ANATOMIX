@@ -207,6 +207,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
                 p.getPuntos(),
                 p.getOrden(),
                 p.isSeleccionMultiple(),
+                (int) p.getOpciones().stream().filter(OpcionRespuesta::isCorrecta).count(),
                 opcionesOut);
     }
 
@@ -222,6 +223,12 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
     @Override
     public ResultadoCorreccion corregirRespuestas(Actividad actividad, List<RespuestaEvaluacionIn> respuestasIn,
             boolean exigirTodasRespondidas) {
+        return corregirRespuestas(actividad, respuestasIn, exigirTodasRespondidas, 1);
+    }
+
+    @Override
+    public ResultadoCorreccion corregirRespuestas(Actividad actividad, List<RespuestaEvaluacionIn> respuestasIn,
+            boolean exigirTodasRespondidas, int politicaPuntuacion) {
         if (respuestasIn == null) {
             throw error(HttpStatus.BAD_REQUEST, "Envía las respuestas de la evaluación.");
         }
@@ -245,7 +252,7 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
         for (Pregunta pregunta : ordenadas) {
             totalMaximo = totalMaximo.add(pregunta.getPuntos());
             List<UUID> elegidasIds = recibidas.getOrDefault(pregunta.getId(), List.of());
-            ResultadoPregunta evaluada = evaluarPregunta(pregunta, elegidasIds, exigirTodasRespondidas);
+            ResultadoPregunta evaluada = evaluarPregunta(pregunta, elegidasIds, exigirTodasRespondidas, politicaPuntuacion);
             totalObtenido = totalObtenido.add(evaluada.puntos());
             entidades.add(new RespuestaIntento(
                     pregunta, evaluada.seleccionadas(), evaluada.correcta(), evaluada.puntos()));
@@ -289,12 +296,22 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
             throw error(HttpStatus.BAD_REQUEST,
                     "Esta pregunta admite solo una respuesta.");
         }
+        long maximo = pregunta.getOpciones().stream().filter(OpcionRespuesta::isCorrecta).count();
+        if (esMultiple && seleccionadas.size() > maximo) {
+            throw error(HttpStatus.BAD_REQUEST, "Selecciona como máximo " + maximo + " respuestas.");
+        }
         return seleccionadas;
     }
 
     /** {@inheritDoc} */
     @Override
     public ResultadoPregunta evaluarPregunta(Pregunta pregunta, List<UUID> elegidasIds, boolean obligatoria) {
+        return evaluarPregunta(pregunta, elegidasIds, obligatoria, 1);
+    }
+
+    @Override
+    public ResultadoPregunta evaluarPregunta(Pregunta pregunta, List<UUID> elegidasIds, boolean obligatoria,
+            int politicaPuntuacion) {
         List<OpcionRespuesta> seleccionadas = validarOpcionesSeleccionadas(pregunta, elegidasIds, obligatoria);
         Set<UUID> marcadas = seleccionadas.stream()
                 .map(OpcionRespuesta::getId)
@@ -304,9 +321,13 @@ public class MotorPreguntasServiceImpl implements MotorPreguntasService {
                 .map(OpcionRespuesta::getId)
                 .collect(Collectors.toSet());
 
-        // Evaluación determinista exacta: sin puntuación parcial arbitraria.
         boolean correcta = !correctasIds.isEmpty() && marcadas.equals(correctasIds);
         BigDecimal puntosPregunta = correcta ? pregunta.getPuntos() : BigDecimal.ZERO;
+        if (!correcta && politicaPuntuacion >= 2 && pregunta.isSeleccionMultiple() && !correctasIds.isEmpty()) {
+            long aciertos = marcadas.stream().filter(correctasIds::contains).count();
+            puntosPregunta = pregunta.getPuntos().multiply(BigDecimal.valueOf(aciertos))
+                    .divide(BigDecimal.valueOf(correctasIds.size()), 2, java.math.RoundingMode.HALF_UP);
+        }
         return new ResultadoPregunta(seleccionadas, correcta, puntosPregunta);
     }
 

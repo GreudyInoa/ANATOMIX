@@ -19,7 +19,21 @@ public record CursoEstudianteOut(
         List<MaterialResumen> materiales,
         PracticaCursoResumen practicaCurso,
         List<PracticaResumen> practicas,
-        ExamenResumen examenFinal) {
+        ExamenResumen examenFinal,
+        PlazoEducativoOut plazoEducativo,
+        List<SolicitudAmpliacionOut> solicitudesAmpliacion) {
+
+    public record PlazoEducativoOut(
+            String estadoEducativo,
+            Instant primeraPublicacionEn,
+            Instant fechaLimiteGeneral,
+            Instant fechaLimiteIndividual,
+            Instant fechaLimiteEfectiva,
+            boolean tieneAmpliacionActiva,
+            boolean puedeIniciarEvaluaciones,
+            boolean puedeSolicitarAmpliacion,
+            boolean tieneSolicitudPendiente,
+            String comentarioAmpliacion) {}
 
     public record ProgresoResumen(
             int practicasTotal,

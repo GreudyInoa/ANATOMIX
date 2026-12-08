@@ -66,6 +66,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
     private final IntentoActividadRepository intentosHistoricos;
     private final UsuarioRepository usuarios;
     private final MotorPreguntasService motorPreguntas;
+    private final PoliticaPlazosCurso politicaPlazos;
 
     public PracticaUnificadaServiceImpl(
             CursoRepository cursos,
@@ -75,7 +76,8 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
             IntentoPracticaCursoRepository intentosPractica,
             IntentoActividadRepository intentosHistoricos,
             UsuarioRepository usuarios,
-            MotorPreguntasService motorPreguntas) {
+            MotorPreguntasService motorPreguntas,
+            PoliticaPlazosCurso politicaPlazos) {
         this.cursos = cursos;
         this.inscripciones = inscripciones;
         this.cursoActividades = cursoActividades;
@@ -84,12 +86,14 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         this.intentosHistoricos = intentosHistoricos;
         this.usuarios = usuarios;
         this.motorPreguntas = motorPreguntas;
+        this.politicaPlazos = politicaPlazos;
     }
 
     /** {@inheritDoc} */
     @Override
     public PracticaUnificadaDtos.ResumenOut resumen(UUID actor, UUID cursoId) {
-        Curso curso = verificarAccesoCurso(actor, cursoId);
+        AccesoPractica acceso = verificarAccesoCurso(actor, cursoId);
+        Curso curso = acceso.curso();
         List<ActividadAgregada> agregadas = cargarActividadesOrdenadas(cursoId);
 
         int totalPreguntas = 0;
@@ -166,6 +170,8 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         List<PracticaUnificadaDtos.HistorialIndividualPrevio> historialPrevio = cargarHistorialPrevio(
                 actor, cursoId, agregadas, actividadIds);
 
+        boolean puedeEvaluar = politicaPlazos.puedeIniciarEvaluaciones(curso, acceso.inscripcion());
+
         return new PracticaUnificadaDtos.ResumenOut(
                 curso.getId(),
                 curso.getNombre(),
@@ -182,7 +188,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
                 mejorPuntaje,
                 puntajeMaxMejor,
                 mejorPorcentaje,
-                totalPreguntas > 0 || activoOpt.isPresent(),
+                activoOpt.isPresent() || (totalPreguntas > 0 && puedeEvaluar),
                 historial,
                 historialPrevio);
     }
@@ -196,11 +202,17 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
     @Override
     @Transactional
     public PracticaUnificadaDtos.ActivoOut iniciarOReanudar(UUID actor, UUID cursoId) {
-        Curso curso = verificarAccesoCurso(actor, cursoId);
+        AccesoPractica acceso = verificarAccesoCurso(actor, cursoId);
+        Curso curso = acceso.curso();
         Optional<IntentoPracticaCurso> activoOpt = intentosPractica.findActivoConDetalle(actor, cursoId);
         if (activoOpt.isPresent()) {
             precargarOpciones(activoOpt.get());
             return mapearActivo(activoOpt.get(), curso.getNombre());
+        }
+
+        if (!politicaPlazos.puedeIniciarEvaluaciones(curso, acceso.inscripcion())) {
+            throw error(HttpStatus.CONFLICT,
+                    "El plazo educativo de este curso ha finalizado. No puedes iniciar un nuevo intento de práctica.");
         }
 
         List<ActividadAgregada> agregadas = cargarActividadesOrdenadas(cursoId);
@@ -290,7 +302,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
     @Transactional
     public PracticaUnificadaDtos.ResultadoOut entregar(UUID actor, UUID cursoId, UUID intentoId,
             EntregarEvaluacionIn entrada) {
-        Curso curso = verificarAccesoCurso(actor, cursoId);
+        Curso curso = verificarAccesoCurso(actor, cursoId).curso();
         IntentoPracticaCurso intento = intentosPractica.findDetallePorIdYCurso(intentoId, cursoId)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Intento de práctica no encontrado."));
         verificarPropiedad(actor, intento);
@@ -318,7 +330,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
             Pregunta pregunta = row.getPregunta();
             List<UUID> elegidasIds = recibidas.getOrDefault(pregunta.getId(), List.of());
             MotorPreguntasService.ResultadoPregunta evaluada = motorPreguntas.evaluarPregunta(
-                    pregunta, elegidasIds, true);
+                    pregunta, elegidasIds, true, intento.getPoliticaPuntuacion());
 
             row.calificar(evaluada.seleccionadas(), evaluada.correcta(), evaluada.puntos());
             totalObtenido = totalObtenido.add(evaluada.puntos());
@@ -339,7 +351,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
     /** {@inheritDoc} */
     @Override
     public PracticaUnificadaDtos.ResultadoOut resultado(UUID actor, UUID cursoId, UUID intentoId) {
-        Curso curso = verificarAccesoCurso(actor, cursoId);
+        Curso curso = verificarAccesoCurso(actor, cursoId).curso();
         IntentoPracticaCurso intento = intentosPractica.findDetallePorIdYCurso(intentoId, cursoId)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Intento de práctica no encontrado."));
         verificarPropiedad(actor, intento);
@@ -444,6 +456,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
                     segura.enunciado(),
                     segura.puntos(),
                     segura.seleccionMultiple(),
+                    segura.cantidadRespuestasCorrectas(),
                     segura.opciones()));
             if (!row.getOpcionesSeleccionadas().isEmpty()) {
                 guardadas.put(segura.id(), row.getOpcionesSeleccionadas().stream()
@@ -549,7 +562,9 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         return p.isSeleccionMultiple() ? "Selección múltiple" : "Alternativas";
     }
 
-    private Curso verificarAccesoCurso(UUID actor, UUID cursoId) {
+    private record AccesoPractica(Curso curso, InscripcionCurso inscripcion) {}
+
+    private AccesoPractica verificarAccesoCurso(UUID actor, UUID cursoId) {
         Usuario u = usuarios.findById(actor).filter(Usuario::estaActivo)
                 .orElseThrow(() -> error(HttpStatus.UNAUTHORIZED, "La sesión no está vigente."));
         if (!u.getRoles().contains("ESTUDIANTE")) {
@@ -560,13 +575,14 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         if (Curso.ELIMINADO.equals(curso.getEstado())) {
             throw error(HttpStatus.NOT_FOUND, "Curso no encontrado.");
         }
-        if (!inscripciones.existsByCursoIdAndEstudianteIdAndEstado(cursoId, actor, InscripcionCurso.ACTIVA)) {
-            throw error(HttpStatus.FORBIDDEN, "Necesitas una inscripción activa para acceder a la práctica de este curso.");
-        }
+        InscripcionCurso inscripcion = inscripciones
+                .findByCursoIdAndEstudianteIdAndEstado(cursoId, actor, InscripcionCurso.ACTIVA)
+                .orElseThrow(() -> error(HttpStatus.FORBIDDEN,
+                        "Necesitas una inscripción activa para acceder a la práctica de este curso."));
         if (!Curso.PUBLICADO.equals(curso.getEstado())) {
             throw error(HttpStatus.FORBIDDEN, "Este curso no está disponible actualmente.");
         }
-        return curso;
+        return new AccesoPractica(curso, inscripcion);
     }
 
     private void verificarPropiedad(UUID actor, IntentoPracticaCurso intento) {

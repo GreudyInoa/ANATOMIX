@@ -128,6 +128,9 @@ public interface MotorPreguntasService {
     ResultadoCorreccion corregirRespuestas(Actividad actividad, List<RespuestaEvaluacionIn> respuestasIn,
             boolean exigirTodasRespondidas);
 
+    ResultadoCorreccion corregirRespuestas(Actividad actividad, List<RespuestaEvaluacionIn> respuestasIn,
+            boolean exigirTodasRespondidas, int politicaPuntuacion);
+
     /**
      * Valida la pertenencia, unicidad y cardinalidad de las opciones seleccionadas para una pregunta.
      *
@@ -148,6 +151,9 @@ public interface MotorPreguntasService {
      * @return resultado evaluado con opciones validadas, indicador de acierto y puntaje.
      */
     ResultadoPregunta evaluarPregunta(Pregunta pregunta, List<UUID> elegidasIds, boolean obligatoria);
+
+    ResultadoPregunta evaluarPregunta(Pregunta pregunta, List<UUID> elegidasIds, boolean obligatoria,
+            int politicaPuntuacion);
 
     /**
      * Valida y construye las entidades {@link RespuestaIntento} en borrador para un intento activo.

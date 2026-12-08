@@ -127,7 +127,8 @@ public class SeguridadHttp {
                                 .authenticated()
                         .requestMatchers("/api/me/apuntes", "/api/me/apuntes/**").authenticated()
                         .requestMatchers("/api/me/cursos/{cursoId}/practica/**", "/api/me/cursos/{cursoId}/practicas/**",
-                                "/api/me/cursos/{cursoId}/examen/**")
+                                "/api/me/cursos/{cursoId}/examen/**",
+                                "/api/me/cursos/{cursoId}/ampliaciones", "/api/me/cursos/{cursoId}/ampliaciones/**")
                                 .authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/me").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/me/password").authenticated()

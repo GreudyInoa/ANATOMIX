@@ -25,6 +25,7 @@ public class IntentoPracticaCurso {
     @Column(name = "total_preguntas", nullable = false) private int totalPreguntas;
     @Column(nullable = false) private int correctas;
     @Version private long version;
+    @Column(name = "politica_puntuacion", nullable = false, updatable = false) private short politicaPuntuacion = 2;
     @OneToMany(mappedBy = "intento", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordenGlobal ASC")
     private List<RespuestaPracticaCurso> respuestas = new ArrayList<>();
@@ -62,6 +63,7 @@ public class IntentoPracticaCurso {
     }
 
     public UUID getId() { return id; }
+    public short getPoliticaPuntuacion() { return politicaPuntuacion; }
     public UUID getCursoId() { return cursoId; }
     public UUID getUsuarioId() { return usuarioId; }
     public int getNumeroIntento() { return numeroIntento; }

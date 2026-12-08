@@ -131,6 +131,16 @@ public interface PracticaCursoService {
      */
     void retirarDelCurso(UUID actor, UUID cursoId, UUID actividadId);
 
+    void retirarDelCurso(UUID actor, UUID cursoId, UUID actividadId, boolean guardarEnBiblioteca);
+
+    void retirarDelCurso(UUID actor, UUID cursoId, UUID actividadId, boolean guardarEnBiblioteca, String nuevoTitulo);
+
+    PracticaCursoOut guardarEnBiblioteca(UUID actor, UUID cursoId, UUID actividadId);
+
+    PracticaCursoOut guardarEnBiblioteca(UUID actor, UUID cursoId, UUID actividadId, String nuevoTitulo);
+
+    PracticaCursoOut crearCopiaPersonalizada(UUID actor, UUID cursoId, UUID actividadId, boolean guardarEnBiblioteca);
+
     /**
      * Desvincula y elimina lógicamente una práctica únicamente cuando es exclusiva del curso indicado.
      *

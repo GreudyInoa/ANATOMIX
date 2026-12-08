@@ -12,6 +12,7 @@ import cl.anatomix.entity.Pregunta;
 import cl.anatomix.entity.Usuario;
 import cl.anatomix.repository.ActividadRepository;
 import cl.anatomix.repository.CursoRepository;
+import cl.anatomix.repository.CursoActividadRepository;
 import cl.anatomix.repository.IntentoActividadRepository;
 import cl.anatomix.repository.UsuarioRepository;
 import cl.anatomix.service.ExamenCursoService;
@@ -54,21 +55,27 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
 
     private final ActividadRepository actividades;
     private final CursoRepository cursos;
+    private final CursoActividadRepository cursoActividades;
     private final IntentoActividadRepository intentos;
     private final UsuarioRepository usuarios;
     private final MotorPreguntasService motorPreguntas;
+    private final PoliticaProteccionAcademicaCurso politicaProteccion;
 
     public ExamenCursoServiceImpl(
             ActividadRepository actividades,
             CursoRepository cursos,
+            CursoActividadRepository cursoActividades,
             IntentoActividadRepository intentos,
             UsuarioRepository usuarios,
-            MotorPreguntasService motorPreguntas) {
+            MotorPreguntasService motorPreguntas,
+            PoliticaProteccionAcademicaCurso politicaProteccion) {
         this.actividades = actividades;
         this.cursos = cursos;
+        this.cursoActividades = cursoActividades;
         this.intentos = intentos;
         this.usuarios = usuarios;
         this.motorPreguntas = motorPreguntas;
+        this.politicaProteccion = politicaProteccion;
     }
 
     /** {@inheritDoc} */
@@ -86,7 +93,11 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
     @Transactional
     public ExamenCursoOut guardarConfiguracion(UUID actor, UUID cursoId, ExamenConfigIn entrada) {
         docenteVigente(actor);
-        Curso curso = cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionExamen(curso);
+        if (curso.usaPracticasPorModelo()) {
+            ReglasEducativasPracticas.validarCompletas(curso, cursoActividades, motorPreguntas);
+        }
         validarConfiguracion(entrada);
 
         Actividad examen = actividades.findExamenActivoPorCurso(curso.getId()).orElse(null);
@@ -122,7 +133,11 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
     @Transactional
     public ExamenCursoOut agregarPregunta(UUID actor, UUID cursoId, PreguntaMotorIn entrada) {
         docenteVigente(actor);
-        Curso curso = cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionExamen(curso);
+        if (curso.usaPracticasPorModelo()) {
+            ReglasEducativasPracticas.validarCompletas(curso, cursoActividades, motorPreguntas);
+        }
         motorPreguntas.validarPregunta(entrada);
 
         Actividad examen = actividades.findExamenActivoPorCurso(curso.getId()).orElse(null);
@@ -140,9 +155,11 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
             verificarPropiedadYEditabilidadSinVersion(actor, examen);
         }
 
-        if (examen.getPreguntas().size() >= MAX_PREGUNTAS_EXAMEN) {
+        int maximo = curso.usaReglaEducativaNueva()
+                ? ReglasEducativasExamen.PREGUNTAS_EXACTAS : MAX_PREGUNTAS_EXAMEN;
+        if (examen.getPreguntas().size() >= maximo) {
             throw error(HttpStatus.BAD_REQUEST,
-                    "El examen final admite un máximo de " + MAX_PREGUNTAS_EXAMEN + " preguntas.");
+                    "El examen final admite un máximo de " + maximo + " preguntas.");
         }
         motorPreguntas.verificarEnunciadoUnicoEnActividad(examen, entrada.enunciado(), null);
 
@@ -164,7 +181,8 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
     @Transactional
     public ExamenCursoOut editarPregunta(UUID actor, UUID cursoId, UUID preguntaId, PreguntaExamenUpdateIn entrada) {
         docenteVigente(actor);
-        cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionExamen(curso);
         motorPreguntas.validarPregunta(entrada.pregunta());
 
         Actividad examen = examenExistente(cursoId);
@@ -193,10 +211,16 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
     @Transactional
     public ExamenCursoOut eliminarPregunta(UUID actor, UUID cursoId, UUID preguntaId, long version) {
         docenteVigente(actor);
-        cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionExamen(curso);
 
         Actividad examen = examenExistente(cursoId);
         verificarPropiedadYEditabilidad(actor, examen, version);
+        if (curso.usaReglaEducativaNueva() && Curso.PUBLICADO.equals(curso.getEstado())
+                && examen.getPreguntas().size() <= ReglasEducativasExamen.PREGUNTAS_EXACTAS) {
+            throw error(HttpStatus.CONFLICT,
+                    "Pasa el curso a borrador antes de quitar preguntas del examen final.");
+        }
 
         Pregunta objetivo = examen.getPreguntas().stream()
                 .filter(p -> p.getId().equals(preguntaId))
@@ -223,7 +247,8 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
     @Transactional
     public ExamenCursoOut reordenarPreguntas(UUID actor, UUID cursoId, ReordenarExamenPreguntasIn entrada) {
         docenteVigente(actor);
-        cursoPropioActivo(actor, cursoId);
+        Curso curso = cursoPropioActivoBloqueado(actor, cursoId);
+        politicaProteccion.validarModificacionExamen(curso);
 
         Actividad examen = examenExistente(cursoId);
         verificarPropiedadYEditabilidad(actor, examen, entrada.version());
@@ -266,7 +291,10 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
         validarConfiguracion(entrada);
 
         Actividad examen = actividades.findExamenActivoPorCurso(curso.getId()).orElse(null);
-        if (examen == null || examen.getPreguntas().isEmpty()) {
+        if (curso.usaReglaEducativaNueva()) {
+            ReglasEducativasPracticas.validarCompletas(curso, cursoActividades, motorPreguntas);
+            ReglasEducativasExamen.validarCompleto(examen, motorPreguntas);
+        } else if (examen == null || examen.getPreguntas().isEmpty()) {
             throw error(HttpStatus.BAD_REQUEST,
                     "Agrega al menos una pregunta al examen final antes de finalizar el curso.");
         }
@@ -308,6 +336,18 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
 
     private Curso cursoPropioActivo(UUID actor, UUID cursoId) {
         Curso curso = cursos.findById(cursoId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Curso no encontrado."));
+        if (!curso.getDocenteId().equals(actor)) {
+            throw error(HttpStatus.FORBIDDEN, "No tienes permiso para acceder a este curso.");
+        }
+        if (Curso.ELIMINADO.equals(curso.getEstado())) {
+            throw error(HttpStatus.NOT_FOUND, "Curso no encontrado.");
+        }
+        return curso;
+    }
+
+    private Curso cursoPropioActivoBloqueado(UUID actor, UUID cursoId) {
+        Curso curso = cursos.bloquearPorId(cursoId)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Curso no encontrado."));
         if (!curso.getDocenteId().equals(actor)) {
             throw error(HttpStatus.FORBIDDEN, "No tienes permiso para acceder a este curso.");

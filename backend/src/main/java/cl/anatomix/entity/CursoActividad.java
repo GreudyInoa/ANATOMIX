@@ -21,6 +21,10 @@ import java.util.UUID;
         name = "ux_curso_actividad_curso_actividad",
         columnNames = { "curso_id", "actividad_id" }))
 public class CursoActividad {
+    public static final String ORIGEN_CREADA = "CREADA";
+    public static final String ORIGEN_VINCULADA = "VINCULADA";
+    public static final String ORIGEN_COPIA = "COPIA";
+
     @Id
     private UUID id;
 
@@ -35,6 +39,9 @@ public class CursoActividad {
     @Column(nullable = false)
     private int orden;
 
+    @Column(name = "origen_incorporacion", nullable = false, length = 20, updatable = false)
+    private String origenIncorporacion = ORIGEN_CREADA;
+
     @Column(name = "agregado_en", nullable = false, updatable = false)
     private Instant agregadoEn;
 
@@ -44,10 +51,15 @@ public class CursoActividad {
     protected CursoActividad() {}
 
     public CursoActividad(Curso curso, Actividad actividad, int orden, UUID agregadoPor) {
+        this(curso, actividad, orden, agregadoPor, ORIGEN_CREADA);
+    }
+
+    public CursoActividad(Curso curso, Actividad actividad, int orden, UUID agregadoPor, String origenIncorporacion) {
         this.id = UUID.randomUUID();
         this.curso = curso;
         this.actividad = actividad;
         this.orden = Math.max(0, orden);
+        this.origenIncorporacion = origenIncorporacion == null ? ORIGEN_CREADA : origenIncorporacion;
         this.agregadoEn = Instant.now();
         this.agregadoPor = agregadoPor;
     }
@@ -56,6 +68,8 @@ public class CursoActividad {
     public Curso getCurso() { return curso; }
     public Actividad getActividad() { return actividad; }
     public int getOrden() { return orden; }
+    public String getOrigenIncorporacion() { return origenIncorporacion; }
+    public boolean esVinculada() { return ORIGEN_VINCULADA.equals(origenIncorporacion); }
     public Instant getAgregadoEn() { return agregadoEn; }
     public UUID getAgregadoPor() { return agregadoPor; }
 

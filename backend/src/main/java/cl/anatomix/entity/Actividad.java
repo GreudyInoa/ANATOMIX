@@ -50,6 +50,12 @@ public class Actividad extends RecursoEducativo {
     @Column(name = "modelo_id")
     private UUID modeloId;
 
+    @Column(name = "preguntas_objetivo")
+    private Integer preguntasObjetivo;
+
+    @Column(name = "disponible_biblioteca", nullable = false)
+    private boolean disponibleBiblioteca = true;
+
     @Column(name = "tiempo_limite_minutos")
     private Integer tiempoLimiteMinutos;
 
@@ -118,6 +124,31 @@ public class Actividad extends RecursoEducativo {
         return nueva;
     }
 
+    /** Crea una copia independiente de una actividad existente para un curso concreto. */
+    public static Actividad crearCopiaParaCurso(UUID docenteId, UUID cursoId, Actividad origen,
+            String tituloCopia, boolean guardarEnBiblioteca, Integer preguntasObjetivo) {
+        Actividad copia = new Actividad();
+        copia.id = UUID.randomUUID();
+        copia.tipo = TIPO_RECURSO;
+        copia.estado = ESTADO_BORRADOR;
+        copia.modo = MODO_CURSO;
+        copia.origen = ORIGEN_DOCENTE;
+        copia.docenteId = docenteId;
+        copia.cursoId = guardarEnBiblioteca ? null : cursoId;
+        copia.disponibleBiblioteca = guardarEnBiblioteca;
+        copia.creadoEn = Instant.now();
+        copia.preguntasObjetivo = preguntasObjetivo;
+        copia.editarPractica(
+                docenteId,
+                tituloCopia,
+                origen.getDescripcion(),
+                origen.getTipoPractica(),
+                origen.getUnidadId(),
+                origen.getModeloId(),
+                new HashSet<>(origen.getEstructuras()));
+        return copia;
+    }
+
     /** Crea el examen final exclusivo de un curso privado del docente (herencia JOINED). */
     public static Actividad crearExamenParaCurso(UUID docenteId, UUID cursoId, String titulo, String instrucciones,
             Integer tiempoLimiteMinutos, Integer intentosPermitidos, Integer porcentajeAprobacion) {
@@ -142,6 +173,22 @@ public class Actividad extends RecursoEducativo {
     public String getOrigen() { return origen; }
     public String getTipoPractica() { return tipoPractica; }
     public UUID getModeloId() { return modeloId; }
+    public Integer getPreguntasObjetivo() { return preguntasObjetivo; }
+    public void configurarPreguntasObjetivo(int cantidad) { this.preguntasObjetivo = cantidad; }
+    public boolean isDisponibleBiblioteca() { return disponibleBiblioteca; }
+
+    public void guardarEnBiblioteca(UUID actor) {
+        guardarEnBiblioteca(actor, null);
+    }
+
+    public void guardarEnBiblioteca(UUID actor, String nuevoTitulo) {
+        if (nuevoTitulo != null && !nuevoTitulo.isBlank()) {
+            this.titulo = nuevoTitulo.trim();
+        }
+        this.disponibleBiblioteca = true;
+        this.cursoId = null;
+        tocar(actor);
+    }
     public Integer getTiempoLimiteMinutos() { return tiempoLimiteMinutos; }
     public Integer getIntentosPermitidos() { return intentosPermitidos; }
     public Integer getPorcentajeAprobacion() { return porcentajeAprobacion; }

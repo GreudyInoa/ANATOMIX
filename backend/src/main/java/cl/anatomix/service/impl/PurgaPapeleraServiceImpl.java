@@ -48,6 +48,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
     private final ArchivoPendientePurgaRepository archivosPendientes;
     private final AlmacenamientoMaterialesService almacenamiento;
     private final PapeleraD18Properties propiedades;
+    private final PoliticaProteccionAcademicaCurso politicaProteccion;
     private final EntityManager em;
 
     public PurgaPapeleraServiceImpl(
@@ -58,6 +59,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
             ArchivoPendientePurgaRepository archivosPendientes,
             AlmacenamientoMaterialesService almacenamiento,
             PapeleraD18Properties propiedades,
+            PoliticaProteccionAcademicaCurso politicaProteccion,
             EntityManager em) {
         this.cursos = cursos;
         this.recursosCurso = recursosCurso;
@@ -66,6 +68,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
         this.archivosPendientes = archivosPendientes;
         this.almacenamiento = almacenamiento;
         this.propiedades = propiedades;
+        this.politicaProteccion = politicaProteccion;
         this.em = em;
     }
 
@@ -93,6 +96,10 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
         if (!Curso.ELIMINADO.equals(curso.getEstado())
                 || curso.getEliminadoEn() == null
                 || curso.getEliminadoEn().isAfter(corte)) {
+            return new ResultadoPurgaCurso(false, cursoId, List.of());
+        }
+        if (politicaProteccion.tieneProteccionParaPurga(cursoId)) {
+            LOG.warn("Purga D18 omitida para curso {} porque conserva inscripciones activas o historial académico protegido.", cursoId);
             return new ResultadoPurgaCurso(false, cursoId, List.of());
         }
 
@@ -200,7 +207,10 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
                 .setParameter("cursoId", cursoId)
                 .executeUpdate();
 
-        // 7. Purgar inscripciones e invitaciones exclusivas del curso.
+        // 7. Purgar solicitudes de ampliación, inscripciones e invitaciones exclusivas del curso.
+        em.createNativeQuery("DELETE FROM solicitud_ampliacion_curso WHERE curso_id = :cursoId")
+                .setParameter("cursoId", cursoId)
+                .executeUpdate();
         int inscripcionesPurgadas = em.createNativeQuery("DELETE FROM inscripcion_curso WHERE curso_id = :cursoId")
                 .setParameter("cursoId", cursoId)
                 .executeUpdate();

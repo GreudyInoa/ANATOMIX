@@ -44,9 +44,12 @@ public record PracticaCursoIn(
         @NotNull(message = "Indica la versión de la práctica.")
         Long version,
         @NotNull(message = "Agrega al menos una pregunta o ejercicio.")
-        @Size(min = 1, max = 20, message = "Una práctica requiere entre 1 y 20 preguntas.")
+        @Size(max = 20, message = "Una práctica admite hasta 20 preguntas.")
         @Valid
-        List<@NotNull(message = "La pregunta no puede ser nula.") @Valid PreguntaPracticaIn> preguntas) {
+        List<@NotNull(message = "La pregunta no puede ser nula.") @Valid PreguntaPracticaIn> preguntas,
+        @Min(value = 1, message = "La cantidad objetivo mínima es una pregunta.")
+        @Max(value = 20, message = "La cantidad objetivo máxima es 20 preguntas.")
+        Integer preguntasObjetivo) {
 
     public record PreguntaPracticaIn(
             @Size(max = 30, message = "Modalidad de pregunta inválida.")

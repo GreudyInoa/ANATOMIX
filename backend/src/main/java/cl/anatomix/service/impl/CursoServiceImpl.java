@@ -17,6 +17,7 @@ import cl.anatomix.entity.RecursoCurso;
 import cl.anatomix.entity.UnidadAnatomica;
 import cl.anatomix.entity.Usuario;
 import cl.anatomix.repository.AuditoriaPapeleraCursoRepository;
+import cl.anatomix.repository.ActividadRepository;
 import cl.anatomix.repository.CursoActividadRepository;
 import cl.anatomix.repository.CursoRepository;
 import cl.anatomix.repository.EstructuraAnatomicaRepository;
@@ -28,6 +29,7 @@ import cl.anatomix.repository.UnidadAnatomicaRepository;
 import cl.anatomix.repository.UsuarioRepository;
 import cl.anatomix.security.CodigosInvitacion;
 import cl.anatomix.service.CursoService;
+import cl.anatomix.service.MotorPreguntasService;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,6 +38,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -69,16 +72,22 @@ public class CursoServiceImpl implements CursoService {
     private final EstructuraAnatomicaRepository estructurasRepo;
     private final RecursoCursoRepository recursosCurso;
     private final CursoActividadRepository cursoActividades;
+    private final ActividadRepository actividades;
+    private final MotorPreguntasService motorPreguntas;
     private final InvitacionCursoRepository invitaciones;
     private final InscripcionCursoRepository inscripciones;
     private final AuditoriaPapeleraCursoRepository auditoriaPapelera;
     private final PapeleraD18Properties propiedadesPapelera;
+    private final PoliticaPlazosCurso politicaPlazos;
+    private final PoliticaProteccionAcademicaCurso politicaProteccion;
 
     public CursoServiceImpl(CursoRepository cursos, UsuarioRepository usuarios, UnidadAnatomicaRepository unidades,
             ModeloAnatomicoRepository modelos, EstructuraAnatomicaRepository estructurasRepo,
             RecursoCursoRepository recursosCurso, CursoActividadRepository cursoActividades,
             InvitacionCursoRepository invitaciones, InscripcionCursoRepository inscripciones,
-            AuditoriaPapeleraCursoRepository auditoriaPapelera, PapeleraD18Properties propiedadesPapelera) {
+            AuditoriaPapeleraCursoRepository auditoriaPapelera, PapeleraD18Properties propiedadesPapelera,
+            ActividadRepository actividades, MotorPreguntasService motorPreguntas,
+            PoliticaPlazosCurso politicaPlazos, PoliticaProteccionAcademicaCurso politicaProteccion) {
         this.cursos = cursos;
         this.usuarios = usuarios;
         this.unidades = unidades;
@@ -86,20 +95,26 @@ public class CursoServiceImpl implements CursoService {
         this.estructurasRepo = estructurasRepo;
         this.recursosCurso = recursosCurso;
         this.cursoActividades = cursoActividades;
+        this.actividades = actividades;
+        this.motorPreguntas = motorPreguntas;
         this.invitaciones = invitaciones;
         this.inscripciones = inscripciones;
         this.auditoriaPapelera = auditoriaPapelera;
         this.propiedadesPapelera = propiedadesPapelera;
+        this.politicaPlazos = politicaPlazos;
+        this.politicaProteccion = politicaProteccion;
     }
 
     /** {@inheritDoc} */
     @Override
     public PageDto<CursoOut> propios(UUID actor, String q, String estado, Pageable pagina) {
         docente(actor);
-        if (estado != null && !estado.isBlank() && !Set.of(Curso.BORRADOR, Curso.PUBLICADO).contains(estado)) {
+        if (estado != null && !estado.isBlank()
+                && !Set.of(Curso.BORRADOR, Curso.PUBLICADO, Curso.FINALIZADO).contains(estado)) {
             throw error(HttpStatus.BAD_REQUEST, "Estado de filtro inválido.");
         }
-        return mapearPagina(cursos.buscarActivos(actor, limpiar(q), estado == null ? "" : estado, pagina));
+        return mapearPagina(cursos.buscarActivos(
+                actor, limpiar(q), estado == null ? "" : estado, politicaPlazos.ahora(), pagina));
     }
 
     /** {@inheritDoc} */
@@ -134,12 +149,26 @@ public class CursoServiceImpl implements CursoService {
     @Transactional
     public CursoOut editar(UUID actor, UUID id, CursoIn entrada) {
         docente(actor);
-        Curso curso = propioActivo(actor, id);
+        Curso curso = propioActivoBloqueado(actor, id);
         version(curso, entrada.version());
         duplicado(actor, entrada.nombre().trim(), id);
+        boolean cambiaDuracion = !Objects.equals(curso.getDuracionSemanas(), entrada.duracionSemanas());
+        boolean cambiaAnatomia = cambioEnAnatomia(curso, entrada.seleccionesAnatomicas());
+        Instant nuevaFechaFinGeneral = curso.getFechaFinGeneral();
+        if (cambiaDuracion) {
+            nuevaFechaFinGeneral = politicaProteccion.validarYCalcularNuevaFechaFin(curso, entrada.duracionSemanas());
+        }
+        if (cambiaAnatomia) {
+            politicaProteccion.validarCambioAnatomia(curso);
+        }
         curso.editar(actor, entrada.nombre(), entrada.descripcion(), entrada.duracionSemanas());
-        anatomia(actor, curso, entrada, true);
-        limpiarAnatomiaHuerfanaEnRecursos(actor, curso);
+        if (cambiaDuracion && curso.getPrimeraPublicacionEn() != null) {
+            curso.actualizarFechaFinGeneral(nuevaFechaFinGeneral);
+        }
+        if (cambiaAnatomia) {
+            anatomia(actor, curso, entrada, true);
+            limpiarAnatomiaHuerfanaEnRecursos(actor, curso);
+        }
         return guardar(curso);
     }
 
@@ -155,13 +184,29 @@ public class CursoServiceImpl implements CursoService {
         if (!Set.of(Curso.BORRADOR, Curso.PUBLICADO).contains(estado)) {
             throw error(HttpStatus.BAD_REQUEST, "Estado no admitido.");
         }
-        Curso curso = propioActivo(actor, id);
+        // Bloqueo pesimista sobre el curso para serializar inscripciones concurrentes y cambios de estado.
+        Curso curso = propioActivoBloqueado(actor, id);
         version(curso, version);
         if (curso.getEstado().equals(estado)) throw error(HttpStatus.CONFLICT, "El curso ya tiene ese estado.");
+        if (Curso.BORRADOR.equals(estado)) {
+            politicaProteccion.validarRegresoABorrador(curso);
+        }
+        if (Curso.PUBLICADO.equals(estado) && curso.usaReglaEducativaNueva()) {
+            ReglasEducativasPracticas.validarCompletas(curso, cursoActividades, motorPreguntas);
+            ReglasEducativasExamen.validarCompleto(
+                    actividades.findExamenActivoPorCurso(curso.getId()).orElse(null), motorPreguntas);
+        }
         curso.cambiarEstado(actor, estado);
+        if (Curso.PUBLICADO.equals(estado)) {
+            curso.registrarPrimeraPublicacionSiAusente(politicaPlazos.ahora());
+        }
         CursoOut guardado = guardar(curso);
         if (Curso.PUBLICADO.equals(estado)) {
-            asegurarInvitacionActiva(actor, curso.getId());
+            if (!politicaPlazos.estaFinalizadoGeneral(curso)) {
+                asegurarInvitacionActiva(actor, curso.getId());
+            } else {
+                revocarInvitacionesActivas(actor, curso.getId(), InvitacionCurso.MOTIVO_CURSO_EN_BORRADOR);
+            }
         } else {
             revocarInvitacionesActivas(actor, curso.getId(), InvitacionCurso.MOTIVO_CURSO_EN_BORRADOR);
         }
@@ -178,8 +223,9 @@ public class CursoServiceImpl implements CursoService {
     @Transactional
     public void eliminar(UUID actor, UUID id, long version) {
         docente(actor);
-        Curso curso = propioActivo(actor, id);
+        Curso curso = propioActivoBloqueado(actor, id);
         version(curso, version);
+        politicaProteccion.validarEnvioAPapelera(curso);
         // D18: revoca invitaciones activas y conserva inscripciones durante el período de papelera (168 h).
         revocarInvitacionesActivas(actor, curso.getId(), InvitacionCurso.MOTIVO_CURSO_ELIMINADO);
         curso.eliminar(actor);
@@ -380,6 +426,41 @@ public class CursoServiceImpl implements CursoService {
         return curso;
     }
 
+    private Curso propioActivoBloqueado(UUID actor, UUID id) {
+        Curso curso = cursos.bloquearPorId(id).orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Curso no encontrado."));
+        if (!curso.getDocenteId().equals(actor)) throw error(HttpStatus.FORBIDDEN, "Curso ajeno.");
+        if (Curso.ELIMINADO.equals(curso.getEstado())) throw error(HttpStatus.NOT_FOUND, "Curso no encontrado.");
+        return curso;
+    }
+
+    private boolean cambioEnAnatomia(Curso curso, List<CursoIn.SeleccionAnatomica> pedidas) {
+        Map<UUID, Set<UUID>> actual = new HashMap<>();
+        for (CursoModelo cm : curso.getModelos()) {
+            Set<UUID> ids = cm.getEstructuras().stream().map(EstructuraAnatomica::getId).collect(Collectors.toSet());
+            actual.put(cm.getModeloId(), ids);
+        }
+        if (pedidas == null || pedidas.isEmpty()) {
+            return !actual.isEmpty();
+        }
+        Map<UUID, Set<UUID>> nueva = new HashMap<>();
+        for (CursoIn.SeleccionAnatomica sel : pedidas) {
+            if (sel == null || sel.modeloId() == null || sel.estructuraIds() == null) {
+                return true;
+            }
+            if (nueva.containsKey(sel.modeloId())) {
+                return true;
+            }
+            Set<UUID> ids = new HashSet<>();
+            for (UUID eId : sel.estructuraIds()) {
+                if (eId == null || !ids.add(eId)) {
+                    return true;
+                }
+            }
+            nueva.put(sel.modeloId(), ids);
+        }
+        return !actual.equals(nueva);
+    }
+
     private void version(Curso curso, long version) {
         if (curso.getVersion() != version) throw error(HttpStatus.CONFLICT, "El curso cambió; actualiza la vista.");
     }
@@ -393,7 +474,8 @@ public class CursoServiceImpl implements CursoService {
     private CursoOut guardar(Curso curso) {
         try {
             Curso guardado = cursos.saveAndFlush(curso);
-            return salida(guardado, contarInscritos(guardado.getId()));
+            return salida(guardado, contarInscritos(guardado.getId()),
+                    politicaProteccion.tieneHistorialAcademico(guardado.getId()));
         } catch (OptimisticLockingFailureException ex) {
             throw error(HttpStatus.CONFLICT, "El curso cambió; actualiza la vista.");
         } catch (DataIntegrityViolationException ex) {
@@ -409,7 +491,10 @@ public class CursoServiceImpl implements CursoService {
                 inscritosPorCurso.put((UUID) fila[0], ((Number) fila[1]).longValue());
             }
         }
-        return PageDto.de(pagina.map(c -> salida(c, inscritosPorCurso.getOrDefault(c.getId(), 0L))));
+        Set<UUID> conHistorial = politicaProteccion.cursosConHistorialAcademico(ids);
+        return PageDto.de(pagina.map(c -> salida(c,
+                inscritosPorCurso.getOrDefault(c.getId(), 0L),
+                conHistorial.contains(c.getId()))));
     }
 
     private long contarInscritos(UUID cursoId) {
@@ -442,6 +527,10 @@ public class CursoServiceImpl implements CursoService {
     }
 
     private CursoOut salida(Curso c, long cantidadInscritos) {
+        return salida(c, cantidadInscritos, politicaProteccion.tieneHistorialAcademico(c.getId()));
+    }
+
+    private CursoOut salida(Curso c, long cantidadInscritos, boolean tieneHistorial) {
         List<CursoOut.SeleccionAnatomica> selecciones = c.getModelos().stream()
                 .sorted(Comparator.comparingInt(CursoModelo::getOrden).thenComparing(CursoModelo::getModeloId))
                 .map(cm -> new CursoOut.SeleccionAnatomica(
@@ -454,10 +543,18 @@ public class CursoServiceImpl implements CursoService {
         Instant expiraEn = Curso.ELIMINADO.equals(c.getEstado()) && c.getEliminadoEn() != null
                 ? c.getEliminadoEn().plus(propiedadesPapelera.retencion())
                 : null;
-        boolean restauracionVencida = expiraEn != null && !Instant.now().isBefore(expiraEn);
-        return new CursoOut(c.getId(), c.getNombre(), c.getDescripcion(), c.getEstado(), c.getDocenteId(),
+        boolean restauracionVencida = expiraEn != null && !politicaPlazos.ahora().isBefore(expiraEn);
+        boolean finalizado = politicaPlazos.estaFinalizadoGeneral(c);
+        String estadoEfectivo = politicaPlazos.estadoEfectivo(c);
+        Instant fechaLimiteGeneral = politicaPlazos.fechaLimiteGeneral(c);
+        PoliticaProteccionAcademicaCurso.EstadoProteccion proteccion =
+                politicaProteccion.evaluar(c, cantidadInscritos, tieneHistorial);
+        return new CursoOut(c.getId(), c.getNombre(), c.getDescripcion(), estadoEfectivo, c.getDocenteId(),
                 c.getVersion(), c.getCreadoEn(), c.getActualizadoEn(), c.getEliminadoEn(), c.getRestauradoEn(),
-                c.getDuracionSemanas(), selecciones, cantidadInscritos, expiraEn, restauracionVencida);
+                c.getDuracionSemanas(), selecciones, cantidadInscritos, expiraEn, restauracionVencida,
+                c.getVersionReglaEducativa(), c.getPrimeraPublicacionEn(), fechaLimiteGeneral, finalizado,
+                proteccion.tieneHistorialAcademico(), proteccion.puedeVolverABorrador(),
+                proteccion.protegidoAcademicamente());
     }
 
     private String limpiar(String q) { return q == null || q.isBlank() ? "" : q.trim(); }

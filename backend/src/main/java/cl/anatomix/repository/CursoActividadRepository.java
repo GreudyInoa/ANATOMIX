@@ -1,5 +1,6 @@
 package cl.anatomix.repository;
 
+import cl.anatomix.entity.Curso;
 import cl.anatomix.entity.CursoActividad;
 import java.util.Collection;
 import java.util.List;
@@ -47,6 +48,10 @@ public interface CursoActividadRepository extends JpaRepository<CursoActividad, 
             + "order by ca.orden asc, ca.agregadoEn asc")
     List<CursoActividad> findActivasPorCurso(@Param("cursoId") UUID cursoId);
 
+    @Query("select count(ca) from CursoActividad ca join ca.actividad a "
+            + "where ca.curso.id = :cursoId and a.estado <> 'ELIMINADA'")
+    long countActivasPorCurso(@Param("cursoId") UUID cursoId);
+
     @Query("select ca from CursoActividad ca join fetch ca.actividad a "
             + "where ca.curso.id = :cursoId and a.id = :actividadId and a.estado <> 'ELIMINADA'")
     Optional<CursoActividad> findActivaPorCursoYActividad(@Param("cursoId") UUID cursoId,
@@ -62,11 +67,30 @@ public interface CursoActividadRepository extends JpaRepository<CursoActividad, 
             + "where ca.actividad.id = :actividadId and c.estado <> 'ELIMINADO'")
     long countCursosActivosPorActividad(@Param("actividadId") UUID actividadId);
 
+    @Query("select count(ca) from CursoActividad ca join ca.curso c "
+            + "where ca.actividad.id = :actividadId and c.estado = 'PUBLICADO'")
+    long countCursosPublicadosPorActividad(@Param("actividadId") UUID actividadId);
+
+    @Query("select count(ca) from CursoActividad ca where ca.actividad.id = :actividadId")
+    long countTodosLosCursosPorActividad(@Param("actividadId") UUID actividadId);
+
+    @Query("select c from CursoActividad ca join ca.curso c "
+            + "where ca.actividad.id = :actividadId and c.docenteId = :actor order by c.nombre")
+    List<Curso> cursosPropiosPorActividad(@Param("actividadId") UUID actividadId, @Param("actor") UUID actor);
+
+    @Query("select ca.actividad.id, count(ca) from CursoActividad ca "
+            + "where ca.actividad.id in :ids group by ca.actividad.id")
+    List<Object[]> contarTodosLosCursosPorActividades(@Param("ids") Collection<UUID> ids);
+
     @Query("select ca.actividad.id, count(ca) from CursoActividad ca join ca.curso c "
             + "where ca.actividad.id in :ids and c.estado <> 'ELIMINADO' group by ca.actividad.id")
     List<Object[]> contarCursosActivosPorActividades(@Param("ids") Collection<UUID> ids);
 
-    @Query("select ca.curso.id, a.id, a.titulo, a.tipoPractica, ca.orden "
+    @Query("select ca.actividad.id, count(ca) from CursoActividad ca join ca.curso c "
+            + "where ca.actividad.id in :ids and c.estado = 'PUBLICADO' group by ca.actividad.id")
+    List<Object[]> contarCursosPublicadosPorActividades(@Param("ids") Collection<UUID> ids);
+
+    @Query("select ca.curso.id, a.id, a.titulo, a.tipoPractica, ca.orden, a.modeloId "
             + "from CursoActividad ca join ca.actividad a "
             + "where ca.curso.id in :cursoIds and a.estado <> 'ELIMINADA' "
             + "order by ca.curso.id asc, ca.orden asc, ca.agregadoEn asc")

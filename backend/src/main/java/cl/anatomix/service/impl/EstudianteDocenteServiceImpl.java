@@ -5,11 +5,15 @@ import cl.anatomix.dto.EstudianteDetalleOut;
 import cl.anatomix.dto.EstudianteDocenteOut;
 import cl.anatomix.dto.EstudiantesDocentePaginaOut;
 import cl.anatomix.dto.InscripcionDocenteFila;
+import cl.anatomix.dto.SolicitudAmpliacionOut;
 import cl.anatomix.entity.Actividad;
 import cl.anatomix.entity.Curso;
 import cl.anatomix.entity.InscripcionCurso;
 import cl.anatomix.entity.IntentoActividad;
 import cl.anatomix.entity.IntentoPracticaCurso;
+import cl.anatomix.entity.ModeloAnatomico;
+import cl.anatomix.entity.SolicitudAmpliacionCurso;
+import cl.anatomix.entity.UnidadAnatomica;
 import cl.anatomix.entity.Usuario;
 import cl.anatomix.repository.ActividadRepository;
 import cl.anatomix.repository.CursoActividadRepository;
@@ -17,6 +21,9 @@ import cl.anatomix.repository.CursoRepository;
 import cl.anatomix.repository.InscripcionCursoRepository;
 import cl.anatomix.repository.IntentoActividadRepository;
 import cl.anatomix.repository.IntentoPracticaCursoRepository;
+import cl.anatomix.repository.ModeloAnatomicoRepository;
+import cl.anatomix.repository.SolicitudAmpliacionCursoRepository;
+import cl.anatomix.repository.UnidadAnatomicaRepository;
 import cl.anatomix.repository.UsuarioRepository;
 import cl.anatomix.service.EstudianteDocenteService;
 import java.math.BigDecimal;
@@ -30,10 +37,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.JpaSort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,6 +69,10 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
     private final ActividadRepository actividades;
     private final IntentoActividadRepository intentos;
     private final IntentoPracticaCursoRepository intentosPractica;
+    private final ModeloAnatomicoRepository modelos;
+    private final UnidadAnatomicaRepository unidades;
+    private final SolicitudAmpliacionCursoRepository solicitudesAmpliacion;
+    private final PoliticaPlazosCurso politicaPlazos;
 
     public EstudianteDocenteServiceImpl(
             InscripcionCursoRepository inscripciones,
@@ -66,7 +81,11 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
             CursoActividadRepository cursoActividades,
             ActividadRepository actividades,
             IntentoActividadRepository intentos,
-            IntentoPracticaCursoRepository intentosPractica) {
+            IntentoPracticaCursoRepository intentosPractica,
+            ModeloAnatomicoRepository modelos,
+            UnidadAnatomicaRepository unidades,
+            SolicitudAmpliacionCursoRepository solicitudesAmpliacion,
+            PoliticaPlazosCurso politicaPlazos) {
         this.inscripciones = inscripciones;
         this.cursos = cursos;
         this.usuarios = usuarios;
@@ -74,39 +93,40 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
         this.actividades = actividades;
         this.intentos = intentos;
         this.intentosPractica = intentosPractica;
+        this.modelos = modelos;
+        this.unidades = unidades;
+        this.solicitudesAmpliacion = solicitudesAmpliacion;
+        this.politicaPlazos = politicaPlazos;
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Resuelve el contexto de evaluación por lotes para la página actual y calcula el resumen
-     * global del docente incluyendo aprobaciones reales en exámenes finales.
-     */
     @Override
-    public EstudiantesDocentePaginaOut listar(UUID actor, String q, UUID cursoId, String estado, Pageable pagina) {
+    public EstudiantesDocentePaginaOut listar(UUID actor, String q, UUID cursoId, String estado, String orden, Pageable pagina) {
         docenteVigente(actor);
         String texto = limpiarBusqueda(q);
         String filtroEstado = limpiarEstado(estado);
+        Sort sortOrden = resolverOrden(orden);
         if (cursoId != null) {
             verificarCursoPropioActivo(actor, cursoId);
         }
 
-        Pageable sinOrden = PageRequest.of(pagina.getPageNumber(), pagina.getPageSize());
+        Pageable paginaOrdenada = PageRequest.of(pagina.getPageNumber(), pagina.getPageSize(), sortOrden);
         Page<InscripcionDocenteFila> resultado = cursoId != null
-                ? inscripciones.buscarInscripcionesDocentePorCurso(actor, cursoId, texto, filtroEstado, sinOrden)
-                : inscripciones.buscarInscripcionesDocente(actor, texto, filtroEstado, sinOrden);
+                ? inscripciones.buscarInscripcionesDocentePorCurso(actor, cursoId, texto, filtroEstado, paginaOrdenada)
+                : inscripciones.buscarInscripcionesDocente(actor, texto, filtroEstado, paginaOrdenada);
 
         List<InscripcionDocenteFila> filas = resultado.getContent();
         ContextoEvaluacion ctx = cargarContexto(filas);
+        Set<UUID> inscripcionesConPendiente = cargarInscripcionesConSolicitudPendiente(filas);
         List<EstudianteDocenteOut> items = filas.stream()
-                .map(fila -> mapearFila(fila, ctx))
+                .map(fila -> mapearFila(fila, ctx, inscripcionesConPendiente.contains(fila.inscripcionId())))
                 .toList();
 
         EstudiantesDocentePaginaOut.Resumen resumen = construirResumen(actor);
         List<EstudiantesDocentePaginaOut.CursoOpcion> cursosDisponibles = cursos
                 .findByDocenteIdAndEstadoNotOrderByNombreAsc(actor, Curso.ELIMINADO)
                 .stream()
-                .map(c -> new EstudiantesDocentePaginaOut.CursoOpcion(c.getId(), c.getNombre(), c.getEstado()))
+                .map(c -> new EstudiantesDocentePaginaOut.CursoOpcion(c.getId(), c.getNombre(),
+                        politicaPlazos.estadoEfectivo(c)))
                 .toList();
 
         return new EstudiantesDocentePaginaOut(
@@ -227,49 +247,43 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
         Actividad examen = ctx.examenPorCurso().get(fila.cursoId());
 
         List<EstudianteDetalleOut.PracticaResultadoOut> practicasOut = new ArrayList<>(practicasCurso.size());
+        int totalPreguntasCurso = 0;
+        int practicasCompletadas = 0;
         for (PracticaInfo p : practicasCurso) {
-            List<IntentoResumen> lista = filtrarPorCurso(
-                    ctx.intentosPorClave().getOrDefault(new ClaveUsuarioActividad(fila.estudianteId(), p.actividadId()), List.of()),
-                    fila.cursoId());
-            List<IntentoResumen> entregados = lista.stream()
-                    .filter(i -> IntentoActividad.ESTADO_ENTREGADO.equals(i.estado()))
-                    .toList();
-            BigDecimal maxFallback = ctx.puntosMaximos().get(p.actividadId());
-            BigDecimal mejorPuntaje = null;
-            BigDecimal puntajeMaximo = maxFallback;
-            Instant ultimoEn = null;
-            for (IntentoResumen ir : entregados) {
-                if (mejorPuntaje == null || ir.puntaje().compareTo(mejorPuntaje) > 0) {
-                    mejorPuntaje = ir.puntaje();
-                    if (ir.puntajeMaximo() != null) {
-                        puntajeMaximo = ir.puntajeMaximo();
-                    }
-                }
-                Instant fechaIntento = ir.entregadoEn() != null ? ir.entregadoEn() : ir.iniciadoEn();
-                if (ultimoEn == null || (fechaIntento != null && fechaIntento.isAfter(ultimoEn))) {
-                    ultimoEn = fechaIntento;
-                }
+            int cantPreg = ctx.preguntasPorActividad().getOrDefault(p.actividadId(), 0);
+            totalPreguntasCurso += cantPreg;
+            ModeloMeta modeloMeta = p.modeloId() != null ? ctx.modelosPorId().get(p.modeloId()) : null;
+            EvaluacionPracticaIndividual evalInd = evaluarPracticaIndividual(
+                    fila.estudianteId(), fila.cursoId(), p.actividadId(), ctx);
+            if ("COMPLETADA".equals(evalInd.estado())) {
+                practicasCompletadas++;
             }
-            String estadoPractica = entregados.isEmpty()
-                    ? (lista.isEmpty() ? "SIN_INTENTOS" : "EN_CURSO")
-                    : "COMPLETADA";
             practicasOut.add(new EstudianteDetalleOut.PracticaResultadoOut(
                     p.actividadId(),
                     p.titulo(),
                     p.tipoPractica(),
-                    entregados.size(),
-                    estadoPractica,
-                    mejorPuntaje,
-                    puntajeMaximo,
-                    ultimoEn));
+                    cantPreg,
+                    p.modeloId(),
+                    modeloMeta != null ? modeloMeta.nombre() : null,
+                    modeloMeta != null ? modeloMeta.slug() : null,
+                    evalInd.cantidadEntregados(),
+                    evalInd.estado(),
+                    evalInd.mejorPuntaje(),
+                    evalInd.puntajeMaximo(),
+                    evalInd.mejorPorcentaje(),
+                    evalInd.ultimoEn()));
         }
 
         List<IntentoPracticaUnifResumen> listaUnif = ctx.practicasUnificadasPorClave()
                 .getOrDefault(new ClaveUsuarioCurso(fila.estudianteId(), fila.cursoId()), List.of());
-        EvaluacionPracticaUnif evalUnif = evaluarPracticaUnificada(!practicasCurso.isEmpty(), listaUnif);
-        int practicasTotal = !practicasCurso.isEmpty() ? 1 : 0;
-        int practicasCompletadas = evalUnif.completada() ? 1 : 0;
+        EvaluacionPracticaUnif evalUnif = evaluarPracticaUnificada(!practicasCurso.isEmpty(), totalPreguntasCurso, listaUnif);
+        int practicasTotal = practicasCurso.size();
         int totalActividad = listaUnif.size();
+        for (PracticaInfo p : practicasCurso) {
+            totalActividad += filtrarPorCurso(
+                    ctx.intentosPorClave().getOrDefault(new ClaveUsuarioActividad(fila.estudianteId(), p.actividadId()), List.of()),
+                    fila.cursoId()).size();
+        }
 
         EstudianteDetalleOut.PracticaUnificadaResultadoOut practicaUnifOut = new EstudianteDetalleOut.PracticaUnificadaResultadoOut(
                 !practicasCurso.isEmpty() || !listaUnif.isEmpty(),
@@ -292,6 +306,10 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
                     fila.cursoId());
             CalculadoraProgresoCurso.EvaluacionExamen eval = evaluarExamen(
                     examen, listaEx, ctx.puntosMaximos().get(examen.getId()));
+            boolean tieneExamenEnCurso = listaEx.stream().anyMatch(i -> IntentoActividad.ESTADO_INICIADO.equals(i.estado()));
+            String estadoExamenDetalle = eval.cantidadEntregados() == 0 && tieneExamenEnCurso
+                    ? "EN_CURSO"
+                    : eval.estado();
             examenEntregado = eval.cantidadEntregados() > 0;
             totalActividad += listaEx.size();
             examenOut = new EstudianteDetalleOut.ExamenResultadoOut(
@@ -302,15 +320,46 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
                             : CalculadoraProgresoCurso.UMBRAL_APROBACION_DEFECTO,
                     examen.getIntentosPermitidos(),
                     eval.cantidadEntregados(),
-                    eval.estado(),
+                    estadoExamenDetalle,
                     eval.mejorPuntaje(),
                     eval.puntajeMaximo(),
                     eval.mejorPorcentaje(),
                     eval.ultimoIntentoEn());
         }
 
+        int bloquePracticaTotal = !practicasCurso.isEmpty() ? 1 : 0;
+        int bloquePracticaCompletada = bloquePracticaTotal > 0 && (evalUnif.completada() || practicasCompletadas == practicasTotal)
+                ? 1
+                : 0;
         CalculadoraProgresoCurso.CalculoProgreso progreso = CalculadoraProgresoCurso.calcularProgreso(
-                practicasTotal, practicasCompletadas, examen != null, examenEntregado, totalActividad);
+                bloquePracticaTotal, bloquePracticaCompletada, examen != null, examenEntregado, totalActividad);
+
+        String cursoEstadoEfectivo = estadoEfectivoCurso(fila.cursoEstado(), fila.cursoFechaFinGeneral());
+        Instant fechaEfectiva = politicaPlazos.fechaLimiteEfectiva(
+                fila.cursoFechaFinGeneral(), fila.fechaLimiteIndividual());
+        boolean tieneAmpliacionActiva = politicaPlazos.tieneAmpliacionActiva(
+                fila.cursoFechaFinGeneral(), fila.fechaLimiteIndividual());
+        List<SolicitudAmpliacionOut> solicitudesOut = solicitudesAmpliacion
+                .findByInscripcionIdOrderByCreadoEnDesc(fila.inscripcionId())
+                .stream()
+                .map(s -> new SolicitudAmpliacionOut(
+                        s.getId(),
+                        s.getInscripcionId(),
+                        s.getCursoId(),
+                        fila.cursoNombre(),
+                        s.getEstudianteId(),
+                        fila.nombre(),
+                        fila.email(),
+                        s.getMotivo(),
+                        s.getEstado(),
+                        s.getFechaLimiteAnterior(),
+                        fechaEfectiva,
+                        s.getFechaLimiteOtorgada(),
+                        s.getComentarioDocente(),
+                        s.getCreadoEn(),
+                        s.getResueltoEn(),
+                        s.getVersion()))
+                .toList();
 
         return new EstudianteDetalleOut(
                 fila.inscripcionId(),
@@ -319,7 +368,7 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
                 fila.email(),
                 fila.cursoId(),
                 fila.cursoNombre(),
-                fila.cursoEstado(),
+                cursoEstadoEfectivo,
                 fila.estadoInscripcion(),
                 fila.inscritoEn(),
                 fila.actualizadoEn(),
@@ -330,19 +379,37 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
                 progreso.estado(),
                 practicaUnifOut,
                 practicasOut,
-                examenOut);
+                examenOut,
+                fila.cursoFechaFinGeneral(),
+                fila.fechaLimiteIndividual(),
+                fechaEfectiva,
+                tieneAmpliacionActiva,
+                fila.ampliacionComentario(),
+                solicitudesOut);
     }
 
-    private EstudianteDocenteOut mapearFila(InscripcionDocenteFila fila, ContextoEvaluacion ctx) {
+    private EstudianteDocenteOut mapearFila(
+            InscripcionDocenteFila fila,
+            ContextoEvaluacion ctx,
+            boolean tieneSolicitudPendiente) {
         List<PracticaInfo> practicasCurso = ctx.practicasPorCurso().getOrDefault(fila.cursoId(), List.of());
         Actividad examen = ctx.examenPorCurso().get(fila.cursoId());
 
         List<IntentoPracticaUnifResumen> listaUnif = ctx.practicasUnificadasPorClave()
                 .getOrDefault(new ClaveUsuarioCurso(fila.estudianteId(), fila.cursoId()), List.of());
-        EvaluacionPracticaUnif evalUnif = evaluarPracticaUnificada(!practicasCurso.isEmpty(), listaUnif);
-        int practicasTotal = !practicasCurso.isEmpty() ? 1 : 0;
-        int practicasCompletadas = evalUnif.completada() ? 1 : 0;
+        int practicasTotal = practicasCurso.size();
+        int practicasCompletadas = 0;
         int totalActividad = listaUnif.size();
+        for (PracticaInfo p : practicasCurso) {
+            EvaluacionPracticaIndividual evalInd = evaluarPracticaIndividual(
+                    fila.estudianteId(), fila.cursoId(), p.actividadId(), ctx);
+            if ("COMPLETADA".equals(evalInd.estado())) {
+                practicasCompletadas++;
+            }
+            totalActividad += filtrarPorCurso(
+                    ctx.intentosPorClave().getOrDefault(new ClaveUsuarioActividad(fila.estudianteId(), p.actividadId()), List.of()),
+                    fila.cursoId()).size();
+        }
 
         String examenEstado = CalculadoraProgresoCurso.EXAMEN_NO_DISPONIBLE;
         Integer examenPorcentaje = null;
@@ -353,14 +420,27 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
                     fila.cursoId());
             CalculadoraProgresoCurso.EvaluacionExamen eval = evaluarExamen(
                     examen, listaEx, ctx.puntosMaximos().get(examen.getId()));
-            examenEstado = eval.estado();
+            boolean tieneExamenEnCurso = listaEx.stream().anyMatch(i -> IntentoActividad.ESTADO_INICIADO.equals(i.estado()));
+            examenEstado = eval.cantidadEntregados() == 0 && tieneExamenEnCurso ? "EN_CURSO" : eval.estado();
             examenPorcentaje = eval.mejorPorcentaje();
             examenEntregado = eval.cantidadEntregados() > 0;
             totalActividad += listaEx.size();
         }
 
+        boolean practicaUnificadaCompletada = listaUnif.stream()
+                .anyMatch(i -> IntentoPracticaCurso.ESTADO_ENTREGADO.equals(i.estado()));
+        int bloquePracticaTotal = !practicasCurso.isEmpty() ? 1 : 0;
+        int bloquePracticaCompletada = bloquePracticaTotal > 0 && (practicaUnificadaCompletada || practicasCompletadas == practicasTotal)
+                ? 1
+                : 0;
         CalculadoraProgresoCurso.CalculoProgreso progreso = CalculadoraProgresoCurso.calcularProgreso(
-                practicasTotal, practicasCompletadas, examen != null, examenEntregado, totalActividad);
+                bloquePracticaTotal, bloquePracticaCompletada, examen != null, examenEntregado, totalActividad);
+
+        String cursoEstadoEfectivo = estadoEfectivoCurso(fila.cursoEstado(), fila.cursoFechaFinGeneral());
+        Instant fechaEfectiva = politicaPlazos.fechaLimiteEfectiva(
+                fila.cursoFechaFinGeneral(), fila.fechaLimiteIndividual());
+        boolean tieneAmpliacionActiva = politicaPlazos.tieneAmpliacionActiva(
+                fila.cursoFechaFinGeneral(), fila.fechaLimiteIndividual());
 
         return new EstudianteDocenteOut(
                 fila.inscripcionId(),
@@ -369,7 +449,7 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
                 fila.email(),
                 fila.cursoId(),
                 fila.cursoNombre(),
-                fila.cursoEstado(),
+                cursoEstadoEfectivo,
                 fila.estadoInscripcion(),
                 fila.inscritoEn(),
                 fila.version(),
@@ -378,7 +458,34 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
                 progreso.porcentaje(),
                 progreso.estado(),
                 examenEstado,
-                examenPorcentaje);
+                examenPorcentaje,
+                fila.cursoFechaFinGeneral(),
+                fila.fechaLimiteIndividual(),
+                fechaEfectiva,
+                tieneAmpliacionActiva,
+                tieneSolicitudPendiente);
+    }
+
+    private String estadoEfectivoCurso(String estadoBase, Instant fechaFinGeneral) {
+        if (Curso.PUBLICADO.equals(estadoBase) && fechaFinGeneral != null
+                && !politicaPlazos.ahora().isBefore(fechaFinGeneral)) {
+            return Curso.FINALIZADO;
+        }
+        return estadoBase;
+    }
+
+    private Set<UUID> cargarInscripcionesConSolicitudPendiente(Collection<InscripcionDocenteFila> filas) {
+        if (filas.isEmpty()) {
+            return Set.of();
+        }
+        List<UUID> ids = filas.stream().map(InscripcionDocenteFila::inscripcionId).toList();
+        Set<UUID> pendientes = new HashSet<>();
+        for (SolicitudAmpliacionCurso s : solicitudesAmpliacion.findByInscripcionIdInOrderByCreadoEnDesc(ids)) {
+            if (s.estaPendiente()) {
+                pendientes.add(s.getInscripcionId());
+            }
+        }
+        return pendientes;
     }
 
     private CalculadoraProgresoCurso.EvaluacionExamen evaluarExamen(
@@ -392,7 +499,7 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
 
     private ContextoEvaluacion cargarContexto(Collection<InscripcionDocenteFila> filas) {
         if (filas.isEmpty()) {
-            return new ContextoEvaluacion(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+            return new ContextoEvaluacion(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
         }
         Set<UUID> cursoIds = new HashSet<>();
         Set<UUID> usuarioIds = new HashSet<>();
@@ -403,14 +510,19 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
 
         Map<UUID, List<PracticaInfo>> practicasPorCurso = new LinkedHashMap<>();
         Set<UUID> actividadIds = new HashSet<>();
+        Set<UUID> modeloIds = new HashSet<>();
         for (Object[] row : cursoActividades.findResumenActivasPorCursos(cursoIds)) {
             UUID cid = (UUID) row[0];
             UUID aid = (UUID) row[1];
             String titulo = (String) row[2];
             String tipoPractica = (String) row[3];
+            UUID modeloId = row.length > 5 ? (UUID) row[5] : null;
             practicasPorCurso.computeIfAbsent(cid, k -> new ArrayList<>())
-                    .add(new PracticaInfo(aid, titulo, tipoPractica));
+                    .add(new PracticaInfo(aid, titulo, tipoPractica, modeloId));
             actividadIds.add(aid);
+            if (modeloId != null) {
+                modeloIds.add(modeloId);
+            }
         }
 
         Map<UUID, Actividad> examenPorCurso = new HashMap<>();
@@ -420,9 +532,118 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
         }
 
         Map<UUID, BigDecimal> puntosMaximos = cargarPuntosMaximos(actividadIds);
+        Map<UUID, Integer> preguntasPorActividad = cargarPreguntasPorActividad(actividadIds);
+        Map<UUID, ModeloMeta> modelosPorId = cargarModelosMeta(modeloIds);
         Map<ClaveUsuarioActividad, List<IntentoResumen>> intentosPorClave = cargarIntentos(usuarioIds, actividadIds);
         Map<ClaveUsuarioCurso, List<IntentoPracticaUnifResumen>> practicasUnifPorClave = cargarPracticasUnificadas(usuarioIds, cursoIds);
-        return new ContextoEvaluacion(practicasPorCurso, examenPorCurso, puntosMaximos, intentosPorClave, practicasUnifPorClave);
+        Map<ClaveUsuarioCursoActividad, List<IntentoPracticaActResumen>> practicasUnifPorActividad =
+                cargarPracticasUnificadasPorActividad(usuarioIds, cursoIds);
+        return new ContextoEvaluacion(practicasPorCurso, examenPorCurso, puntosMaximos, preguntasPorActividad,
+                modelosPorId, intentosPorClave, practicasUnifPorClave, practicasUnifPorActividad);
+    }
+
+    private Map<UUID, Integer> cargarPreguntasPorActividad(Collection<UUID> actividadIds) {
+        if (actividadIds.isEmpty()) return Map.of();
+        Map<UUID, Integer> mapa = new HashMap<>();
+        for (Object[] row : actividades.contarPreguntasPorActividades(actividadIds)) {
+            mapa.put((UUID) row[0], ((Number) row[1]).intValue());
+        }
+        return mapa;
+    }
+
+    private Map<UUID, ModeloMeta> cargarModelosMeta(Collection<UUID> modeloIds) {
+        if (modeloIds.isEmpty()) return Map.of();
+        List<ModeloAnatomico> listaModelos = modelos.findAllById(modeloIds);
+        Set<UUID> unidadIds = listaModelos.stream().map(ModeloAnatomico::getUnidadId).collect(Collectors.toSet());
+        Map<UUID, UnidadAnatomica> unidadesPorId = unidadIds.isEmpty()
+                ? Map.of()
+                : unidades.findAllById(unidadIds).stream()
+                        .collect(Collectors.toMap(UnidadAnatomica::getId, Function.identity()));
+        Map<UUID, ModeloMeta> mapa = new HashMap<>();
+        for (ModeloAnatomico m : listaModelos) {
+            UnidadAnatomica u = unidadesPorId.get(m.getUnidadId());
+            if (u != null) {
+                mapa.put(m.getId(), new ModeloMeta(u.getNombre(), u.getSlug()));
+            }
+        }
+        return mapa;
+    }
+
+    private Map<ClaveUsuarioCursoActividad, List<IntentoPracticaActResumen>> cargarPracticasUnificadasPorActividad(
+            Collection<UUID> usuarioIds, Collection<UUID> cursoIds) {
+        if (usuarioIds.isEmpty() || cursoIds.isEmpty()) return Map.of();
+        Map<ClaveUsuarioCursoActividad, List<IntentoPracticaActResumen>> mapa = new HashMap<>();
+        for (Object[] row : intentosPractica.findResumenPorActividadEnPracticasUnificadas(usuarioIds, cursoIds)) {
+            UUID uid = (UUID) row[0];
+            UUID cid = (UUID) row[1];
+            UUID aid = (UUID) row[2];
+            String estado = (String) row[4];
+            BigDecimal puntaje = row[5] != null ? (BigDecimal) row[5] : BigDecimal.ZERO;
+            BigDecimal max = row[6] != null ? (BigDecimal) row[6] : BigDecimal.ZERO;
+            Instant entregadoEn = (Instant) row[7];
+            Instant iniciadoEn = (Instant) row[8];
+            mapa.computeIfAbsent(new ClaveUsuarioCursoActividad(uid, cid, aid), k -> new ArrayList<>())
+                    .add(new IntentoPracticaActResumen(estado, puntaje, max, entregadoEn, iniciadoEn));
+        }
+        return mapa;
+    }
+
+    private EvaluacionPracticaIndividual evaluarPracticaIndividual(
+            UUID estudianteId, UUID cursoId, UUID actividadId, ContextoEvaluacion ctx) {
+        List<IntentoResumen> directos = filtrarPorCurso(
+                ctx.intentosPorClave().getOrDefault(new ClaveUsuarioActividad(estudianteId, actividadId), List.of()),
+                cursoId);
+        List<IntentoPracticaActResumen> unificados = ctx.practicasUnifPorActividad()
+                .getOrDefault(new ClaveUsuarioCursoActividad(estudianteId, cursoId, actividadId), List.of());
+
+        int entregadosCount = 0;
+        boolean tieneEnCurso = false;
+        BigDecimal mejorPuntaje = null;
+        BigDecimal puntajeMaximo = ctx.puntosMaximos().get(actividadId);
+        Integer mejorPorcentaje = null;
+        Instant ultimoEn = null;
+
+        for (IntentoResumen ir : directos) {
+            if (IntentoActividad.ESTADO_ENTREGADO.equals(ir.estado())) {
+                entregadosCount++;
+                BigDecimal max = ir.puntajeMaximo() != null ? ir.puntajeMaximo() : puntajeMaximo;
+                if (mejorPuntaje == null || ir.puntaje().compareTo(mejorPuntaje) > 0) {
+                    mejorPuntaje = ir.puntaje();
+                    if (max != null) puntajeMaximo = max;
+                }
+                Integer pct = CalculadoraProgresoCurso.calcularPorcentajeEntero(ir.puntaje(), max);
+                if (pct != null && (mejorPorcentaje == null || pct > mejorPorcentaje)) {
+                    mejorPorcentaje = pct;
+                }
+                Instant fecha = ir.entregadoEn() != null ? ir.entregadoEn() : ir.iniciadoEn();
+                if (ultimoEn == null || (fecha != null && fecha.isAfter(ultimoEn))) ultimoEn = fecha;
+            } else if (IntentoActividad.ESTADO_INICIADO.equals(ir.estado())) {
+                tieneEnCurso = true;
+            }
+        }
+
+        for (IntentoPracticaActResumen iu : unificados) {
+            if (IntentoPracticaCurso.ESTADO_ENTREGADO.equals(iu.estado())) {
+                entregadosCount++;
+                BigDecimal max = iu.puntajeMaximo() != null && iu.puntajeMaximo().compareTo(BigDecimal.ZERO) > 0
+                        ? iu.puntajeMaximo() : puntajeMaximo;
+                if (mejorPuntaje == null || iu.puntaje().compareTo(mejorPuntaje) > 0) {
+                    mejorPuntaje = iu.puntaje();
+                    if (max != null) puntajeMaximo = max;
+                }
+                Integer pct = CalculadoraProgresoCurso.calcularPorcentajeEntero(iu.puntaje(), max);
+                if (pct != null && (mejorPorcentaje == null || pct > mejorPorcentaje)) {
+                    mejorPorcentaje = pct;
+                }
+                Instant fecha = iu.entregadoEn() != null ? iu.entregadoEn() : iu.iniciadoEn();
+                if (ultimoEn == null || (fecha != null && fecha.isAfter(ultimoEn))) ultimoEn = fecha;
+            } else if (IntentoPracticaCurso.ESTADO_INICIADO.equals(iu.estado())) {
+                tieneEnCurso = true;
+            }
+        }
+
+        String estado = entregadosCount > 0 ? "COMPLETADA" : (tieneEnCurso ? "EN_CURSO" : "SIN_INTENTOS");
+        return new EvaluacionPracticaIndividual(entregadosCount, estado, mejorPuntaje, puntajeMaximo, mejorPorcentaje, ultimoEn);
     }
 
     private Map<ClaveUsuarioCurso, List<IntentoPracticaUnifResumen>> cargarPracticasUnificadas(
@@ -444,7 +665,8 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
         return mapa;
     }
 
-    private EvaluacionPracticaUnif evaluarPracticaUnificada(boolean disponible, List<IntentoPracticaUnifResumen> lista) {
+    private EvaluacionPracticaUnif evaluarPracticaUnificada(
+            boolean disponible, int totalPreguntasCurso, List<IntentoPracticaUnifResumen> lista) {
         if (!disponible && lista.isEmpty()) {
             return new EvaluacionPracticaUnif(false, 0, 0, "NO_DISPONIBLE", null, null, null, null);
         }
@@ -453,7 +675,7 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
                 .toList();
         if (entregados.isEmpty()) {
             String estado = lista.isEmpty() ? "SIN_INTENTOS" : "EN_CURSO";
-            int totalPreg = lista.isEmpty() ? 0 : lista.get(0).totalPreguntas();
+            int totalPreg = lista.isEmpty() ? totalPreguntasCurso : Math.max(totalPreguntasCurso, lista.get(0).totalPreguntas());
             return new EvaluacionPracticaUnif(false, totalPreg, 0, estado, null, null, null, null);
         }
         BigDecimal mejorPuntaje = null;
@@ -552,15 +774,50 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
         return limpio;
     }
 
+    private Sort resolverOrden(String orden) {
+        if (orden == null || orden.isBlank() || "recientes".equalsIgnoreCase(orden.trim())) {
+            return JpaSort.unsafe(Sort.Direction.DESC, "i.inscritoEn").andUnsafe(Sort.Direction.ASC, "i.id");
+        }
+        String norm = orden.trim().toLowerCase();
+        return switch (norm) {
+            case "nombre_asc" -> JpaSort.unsafe(Sort.Direction.ASC, "lower(u.nombre)")
+                    .andUnsafe(Sort.Direction.ASC, "i.id");
+            case "nombre_desc" -> JpaSort.unsafe(Sort.Direction.DESC, "lower(u.nombre)")
+                    .andUnsafe(Sort.Direction.ASC, "i.id");
+            case "fecha_limite" -> JpaSort.unsafe(Sort.Direction.ASC, "coalesce(i.fechaLimiteIndividual, c.fechaFinGeneral)")
+                    .andUnsafe(Sort.Direction.ASC, "lower(u.nombre)");
+            default -> throw error(HttpStatus.BAD_REQUEST, "Criterio de ordenamiento inválido.");
+        };
+    }
+
     private ResponseStatusException error(HttpStatus status, String mensaje) {
         return new ResponseStatusException(status, mensaje);
     }
 
-    private record PracticaInfo(UUID actividadId, String titulo, String tipoPractica) {}
+    private record PracticaInfo(UUID actividadId, String titulo, String tipoPractica, UUID modeloId) {}
+
+    private record ModeloMeta(String nombre, String slug) {}
 
     private record ClaveUsuarioActividad(UUID usuarioId, UUID actividadId) {}
 
     private record ClaveUsuarioCurso(UUID usuarioId, UUID cursoId) {}
+
+    private record ClaveUsuarioCursoActividad(UUID usuarioId, UUID cursoId, UUID actividadId) {}
+
+    private record IntentoPracticaActResumen(
+            String estado,
+            BigDecimal puntaje,
+            BigDecimal puntajeMaximo,
+            Instant entregadoEn,
+            Instant iniciadoEn) {}
+
+    private record EvaluacionPracticaIndividual(
+            int cantidadEntregados,
+            String estado,
+            BigDecimal mejorPuntaje,
+            BigDecimal puntajeMaximo,
+            Integer mejorPorcentaje,
+            Instant ultimoEn) {}
 
     private record IntentoPracticaUnifResumen(
             String estado,
@@ -593,6 +850,9 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
             Map<UUID, List<PracticaInfo>> practicasPorCurso,
             Map<UUID, Actividad> examenPorCurso,
             Map<UUID, BigDecimal> puntosMaximos,
+            Map<UUID, Integer> preguntasPorActividad,
+            Map<UUID, ModeloMeta> modelosPorId,
             Map<ClaveUsuarioActividad, List<IntentoResumen>> intentosPorClave,
-            Map<ClaveUsuarioCurso, List<IntentoPracticaUnifResumen>> practicasUnificadasPorClave) {}
+            Map<ClaveUsuarioCurso, List<IntentoPracticaUnifResumen>> practicasUnificadasPorClave,
+            Map<ClaveUsuarioCursoActividad, List<IntentoPracticaActResumen>> practicasUnifPorActividad) {}
 }

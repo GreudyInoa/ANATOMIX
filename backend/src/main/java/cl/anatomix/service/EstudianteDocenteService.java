@@ -27,7 +27,11 @@ public interface EstudianteDocenteService {
      * @return página de estudiantes junto con el resumen docente y la lista de cursos disponibles para filtrar.
      * @throws org.springframework.web.server.ResponseStatusException 400 si los filtros son inválidos; 401/403 sin permiso docente o propiedad del curso; 404 si el curso filtrado no existe.
      */
-    EstudiantesDocentePaginaOut listar(UUID actor, String q, UUID cursoId, String estado, Pageable pagina);
+    default EstudiantesDocentePaginaOut listar(UUID actor, String q, UUID cursoId, String estado, Pageable pagina) {
+        return listar(actor, q, cursoId, estado, null, pagina);
+    }
+
+    EstudiantesDocentePaginaOut listar(UUID actor, String q, UUID cursoId, String estado, String orden, Pageable pagina);
 
     /**
      * Consulta el detalle de inscripción y desempeño real de un estudiante en un curso propio.

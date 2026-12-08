@@ -41,6 +41,7 @@ public class InvitacionCursoServiceImpl implements InvitacionCursoService {
     private final InvitacionCursoRepository invitaciones;
     private final InscripcionCursoRepository inscripciones;
     private final UsuarioRepository usuarios;
+    private final PoliticaPlazosCurso politicaPlazos;
     private final String origenBase;
 
     public InvitacionCursoServiceImpl(
@@ -48,11 +49,13 @@ public class InvitacionCursoServiceImpl implements InvitacionCursoService {
             InvitacionCursoRepository invitaciones,
             InscripcionCursoRepository inscripciones,
             UsuarioRepository usuarios,
+            PoliticaPlazosCurso politicaPlazos,
             @Value("${anatomix.origen:http://localhost:5173}") String origenAplicacion) {
         this.cursos = cursos;
         this.invitaciones = invitaciones;
         this.inscripciones = inscripciones;
         this.usuarios = usuarios;
+        this.politicaPlazos = politicaPlazos;
         this.origenBase = (origenAplicacion == null || origenAplicacion.isBlank()
                 ? "http://localhost:5173" : origenAplicacion.trim()).replaceAll("/+$", "");
     }
@@ -68,11 +71,11 @@ public class InvitacionCursoServiceImpl implements InvitacionCursoService {
         docente(actor);
         Curso curso = cursoPropioActivo(actor, cursoId);
         long cantidadInscritos = inscripciones.countByCursoIdAndEstado(curso.getId(), InscripcionCurso.ACTIVA);
-        if (!Curso.PUBLICADO.equals(curso.getEstado())) {
+        if (!Curso.PUBLICADO.equals(curso.getEstado()) || politicaPlazos.estaFinalizadoGeneral(curso)) {
             return new InvitacionCursoOut(
                     curso.getId(),
                     curso.getNombre(),
-                    curso.getEstado(),
+                    politicaPlazos.estadoEfectivo(curso),
                     null,
                     null,
                     null,
@@ -96,6 +99,10 @@ public class InvitacionCursoServiceImpl implements InvitacionCursoService {
         Curso curso = cursoPropioActivo(actor, cursoId);
         if (!Curso.PUBLICADO.equals(curso.getEstado())) {
             throw error(HttpStatus.CONFLICT, "Solo los cursos publicados pueden generar o regenerar invitaciones.");
+        }
+        if (politicaPlazos.estaFinalizadoGeneral(curso)) {
+            throw error(HttpStatus.CONFLICT,
+                    "Este curso ya finalizó su período educativo y no admite nuevas invitaciones.");
         }
         List<InvitacionCurso> activas = invitaciones.findAllByCursoIdAndEstado(curso.getId(), InvitacionCurso.ACTIVA);
         for (InvitacionCurso previa : activas) {

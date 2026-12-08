@@ -25,6 +25,7 @@ public class IntentoActividad {
     @Column(name = "expira_en") private Instant expiraEn;
     @Column(name = "puntaje_maximo") private BigDecimal puntajeMaximo;
     @Column(name = "aprobado") private Boolean aprobado;
+    @Column(name = "politica_puntuacion", nullable = false, updatable = false) private short politicaPuntuacion = 2;
     @Version private long version;
     @OneToMany(mappedBy = "intento", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<RespuestaIntento> respuestas = new ArrayList<>();
@@ -106,6 +107,7 @@ public class IntentoActividad {
     public UUID getId() { return id; }
     public UUID getUsuarioId() { return usuarioId; }
     public Actividad getActividad() { return actividad; }
+    public short getPoliticaPuntuacion() { return politicaPuntuacion; }
     public UUID getCursoId() { return cursoId; }
     public String getEstado() { return estado; }
     public Instant getIniciadoEn() { return iniciadoEn; }

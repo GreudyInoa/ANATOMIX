@@ -70,6 +70,16 @@ public interface ActividadService {
     void eliminar(UUID actor, UUID id);
 
     /**
+     * Lista los cursos asociados a una actividad propia que el docente puede consultar, incluidos los cursos en papelera.
+     *
+     * @param actor identificador del docente propietario.
+     * @param id identificador de la actividad.
+     * @return cursos consultables, cantidad total de vínculos y si existen resultados académicos.
+     * @throws org.springframework.web.server.ResponseStatusException 403 si es ajena; 404 si no existe.
+     */
+    ActividadCursosAsociadosOut cursosAsociados(UUID actor, UUID id);
+
+    /**
      * Publica una actividad propia (exigiendo al menos una pregunta) o la devuelve a borrador.
      *
      * @param actor identificador del docente propietario.

@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 public interface IntentoActividadRepository extends JpaRepository<IntentoActividad, UUID> {
     boolean existsByUsuarioIdAndActividadId(UUID usuarioId, UUID actividadId);
     boolean existsByActividadId(UUID actividadId);
+    boolean existsByCursoIdAndActividadId(UUID cursoId, UUID actividadId);
     long countByUsuarioIdAndActividadId(UUID usuarioId, UUID actividadId);
     Optional<IntentoActividad> findByUsuarioIdAndActividadIdAndEstado(UUID usuarioId, UUID actividadId, String estado);
     Optional<IntentoActividad> findByIdAndActividadId(UUID id, UUID actividadId);
@@ -51,6 +52,18 @@ public interface IntentoActividadRepository extends JpaRepository<IntentoActivid
 
     @Query("select distinct i.actividad.id from IntentoActividad i where i.actividad.id in :ids")
     List<UUID> findActividadIdsConIntentos(@Param("ids") Collection<UUID> ids);
+
+    @Query("select (count(i) > 0) from IntentoActividad i "
+            + "where i.cursoId = :cursoId or i.actividad.cursoId = :cursoId")
+    boolean existeHistorialEnCurso(@Param("cursoId") UUID cursoId);
+
+    @Query("select (count(i) > 0) from IntentoActividad i "
+            + "where (i.cursoId = :cursoId or i.actividad.cursoId = :cursoId) and i.estado = 'INICIADO'")
+    boolean existeIntentoEnCurso(@Param("cursoId") UUID cursoId);
+
+    @Query("select distinct coalesce(i.cursoId, i.actividad.cursoId) from IntentoActividad i "
+            + "where i.cursoId in :cursoIds or i.actividad.cursoId in :cursoIds")
+    List<UUID> findCursoIdsConIntentos(@Param("cursoIds") Collection<UUID> cursoIds);
 
     @Query("select i.usuarioId, i.actividad.id, i.estado, i.puntaje, i.puntajeMaximo, i.aprobado, "
             + "i.entregadoEn, i.iniciadoEn, i.cursoId, i.id "

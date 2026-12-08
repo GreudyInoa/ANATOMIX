@@ -23,7 +23,13 @@ public record EstudianteDetalleOut(
         String progresoEstado,
         PracticaUnificadaResultadoOut practicaUnificada,
         List<PracticaResultadoOut> practicas,
-        ExamenResultadoOut examenFinal) {
+        ExamenResultadoOut examenFinal,
+        Instant fechaLimiteGeneral,
+        Instant fechaLimiteIndividual,
+        Instant fechaLimiteEfectiva,
+        boolean tieneAmpliacionActiva,
+        String ampliacionComentario,
+        List<SolicitudAmpliacionOut> solicitudesAmpliacion) {
 
     public record PracticaUnificadaResultadoOut(
             boolean disponible,
@@ -39,10 +45,15 @@ public record EstudianteDetalleOut(
             UUID actividadId,
             String titulo,
             String tipoPractica,
+            int cantidadPreguntas,
+            UUID modeloId,
+            String modeloNombre,
+            String unidadSlug,
             int cantidadIntentos,
             String estado,
             BigDecimal mejorPuntaje,
             BigDecimal puntajeMaximo,
+            Integer mejorPorcentaje,
             Instant ultimoIntentoEn) {}
 
     public record ExamenResultadoOut(

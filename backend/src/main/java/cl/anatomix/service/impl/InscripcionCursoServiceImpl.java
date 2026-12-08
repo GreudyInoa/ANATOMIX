@@ -6,6 +6,7 @@ import cl.anatomix.dto.InscripcionEstudianteFila;
 import cl.anatomix.dto.InscripcionResumenOut;
 import cl.anatomix.dto.PageDto;
 import cl.anatomix.dto.PresentacionInvitacionOut;
+import cl.anatomix.dto.SolicitudAmpliacionOut;
 import cl.anatomix.entity.Actividad;
 import cl.anatomix.entity.Curso;
 import cl.anatomix.entity.CursoActividad;
@@ -17,6 +18,7 @@ import cl.anatomix.entity.IntentoPracticaCurso;
 import cl.anatomix.entity.InvitacionCurso;
 import cl.anatomix.entity.ModeloAnatomico;
 import cl.anatomix.entity.RecursoCurso;
+import cl.anatomix.entity.SolicitudAmpliacionCurso;
 import cl.anatomix.entity.UnidadAnatomica;
 import cl.anatomix.entity.Usuario;
 import cl.anatomix.repository.ActividadRepository;
@@ -29,6 +31,7 @@ import cl.anatomix.repository.IntentoPracticaCursoRepository;
 import cl.anatomix.repository.InvitacionCursoRepository;
 import cl.anatomix.repository.ModeloAnatomicoRepository;
 import cl.anatomix.repository.RecursoCursoRepository;
+import cl.anatomix.repository.SolicitudAmpliacionCursoRepository;
 import cl.anatomix.repository.UnidadAnatomicaRepository;
 import cl.anatomix.repository.UsuarioRepository;
 import cl.anatomix.security.CodigosInvitacion;
@@ -85,8 +88,10 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
     private final ActividadRepository actividades;
     private final IntentoActividadRepository intentos;
     private final IntentoPracticaCursoRepository intentosPractica;
+    private final SolicitudAmpliacionCursoRepository solicitudesAmpliacion;
     private final AlmacenamientoMaterialesService almacenamiento;
     private final LimitadorIntentosInvitacion limitador;
+    private final PoliticaPlazosCurso politicaPlazos;
 
     public InscripcionCursoServiceImpl(
             InvitacionCursoRepository invitaciones,
@@ -101,8 +106,10 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
             ActividadRepository actividades,
             IntentoActividadRepository intentos,
             IntentoPracticaCursoRepository intentosPractica,
+            SolicitudAmpliacionCursoRepository solicitudesAmpliacion,
             AlmacenamientoMaterialesService almacenamiento,
-            LimitadorIntentosInvitacion limitador) {
+            LimitadorIntentosInvitacion limitador,
+            PoliticaPlazosCurso politicaPlazos) {
         this.invitaciones = invitaciones;
         this.inscripciones = inscripciones;
         this.cursos = cursos;
@@ -115,8 +122,10 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
         this.actividades = actividades;
         this.intentos = intentos;
         this.intentosPractica = intentosPractica;
+        this.solicitudesAmpliacion = solicitudesAmpliacion;
         this.almacenamiento = almacenamiento;
         this.limitador = limitador;
+        this.politicaPlazos = politicaPlazos;
     }
 
     /** {@inheritDoc} */
@@ -163,7 +172,15 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
     public ResultadoInscripcion inscribirse(UUID actor, String codigoRaw) {
         estudianteActivo(actor);
         InvitacionVerificada verificada = validarInvitacionActiva(actor, codigoRaw);
-        Curso curso = verificada.curso();
+        // Bloqueo pesimista sobre el curso para evitar condiciones de carrera con cambios de estado del docente.
+        Curso curso = cursos.bloquearPorId(verificada.curso().getId())
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "El curso asociado ya no está disponible."));
+        if (!Curso.PUBLICADO.equals(curso.getEstado())) {
+            throw error(HttpStatus.CONFLICT, "Este curso ya no admite nuevas inscripciones.");
+        }
+        if (politicaPlazos.estaFinalizadoGeneral(curso)) {
+            throw error(HttpStatus.CONFLICT, "El plazo general de este curso ya finalizó y no admite nuevas inscripciones.");
+        }
         InvitacionCurso invitacion = verificada.invitacion();
         if (curso.getDocenteId().equals(actor)) {
             throw error(HttpStatus.CONFLICT, "No puedes inscribirte como estudiante en tu propio curso.");
@@ -261,6 +278,16 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
             CalculadoraProgresoCurso.CalculoProgreso prog = CalculadoraProgresoCurso.calcularProgreso(
                     practicasTotal, practicasCompletadas, examen != null, examenEntregado, totalActividad);
 
+            Instant fechaGeneral = fila.fechaFinGeneral();
+            Instant fechaIndividual = fila.fechaLimiteIndividual();
+            Instant fechaEfectiva = politicaPlazos.fechaLimiteEfectiva(fechaGeneral, fechaIndividual);
+            boolean tieneAmpliacion = politicaPlazos.tieneAmpliacionActiva(fechaGeneral, fechaIndividual);
+            boolean generalVencido = fechaGeneral != null && !politicaPlazos.ahora().isBefore(fechaGeneral);
+            boolean puedeEvaluar = fechaEfectiva == null || politicaPlazos.ahora().isBefore(fechaEfectiva);
+            String estadoEducativo = !generalVencido
+                    ? PoliticaPlazosCurso.EDU_VIGENTE
+                    : (puedeEvaluar ? PoliticaPlazosCurso.EDU_AMPLIADO : PoliticaPlazosCurso.EDU_FINALIZADO);
+
             return new InscripcionResumenOut(
                     fila.inscripcionId(),
                     cid,
@@ -277,7 +304,13 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
                     examen != null,
                     prog.porcentaje(),
                     prog.estado(),
-                    examenEstado);
+                    examenEstado,
+                    estadoEducativo,
+                    fechaGeneral,
+                    fechaIndividual,
+                    fechaEfectiva,
+                    tieneAmpliacion,
+                    puedeEvaluar);
         }).toList();
 
         return new PageDto<>(items, resultado.getNumber(), resultado.getSize(),
@@ -353,6 +386,9 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
         }
         if (!Curso.PUBLICADO.equals(curso.getEstado())) {
             throw error(HttpStatus.CONFLICT, "Este curso no está disponible actualmente.");
+        }
+        if (politicaPlazos.estaFinalizadoGeneral(curso)) {
+            throw error(HttpStatus.CONFLICT, "Este curso ya finalizó y no admite nuevas inscripciones.");
         }
         limitador.liberarIntentoExitoso(actor, marcaIntento);
         return new InvitacionVerificada(invitacion, curso);
@@ -588,6 +624,48 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
         CalculadoraProgresoCurso.CalculoProgreso prog = CalculadoraProgresoCurso.calcularProgreso(
                 practicasTotal, practicasCompletadas, examen != null, examenEntregado, totalActividad);
 
+        Usuario estudiante = usuarios.findById(actor).orElse(null);
+        Instant limiteGeneral = politicaPlazos.fechaLimiteGeneral(curso);
+        Instant limiteEfectivo = politicaPlazos.fechaLimiteEfectiva(curso, inscripcion);
+        boolean tieneAmpliacionActiva = politicaPlazos.tieneAmpliacionActiva(curso, inscripcion);
+        boolean puedeEvaluar = politicaPlazos.puedeIniciarEvaluaciones(curso, inscripcion);
+        String estadoEducativo = politicaPlazos.estadoEducativoEstudiante(curso, inscripcion);
+        List<SolicitudAmpliacionCurso> solicitudesLista = solicitudesAmpliacion
+                .findByInscripcionIdOrderByCreadoEnDesc(inscripcion.getId());
+        boolean tieneSolicitudPendiente = solicitudesLista.stream().anyMatch(SolicitudAmpliacionCurso::estaPendiente);
+        boolean puedeSolicitar = limiteGeneral != null && !tieneSolicitudPendiente;
+        List<SolicitudAmpliacionOut> solicitudesOut = solicitudesLista.stream()
+                .map(s -> new SolicitudAmpliacionOut(
+                        s.getId(),
+                        s.getInscripcionId(),
+                        s.getCursoId(),
+                        curso.getNombre(),
+                        s.getEstudianteId(),
+                        estudiante != null ? estudiante.getNombre() : "Estudiante",
+                        estudiante != null ? estudiante.getEmailNormalizado() : "",
+                        s.getMotivo(),
+                        s.getEstado(),
+                        s.getFechaLimiteAnterior(),
+                        limiteEfectivo,
+                        s.getFechaLimiteOtorgada(),
+                        s.getComentarioDocente(),
+                        s.getCreadoEn(),
+                        s.getResueltoEn(),
+                        s.getVersion()))
+                .toList();
+
+        CursoEstudianteOut.PlazoEducativoOut plazoOut = new CursoEstudianteOut.PlazoEducativoOut(
+                estadoEducativo,
+                curso.getPrimeraPublicacionEn(),
+                limiteGeneral,
+                inscripcion.getFechaLimiteIndividual(),
+                limiteEfectivo,
+                tieneAmpliacionActiva,
+                puedeEvaluar,
+                puedeSolicitar,
+                tieneSolicitudPendiente,
+                inscripcion.getAmpliacionComentario());
+
         return new CursoEstudianteOut(
                 curso.getId(),
                 curso.getNombre(),
@@ -607,7 +685,9 @@ public class InscripcionCursoServiceImpl implements InscripcionCursoService {
                 materialesResumen,
                 practicaCursoResumen,
                 practicasResumen,
-                examenResumen);
+                examenResumen,
+                plazoOut,
+                solicitudesOut);
     }
 
     private Map<UUID, List<PresentacionInvitacionOut.ModeloBasico>> resolverModelosBasicos(Collection<Curso> listaCursos) {
