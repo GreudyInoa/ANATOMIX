@@ -1,0 +1,11 @@
+{
+  "00000000-0000-0000-0000-000000000101": {
+    "contexto": ["ojo", "ocular", "retina", "cristalino"],
+    "estructuras": {
+      "macula": ["Mácula lútea"],
+      "limbo": ["Limbo esclerocorneal"],
+      "disco_optico": ["Disco óptico (oftalmología)", "Papila óptica"],
+      "ligamentos_suspensorios": ["Zónula ciliar", "Zónula de Zinn", "Ligamento suspensorio del cristalino"]
+    }
+  }
+}
