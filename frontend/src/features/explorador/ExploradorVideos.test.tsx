@@ -4,6 +4,7 @@ import { borrarCsrf, type AdminVideo, type Pagina } from '../../lib/api'
 import { VideosEstructuraPanel } from './VideosEstructuraPanel'
 
 const UNIDAD_OJO_ID = '00000000-0000-0000-0000-000000000001'
+const MODELO_OJO_ID = '00000000-0000-0000-0000-000000000101'
 
 function crearVideo(id: string, titulo: string, estructuraNombre: string | null = 'Córnea'): AdminVideo {
   return {
@@ -20,6 +21,8 @@ function crearVideo(id: string, titulo: string, estructuraNombre: string | null 
     estructuraNombre,
     urlExterna: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
     youtubeVideoId: 'dQw4w9WgXcQ',
+    archivoLocal: false,
+    tamanoBytes: null,
     fuente: 'Canal Anatómico',
     licencia: 'CC BY 4.0',
     version: 1,
@@ -42,8 +45,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('VideosEstructuraPanel (Explorador) · filtrado por estructura y paginación progresiva', () => {
-  it('filtra por unidad y estructura y permite acceder a videos posteriores al primer límite de página', async () => {
+describe('VideosEstructuraPanel (Explorador) · filtrado por modelo y paginación progresiva', () => {
+  it('filtra por modelo y permite acceder a videos posteriores al primer límite de página', async () => {
     const urlsConsultadas: string[] = []
     const paginas: Record<number, Pagina<AdminVideo>> = {
       0: {
@@ -74,7 +77,7 @@ describe('VideosEstructuraPanel (Explorador) · filtrado por estructura y pagina
     render(
       <VideosEstructuraPanel
         unidadId={UNIDAD_OJO_ID}
-        estructuraMeshKey="cornea"
+        modeloId={MODELO_OJO_ID}
         onReproducir={onReproducir}
         pageSize={2}
       />,
@@ -83,7 +86,7 @@ describe('VideosEstructuraPanel (Explorador) · filtrado por estructura y pagina
     expect(await screen.findByText('Córnea Video 1')).toBeDefined()
     expect(screen.getByText('Video 1 de 4')).toBeDefined()
     expect(urlsConsultadas[0]).toContain(`unidadId=${UNIDAD_OJO_ID}`)
-    expect(urlsConsultadas[0]).toContain('estructuraMeshKey=cornea')
+    expect(urlsConsultadas[0]).toContain(`modeloId=${MODELO_OJO_ID}`)
     expect(urlsConsultadas[0]).toContain('page=0&size=2')
     expect(urlsConsultadas[0]).not.toContain('size=50')
 
@@ -107,13 +110,10 @@ describe('VideosEstructuraPanel (Explorador) · filtrado por estructura y pagina
     expect(screen.getByText('Video 2 de 4')).toBeDefined()
   })
 
-  it('recurre a videos generales de la unidad cuando la estructura no tiene videos propios', async () => {
+  it('incluye videos generales del modelo sin consultar otra colección', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
-      if (url.includes('estructuraMeshKey=pupila')) {
-        return respuestaJson({ items: [], page: 0, size: 6, totalElements: 0, totalPages: 0 })
-      }
-      if (url.includes('soloGenerales=true')) {
+      if (url.includes(`modeloId=${MODELO_OJO_ID}`)) {
         return respuestaJson({
           items: [crearVideo('v-gen-1', 'Introducción General al Ojo', null)],
           page: 0,
@@ -128,7 +128,7 @@ describe('VideosEstructuraPanel (Explorador) · filtrado por estructura y pagina
     render(
       <VideosEstructuraPanel
         unidadId={UNIDAD_OJO_ID}
-        estructuraMeshKey="pupila"
+        modeloId={MODELO_OJO_ID}
         onReproducir={vi.fn()}
       />,
     )
@@ -143,7 +143,7 @@ describe('VideosEstructuraPanel (Explorador) · filtrado por estructura y pagina
     render(
       <VideosEstructuraPanel
         unidadId={UNIDAD_OJO_ID}
-        estructuraMeshKey="limbo"
+        modeloId={MODELO_OJO_ID}
         onReproducir={vi.fn()}
       />,
     )
@@ -168,7 +168,7 @@ describe('VideosEstructuraPanel (Explorador) · filtrado por estructura y pagina
     render(
       <VideosEstructuraPanel
         unidadId={UNIDAD_OJO_ID}
-        estructuraMeshKey="iris"
+        modeloId={MODELO_OJO_ID}
         onReproducir={vi.fn()}
       />,
     )

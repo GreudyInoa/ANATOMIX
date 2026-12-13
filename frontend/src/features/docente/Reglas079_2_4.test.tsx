@@ -288,3 +288,19 @@ it('reproduce YouTube integrado con alternativa externa y muestra solo título e
   const enlace = screen.getByRole('link', { name: /Abrir en YouTube/i }) as HTMLAnchorElement
   expect(enlace.href).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
 })
+
+it('prepara un video local con reproductor HTML5 sin descargarlo por fetch', () => {
+  const fetchSpy = vi.spyOn(globalThis, 'fetch')
+  render(<VisorRecurso
+    recurso={{ subtipo: 'VIDEO_LOCAL', titulo: 'Video local', descripcion: '', mimeType: 'video/mp4', youtubeVideoId: null, urlExterna: null }}
+    urlArchivo="/api/videos/123/archivo"
+    urlDescarga={null}
+    onCerrar={vi.fn()}
+  />)
+  const reproductor = document.querySelector('video') as HTMLVideoElement
+  expect(reproductor.src).toContain('/api/videos/123/archivo')
+  expect(reproductor.controls).toBe(true)
+  expect(reproductor.preload).toBe('metadata')
+  expect(fetchSpy).not.toHaveBeenCalled()
+  fetchSpy.mockRestore()
+})

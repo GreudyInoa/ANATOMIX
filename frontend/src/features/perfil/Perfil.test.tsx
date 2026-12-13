@@ -96,7 +96,6 @@ it('usa un SVG limpio en el modal de cierre de sesión', async () => {
   render(<Perfil sesion={sesion} contexto="educativo" ir={vi.fn()} salir={vi.fn()} actualizarSesion={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
 
-  const icono = screen.getByRole('dialog', { name: '¿Cerrar sesión?' }).querySelector('.perfilModalSalida img') as HTMLImageElement
-  expect(icono).toBeInstanceOf(HTMLImageElement)
-  expect(icono.src).toMatch(/^data:image\/svg\+xml/)
+  const icono = screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axModalIconoTitulo svg')
+  expect(icono).toBeInstanceOf(SVGElement)
 })

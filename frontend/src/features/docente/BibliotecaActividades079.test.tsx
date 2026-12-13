@@ -68,6 +68,62 @@ afterEach(() => {
 })
 
 describe('Mi biblioteca docente (079.4)', () => {
+  it('muestra las ocho modalidades en administración con seis próximas deshabilitadas', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/admin/catalogo') return respuesta({ unidades: [] })
+      throw new Error(`Ruta inesperada: ${url}`)
+    }))
+    render(<NotificacionesProvider><BibliotecaActividades ambito="admin" rutaAdmin="/admin/actividades/nueva" irAdmin={vi.fn()} /></NotificacionesProvider>)
+    expect(await screen.findByRole('heading', { name: 'Nueva actividad' })).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: /Agregar pregunta/i }))
+    const grupo = screen.getByRole('group', { name: 'Tipos de pregunta disponibles' })
+    const opciones = Array.from(grupo.querySelectorAll('button'))
+    expect(opciones).toHaveLength(8)
+    expect(opciones.filter(opcion => opcion.disabled)).toHaveLength(6)
+    expect(screen.getByRole('button', { name: /Continuar/ })).toBeDefined()
+  })
+
+  it('sale tras guardar una actividad administrativa sin abrir el protector de cambios', async () => {
+    const salidas: string[] = []
+    const irAdmin = (destino: string) => {
+      if (window.dispatchEvent(new CustomEvent('anatomix:antes-navegar-admin', { cancelable: true, detail: destino }))) salidas.push(destino)
+    }
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/admin/catalogo') return respuesta({ unidades: [] })
+      if (url === '/api/auth/csrf') return respuesta({ headerName: 'X-CSRF-TOKEN', token: 'prueba' })
+      if (url === '/api/admin/actividades' && init?.method === 'POST') return respuesta({ ...actividadDemo, titulo: 'Actividad guardada' })
+      throw new Error(`Ruta inesperada: ${url}`)
+    }))
+    render(<NotificacionesProvider><BibliotecaActividades ambito="admin" rutaAdmin="/admin/actividades/nueva" irAdmin={irAdmin} /></NotificacionesProvider>)
+    expect(await screen.findByRole('heading', { name: 'Nueva actividad' })).toBeDefined()
+    fireEvent.change(screen.getByLabelText(/Título/i), { target: { value: 'Actividad guardada' } })
+    fireEvent.change(screen.getByLabelText(/Descripción o instrucciones/i), { target: { value: 'Contenido de repaso.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar actividad' }))
+    await waitFor(() => expect(salidas).toEqual(['/admin/actividades']))
+    expect(screen.queryByRole('dialog', { name: 'Cambios sin guardar' })).toBeNull()
+  })
+
+  it('confirma la salida del editor con el modal compartido y conserva el borrador al cancelar', async () => {
+    const escritura = vi.fn()
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method && init.method !== 'GET') escritura(url)
+      if (url === '/api/docente/catalogo-anatomia') return respuesta({ unidades: [] })
+      if (url.startsWith('/api/docente/actividades?')) return respuesta({ items: [], page: 0, size: 8, totalElements: 0, totalPages: 0 })
+      throw new Error(`Ruta inesperada: ${url}`)
+    }))
+    render(<NotificacionesProvider><BibliotecaActividades /></NotificacionesProvider>)
+    fireEvent.click(await screen.findByRole('button', { name: /Nueva actividad/i }))
+    fireEvent.change(screen.getByLabelText(/Título/i), { target: { value: 'Actividad pendiente' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('heading', { name: 'Cambios sin guardar' })).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar editando' }))
+    expect((screen.getByLabelText(/Título/i) as HTMLInputElement).value).toBe('Actividad pendiente')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar y salir' }))
+    expect(screen.queryByLabelText(/Título/i)).toBeNull()
+    expect(escritura).not.toHaveBeenCalled()
+  })
+
   it('renderiza tabla de 6 columnas, omite filtro de tipo y no duplica Nueva actividad en estado vacío', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       if (url === '/api/docente/catalogo-anatomia') return respuesta({ unidades: [] })

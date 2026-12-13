@@ -97,7 +97,7 @@ describe('PapeleraCursos (079.6)', () => {
     expect(partes.hora).toMatch(/04:10\s*p\.\s*m\./i)
   })
 
-  it('usa Próximos a vencer por defecto, restaura directo con notificación flotante, evita duplicados y navega con Volver', async () => {
+  it('confirma restauración, evita duplicados y navega con Volver', async () => {
     const onVolver = vi.fn()
     const resolverRef: { fn: ((valor: unknown) => void) | null } = { fn: null }
     let restaurado = false
@@ -117,7 +117,7 @@ describe('PapeleraCursos (079.6)', () => {
                 }),
               ],
           page: 0,
-          size: 10,
+          size: 5,
           totalElements: restaurado ? 0 : 2,
           totalPages: restaurado ? 0 : 1,
         })
@@ -136,11 +136,12 @@ describe('PapeleraCursos (079.6)', () => {
     expect(screen.queryByText('Descripción que no debe mostrarse en papelera')).toBeNull()
     expect(apiMock).toHaveBeenCalledWith(expect.stringContaining('sort=eliminadoEn%2Casc'))
 
-    const botonesRestaurar = screen.getAllByRole('button', { name: /Restaurar/i })
+    const botonesRestaurar = screen.getAllByRole('button', { name: /Restaurar Anatomía|Restaurar Curso/i })
     expect((botonesRestaurar[1] as HTMLButtonElement).disabled).toBe(true)
 
     fireEvent.click(botonesRestaurar[0])
-    fireEvent.click(botonesRestaurar[0])
+    expect(apiMock.mock.calls.filter(c => String(c[0]).includes('/restaurar'))).toHaveLength(0)
+    fireEvent.click(screen.getByRole('dialog').querySelector('.axModalPie button:last-child')!)
 
     const llamadasPost = apiMock.mock.calls.filter(c => String(c[0]).includes('/restaurar'))
     expect(llamadasPost).toHaveLength(1)
@@ -148,7 +149,7 @@ describe('PapeleraCursos (079.6)', () => {
     restaurado = true
     resolverRef.fn?.({ id: 'curso-pap-1', estado: 'BORRADOR' })
 
-    expect(await screen.findByText('Curso restaurado como borrador. Las invitaciones anteriores siguen revocadas.')).toBeTruthy()
+    expect(await screen.findByText('Curso restaurado.')).toBeTruthy()
     expect(await screen.findByText('La papelera está vacía')).toBeTruthy()
     expect(screen.getByText('No tienes cursos eliminados.')).toBeTruthy()
 
@@ -160,9 +161,9 @@ describe('PapeleraCursos (079.6)', () => {
     apiMock.mockImplementation((ruta: string, init?: RequestInit) => {
       if (ruta.startsWith('/api/docente/cursos/papelera?')) {
         if (ruta.includes('q=inexistente')) {
-          return Promise.resolve({ items: [], page: 0, size: 10, totalElements: 0, totalPages: 0 })
+          return Promise.resolve({ items: [], page: 0, size: 5, totalElements: 0, totalPages: 0 })
         }
-        return Promise.resolve({ items: [cursoPapelera()], page: 0, size: 10, totalElements: 1, totalPages: 1 })
+        return Promise.resolve({ items: [cursoPapelera()], page: 0, size: 5, totalElements: 1, totalPages: 1 })
       }
       if (ruta.includes('/restaurar') && init?.method === 'POST') {
         return Promise.reject(new Error('Ya existe un curso activo con ese nombre.'))
@@ -173,15 +174,32 @@ describe('PapeleraCursos (079.6)', () => {
     render(<NotificacionesProvider><PapeleraCursos /></NotificacionesProvider>)
 
     expect(await screen.findByText('Anatomía del sistema nervioso')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Restaurar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Restaurar Anatomía del sistema nervioso' }))
+    fireEvent.click(screen.getByRole('dialog').querySelector('.axModalPie button:last-child')!)
 
     expect(await screen.findByText('Ya existe un curso activo con ese nombre.')).toBeTruthy()
-    expect(screen.getByText('Anatomía del sistema nervioso')).toBeTruthy()
+    expect(screen.getAllByText('Anatomía del sistema nervioso').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('dialog').querySelector('.axModalPie button:first-child')!)
 
     fireEvent.change(screen.getByPlaceholderText('Buscar curso...'), { target: { value: 'inexistente' } })
     expect(await screen.findByText('No encontramos cursos que coincidan con tu búsqueda.')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar búsqueda' }))
     await waitFor(() => expect(screen.getByText('Anatomía del sistema nervioso')).toBeTruthy())
+  })
+
+  it('cancelar la eliminación no escribe y confirmar envía la versión del curso', async () => {
+    apiMock.mockImplementation((ruta: string) => ruta.startsWith('/api/docente/cursos/papelera?')
+      ? Promise.resolve({ items: [cursoPapelera()], page: 0, size: 5, totalElements: 1, totalPages: 1 })
+      : Promise.resolve({}))
+    render(<NotificacionesProvider><PapeleraCursos /></NotificacionesProvider>)
+    expect(await screen.findByText('Anatomía del sistema nervioso')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar permanentemente Anatomía del sistema nervioso' }))
+    fireEvent.click(screen.getByRole('dialog').querySelector('.axModalPie button:first-child')!)
+    expect(apiMock.mock.calls.filter(c => String(c[0]).includes('/eliminar-definitivamente'))).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar permanentemente Anatomía del sistema nervioso' }))
+    fireEvent.click(screen.getByRole('dialog').querySelector('.axModalPie button:last-child')!)
+    await waitFor(() => expect(apiMock).toHaveBeenCalledWith('/api/docente/cursos/curso-pap-1/eliminar-definitivamente',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ version: 3 }) })))
   })
 })

@@ -212,7 +212,7 @@ it('cierra la sesión educativa hacia la portada y limpia solo el contexto priva
 
   render(<App />)
   fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
-  fireEvent.click(screen.getByRole('dialog', { name: '¿Cerrar sesión?' }).querySelector('.primario') as HTMLButtonElement)
+  fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axCerrarSesionPrimario') as HTMLButtonElement)
 
   await waitFor(() => expect(location.pathname).toBe('/'))
   expect(await screen.findByRole('heading', { name: /Explora el cuerpo humano/i })).toBeDefined()
@@ -242,7 +242,7 @@ it('conserva la sesión y explica el error si el backend rechaza el logout', asy
 
   render(<App />)
   fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
-  fireEvent.click(screen.getByRole('dialog', { name: '¿Cerrar sesión?' }).querySelector('.primario') as HTMLButtonElement)
+  fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axCerrarSesionPrimario') as HTMLButtonElement)
 
   expect((await screen.findByRole('alert')).textContent).toContain('No se pudo cerrar la sesión.')
   expect(location.pathname).toBe('/perfil')
@@ -261,7 +261,7 @@ it('envía a portada al cerrar una cuenta con roles docente y estudiante', async
 
   render(<App />)
   fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
-  fireEvent.click(screen.getByRole('dialog', { name: '¿Cerrar sesión?' }).querySelector('.primario') as HTMLButtonElement)
+  fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axCerrarSesionPrimario') as HTMLButtonElement)
 
   await waitFor(() => expect(location.pathname).toBe('/'))
   expect(screen.getByRole('heading', { name: /Explora el cuerpo humano/i })).toBeDefined()
@@ -279,7 +279,7 @@ it('mantiene abierto el diálogo estudiantil cuando falla el cierre de sesión',
   render(<App />)
   fireEvent.click(await screen.findByRole('button', { name: 'Menú de cuenta' }))
   fireEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
-  fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axBtnPeligro') as HTMLButtonElement)
+  fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axCerrarSesionPrimario') as HTMLButtonElement)
 
   expect((await screen.findByRole('alert')).textContent).toContain('No se pudo cerrar la sesión.')
   expect(screen.getByRole('dialog', { name: 'Cerrar sesión' })).toBeDefined()
@@ -309,12 +309,58 @@ it.each([
   if (ruta === '/docente/perfil') {
     fireEvent.click(await screen.findByRole('button', { name: 'Menú de cuenta docente' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
-    fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.cursosPeligro') as HTMLButtonElement)
+    fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axCerrarSesionPrimario') as HTMLButtonElement)
   } else {
-    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
-    fireEvent.click(screen.getByRole('dialog', { name: '¿Cerrar sesión?' }).querySelector('.primario, .adminBtn.peligro') as HTMLButtonElement)
+    fireEvent.click(await screen.findByRole('button', { name: 'Menú de cuenta' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
+    fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axCerrarSesionPrimario') as HTMLButtonElement)
   }
 
   await waitFor(() => expect(location.pathname).toBe('/'))
   expect(await screen.findByRole('heading', { name: /Explora el cuerpo humano/i })).toBeDefined()
+})
+
+it('navega desde el catálogo a la edición anatómica y admite URL directa tras recargar', async () => {
+  const modelo = '00000000-0000-0000-0000-000000000101'
+  const estructura = '00000000-0000-0000-0000-000000000202'
+  const detalleUrl = `/admin/catalogo/${modelo}/estructuras/${estructura}`
+  const sesion = { usuarioId: '00000000-0000-0000-0000-000000000037', nombre: 'Administrador', capacidades: ['ADMIN'] }
+  const contenido = { nombre: 'Córnea persistente', descripcion: 'Descripción', funcion: 'Función', capa: 'anterior', datosClave: [], informacionAmpliada: 'Ampliada', relacionAnatomica: 'Relación', enfermedadesIds: [] }
+  const catalogo = { unidades: [{ id: '00000000-0000-0000-0000-000000000001', nombre: 'Ojo humano', slug: 'ojo', estado: 'DISPONIBLE', actividadesPublicadas: 0, videosPublicados: 0, modelos: [{ id: modelo, versionActivo: '1', estado: 'EN_REVISION', autor: 'Autor', licencia: 'Licencia', estructuras: [{ id: estructura, meshKey: 'cornea', nombre: 'Córnea', orden: 1 }] }] }] }
+  vi.stubGlobal('fetch', vi.fn(async (entrada: RequestInfo | URL) => {
+    const ruta = String(entrada)
+    const datos = ruta === '/api/auth/me' ? sesion
+      : ruta === '/api/admin/catalogo' ? catalogo
+      : ruta === `/api/anatomia/modelos/${modelo}/educacion` ? { estructuras: { cornea: contenido }, enfermedades: {} }
+      : ruta === `/api/admin/catalogo/estructuras/${estructura}/educacion` ? { estructuraId: estructura, meshKey: 'cornea', contenido, version: 0 }
+      : ruta === '/api/admin/solicitudes-docente/resumen' ? { pendientes: 0 }
+      : null
+    return { ok: datos !== null, status: datos !== null ? 200 : 404, json: async () => datos }
+  }))
+  sessionStorage.setItem('anatomix-experiencia', 'educativa')
+  history.replaceState(null, '', `/admin/catalogo/${modelo}`)
+  const vista = render(<App />)
+  fireEvent.click(await screen.findByText('Estructuras anatómicas'))
+  fireEvent.click(await screen.findByRole('button', { name: /Córnea/ }))
+  await waitFor(() => expect(location.pathname).toBe(detalleUrl))
+  expect(await screen.findByRole('heading', { name: 'Córnea' })).toBeDefined()
+  vista.unmount()
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Córnea' })).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: /Volver/ }))
+  await waitFor(() => expect(location.pathname).toBe(`/admin/catalogo/${modelo}`))
+  expect(screen.getByText('Estructuras anatómicas').closest('details')?.open).toBe(false)
+})
+
+it('impide a estudiantes abrir directamente el explorador administrativo del modelo', async () => {
+  const modelo = '00000000-0000-0000-0000-000000000101'
+  const fetchMock = vi.fn(async (ruta: RequestInfo | URL) => String(ruta) === '/api/auth/me'
+    ? { ok: true, status: 200, json: async () => ({ usuarioId: '00000000-0000-0000-0000-000000000034', nombre: 'Estudiante', capacidades: ['ESTUDIANTE'] }) }
+    : { ok: false, status: 403, json: async () => ({}) })
+  vi.stubGlobal('fetch', fetchMock)
+  sessionStorage.setItem('anatomix-experiencia', 'educativa')
+  history.replaceState(null, '', `/admin/catalogo/${modelo}/explorar`)
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Acceso restringido' })).toBeDefined()
+  expect(fetchMock.mock.calls.some(([ruta]) => String(ruta) === '/api/admin/catalogo')).toBe(false)
 })

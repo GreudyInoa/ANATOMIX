@@ -20,6 +20,22 @@ const respuesta = (datos: unknown) => ({ ok: true, status: 200, json: async () =
 
 afterEach(() => { cleanup(); borrarCsrf(); vi.unstubAllGlobals() })
 
+it('Enter en datos básicos no avanza ni guarda el curso', async () => {
+  const escritura = vi.fn()
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method && init.method !== 'GET') escritura(url)
+    if (url === '/api/docente/catalogo-anatomia') return respuesta(catalogo)
+    if (url.endsWith('/recursos?page=0&size=1')) return respuesta({ totalElements: 0 })
+    if (url.endsWith('/practicas?page=0&size=1')) return respuesta({ totalElements: 0 })
+    if (url.endsWith('/examen')) return respuesta({ configurado: false, cantidadPreguntas: 0, puntajeTotal: 0, tiempoLimiteMinutos: 40, intentosPermitidos: 1, porcentajeAprobacion: 70 })
+    throw new Error(`Ruta inesperada: ${url}`)
+  }))
+  render(<NotificacionesProvider><FlujoCurso curso={curso} cancelar={vi.fn()} guardado={vi.fn()} /></NotificacionesProvider>)
+  fireEvent.submit(screen.getByLabelText(/Nombre del curso/).closest('form')!)
+  expect(screen.getByRole('button', { name: '1. Datos básicos' }).getAttribute('aria-current')).toBe('step')
+  expect(escritura).not.toHaveBeenCalled()
+})
+
 it('guarda un modelo nuevo con todas sus estructuras y conserva las del curso existente', async () => {
   const guardar = vi.fn()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {

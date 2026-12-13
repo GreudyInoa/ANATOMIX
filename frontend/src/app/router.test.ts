@@ -34,5 +34,10 @@ describe('router y guardas de experiencia', () => {
     expect(resolverDestinoIncompatible('/catalogo', clasificarRuta('/catalogo'), admin, 'educativa')).toBe('/admin')
     expect(resolverDestinoIncompatible('/admin/auditoria', clasificarRuta('/admin/auditoria'), admin, 'educativa')).toBeNull()
     expect(resolverDestinoIncompatible('/500', clasificarRuta('/500'), admin, 'educativa')).toBeNull()
+    const vistaModelo = '/admin/catalogo/11111111-1111-4111-8111-111111111111/explorar'
+    expect(clasificarRuta(vistaModelo).esRutaAdmin).toBe(true)
+    expect(resolverDestinoIncompatible(vistaModelo, clasificarRuta(vistaModelo), admin, 'educativa')).toBeNull()
+    expect(resolverDestinoIncompatible(vistaModelo, clasificarRuta(vistaModelo), estudiante, 'educativa')).toBeNull()
+    expect(retornoValido(vistaModelo)).toBe('/catalogo')
   })
 })
