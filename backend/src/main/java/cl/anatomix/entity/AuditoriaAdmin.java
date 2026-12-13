@@ -62,6 +62,14 @@ public class AuditoriaAdmin {
         return reg;
     }
 
+    public static AuditoriaAdmin porSistema(String sistema, String accion, String recursoTipo,
+            UUID recursoId, String recursoNombre, String estadoAnterior, String estadoNuevo) {
+        AuditoriaAdmin reg = porActor(null, accion, recursoTipo, recursoId, recursoNombre,
+                estadoAnterior, estadoNuevo, null);
+        reg.actorSistema = recortar(sistema, 60);
+        return reg;
+    }
+
     private static String recortar(String valor, int max) {
         if (valor == null || valor.isBlank()) return "-";
         String limpio = valor.trim();

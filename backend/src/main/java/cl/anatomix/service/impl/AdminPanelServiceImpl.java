@@ -2,7 +2,9 @@ package cl.anatomix.service.impl;
 
 import cl.anatomix.dto.AdminDtos;
 import cl.anatomix.dto.PageDto;
+import cl.anatomix.config.PapeleraD18Properties;
 import cl.anatomix.entity.Actividad;
+import cl.anatomix.entity.ArchivoPendientePurga;
 import cl.anatomix.entity.AuditoriaAdmin;
 import cl.anatomix.entity.AuditoriaConsolidada;
 import cl.anatomix.entity.EstadoSolicitud;
@@ -15,17 +17,23 @@ import cl.anatomix.entity.UnidadAnatomica;
 import cl.anatomix.entity.Usuario;
 import cl.anatomix.entity.VideoEducativo;
 import cl.anatomix.repository.ActividadRepository;
+import cl.anatomix.repository.ArchivoPendientePurgaRepository;
+import cl.anatomix.repository.CursoActividadRepository;
+import cl.anatomix.repository.IntentoActividadRepository;
+import cl.anatomix.repository.IntentoPracticaCursoRepository;
 import cl.anatomix.repository.AuditoriaAdminRepository;
 import cl.anatomix.repository.AuditoriaConsolidadaRepository;
 import cl.anatomix.repository.EstructuraAnatomicaRepository;
 import cl.anatomix.repository.ModeloAnatomicoRepository;
 import cl.anatomix.repository.PerfilDocenteRepository;
 import cl.anatomix.repository.RecursoEducativoRepository;
+import cl.anatomix.repository.RecursoCursoRepository;
 import cl.anatomix.repository.SolicitudDocenteRepository;
 import cl.anatomix.repository.UnidadAnatomicaRepository;
 import cl.anatomix.repository.UsuarioRepository;
 import cl.anatomix.repository.VideoEducativoRepository;
 import cl.anatomix.service.AdminPanelService;
+import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -79,6 +87,13 @@ public class AdminPanelServiceImpl implements AdminPanelService {
     private final EstructuraAnatomicaRepository estructuras;
     private final AuditoriaAdminRepository auditoriaAdmin;
     private final AuditoriaConsolidadaRepository auditoriaConsolidada;
+    private final ArchivoPendientePurgaRepository archivosPendientes;
+    private final CursoActividadRepository cursosActividad;
+    private final IntentoActividadRepository intentosActividad;
+    private final IntentoPracticaCursoRepository intentosPractica;
+    private final RecursoCursoRepository recursosCurso;
+    private final EntityManager em;
+    private final PapeleraD18Properties propiedadesPapelera;
 
     public AdminPanelServiceImpl(
             UsuarioRepository usuarios,
@@ -91,7 +106,14 @@ public class AdminPanelServiceImpl implements AdminPanelService {
             ModeloAnatomicoRepository modelos,
             EstructuraAnatomicaRepository estructuras,
             AuditoriaAdminRepository auditoriaAdmin,
-            AuditoriaConsolidadaRepository auditoriaConsolidada) {
+            AuditoriaConsolidadaRepository auditoriaConsolidada,
+            ArchivoPendientePurgaRepository archivosPendientes,
+            CursoActividadRepository cursosActividad,
+            IntentoActividadRepository intentosActividad,
+            IntentoPracticaCursoRepository intentosPractica,
+            RecursoCursoRepository recursosCurso,
+            EntityManager em,
+            PapeleraD18Properties propiedadesPapelera) {
         this.usuarios = usuarios;
         this.perfilesDocente = perfilesDocente;
         this.solicitudes = solicitudes;
@@ -103,6 +125,13 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         this.estructuras = estructuras;
         this.auditoriaAdmin = auditoriaAdmin;
         this.auditoriaConsolidada = auditoriaConsolidada;
+        this.archivosPendientes = archivosPendientes;
+        this.cursosActividad = cursosActividad;
+        this.intentosActividad = intentosActividad;
+        this.intentosPractica = intentosPractica;
+        this.recursosCurso = recursosCurso;
+        this.em = em;
+        this.propiedadesPapelera = propiedadesPapelera;
     }
 
     /**
@@ -131,7 +160,8 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         long vidPapelera = videos.countByEstado(VideoEducativo.ESTADO_ELIMINADA);
 
         List<AdminDtos.AuditoriaItemOut> recientes = auditoriaConsolidada
-                .findTop6ByOrderByOcurridoEnDescIdAsc()
+                .buscar("", "", "", null, null, null,
+                        PageRequest.of(0, 6, Sort.by(Sort.Order.desc("ocurridoEn"), Sort.Order.asc("id"))))
                 .stream()
                 .map(this::mapearAuditoria)
                 .toList();
@@ -314,10 +344,15 @@ public class AdminPanelServiceImpl implements AdminPanelService {
             throw error(HttpStatus.BAD_REQUEST, "Tipo de recurso inválido.");
         }
         String texto = limpiarTexto(q, 160);
-        Sort orden = resolverOrden(sort, "eliminadoEn,desc", ORDENES_PAPELERA, true);
+        boolean proximosAVencer = "vencimiento,asc".equals(sort);
+        Sort orden = proximosAVencer ? Sort.unsorted()
+                : resolverOrden(sort, "eliminadoEn,desc", ORDENES_PAPELERA, true);
 
-        Page<RecursoEducativo> pagina = recursosEducativos.buscarPapeleraAdmin(
-                filtroTipo, texto, PageRequest.of(page, size, orden));
+        Page<RecursoEducativo> pagina = proximosAVencer
+                ? recursosEducativos.buscarPapeleraAdminProximosAVencer(
+                        filtroTipo, texto, PageRequest.of(page, size))
+                : recursosEducativos.buscarPapeleraAdmin(
+                        filtroTipo, texto, PageRequest.of(page, size, orden));
         List<RecursoEducativo> contenido = pagina.getContent();
         if (contenido.isEmpty()) {
             return PageDto.de(pagina.map(r -> null));
@@ -346,10 +381,12 @@ public class AdminPanelServiceImpl implements AdminPanelService {
                     esVideo ? "VIDEO_GENERAL" : "ACTIVIDAD_GENERAL",
                     r.getTitulo(),
                     r.getEstado(),
-                    unidadNombre.getOrDefault(unidadId, esVideo ? "Unidad anatómica" : "Ojo humano"),
+                    unidadNombre.getOrDefault(unidadId, "Modelo no disponible"),
                     r.getEliminadoEn(),
                     r.getEliminadoPor() != null ? actorNombre.get(r.getEliminadoPor()) : null,
-                    r.getVersion());
+                    r.getVersion(),
+                    esVideo && r.getEliminadoEn() != null
+                            ? r.getEliminadoEn().plus(propiedadesPapelera.retencionAdminVideo()) : null);
         }));
     }
 
@@ -431,7 +468,76 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         return PageDto.de(pagina.map(this::mapearAuditoria));
     }
 
+    @Override
+    @Transactional
+    @PreAuthorize(COMO_ADMIN)
+    public void eliminarPapeleraDefinitivamente(UUID actor, String tipo, UUID recursoId, long version) {
+        adminVigente(actor);
+        String tipoNormalizado = tipo == null ? "" : tipo.trim().toUpperCase(Locale.ROOT);
+        if ("ACTIVIDAD_GENERAL".equals(tipoNormalizado)) {
+            Actividad actividad = actividades.findById(recursoId)
+                    .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Actividad no encontrada."));
+            if (!Actividad.ORIGEN_ADMIN.equals(actividad.getOrigen())
+                    || !Actividad.MODO_PUBLICA.equals(actividad.getModo()) || actividad.getCursoId() != null) {
+                throw error(HttpStatus.FORBIDDEN, "No puedes eliminar recursos privados de docentes o cursos.");
+            }
+            validarPapeleraYVersion(actividad, version);
+            if (intentosActividad.existsByActividadId(recursoId)
+                    || intentosPractica.countRespuestasPorActividad(recursoId) > 0
+                    || cursosActividad.countTodosLosCursosPorActividad(recursoId) > 0) {
+                throw error(HttpStatus.CONFLICT,
+                        "La actividad conserva asociaciones o historial académico y no puede eliminarse definitivamente.");
+            }
+            String titulo = actividad.getTitulo();
+            em.flush();
+            em.clear();
+            int eliminados = em.createNativeQuery("DELETE FROM recurso_educativo WHERE id = :id AND version = :version AND estado = 'ELIMINADA'")
+                    .setParameter("id", recursoId).setParameter("version", version).executeUpdate();
+            if (eliminados != 1) throw error(HttpStatus.CONFLICT, "La actividad cambió; actualiza la papelera.");
+            auditoriaAdmin.save(AuditoriaAdmin.porActor(actor, "ACTIVIDAD_PURGADA", "ACTIVIDAD_GENERAL",
+                    recursoId, titulo, Actividad.ESTADO_ELIMINADA, "PURGADO",
+                    "Eliminación permanente desde papelera; sin historial ni asociaciones académicas."));
+            return;
+        }
+        if ("VIDEO_GENERAL".equals(tipoNormalizado)) {
+            VideoEducativo video = videos.findById(recursoId)
+                    .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Video educativo no encontrado."));
+            validarPapeleraYVersion(video, version);
+            if (video.getRutaPrivada() != null
+                    && videos.countByRutaPrivadaAndIdNot(video.getRutaPrivada(), recursoId) == 0
+                    && recursosCurso.countByRutaPrivada(video.getRutaPrivada()) == 0) {
+                archivosPendientes.saveAndFlush(new ArchivoPendientePurga(recursoId, video.getRutaPrivada()));
+            }
+            String titulo = video.getTitulo();
+            em.flush();
+            em.clear();
+            int eliminados = em.createNativeQuery("DELETE FROM recurso_educativo WHERE id = :id AND version = :version AND estado = 'ELIMINADA'")
+                    .setParameter("id", recursoId).setParameter("version", version).executeUpdate();
+            if (eliminados != 1) throw error(HttpStatus.CONFLICT, "El video cambió; actualiza la papelera.");
+            auditoriaAdmin.save(AuditoriaAdmin.porActor(actor, "VIDEO_PURGADO", "VIDEO_GENERAL",
+                    recursoId, titulo, VideoEducativo.ESTADO_ELIMINADA, "PURGADO",
+                    "Eliminación permanente desde papelera; archivo privado encolado para limpieza."));
+            return;
+        }
+        throw error(HttpStatus.BAD_REQUEST, "Tipo de recurso no admitido en la papelera administrativa.");
+    }
+
+    private void validarPapeleraYVersion(RecursoEducativo recurso, long version) {
+        if (!"ELIMINADA".equals(recurso.getEstado())) {
+            throw error(HttpStatus.CONFLICT, "El recurso no está en la papelera.");
+        }
+        if (recurso.getVersion() != version) {
+            throw error(HttpStatus.CONFLICT, "El recurso cambió; actualiza la papelera.");
+        }
+    }
+
     private AdminDtos.AuditoriaItemOut mapearAuditoria(AuditoriaConsolidada item) {
+        if ("PAPELERA_CURSO".equals(item.getRecursoTipo())) {
+            return new AdminDtos.AuditoriaItemOut(
+                    item.getId(), item.getOcurridoEn(), null, null, "Sistema",
+                    item.getAccion(), item.getRecursoTipo(), null, "Curso docente",
+                    null, item.getEstadoNuevo(), null, item.getFuente());
+        }
         return new AdminDtos.AuditoriaItemOut(
                 item.getId(),
                 item.getOcurridoEn(),

@@ -70,6 +70,11 @@ public class AuditoriaConsolidadaConsultaImpl implements AuditoriaConsolidadaCon
             Instant desde,
             Instant hasta) {
         List<Predicate> lista = new ArrayList<>();
+        Predicate cursoPrivado = cb.equal(root.get("recursoTipo"), "PAPELERA_CURSO");
+        Predicate mantenimientoAutomatico = cb.and(
+                cb.equal(root.get("actorSistema"), "SCHEDULER_D18"),
+                root.get("accion").in("PURGADO_D18", "ERROR_PURGA_D18"));
+        lista.add(cb.or(cb.not(cursoPrivado), mantenimientoAutomatico));
         if (accion != null && !accion.isEmpty()) {
             lista.add(cb.equal(root.get("accion"), accion));
         }
@@ -86,13 +91,13 @@ public class AuditoriaConsolidadaConsultaImpl implements AuditoriaConsolidadaCon
             lista.add(cb.lessThanOrEqualTo(root.get("ocurridoEn"), hasta));
         }
         if (texto != null && !texto.isEmpty()) {
-            lista.add(cb.or(
+            lista.add(cb.and(cb.not(cursoPrivado), cb.or(
                     contieneCampo(cb, root.get("actorNombre"), texto),
                     contieneCampo(cb, root.get("actorSistema"), texto),
                     contieneCampo(cb, root.get("accion"), texto),
                     contieneCampo(cb, root.get("recursoTipo"), texto),
                     contieneCampo(cb, root.get("recursoNombre"), texto),
-                    contieneCampo(cb, root.get("observacion"), texto)));
+                    contieneCampo(cb, root.get("observacion"), texto))));
         }
         return lista.toArray(new Predicate[0]);
     }

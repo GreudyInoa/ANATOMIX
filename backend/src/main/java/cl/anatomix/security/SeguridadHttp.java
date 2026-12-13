@@ -140,6 +140,9 @@ public class SeguridadHttp {
                         .requestMatchers("/api/docente/**").hasAuthority("DOCENTE")
                         .requestMatchers("/api/actividades/**", "/api/evaluaciones/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/videos/publicados").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/videos/{id}/archivo").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/videos/{id}/miniatura").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/anatomia/modelos/{modeloId}/educacion").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/modelos/ojo/manifest", "/api/modelos/ojo/archivo").authenticated()
                         .requestMatchers(sinControlador(mvc)).permitAll()
                         .anyRequest().denyAll());

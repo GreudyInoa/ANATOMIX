@@ -3,6 +3,7 @@ package cl.anatomix.service.impl;
 import cl.anatomix.config.PapeleraD18Properties;
 import cl.anatomix.service.AlmacenamientoMaterialesService;
 import cl.anatomix.service.PurgaPapeleraService;
+import cl.anatomix.service.AdminVideoService;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -29,15 +30,18 @@ public class PurgaPapeleraScheduler {
     private final PurgaPapeleraService purgaService;
     private final PapeleraD18Properties propiedades;
     private final AlmacenamientoMaterialesService almacenamiento;
+    private final AdminVideoService videos;
     private final AtomicBoolean enEjecucion = new AtomicBoolean(false);
 
     public PurgaPapeleraScheduler(
             PurgaPapeleraService purgaService,
             PapeleraD18Properties propiedades,
-            AlmacenamientoMaterialesService almacenamiento) {
+            AlmacenamientoMaterialesService almacenamiento,
+            AdminVideoService videos) {
         this.purgaService = purgaService;
         this.propiedades = propiedades;
         this.almacenamiento = almacenamiento;
+        this.videos = videos;
     }
 
     /**
@@ -51,15 +55,28 @@ public class PurgaPapeleraScheduler {
             fixedDelayString = "${anatomix.papelera.intervalo-ms:900000}",
             initialDelayString = "${anatomix.papelera.retraso-inicial-ms:60000}")
     public void ejecutarCicloProgramado() {
-        if (!propiedades.isPurgaHabilitada()) {
-            return;
-        }
         if (!enEjecucion.compareAndSet(false, true)) {
             return;
         }
         try {
-            ejecutarLoteVencidos();
-            reintentarArchivosPendientes();
+            if (propiedades.isPurgaHabilitada()) {
+                try {
+                    ejecutarLoteVencidos();
+                } catch (RuntimeException ex) {
+                    LOG.error("Falló el lote de purga de cursos docentes: {}", ex.getClass().getSimpleName());
+                }
+                try {
+                    int purgados = videos.purgarVencidos(Instant.now().minus(propiedades.retencionAdminVideo()));
+                    if (purgados > 0) LOG.info("Purga administrativa: {} video(s) vencido(s) eliminados.", purgados);
+                } catch (RuntimeException ex) {
+                    LOG.error("Falló la purga administrativa de videos: {}", ex.getClass().getSimpleName());
+                }
+            }
+            try {
+                reintentarArchivosPendientes();
+            } catch (RuntimeException ex) {
+                LOG.error("Falló la consulta o limpieza de archivos pendientes: {}", ex.getClass().getSimpleName());
+            }
         } finally {
             enEjecucion.set(false);
         }

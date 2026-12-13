@@ -25,6 +25,8 @@ public interface InscripcionCursoRepository extends JpaRepository<InscripcionCur
 
     long countByCursoIdAndEstado(UUID cursoId, String estado);
 
+    boolean existsByCursoId(UUID cursoId);
+
     @Query("select i.cursoId, count(i) from InscripcionCurso i "
             + "where i.cursoId in :cursoIds and i.estado = 'ACTIVA' group by i.cursoId")
     List<Object[]> contarActivasPorCursos(@Param("cursoIds") Collection<UUID> cursoIds);

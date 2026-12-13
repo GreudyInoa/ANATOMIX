@@ -45,6 +45,8 @@ public interface PurgaPapeleraService {
      */
     ResultadoPurgaCurso purgarCursoSiVencido(UUID cursoId, Instant corte);
 
+    ResultadoPurgaCurso eliminarCursoPropio(UUID actor, UUID cursoId, long version);
+
     /**
      * Registra en {@code AuditoriaPapeleraCurso} un fallo controlado de purga sin exponer secretos.
      *

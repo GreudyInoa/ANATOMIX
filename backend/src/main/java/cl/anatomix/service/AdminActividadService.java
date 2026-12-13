@@ -28,6 +28,7 @@ public interface AdminActividadService {
      * @throws org.springframework.web.server.ResponseStatusException 400 si los filtros son inválidos; 401/403 sin rol {@code ADMIN} vigente.
      */
     PageDto<ActividadOut> listar(UUID actor, String q, String estado, UUID unidadId, Pageable pagina);
+    PageDto<ActividadOut> listarPorModelo(UUID actor, String q, String estado, UUID modeloId, Pageable pagina);
 
     /**
      * Crea una actividad educativa general en estado {@code BORRADOR} y registra su auditoría inicial.

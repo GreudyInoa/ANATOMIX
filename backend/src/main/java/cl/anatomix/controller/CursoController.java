@@ -4,6 +4,7 @@ import cl.anatomix.dto.CursoIn;
 import cl.anatomix.dto.CursoOut;
 import cl.anatomix.dto.PageDto;
 import cl.anatomix.service.CursoService;
+import cl.anatomix.service.PurgaPapeleraService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -38,8 +39,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/docente/cursos")
 public class CursoController {
     private final CursoService servicio;
+    private final PurgaPapeleraService purga;
 
-    public CursoController(CursoService servicio) { this.servicio = servicio; }
+    public CursoController(CursoService servicio, PurgaPapeleraService purga) { this.servicio = servicio; this.purga = purga; }
 
     /**
      * Carga útil para solicitar una transición de estado de un curso.
@@ -55,6 +57,15 @@ public class CursoController {
      * @param version versión esperada del curso en papelera.
      */
     public record VersionIn(@NotNull Long version) {}
+
+    @Operation(summary = "Eliminar definitivamente un curso propio de la papelera",
+            description = "Requiere rol DOCENTE propietario, versión optimista vigente y ausencia de dependencias académicas.")
+    @PostMapping("/{id}/eliminar-definitivamente")
+    public ResponseEntity<Void> eliminarDefinitivamente(Principal actor, @PathVariable UUID id,
+            @Valid @RequestBody VersionIn entrada) {
+        purga.eliminarCursoPropio(id(actor), id, entrada.version());
+        return ResponseEntity.noContent().build();
+    }
 
     /**
      * Lista paginadamente los cursos activos del docente autenticado.

@@ -80,9 +80,11 @@ public class AdminActividadesController {
             @Parameter(description = "Búsqueda por título o descripción") @RequestParam(required = false) String q,
             @Parameter(description = "Filtro por estado (BORRADOR, PUBLICADA, ARCHIVADA)") @RequestParam(required = false) String estado,
             @Parameter(description = "Filtro por UUID de unidad anatómica") @RequestParam(required = false) UUID unidadId,
+            @Parameter(description = "Filtro por UUID de modelo anatómico publicado") @RequestParam(required = false) UUID modeloId,
             @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
             @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
             @Parameter(description = "Orden permitido: actualizadoEn, creadoEn o titulo con asc|desc") @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
+        if (modeloId != null) return servicio.listarPorModelo(UUID.fromString(principal.getName()), q, estado, modeloId, pagina(page, size, sort));
         return servicio.listar(UUID.fromString(principal.getName()), q, estado, unidadId, pagina(page, size, sort));
     }
 

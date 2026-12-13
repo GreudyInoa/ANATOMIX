@@ -84,6 +84,8 @@ public interface AdminPanelService {
      */
     AdminDtos.RestauradoOut restaurarPapelera(UUID actor, String tipo, UUID recursoId);
 
+    void eliminarPapeleraDefinitivamente(UUID actor, String tipo, UUID recursoId, long version);
+
     /**
      * Consulta paginadamente en solo lectura el historial consolidado de auditoría administrativa.
      *

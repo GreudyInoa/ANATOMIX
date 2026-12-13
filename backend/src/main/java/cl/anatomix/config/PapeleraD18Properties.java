@@ -16,6 +16,7 @@ public class PapeleraD18Properties {
      * días).
      */
     private long retencionHoras = 168L;
+    private long adminVideoRetencionHoras = 168L;
 
     /**
      * Habilita o pausa la ejecución periódica de purga automática D18
@@ -49,6 +50,14 @@ public class PapeleraD18Properties {
     public long getRetencionHoras() {
         return retencionHoras;
     }
+
+    public long getAdminVideoRetencionHoras() { return adminVideoRetencionHoras; }
+
+    public void setAdminVideoRetencionHoras(long horas) {
+        if (horas > 0) this.adminVideoRetencionHoras = horas;
+    }
+
+    public Duration retencionAdminVideo() { return Duration.ofHours(adminVideoRetencionHoras); }
 
     public void setRetencionHoras(long retencionHoras) {
         if (retencionHoras > 0)

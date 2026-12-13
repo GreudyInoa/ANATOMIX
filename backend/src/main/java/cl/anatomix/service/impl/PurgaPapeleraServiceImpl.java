@@ -10,6 +10,7 @@ import cl.anatomix.repository.ArchivoPendientePurgaRepository;
 import cl.anatomix.repository.AuditoriaPapeleraCursoRepository;
 import cl.anatomix.repository.CursoRepository;
 import cl.anatomix.repository.RecursoCursoRepository;
+import cl.anatomix.repository.UsuarioRepository;
 import cl.anatomix.service.AlmacenamientoMaterialesService;
 import cl.anatomix.service.PurgaPapeleraService;
 import jakarta.persistence.EntityManager;
@@ -24,7 +25,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Implementación JPA/SQL de {@link PurgaPapeleraService} para la purga definitiva D18.
@@ -43,6 +47,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
 
     private final CursoRepository cursos;
     private final RecursoCursoRepository recursosCurso;
+    private final UsuarioRepository usuarios;
     private final ActividadRepository actividades;
     private final AuditoriaPapeleraCursoRepository auditoriaPapelera;
     private final ArchivoPendientePurgaRepository archivosPendientes;
@@ -54,6 +59,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
     public PurgaPapeleraServiceImpl(
             CursoRepository cursos,
             RecursoCursoRepository recursosCurso,
+            UsuarioRepository usuarios,
             ActividadRepository actividades,
             AuditoriaPapeleraCursoRepository auditoriaPapelera,
             ArchivoPendientePurgaRepository archivosPendientes,
@@ -63,6 +69,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
             EntityManager em) {
         this.cursos = cursos;
         this.recursosCurso = recursosCurso;
+        this.usuarios = usuarios;
         this.actividades = actividades;
         this.auditoriaPapelera = auditoriaPapelera;
         this.archivosPendientes = archivosPendientes;
@@ -102,7 +109,36 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
             LOG.warn("Purga D18 omitida para curso {} porque conserva inscripciones activas o historial académico protegido.", cursoId);
             return new ResultadoPurgaCurso(false, cursoId, List.of());
         }
+        return ejecutarPurga(curso, null);
+    }
 
+    @Override
+    @Transactional
+    @PreAuthorize("hasAuthority('DOCENTE') and #actor.toString() == authentication.name")
+    public ResultadoPurgaCurso eliminarCursoPropio(UUID actor, UUID cursoId, long version) {
+        if (usuarios.findById(actor).filter(u -> u.estaActivo() && u.getRoles().contains("DOCENTE")).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Se requiere acceso docente vigente.");
+        }
+        Curso curso = cursos.bloquearPorId(cursoId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Curso no encontrado."));
+        if (!actor.equals(curso.getDocenteId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Curso ajeno.");
+        }
+        if (!Curso.ELIMINADO.equals(curso.getEstado())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El curso no está en la papelera.");
+        }
+        if (curso.getVersion() != version) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El curso cambió; actualiza la papelera.");
+        }
+        if (politicaProteccion.tieneProteccionParaPurga(cursoId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El curso conserva historial académico protegido y no puede eliminarse definitivamente.");
+        }
+        return ejecutarPurga(curso, actor);
+    }
+
+    private ResultadoPurgaCurso ejecutarPurga(Curso curso, UUID actorManual) {
+        UUID cursoId = curso.getId();
         UUID docenteId = curso.getDocenteId();
         String cursoNombre = curso.getNombre();
         Instant eliminadoEn = curso.getEliminadoEn();
@@ -238,14 +274,11 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
                         + "invitaciones=%d, inscripciones=%d, vinculosPracticas=%d, examenes=%d, actividadesPreservadas=%d.",
                 modelosAsociadosPurgados, materialesPurgados, pendientesIds.size(), invitacionesPurgadas,
                 inscripcionesPurgadas, asociacionesCursoActividad, examenesPurgados, actividadesPreservadas);
-        auditoriaPapelera.saveAndFlush(AuditoriaPapeleraCurso.porSistema(
-                cursoId,
-                docenteId,
-                cursoNombre,
-                AuditoriaPapeleraCurso.ACCION_PURGADO,
-                ACTOR_SCHEDULER,
-                eliminadoEn,
-                detalle));
+        auditoriaPapelera.saveAndFlush(actorManual == null
+                ? AuditoriaPapeleraCurso.porSistema(cursoId, docenteId, cursoNombre,
+                        AuditoriaPapeleraCurso.ACCION_PURGADO, ACTOR_SCHEDULER, eliminadoEn, detalle)
+                : AuditoriaPapeleraCurso.porUsuario(cursoId, docenteId, cursoNombre,
+                        AuditoriaPapeleraCurso.ACCION_PURGADO, actorManual, eliminadoEn, detalle));
 
         return new ResultadoPurgaCurso(true, cursoId, pendientesIds);
     }

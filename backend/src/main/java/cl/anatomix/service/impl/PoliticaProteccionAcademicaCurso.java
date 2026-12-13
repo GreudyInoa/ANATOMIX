@@ -51,7 +51,7 @@ public class PoliticaProteccionAcademicaCurso {
     }
 
     public boolean tieneProteccionParaPurga(UUID cursoId) {
-        return inscripciones.countByCursoIdAndEstado(cursoId, InscripcionCurso.ACTIVA) > 0
+        return inscripciones.existsByCursoId(cursoId)
                 || tieneHistorialAcademico(cursoId);
     }
 

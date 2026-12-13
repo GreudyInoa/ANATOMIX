@@ -10,12 +10,16 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
 import java.security.Principal;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,10 +38,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin")
 @Validated
 public class AdminPanelController {
+    public record VersionPapeleraIn(@NotNull Long version) {}
     private final AdminPanelService servicio;
 
     public AdminPanelController(AdminPanelService servicio) {
         this.servicio = servicio;
+    }
+
+    @Operation(summary = "Eliminar definitivamente un recurso administrativo de la papelera",
+            description = "Requiere autoridad ADMIN y versión optimista vigente.")
+    @PostMapping("/papelera/{tipo}/{id}/eliminar-definitivamente")
+    public ResponseEntity<Void> eliminarPapeleraDefinitivamente(Principal principal, @PathVariable String tipo,
+            @PathVariable UUID id, @Valid @RequestBody VersionPapeleraIn entrada) {
+        servicio.eliminarPapeleraDefinitivamente(UUID.fromString(principal.getName()), tipo, id, entrada.version());
+        return ResponseEntity.noContent().build();
     }
 
     /**

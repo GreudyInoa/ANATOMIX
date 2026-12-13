@@ -129,6 +129,14 @@ public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
             @Param("unidadId") UUID unidadId,
             Pageable pageable);
 
+    @Query("""
+            select a from Actividad a
+            where a.origen = 'ADMIN' and a.modo = 'PUBLICA' and a.cursoId is null
+              and a.estado <> 'ELIMINADA' and (:estado = '' or a.estado = :estado) and a.modeloId = :modeloId
+              and lower(a.titulo) like lower(concat('%', :q, '%'))
+            """)
+    Page<Actividad> buscarAdminPorModelo(@Param("q") String q, @Param("estado") String estado, @Param("modeloId") UUID modeloId, Pageable pageable);
+
     long countByOrigenAndModoAndEstado(String origen, String modo, String estado);
 
     long countByOrigenAndModoAndEstadoNot(String origen, String modo, String estado);

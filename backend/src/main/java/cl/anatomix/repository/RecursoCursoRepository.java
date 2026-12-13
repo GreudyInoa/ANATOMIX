@@ -41,4 +41,6 @@ public interface RecursoCursoRepository extends JpaRepository<RecursoCurso, UUID
     List<RecursoCurso> findAllByCursoId(UUID cursoId);
 
     long countByRutaPrivadaAndCursoIdNot(String rutaPrivada, UUID cursoId);
+
+    long countByRutaPrivada(String rutaPrivada);
 }

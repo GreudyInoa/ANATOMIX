@@ -107,6 +107,15 @@ public class AdminActividadServiceImpl implements AdminActividadService {
         return PageDto.de(resultado.map(a -> salida(a, ctx, false)));
     }
 
+    @Override
+    @PreAuthorize(COMO_ADMIN)
+    public PageDto<ActividadOut> listarPorModelo(UUID actor, String q, String estado, UUID modeloId, Pageable pagina) {
+        adminVigente(actor);
+        Page<Actividad> resultado = actividades.buscarAdminPorModelo(limpiar(q), limpiarEstado(estado), modeloId, pagina);
+        ContextoSalida ctx = cargarContexto(resultado.getContent());
+        return PageDto.de(resultado.map(a -> salida(a, ctx, false)));
+    }
+
     /**
      * {@inheritDoc}
      *
@@ -128,7 +137,7 @@ public class AdminActividadServiceImpl implements AdminActividadService {
         }
         String tipoPractica = motorPreguntas.derivarTipoPractica(preguntasMotor,
                 limpiarTipoOpcional(entrada.tipoPractica()));
-        AnatomiaResuelta anatomia = validarAnatomia(entrada.modeloId(), entrada.estructuraIds());
+        AnatomiaResuelta anatomia = validarAnatomia(entrada.modeloId(), entrada.estructuraIds(), null);
 
         Actividad nueva = Actividad.crearGeneralAdmin(
                 actor,
@@ -187,7 +196,7 @@ public class AdminActividadServiceImpl implements AdminActividadService {
         }
         String tipoPractica = motorPreguntas.derivarTipoPractica(preguntasMotor,
                 limpiarTipoOpcional(entrada.tipoPractica()));
-        AnatomiaResuelta anatomia = validarAnatomia(entrada.modeloId(), entrada.estructuraIds());
+        AnatomiaResuelta anatomia = validarAnatomia(entrada.modeloId(), entrada.estructuraIds(), actividad);
 
         verificarTituloUnico(entrada.titulo().trim(), id);
         actividad.editarPractica(actor, entrada.titulo(), entrada.descripcion(), tipoPractica,
@@ -380,8 +389,12 @@ public class AdminActividadServiceImpl implements AdminActividadService {
 
     private record AnatomiaResuelta(UUID unidadId, UUID modeloId, Set<EstructuraAnatomica> estructuras) {}
 
-    private AnatomiaResuelta validarAnatomia(UUID modeloId, List<UUID> estructuraIds) {
+    private AnatomiaResuelta validarAnatomia(UUID modeloId, List<UUID> estructuraIds, Actividad existente) {
         List<UUID> ids = estructuraIds == null ? List.of() : estructuraIds;
+        boolean asociacionHistorica = existente != null && Objects.equals(modeloId, existente.getModeloId())
+                && ids.size() == existente.getEstructuras().size()
+                && existente.getEstructuras().stream().map(EstructuraAnatomica::getId).collect(Collectors.toSet())
+                        .equals(new HashSet<>(ids));
         if (modeloId == null) {
             if (!ids.isEmpty()) {
                 throw error(HttpStatus.BAD_REQUEST, "Selecciona un modelo anatómico antes de vincular estructuras.");
@@ -389,8 +402,12 @@ public class AdminActividadServiceImpl implements AdminActividadService {
             return new AnatomiaResuelta(Actividad.OJO_ID, null, Set.of());
         }
         ModeloAnatomico modelo = modelos.findById(modeloId)
-                .filter(ModeloAnatomico::estaUtilizable)
+                .filter(m -> asociacionHistorica || m.estaUtilizable())
                 .orElseThrow(() -> error(HttpStatus.BAD_REQUEST, "El modelo anatómico seleccionado no está disponible."));
+        if (!asociacionHistorica && !unidades.findById(modelo.getUnidadId())
+                .map(u -> UnidadAnatomica.DISPONIBLE.equals(u.getEstado())).orElse(false)) {
+            throw error(HttpStatus.BAD_REQUEST, "La unidad anatómica seleccionada no está disponible.");
+        }
         if (ids.isEmpty()) {
             return new AnatomiaResuelta(modelo.getUnidadId(), modelo.getId(), Set.of());
         }
