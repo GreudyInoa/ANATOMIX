@@ -1,24 +1,43 @@
 import { useEffect, useState } from 'react'
 import { api, type AdminPapeleraItem, type Pagina } from '../../lib/api'
 import { textoError } from '../../lib/errores'
-import { AdminModal } from './AdminModal'
+import { useNotificaciones } from '../../components/Notificaciones'
+import { AccionesPapelera, ConfirmacionPapelera, IconoLupaPapelera, IconoRecursoPapelera, type AccionPapelera } from '../../components/PapeleraAcciones'
+import { SelectorBuscable } from '../../components/SelectorBuscable'
+import { calcularTiempoRestantePapelera, FechaEliminacion, PaginacionPapelera, TiempoRestante } from '../../components/PapeleraPresentacion'
+import { AdminEncabezado } from './AdminEncabezado'
+import '../docente/papelera-cursos.css'
 import './admin-recursos.css'
 
+function plazoVideo(item: AdminPapeleraItem, ahoraMs: number) {
+  if (!item.expiraEn) return null
+  const plazo = calcularTiempoRestantePapelera({ expiraEn: item.expiraEn }, ahoraMs)
+  return plazo.vencido ? { ...plazo, etiqueta: 'Pendiente de purga' } : plazo
+}
+
 export function AdminPapelera() {
+  const { notificar } = useNotificaciones()
   const [pagina, setPagina] = useState<Pagina<AdminPapeleraItem> | null>(null)
   const [q, setQ] = useState('')
   const [tipo, setTipo] = useState('')
+  const [orden, setOrden] = useState('eliminadoEn,desc')
   const [numero, setNumero] = useState(0)
   const [recarga, setRecarga] = useState(0)
   const [cargando, setCargando] = useState(true)
   const [ocupado, setOcupado] = useState(false)
-  const [error, setError] = useState('')
-  const [aviso, setAviso] = useState('')
-  const [confirmar, setConfirmar] = useState<AdminPapeleraItem | null>(null)
+  const [errorCarga, setErrorCarga] = useState('')
+  const [errorAccion, setErrorAccion] = useState('')
+  const [confirmar, setConfirmar] = useState<{ item: AdminPapeleraItem; accion: AccionPapelera } | null>(null)
+  const [ahoraMs, setAhoraMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    const intervalo = window.setInterval(() => setAhoraMs(Date.now()), 30_000)
+    return () => window.clearInterval(intervalo)
+  }, [])
 
   useEffect(() => {
     let vigente = true
-    const params = new URLSearchParams({ page: String(numero), size: '12', sort: 'eliminadoEn,desc' })
+    const params = new URLSearchParams({ page: String(numero), size: '5', sort: orden })
     if (q.trim()) params.set('q', q.trim())
     if (tipo) params.set('tipo', tipo)
     const timer = setTimeout(() => {
@@ -26,70 +45,68 @@ export function AdminPapelera() {
       api<Pagina<AdminPapeleraItem>>(`/api/admin/papelera?${params}`)
         .then(datos => {
           if (!vigente) return
-          setError('')
-          if (datos.totalPages > 0 && datos.page >= datos.totalPages) {
-            setNumero(datos.totalPages - 1)
-          } else {
-            setPagina(datos)
-          }
+          setErrorCarga('')
+          if (datos.totalPages > 0 && datos.page >= datos.totalPages) setNumero(datos.totalPages - 1)
+          else setPagina(datos)
         })
-        .catch(fallo => { if (vigente) setError(textoError(fallo)) })
+        .catch(fallo => { if (vigente) setErrorCarga(textoError(fallo)) })
         .finally(() => { if (vigente) setCargando(false) })
     }, q ? 250 : 0)
     return () => { vigente = false; clearTimeout(timer) }
-  }, [q, tipo, numero, recarga])
+  }, [q, tipo, orden, numero, recarga])
 
-  async function restaurar() {
+  async function ejecutarAccion() {
     if (!confirmar || ocupado) return
+    const { item, accion } = confirmar
     setOcupado(true)
-    setError('')
+    setErrorAccion('')
     try {
-      await api(`/api/admin/papelera/${confirmar.tipo}/${confirmar.id}/restaurar`, { method: 'POST' })
-      setAviso('Recurso restaurado como borrador.')
+      await api(`/api/admin/papelera/${item.tipo}/${item.id}/${accion === 'restaurar' ? 'restaurar' : 'eliminar-definitivamente'}`, {
+        method: 'POST', ...(accion === 'eliminar' ? { body: JSON.stringify({ version: item.version }) } : {}),
+      })
       setConfirmar(null)
+      const nombreTipo = item.tipo === 'VIDEO_GENERAL' ? 'Video' : 'Actividad'
+      notificar({ tipo: 'exito', mensaje: accion === 'restaurar' ? `${nombreTipo} restaurad${nombreTipo === 'Video' ? 'o' : 'a'}.` : `${nombreTipo} eliminad${nombreTipo === 'Video' ? 'o' : 'a'} permanentemente.` })
       setRecarga(n => n + 1)
     } catch (fallo) {
-      setError(textoError(fallo))
+      setErrorAccion(textoError(fallo))
     } finally {
       setOcupado(false)
     }
   }
 
-  return <section className="adminSeccion" aria-label="Papelera administrativa">
-    <header className="adminEncabezado"><div className="adminEncabezadoTexto">
-      <span className="adminBarraAcento" aria-hidden="true" /><div>
-        <h1>Papelera</h1><p>Recupera actividades y videos generales eliminados.</p>
-      </div>
-    </div></header>
-    {error && <div className="adminAlerta error" role="alert">{error}</div>}
-    {aviso && <div className="adminAlerta" role="status">{aviso}</div>}
-    <div className="adminPanel">
-      <div className="adminRecursoFiltros">
-        <input className="adminInput" type="search" aria-label="Buscar en papelera" placeholder="Buscar por nombre" value={q} onChange={e => { setQ(e.target.value); setNumero(0) }} />
-        <select className="adminSelect" aria-label="Filtrar papelera por tipo" value={tipo} onChange={e => { setTipo(e.target.value); setNumero(0) }}>
-          <option value="">Todos los recursos</option><option value="ACTIVIDAD_GENERAL">Actividades</option><option value="VIDEO_GENERAL">Videos</option>
-        </select>
-      </div>
-      {cargando && !pagina && <p role="status">Cargando papelera…</p>}
-      {pagina && pagina.items.length === 0 && !cargando && <p>La papelera está vacía para estos filtros.</p>}
-      {pagina && pagina.items.length > 0 && <div className="adminTablaWrap"><table className="adminTabla">
-        <thead><tr><th>Recurso</th><th>Tipo</th><th>Unidad</th><th>Eliminado</th><th>Acción</th></tr></thead>
-        <tbody>{pagina.items.map(item => <tr key={`${item.tipo}-${item.id}`}>
-          <td><strong>{item.nombre}</strong></td><td>{item.tipo === 'VIDEO_GENERAL' ? 'Video' : 'Actividad'}</td>
-          <td>{item.unidadNombre}</td><td>{item.eliminadoEn ? new Date(item.eliminadoEn).toLocaleDateString('es-CL') : '—'}</td>
-          <td><button type="button" className="adminRecursoBtn" disabled={ocupado} onClick={() => setConfirmar(item)}>Restaurar</button></td>
-        </tr>)}</tbody>
-      </table></div>}
-      {pagina && pagina.totalPages > 1 && <nav className="adminRecursoPaginacion" aria-label="Paginación de papelera">
-        <button type="button" disabled={numero === 0} onClick={() => setNumero(n => n - 1)}>Anterior</button>
-        <span>Página {numero + 1} de {pagina.totalPages}</span>
-        <button type="button" disabled={numero + 1 >= pagina.totalPages} onClick={() => setNumero(n => n + 1)}>Siguiente</button>
-      </nav>}
+  return <section className="adminSeccion papVista" aria-label="Papelera administrativa">
+    <AdminEncabezado titulo="Papelera" />
+    <div className="papFiltros adminPapeleraFiltros" role="search" aria-label="Buscar y filtrar papelera">
+      <div className="papCampoFiltro papCampoBusqueda"><span>Buscar</span><div className="papBuscadorWrap"><span className="papBuscadorIcono" aria-hidden="true"><IconoLupaPapelera /></span>
+        <input className="papInput" type="search" aria-label="Buscar en papelera" placeholder="Buscar recurso..." value={q} onChange={e => { setQ(e.target.value); setNumero(0) }} />
+      </div></div>
+      <div className="papCampoFiltro"><span>Tipo</span><SelectorBuscable valor={tipo} etiquetaVacia="Todos" ariaLabel="Filtrar por tipo" buscable={false}
+        opciones={[{ valor: 'ACTIVIDAD_GENERAL', etiqueta: 'Actividades educativas' }, { valor: 'VIDEO_GENERAL', etiqueta: 'Videos educativos' }]}
+        onChange={valor => { setTipo(valor); setNumero(0) }} /></div>
+      <div className="papCampoFiltro"><span>Orden</span><SelectorBuscable valor={orden} etiquetaVacia="Más recientes" ariaLabel="Ordenar papelera" buscable={false} vacioSoloPlaceholder
+        opciones={[{ valor: 'eliminadoEn,desc', etiqueta: 'Más recientes' }, { valor: 'eliminadoEn,asc', etiqueta: 'Más antiguos' }, { valor: 'titulo,asc', etiqueta: 'Nombre A–Z' }, { valor: 'titulo,desc', etiqueta: 'Nombre Z–A' }, { valor: 'vencimiento,asc', etiqueta: 'Próximos a vencer' }]}
+        onChange={valor => { setOrden(valor); setNumero(0) }} /></div>
     </div>
-    {confirmar && <AdminModal titulo="Restaurar recurso" onCerrar={() => setConfirmar(null)}>
-      <p>¿Restaurar «{confirmar.nombre}» como borrador?</p>
-      {error && <p role="alert">{error}</p>}
-      <div className="adminRecursoAcciones"><button type="button" onClick={() => setConfirmar(null)}>Cancelar</button><button type="button" className="adminRecursoBtn principal" disabled={ocupado} onClick={() => void restaurar()}>Restaurar</button></div>
-    </AdminModal>}
+    {errorCarga && <p className="adminAlerta error" role="alert">{errorCarga}</p>}
+    {cargando && !pagina && <p role="status">Cargando papelera…</p>}
+    {pagina && pagina.items.length === 0 && !cargando && !errorCarga && <article className="papVacio"><h2>{q.trim() || tipo ? 'Sin coincidencias' : 'La papelera está vacía'}</h2><p>{q.trim() || tipo ? 'No hay recursos que coincidan con estos filtros.' : 'No hay recursos eliminados.'}</p></article>}
+    {pagina && pagina.items.length > 0 && <div className="papTablaCard"><div className="papTablaScroll"><table className="papTabla">
+      <thead><tr><th>Recurso</th><th>Modelo</th><th>Fecha de eliminación</th><th>Tiempo restante</th><th className="papColAccion">Acciones</th></tr></thead>
+      <tbody>{pagina.items.map(item => <tr key={`${item.tipo}-${item.id}`}>
+        <td data-etiqueta="Recurso"><div className="papCeldaCurso"><IconoRecursoPapelera tipo={item.tipo === 'VIDEO_GENERAL' ? 'video' : 'actividad'} /><span className="adminPapeleraNombre"><strong className="papCursoNombre">{item.nombre}</strong><small>{item.tipo === 'VIDEO_GENERAL' ? 'Video educativo' : 'Actividad educativa'}</small></span></div></td>
+        <td data-etiqueta="Modelo">{item.unidadNombre}</td>
+        <td data-etiqueta="Fecha de eliminación"><FechaEliminacion valor={item.eliminadoEn} /></td>
+        <td data-etiqueta="Tiempo restante">{item.tipo === 'VIDEO_GENERAL'
+          ? item.expiraEn ? <TiempoRestante plazo={plazoVideo(item, ahoraMs)} /> : '—'
+          : <TiempoRestante plazo={null} />}</td>
+        <td className="papColAccion" data-etiqueta="Acciones"><AccionesPapelera nombre={item.nombre} ocupado={ocupado}
+          onRestaurar={() => { setErrorAccion(''); setConfirmar({ item, accion: 'restaurar' }) }}
+          onEliminar={() => { setErrorAccion(''); setConfirmar({ item, accion: 'eliminar' }) }} /></td>
+      </tr>)}</tbody>
+    </table></div></div>}
+    {pagina && <PaginacionPapelera pagina={pagina.page} totalPaginas={pagina.totalPages} onPagina={setNumero} />}
+    {confirmar && <ConfirmacionPapelera accion={confirmar.accion} nombre={confirmar.item.nombre} tipo={confirmar.item.tipo === 'VIDEO_GENERAL' ? 'video' : 'actividad'} ocupado={ocupado} error={errorAccion}
+      onCerrar={() => { setConfirmar(null); setErrorAccion('') }} onConfirmar={() => void ejecutarAccion()} />}
   </section>
 }

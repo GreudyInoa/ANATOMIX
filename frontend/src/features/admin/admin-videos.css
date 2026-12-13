@@ -1,0 +1,116 @@
+.adminVideoEditor { width: 100%; min-width: 0; color: #f5f7ff; }
+.adminVideoFila { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.adminVideoMiniatura { display: grid; place-items: center; flex: 0 0 74px; width: 74px; height: 44px; overflow: hidden; border-radius: 6px; background: rgba(104, 112, 168, .24); color: #c6d8ef; }
+.adminVideoMiniatura img { width: 100%; height: 100%; object-fit: cover; }
+.adminVideoFila > span:last-child { min-width: 0; }
+.adminVideoListado .bibActVideoTabla col.colVideo { width: 40%; }
+.adminVideoListado .bibActVideoTabla col.colAsociacion { width: 29%; }
+.adminVideoListado .bibActVideoTabla col.colEstado { width: 13%; }
+.adminVideoListado .bibActVideoTabla col.colAcciones { width: 18%; }
+.adminVideoListado .bibActVideoTabla .bibActNombre small { color: #aebbd8; font-size: 12px; }
+.adminVideoListado .bibActVideoTabla td { vertical-align: middle; }
+.adminVideoListado .bibActVideoTabla td.celdaAcciones { overflow: visible; }
+.adminVideoListado .bibActPaginacion { justify-content: flex-end; }
+.adminVideoMenu { position: relative; }
+.adminVideoMenu .bibActMenuLista { right: 0; min-width: 190px; }
+.adminSeccion:has(.adminVideoMenu [aria-expanded="true"]) .bibActTablaWrap { overflow: visible; }
+.adminVideoConfirmacion { display: grid; gap: 16px; }
+.adminVideoConfirmacion p { margin: 0; }
+.adminVideoConfirmacionRecurso { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid rgba(152,128,222,.4); border-radius: 10px; }
+.adminVideoConfirmacionRecurso > span:last-child { display: grid; gap: 4px; min-width: 0; }
+.adminVideoConfirmacionRecurso strong { overflow-wrap: anywhere; }
+.adminVideoConfirmacionRecurso small { color: #b8c8e7; }
+.adminVideoConfirmacion footer { display: flex; justify-content: flex-end; gap: 10px; padding-top: 14px; border-top: 1px solid rgba(152,128,222,.4); }
+.adminVideoConfirmacion .adminRecursoBtn.peligro { border-color: rgba(255,118,137,.75); background: rgba(137,35,59,.8); color: #fff; }
+.adminVideoConfirmacion .adminRecursoBtn.peligro:hover:not(:disabled) { background: rgba(165,45,72,.95); }
+.adminVideoEditor form { display: grid; gap: 14px; }
+.adminVideoEditorContenido { min-width: 0; margin: 0; padding: 0; border: 0; }
+.adminVideoPlegable { border-top: 1px solid rgba(152, 114, 236, .24); padding-top: 13px; }
+.adminVideoPlegable > button { display: flex; justify-content: space-between; gap: 12px; width: 100%; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.adminVideoPlegable > div { display: grid; gap: 14px; padding-top: 14px; }
+.adminVideoPlegable > div[hidden] { display: none; }
+.adminVideoPaso { display: grid; gap: 16px; animation: adminVideoEntrar .18s ease-out; }
+.adminVideoOrigenTarjetas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.adminVideoOrigenTarjeta { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 145px; border: 1px solid rgba(114, 126, 194, .42); border-radius: 12px; padding: 18px; background: rgba(18, 30, 68, .82); color: #cbd8f2; font: inherit; font-size: 17px; cursor: pointer; transition: border-color .18s ease, background .18s ease, box-shadow .18s ease; }
+.adminVideoOrigenTarjeta span { font-size: 13px; }
+.adminVideoYoutubeIcono { color: #ff3030; }
+.adminVideoLocalIcono { color: #40d5ee; }
+.adminVideoOrigenTarjeta.seleccionada { border-color: #b24bfb; background: linear-gradient(125deg, rgba(55, 32, 93, .92), rgba(26, 29, 67, .95)); color: #fff; box-shadow: 0 0 16px rgba(178, 75, 251, .22); }
+.adminVideoOrigenTarjeta:focus-visible { outline: 2px solid #2fc6ec; outline-offset: 2px; }
+.adminVideoCampo, .adminVideoInformacion label { display: grid; gap: 7px; min-width: 0; }
+.adminVideoPaso .adminInput, .adminVideoPaso .adminTextarea { width: 100%; box-sizing: border-box; border: 1px solid #6876a3; border-radius: 8px; padding: 10px 11px; background: #101a3e; color: #f5f7ff; font: inherit; }
+.adminVideoPaso .adminTextarea { min-height: 105px; resize: vertical; }
+.adminVideoPaso :is(input, textarea, button):focus-visible { outline: 2px solid #73dff3; outline-offset: 2px; }
+.adminVideoError { color: #ffb1b1; }
+.adminVideoArchivoZona { display: grid; justify-items: start; gap: 8px; border: 1px dashed rgba(159, 135, 225, .67); border-radius: 12px; padding: 18px; background: rgba(17, 29, 65, .6); }
+.adminVideoArchivoZona input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.adminVideoArchivoAccion { display: inline-flex; align-items: center; min-height: 40px; border: 1px solid #8f78e8; border-radius: 8px; padding: 8px 14px; background: #5d44b8; color: #fff; cursor: pointer; }
+.adminVideoArchivoZona input:focus-visible + .adminVideoArchivoAccion { outline: 2px solid #73dff3; }
+.adminVideoArchivoZona p { margin: 0; overflow-wrap: anywhere; }
+.adminVideoArchivoZona small { color: #b8c8e7; }
+.adminVideoReproductor { width: min(100%, 560px); margin-inline: auto; }
+.adminVideoRevelado { animation: adminVideoEntrar .18s ease-out; }
+.adminVideoReproducir { position: relative; display: grid; place-content: center; justify-items: center; gap: 12px; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid rgba(152, 114, 236, .34); border-radius: 12px; background: #101a3e; color: #f5f7ff; font: inherit; cursor: pointer; }
+.adminVideoReproducir img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .7; }
+.adminVideoReproducir span { position: relative; z-index: 1; }
+.adminVideoReproducir span:first-child { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: #5d44b8; font-size: 23px; }
+.adminVideoReproducir:disabled { opacity: .7; cursor: not-allowed; }
+.adminVideoInformacion { width: min(100%, 820px); }
+.adminVideoPie { margin-top: 22px; }
+.adminVideoFormPanel { width: min(100%, 820px); box-sizing: border-box; margin: 8px auto 0; padding: 20px 24px 0; border: 1px solid rgba(141,151,224,.48); border-radius: 14px; background: linear-gradient(130deg, rgba(24,35,83,.92), rgba(35,28,82,.86)); overflow: hidden; }
+.adminVideoInfoPanel { width: min(100%, 1060px); padding: 24px 30px 0; gap: 0; }
+.adminVideoInfoPanel .adminVideoInformacion { width: 100%; gap: 18px; padding-bottom: 22px; }
+.adminVideoInfoPanel .adminVideoInformacion label { font-size: 15px; font-weight: 600; }
+.adminVideoInfoPanel .adminVideoInformacion :is(input, textarea, .axSelDisparador) { font-size: 15px; font-weight: 400; }
+.adminVideoInfoPanel .adminVideoInfoFila :is(input, .axSelDisparador) { height: 44px; min-height: 44px; }
+.adminVideoInfoPanel .adminVideoInformacion textarea { min-height: 112px; }
+.adminVideoRequerido { color: #e9a5ff; font-style: normal; }
+.adminVideoInfoPanel .adminVideoInfoPie { width: auto; margin: 0 -30px; padding: 12px 24px; border-top: 1px solid rgba(141,151,224,.33); background: rgba(25,36,85,.5); }
+.adminVideoPrimerPaso { width: 100%; margin: 0; gap: 12px; }
+.adminVideoPrimerPaso .adminVideoOrigenTarjetas { width: min(100%, 900px); margin-inline: auto; gap: 22px; }
+.adminVideoPrimerPaso .adminVideoOrigenTarjeta { min-height: 166px; gap: 8px; font-size: 21px; }
+.adminVideoPrimerPaso .adminVideoOrigenTarjeta span { font-size: 15px; }
+.adminVideoPrimerPaso .adminVideoCampo, .adminVideoPrimerPaso .adminVideoArchivoZona { width: 100%; box-sizing: border-box; margin-inline: auto; }
+.adminVideoPrimerPaso .adminVideoReproductor { width: 100%; }
+.adminVideoFormPanel .adminVideoPrimerPie { width: auto; margin: 4px -24px 0; padding: 10px 20px; border-top: 1px solid rgba(141,151,224,.33); background: rgba(25,36,85,.5); justify-content: flex-end; }
+.adminVideoPrimerPie .cursosPieDerecha { margin-left: auto; }
+.adminVideoPrimerPaso .adminVideoArchivoZona { justify-items: center; min-height: 260px; align-content: center; gap: 13px; border: 2px dashed #a779ed; background: rgba(12, 24, 59, .38); text-align: center; transition: background .18s ease, border-color .18s ease; }
+.adminVideoPrimerPaso .adminVideoArchivoZona.arrastrando { border-color: #54d7f5; background: rgba(55, 32, 93, .55); }
+.adminVideoPrimerPaso .adminVideoArchivoZona.conArchivo { min-height: 0; padding: 16px; }
+.adminVideoCargaIcono { color: #ab87ef; }
+.adminVideoPrimerPaso .adminVideoArchivoZona > strong { font-size: 22px; }
+.adminVideoPrimerPaso .adminVideoArchivoAccion { gap: 10px; font-weight: 600; }
+.adminVideoPrimerPaso .adminVideoReproducir span:first-of-type { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: rgba(74, 32, 105, .9); font-size: 23px; }
+.adminVideoSeleccion { min-height: min(58vh, 560px); align-content: center; justify-items: center; gap: 28px; }
+.adminVideoSeleccion .adminVideoOrigenTarjetas { width: min(100%, 800px); }
+.adminVideoSeleccion .adminVideoOrigenTarjeta { min-height: 205px; }
+.adminVideoOrigenTarjeta:hover { border-color: #ad7fea; background: rgba(49, 32, 88, .74); transform: translateY(-2px); }
+.adminVideoOrigenTarjeta { transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease; }
+.adminVideoSeleccion h2 { margin: 0; font-size: clamp(21px, 2vw, 27px); font-weight: 600; text-align: center; }
+.adminVideoSeleccion .adminVideoOrigenTarjetas { width: min(100%, 720px); gap: 20px; }
+.adminVideoSeleccion .adminVideoOrigenTarjeta { min-height: 185px; font-size: 22px; }
+.adminVideoPrimerPaso .adminVideoOrigenResumen { display: flex; align-items: center; gap: 12px; width: 100%; }
+.adminVideoPrimerPaso .adminVideoCampo { font: inherit; font-size: 15px; font-weight: 600; }
+.adminVideoEnlaceInput { position: relative; display: block; }
+.adminVideoEnlaceInput svg { position: absolute; z-index: 1; left: 13px; top: 50%; transform: translateY(-50%); color: #aabcf1; pointer-events: none; }
+.adminVideoPrimerPaso .adminVideoEnlaceInput input.adminInput { box-sizing: border-box; width: 100%; padding-inline: 46px 12px; font: inherit; font-size: 15px; font-weight: 400; }
+.adminVideoPrimerPaso .adminVideoArchivoZona.conArchivo { display: flex; align-items: center; min-height: 0; width: 100%; padding: 10px 14px; gap: 12px; border: 1px solid rgba(141,151,224,.45); border-radius: 10px; background: rgba(14,25,65,.6); text-align: left; }
+.adminVideoArchivoDatos { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+.adminVideoArchivoDatos strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adminVideoArchivoDatos span { flex: 0 0 auto; color: #b8c8e7; }
+.adminVideoPrimerPaso .conArchivo .adminVideoArchivoAccion { min-height: 38px; border: 1px solid rgba(152,128,222,.55); padding: 6px 11px; background: rgba(25,37,79,.8); color: #f5f7ff; font-weight: 500; white-space: nowrap; }
+.adminVideoAviso { display: flex; align-items: center; gap: 8px; width: 100%; margin: 0; color: #b8c8e7; font-size: 13px; }
+.adminVideoAviso svg { flex: 0 0 auto; }
+.adminVideoPrimerPaso .adminVideoReproductor :is(video, iframe) { width: 100%; aspect-ratio: 16 / 9; height: auto; object-fit: contain; }
+.adminVideoOrigenResumen strong { font-size: 21px; }
+.adminVideoInfoFila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+@media (prefers-reduced-motion: reduce) { .adminVideoPrimerPaso .adminVideoArchivoZona { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .adminVideoOrigenTarjeta { transform: none; transition: none; } }
+@media (max-width: 650px) { .adminVideoPrimerPaso .adminVideoArchivoZona.conArchivo { flex-wrap: wrap; } .adminVideoArchivoDatos { flex-basis: 100%; } }
+@media (max-width: 650px) { .adminVideoFormPanel { padding: 16px 14px 0; } .adminVideoFormPanel .adminVideoPrimerPie { margin-inline: -14px; padding-inline: 14px; } .adminVideoPrimerPaso .adminVideoArchivoZona.conArchivo { gap: 8px; } }
+@media (max-width: 650px) { .adminVideoInfoPanel { padding: 18px 16px 0; } .adminVideoInfoPanel .adminVideoInfoPie { margin-inline: -16px; padding-inline: 16px; } .adminVideoInfoPanel .adminVideoInformacion { gap: 15px; } }
+@media (max-width: 650px) { .adminVideoPrimerPaso { margin-top: 14px; } .adminVideoPrimerPaso .adminVideoOrigenTarjetas { gap: 10px; } .adminVideoPrimerPaso .adminVideoOrigenTarjeta { min-height: 120px; padding: 12px; font-size: 17px; } .adminVideoPrimerPaso .adminVideoOrigenTarjeta span { font-size: 12px; } .adminVideoPrimerPaso .adminVideoArchivoZona { min-height: 220px; } .adminVideoPrimerPie .cursosPieDerecha { width: auto; } }
+@media (max-width: 650px) { .adminVideoSeleccion { min-height: 55vh; } .adminVideoSeleccion .adminVideoOrigenTarjetas, .adminVideoInfoFila { grid-template-columns: 1fr; } .adminVideoSeleccion .adminVideoOrigenTarjeta { min-height: 120px; } }
+@keyframes adminVideoEntrar { from { opacity: .65; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .adminVideoPaso, .adminVideoOrigenTarjeta, .adminVideoRevelado { animation: none; transition: none; } }
+@media (max-width: 650px) { .adminVideoOrigenTarjetas { grid-template-columns: 1fr; } .adminVideoOrigenTarjeta { min-height: 68px; } .adminVideoPie { flex-wrap: wrap; } .adminVideoPie .cursosPieDerecha { width: 100%; flex-wrap: wrap; } .adminVideoPie button { flex: 1 1 130px; } .adminVideoStepper .cursosStepperBoton { padding: 9px; font-size: 12px; } }

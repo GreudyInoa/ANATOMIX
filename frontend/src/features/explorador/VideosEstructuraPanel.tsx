@@ -1,38 +1,32 @@
 import { useEffect, useState } from 'react'
 import { api, type AdminVideo, type Pagina } from '../../lib/api'
+import { MiniaturaVideo } from '../../components/MiniaturaVideo'
 
 type Props = {
   unidadId: string
-  estructuraMeshKey: string
+  modeloId: string
   onReproducir: (video: AdminVideo) => void
   pageSize?: number
 }
 
-type ModoVideos = 'estructura' | 'general'
-
 const TAMANO_PAGINA_DEFECTO = 6
 
-function construirUrlVideos(unidadId: string, modo: ModoVideos, meshKey: string, page: number, size: number): string {
+function construirUrlVideos(unidadId: string, modeloId: string, page: number, size: number): string {
   const params = new URLSearchParams({
     unidadId,
+    modeloId,
     page: String(page),
     size: String(size),
   })
-  if (modo === 'estructura') {
-    params.set('estructuraMeshKey', meshKey)
-  } else {
-    params.set('soloGenerales', 'true')
-  }
   return `/api/videos/publicados?${params.toString()}`
 }
 
 export function VideosEstructuraPanel({
   unidadId,
-  estructuraMeshKey,
+  modeloId,
   onReproducir,
   pageSize = TAMANO_PAGINA_DEFECTO,
 }: Props) {
-  const [modo, setModo] = useState<ModoVideos>('estructura')
   const [pagina, setPagina] = useState<Pagina<AdminVideo> | null>(null)
   const [indiceEnPagina, setIndiceEnPagina] = useState(0)
   const [cargando, setCargando] = useState(true)
@@ -43,22 +37,8 @@ export function VideosEstructuraPanel({
     let vigente = true
     async function cargarInicial() {
       try {
-        const porEstructura = await api<Pagina<AdminVideo>>(
-          construirUrlVideos(unidadId, 'estructura', estructuraMeshKey, 0, pageSize),
-        )
+        const generales = await api<Pagina<AdminVideo>>(construirUrlVideos(unidadId, modeloId, 0, pageSize))
         if (!vigente) return
-        if (porEstructura.totalElements > 0) {
-          setModo('estructura')
-          setPagina(porEstructura)
-          setIndiceEnPagina(0)
-          setError('')
-          return
-        }
-        const generales = await api<Pagina<AdminVideo>>(
-          construirUrlVideos(unidadId, 'general', estructuraMeshKey, 0, pageSize),
-        )
-        if (!vigente) return
-        setModo('general')
         setPagina(generales)
         setIndiceEnPagina(0)
         setError('')
@@ -72,14 +52,14 @@ export function VideosEstructuraPanel({
     }
     void cargarInicial()
     return () => { vigente = false }
-  }, [unidadId, estructuraMeshKey, pageSize, intentoRecarga])
+  }, [unidadId, modeloId, pageSize, intentoRecarga])
 
   async function cambiarPagina(nuevaPagina: number, nuevoIndice: number) {
     setCargando(true)
     setError('')
     try {
       const datos = await api<Pagina<AdminVideo>>(
-        construirUrlVideos(unidadId, modo, estructuraMeshKey, nuevaPagina, pageSize),
+          construirUrlVideos(unidadId, modeloId, nuevaPagina, pageSize),
       )
       setPagina(datos)
       const maximo = Math.max(0, datos.items.length - 1)
@@ -185,6 +165,7 @@ export function VideosEstructuraPanel({
         onClick={() => onReproducir(videoActual)}
       >
         <span className="expVideoThumb" aria-hidden="true">
+          <MiniaturaVideo key={videoActual.version} id={videoActual.id} youtubeId={videoActual.youtubeVideoId} version={videoActual.version} />
           <span className="expPlayCirculo">
             <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true">
               <polygon points="6 4 20 12 6 20 6 4" />

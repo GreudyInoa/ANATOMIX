@@ -55,6 +55,7 @@ import './error-publico.css'
 export type { Experiencia } from '../types/auth'
 
 const Explorador = lazy(() => import('../features/explorador/Explorador').then(m => ({ default: m.Explorador })))
+const ExploradorModeloAdmin = lazy(() => import('../features/admin/ExploradorModeloAdmin').then(m => ({ default: m.ExploradorModeloAdmin })))
 const Perfil = lazy(() => import('../features/perfil/Perfil').then(m => ({ default: m.Perfil })))
 const EspacioDocente = lazy(() => import('../features/docente/Docente').then(m => ({ default: m.EspacioDocente })))
 const BibliotecaActividades = lazy(() => import('../features/docente/BibliotecaActividades').then(m => ({ default: m.BibliotecaActividades })))
@@ -241,8 +242,11 @@ export function App() {
   else if (esRutaActividadDocenteLegada) contenido = esDocente
     ? <Redireccion destino="/docente/actividades" reemplazar={reemplazar} />
     : <SinPermiso ir={ir} />
+  else if (/^\/admin\/catalogo\/[0-9a-f-]{36}\/explorar$/.test(ruta)) contenido = sesion && esAdmin
+    ? conSuspense(<ExploradorModeloAdmin modeloId={ruta.split('/')[3]} ir={ir} />, <EstadoPantalla rol="status" descripcion="Preparando explorador…" />)
+    : <SinPermiso ir={ir} />
   else if (esRutaAdmin || ruta.startsWith('/admin/')) contenido = sesion
-    ? (esAdmin ? conSuspense(<PanelAdmin ruta={ruta} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} />) : <SinPermiso ir={ir} />)
+    ? (esAdmin ? conSuspense(<PanelAdmin ruta={ruta} query={query} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} />) : <SinPermiso ir={ir} />)
     : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
   else if (ruta === '/403') { paginaError = true; contenido = <ErrorPagina codigo="403" ir={ir} /> }
   else if (ruta === '/500') { paginaError = true; contenido = <ErrorPagina codigo="500" ir={ir} /> }

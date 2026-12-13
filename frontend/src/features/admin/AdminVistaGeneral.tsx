@@ -1,256 +1,73 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { api, type AdminResumen } from '../../lib/api'
 import { textoError } from '../../lib/errores'
-import {
-  ETIQUETA_ACCION,
-  ETIQUETA_ESTADO_GENERAL,
-  ETIQUETA_RECURSO,
-  formatearFechaHora,
-  limpiarNombrePersona,
-  limpiarTextoAuditoria,
-} from './formatoAdmin'
+import { CargaDiferida } from '../../components/CargaDiferida'
+import { AdminEncabezado } from './AdminEncabezado'
 
-export function AdminVistaGeneral({
-  ir,
-  onResumenCargado,
-}: {
-  ir: (ruta: string) => void
-  onResumenCargado?: (pendientes: number) => void
-}) {
+const ICONOS = {
+  usuarios: <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+  docentes: <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>,
+  actividades: <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1 2-2h11"/></svg>,
+  videos: <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>,
+  solicitudes: <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>,
+  catalogo: <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>,
+}
+
+function Indicador({ icono, color, valor, nombre }: { icono: ReactNode; color: string; valor: ReactNode; nombre: string }) {
+  return <div className="adminInicioMetrica"><span className={`adminInicioMetricaIcono ${color}`} aria-hidden="true">{icono}</span><div className="adminInicioMetricaTexto"><strong>{valor}</strong><span>{nombre}</span></div></div>
+}
+
+export function textoSolicitudesPendientes(cantidad: number) {
+  if (cantidad === 0) return 'Sin solicitudes pendientes'
+  return cantidad === 1 ? '1 solicitud pendiente' : `${cantidad} solicitudes pendientes`
+}
+
+export function AdminVistaGeneral({ ir, onResumenCargado }: { ir: (ruta: string) => void; onResumenCargado?: (pendientes: number) => void }) {
   const [resumen, setResumen] = useState<AdminResumen | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+  const [recarga, setRecarga] = useState(0)
 
   useEffect(() => {
     let vigente = true
-    api<AdminResumen>('/api/admin/resumen')
-      .then(datos => {
-        if (!vigente) return
-        setResumen(datos)
-        setError('')
-        onResumenCargado?.(datos.solicitudesPendientes)
-      })
-      .catch(fallo => { if (vigente) setError(textoError(fallo, 'No se pudo cargar el resumen administrativo.')) })
-      .finally(() => { if (vigente) setCargando(false) })
+    api<AdminResumen>('/api/admin/resumen').then(datos => {
+      if (!vigente) return
+      setResumen(datos)
+      setError('')
+      onResumenCargado?.(datos.solicitudesPendientes)
+    }).catch(fallo => {
+      if (!vigente) return
+      setResumen(null)
+      setError(textoError(fallo, 'No se pudo cargar el resumen administrativo.'))
+    }).finally(() => { if (vigente) setCargando(false) })
     return () => { vigente = false }
-  }, [onResumenCargado])
+  }, [onResumenCargado, recarga])
 
-  return <section className="adminSeccion" aria-label="Administración general">
-    <header className="adminEncabezado">
-      <div className="adminEncabezadoTexto">
-        <span className="adminBarraAcento" aria-hidden="true" />
-        <div>
-          <h1>Administración general</h1>
-          <p>Resumen operativo de solicitudes docentes, contenidos educativos y trazabilidad de la plataforma.</p>
-        </div>
-      </div>
-    </header>
+  function valorIndicador(valor: number | undefined) {
+    if (cargando) return <CargaDiferida>…</CargaDiferida>
+    return resumen !== null && valor !== undefined ? String(valor) : '—'
+  }
 
-    {error && <div className="adminAlerta error" role="alert"><span>{error}</span></div>}
+  const accesos = [
+    { titulo: 'Revisar solicitudes docentes', descripcion: resumen ? textoSolicitudesPendientes(resumen.solicitudesPendientes) : 'Consulta las solicitudes pendientes', icono: ICONOS.solicitudes, ruta: '/admin/solicitudes?estado=PENDIENTE' },
+    { titulo: 'Crear actividad', descripcion: 'Prepara una actividad educativa', icono: ICONOS.actividades, ruta: '/admin/actividades/nueva' },
+    { titulo: 'Agregar video', descripcion: 'Elige el origen del video', icono: ICONOS.videos, ruta: '/admin/videos/nuevo' },
+    { titulo: 'Catálogo anatómico', descripcion: 'Gestiona los modelos anatómicos', icono: ICONOS.catalogo, ruta: '/admin/catalogo' },
+  ]
 
-    <div className="adminMetricasGrid cinco" aria-label="Indicadores de la plataforma">
-      <article className="adminMetricaCard">
-        <span className="adminMetricaIcono cian" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-        </span>
-        <div className="adminMetricaTexto">
-          <span>Usuarios registrados</span>
-          <strong>{cargando ? '…' : resumen?.usuariosRegistrados ?? 0}</strong>
-          <small>Cuentas activas e históricas</small>
-        </div>
-      </article>
-
-      <article className="adminMetricaCard">
-        <span className="adminMetricaIcono verde" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-            <path d="M6 12v5c3 3 9 3 12 0v-5" />
-          </svg>
-        </span>
-        <div className="adminMetricaTexto">
-          <span>Docentes vigentes</span>
-          <strong>{cargando ? '…' : resumen?.docentesVigentes ?? 0}</strong>
-          <small>{cargando ? '—' : `${resumen?.solicitudesAprobadas ?? 0} solicitudes aprobadas`}</small>
-        </div>
-      </article>
-
-      <article className={`adminMetricaCard${(resumen?.solicitudesPendientes ?? 0) > 0 ? ' destacada' : ''}`}>
-        <span className="adminMetricaIcono ambar" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="12 6 12 12 16 14" />
-          </svg>
-        </span>
-        <div className="adminMetricaTexto">
-          <span>Solicitudes pendientes</span>
-          <strong>{cargando ? '…' : resumen?.solicitudesPendientes ?? 0}</strong>
-          <small>{cargando ? '—' : `${resumen?.solicitudesCorreccion ?? 0} en corrección`}</small>
-        </div>
-      </article>
-
-      <article className="adminMetricaCard">
-        <span className="adminMetricaIcono violeta" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M9 11l3 3L22 4" />
-            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-          </svg>
-        </span>
-        <div className="adminMetricaTexto">
-          <span>Actividades publicadas</span>
-          <strong>{cargando ? '…' : resumen?.actividadesGeneralesPublicadas ?? 0}</strong>
-          <small>{cargando ? '—' : `${resumen?.actividadesGeneralesTotal ?? 0} generales activas`}</small>
-        </div>
-      </article>
-
-      <article className="adminMetricaCard">
-        <span className="adminMetricaIcono cian" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2">
-            <polygon points="5 3 19 12 5 21 5 3" />
-          </svg>
-        </span>
-        <div className="adminMetricaTexto">
-          <span>Videos disponibles</span>
-          <strong>{cargando ? '…' : resumen?.videosPublicados ?? 0}</strong>
-          <small>{cargando ? '—' : `${resumen?.videosTotal ?? 0} registrados`}</small>
-        </div>
-      </article>
+  return <section className="adminInicioSeccion" aria-label="Inicio administrativo">
+    <AdminEncabezado titulo="Inicio" />
+    {error && <div className="adminAlerta error" role="alert"><span>{error}</span><button type="button" className="adminBtn secundario compacto" onClick={() => { setCargando(true); setRecarga(n => n + 1) }}>Reintentar</button></div>}
+    <div className="adminInicioMetricas" aria-label="Indicadores de plataforma">
+      <Indicador icono={ICONOS.usuarios} color="cian" valor={valorIndicador(resumen?.usuariosRegistrados)} nombre="Usuarios registrados" />
+      <Indicador icono={ICONOS.docentes} color="verde" valor={valorIndicador(resumen?.docentesVigentes)} nombre="Docentes vigentes" />
+      <Indicador icono={ICONOS.actividades} color="violeta" valor={valorIndicador(resumen?.actividadesGeneralesPublicadas)} nombre="Actividades publicadas" />
+      <Indicador icono={ICONOS.videos} color="celeste" valor={valorIndicador(resumen?.videosPublicados)} nombre="Videos disponibles" />
     </div>
-
-    <div className="adminAccesosGrid" aria-label="Accesos rápidos">
-      <button type="button" className="adminAccesoCard" onClick={() => ir('/admin/solicitudes')}>
-        <span className="adminAccesoIcono" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><polyline points="16 11 18 13 22 9" /></svg>
-        </span>
-        <span className="adminAccesoCuerpo">
-          <strong>Solicitudes docentes</strong>
-          <span>Revisa expedientes pendientes, comprobantes y decisiones.</span>
-        </span>
-      </button>
-
-      <button type="button" className="adminAccesoCard" onClick={() => ir('/admin/actividades')}>
-        <span className="adminAccesoIcono" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
-        </span>
-        <span className="adminAccesoCuerpo">
-          <strong style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            Actividades educativas <span className="adminBadge neutro" style={{ height: 20, fontSize: 10.5 }}>Próximamente</span>
-          </strong>
-          <span>Módulo de contenidos generales en preparación para una próxima iteración.</span>
-        </span>
-      </button>
-
-      <button type="button" className="adminAccesoCard" onClick={() => ir('/admin/videos')}>
-        <span className="adminAccesoIcono" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="23 7 16 12 23 17 23 7" /><rect x="1" y="5" width="15" height="14" rx="2" /></svg>
-        </span>
-        <span className="adminAccesoCuerpo">
-          <strong style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            Videos educativos <span className="adminBadge neutro" style={{ height: 20, fontSize: 10.5 }}>Próximamente</span>
-          </strong>
-          <span>Módulo de videos generales en preparación para una próxima iteración.</span>
-        </span>
-      </button>
-
-      <button type="button" className="adminAccesoCard" onClick={() => ir('/admin/auditoria')}>
-        <span className="adminAccesoIcono" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="8" y1="13" x2="16" y2="13" /><line x1="8" y1="17" x2="13" y2="17" /></svg>
-        </span>
-        <span className="adminAccesoCuerpo">
-          <strong>Auditoría</strong>
-          <span>Consulta el registro de cambios y decisiones operativas.</span>
-        </span>
-      </button>
-
-      <button type="button" className="adminAccesoCard" onClick={() => ir('/admin/usuarios')}>
-        <span className="adminAccesoIcono" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-        </span>
-        <span className="adminAccesoCuerpo">
-          <strong>Usuarios</strong>
-          <span>Consulta identidades registradas, roles vigentes y estado.</span>
-        </span>
-      </button>
-
-      <button type="button" className="adminAccesoCard" onClick={() => ir('/admin/catalogo')}>
-        <span className="adminAccesoIcono" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3" /></svg>
-        </span>
-        <span className="adminAccesoCuerpo">
-          <strong>Catálogo anatómico</strong>
-          <span>Inspecciona unidades, modelos, licencias y estructuras.</span>
-        </span>
-      </button>
-    </div>
-
-    <section className="adminPanel" aria-labelledby="adminActividadRecienteTitulo">
-      <div className="adminPanelCabecera">
-        <h2 id="adminActividadRecienteTitulo">Actividad reciente</h2>
-        <button type="button" className="adminBtn secundario compacto" onClick={() => ir('/admin/auditoria')}>
-          Ver historial completo →
-        </button>
-      </div>
-
-      {cargando && !resumen && <p className="axCargaDiferida" role="status" style={{ margin: 0, color: '#aeb8db', fontSize: 13.5 }}>Cargando actividad reciente…</p>}
-
-      {resumen && resumen.actividadReciente.length === 0 && (
-        <div className="adminVacio">
-          <span className="adminVacioIcono" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9"><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 14" /></svg>
-          </span>
-          <h3>Sin actividad reciente</h3>
-          <p>Las decisiones sobre solicitudes docentes y cambios de contenidos aparecerán registrados aquí.</p>
-        </div>
-      )}
-
-      {resumen && resumen.actividadReciente.length > 0 && (
-        <div className="adminTablaWrap">
-          <table className="adminTabla">
-            <thead>
-              <tr>
-                <th>Fecha y hora</th>
-                <th>Actor</th>
-                <th>Acción</th>
-                <th>Recurso</th>
-                <th>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {resumen.actividadReciente.map(ev => {
-                const actor = ev.actorNombre
-                  ? limpiarNombrePersona(ev.actorNombre, 'Administrador')
-                  : (ev.actorSistema ?? 'Sistema')
-                const estadoInfo = ev.estadoNuevo ? ETIQUETA_ESTADO_GENERAL[ev.estadoNuevo] : null
-                const recursoTexto = limpiarTextoAuditoria(ev.recursoNombre) || ETIQUETA_RECURSO[ev.recursoTipo] || ev.recursoTipo
-                return (
-                  <tr key={`${ev.origenRegistro}-${ev.id}`}>
-                    <td style={{ whiteSpace: 'nowrap' }}>{formatearFechaHora(ev.ocurridoEn)}</td>
-                    <td>{actor}</td>
-                    <td><span className="adminBadge violeta">{ETIQUETA_ACCION[ev.accion] ?? ev.accion}</span></td>
-                    <td>
-                      <div className="adminCeldaPrincipal">
-                        <strong>{recursoTexto}</strong>
-                        <small>{ETIQUETA_RECURSO[ev.recursoTipo] ?? ev.recursoTipo}</small>
-                      </div>
-                    </td>
-                    <td>
-                      {estadoInfo
-                        ? <span className={`adminBadge ${estadoInfo.clase}`}>{estadoInfo.texto}</span>
-                        : ev.estadoNuevo
-                          ? <span className="adminBadge neutro">{ev.estadoNuevo}</span>
-                          : '—'}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+    <section className="adminAccesos" aria-labelledby="adminAccesosTitulo"><h2 id="adminAccesosTitulo">Accesos rápidos</h2>
+      <div className="adminAccesosGrid">{accesos.map(acceso => <button key={acceso.ruta} type="button" className="adminAccesoTarjeta" onClick={() => ir(acceso.ruta)}>
+        <span className="adminAccesoIcono" aria-hidden="true">{acceso.icono}</span><span className="adminAccesoTexto"><strong>{acceso.titulo}</strong><small>{acceso.descripcion}</small></span><span className="adminAccesoFlecha" aria-hidden="true">→</span>
+      </button>)}</div>
     </section>
   </section>
 }

@@ -1,0 +1,1005 @@
+.admSolPagina {
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+.admSolCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.admSolTitulo {
+  position: relative;
+  padding-left: 20px;
+  min-width: 0;
+}
+
+.admSolTitulo::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 5px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #b85cff 0%, #7d46f0 72%, #30dfff 100%);
+  box-shadow: 0 0 10px rgba(176, 92, 255, 0.32);
+}
+
+.admSolTitulo h1 {
+  font-family: AnatomixInter, Inter, system-ui, sans-serif;
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: #f5f7ff;
+  margin: 0;
+}
+
+.admSolTitulo p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #c4cfe8;
+}
+
+.admSolVolverBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(154, 132, 224, 0.38);
+  background: rgba(16, 26, 64, 0.68);
+  color: #e4eaff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.admSolVolverBtn:hover {
+  background: rgba(132, 82, 224, 0.2);
+  border-color: rgba(186, 134, 255, 0.58);
+  color: #fff;
+}
+
+.admSolTabsWrap {
+  border-bottom: 1px solid rgba(148, 126, 222, 0.22);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.admSolTabsWrap::-webkit-scrollbar {
+  display: none;
+}
+
+.admSolTabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: max-content;
+}
+
+.admSolTab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border: 0;
+  background: transparent;
+  color: #aebad9;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.16s ease;
+}
+
+.admSolTab:hover {
+  color: #eef2ff;
+}
+
+.admSolTab.activa {
+  color: #fff;
+}
+
+.admSolTab.activa::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, #b55cff 0%, #8644f0 100%);
+  box-shadow: 0 0 10px rgba(176, 92, 255, 0.55);
+}
+
+.admSolTabContador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(142, 124, 212, 0.16);
+  color: #c2cceb;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.admSolTab.activa .admSolTabContador {
+  background: rgba(164, 88, 245, 0.28);
+  color: #f3e8ff;
+}
+
+.admSolFiltros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  gap: 12px;
+  align-items: center;
+}
+
+.admSolBuscador {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 10px 0 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(152, 118, 232, 0.32);
+  background: rgba(10, 18, 48, 0.86);
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.admSolBuscador:focus-within {
+  border-color: rgba(178, 114, 255, 0.72);
+  box-shadow: 0 0 0 3px rgba(154, 86, 240, 0.16);
+}
+
+.admSolBuscadorIcono {
+  color: #8f9dc9;
+  pointer-events: none;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.admSolBuscador input.admSolBuscadorInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #f5f7ff;
+  font-family: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+  box-shadow: none !important;
+}
+
+.admSolBuscador input.admSolBuscadorInput::placeholder {
+  color: #8f9dc9;
+}
+
+.admSolBuscador input.admSolBuscadorInput:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.admSolBuscadorLimpiar {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #a6b4db;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.admSolBuscadorLimpiar:hover {
+  background: rgba(152, 128, 224, 0.18);
+  color: #fff;
+}
+
+.admSolSelectWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.admSolSelect {
+  width: 100%;
+  height: 42px;
+  padding: 0 38px 0 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(152, 118, 232, 0.32);
+  background: rgba(10, 18, 48, 0.86);
+  color: #f5f7ff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  appearance: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.admSolSelect option {
+  background: #0d163c;
+  color: #f5f7ff;
+}
+
+.admSolSelectChevron {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+  color: #9baad4;
+  display: inline-grid;
+  place-items: center;
+}
+
+.admSolTablaSuperficie {
+  border: 1px solid rgba(152, 114, 236, 0.3);
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(21, 30, 74, 0.84) 0%, rgba(11, 19, 50, 0.92) 100%);
+  box-shadow: 0 14px 32px rgba(3, 8, 26, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.admSolTablaWrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admSolTabla {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.admSolTabla col.colSolicitante { width: 29%; }
+.admSolTabla col.colInstitucion { width: 27%; }
+.admSolTabla col.colFecha { width: 14%; }
+.admSolTabla col.colEstado { width: 16%; }
+.admSolTabla col.colAccion { width: 14%; }
+
+.admSolTabla th {
+  padding: 13px 16px;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #97a7cf;
+  border-bottom: 1px solid rgba(148, 126, 222, 0.22);
+  background: rgba(10, 17, 46, 0.45);
+}
+
+.admSolTabla th.colDer,
+.admSolTabla td.colDer {
+  text-align: right;
+}
+
+.admSolTabla td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  font-size: 14px;
+  color: #e2e8fc;
+  border-bottom: 1px solid rgba(148, 126, 222, 0.14);
+}
+
+.admSolTabla tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admSolTabla tbody tr:hover td {
+  background: rgba(132, 92, 226, 0.07);
+}
+
+.admSolCeldaPersona {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admSolCeldaPersona strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f5f7ff;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.admSolCeldaPersona span {
+  font-size: 12.5px;
+  color: #97a7cf;
+  overflow-wrap: anywhere;
+}
+
+.admSolInstitucion {
+  display: block;
+  font-size: 14px;
+  color: #dce3fa;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.admSolFecha {
+  white-space: nowrap;
+  font-size: 13.5px;
+  color: #c4cfe8;
+  font-variant-numeric: tabular-nums;
+}
+
+.admSolBadge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admSolBadge.pendiente {
+  background: rgba(245, 185, 91, 0.14);
+  border: 1px solid rgba(245, 185, 91, 0.42);
+  color: #ffd894;
+}
+
+.admSolBadge.correccion {
+  background: rgba(56, 226, 255, 0.12);
+  border: 1px solid rgba(56, 226, 255, 0.38);
+  color: #8eeeff;
+}
+
+.admSolBadge.aprobada {
+  background: rgba(90, 230, 178, 0.13);
+  border: 1px solid rgba(90, 230, 178, 0.38);
+  color: #8cf2cb;
+}
+
+.admSolBadge.rechazada {
+  background: rgba(255, 126, 146, 0.13);
+  border: 1px solid rgba(255, 126, 146, 0.4);
+  color: #ffb2be;
+}
+
+.admSolBtnFila {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+}
+
+.admSolBtnFila.revisar {
+  border: 1px solid rgba(204, 146, 255, 0.48);
+  background: linear-gradient(100deg, #a44cf0 0%, #8034dc 100%);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(132, 54, 220, 0.28);
+}
+
+.admSolBtnFila.revisar:hover {
+  filter: brightness(1.07);
+}
+
+.admSolBtnFila.detalle {
+  border: 1px solid rgba(154, 132, 224, 0.38);
+  background: rgba(16, 26, 64, 0.64);
+  color: #e2e8fc;
+}
+
+.admSolBtnFila.detalle:hover {
+  background: rgba(132, 82, 224, 0.18);
+  border-color: rgba(186, 134, 255, 0.56);
+  color: #fff;
+}
+
+.admSolCardsMovil {
+  display: none;
+}
+
+.admSolVacio {
+  padding: 36px 20px;
+  text-align: center;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+.admSolVacio strong {
+  font-size: 15.5px;
+  color: #f5f7ff;
+}
+
+.admSolVacio p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #a6b4db;
+  max-width: 440px;
+}
+
+.admSolPaginacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(148, 126, 222, 0.18);
+  font-size: 13px;
+  color: #a6b4db;
+}
+
+.admSolPaginacionBotones {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admSolExpediente {
+  border: 1px solid rgba(152, 114, 236, 0.32);
+  border-radius: 15px;
+  background: linear-gradient(155deg, rgba(22, 31, 76, 0.86) 0%, rgba(11, 19, 50, 0.94) 100%);
+  box-shadow: 0 14px 34px rgba(3, 8, 26, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  padding: 24px 26px;
+  display: grid;
+  gap: 22px;
+}
+
+.admSolExpCabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(148, 126, 222, 0.2);
+}
+
+.admSolExpIdentidad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.admSolExpIdentidad h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.25;
+}
+
+.admSolExpFecha {
+  font-size: 13.5px;
+  color: #b4c2e6;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.admSolExpGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 28px;
+  margin: 0;
+}
+
+.admSolExpCampo {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.admSolExpCampo.ancho {
+  grid-column: 1 / -1;
+}
+
+.admSolExpCampo dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: #96a6cf;
+}
+
+.admSolExpCampo dd {
+  margin: 0;
+  font-size: 14.5px;
+  color: #f3f6ff;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admSolMotivoTexto {
+  white-space: pre-wrap;
+}
+
+.admSolComprobante {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 126, 222, 0.24);
+  background: rgba(10, 18, 48, 0.62);
+}
+
+.admSolComprobanteInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.admSolComprobanteIcono {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  display: inline-grid;
+  place-items: center;
+  color: #67d4ff;
+  background: rgba(56, 226, 255, 0.11);
+  border: 1px solid rgba(56, 226, 255, 0.28);
+  flex: none;
+}
+
+.admSolComprobanteTexto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admSolComprobanteTexto strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f5f7ff;
+}
+
+.admSolComprobanteTexto span {
+  font-size: 12.5px;
+  color: #97a7cf;
+}
+
+.admSolComprobanteAcciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admSolBtnSecundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(154, 132, 224, 0.38);
+  background: rgba(16, 26, 64, 0.72);
+  color: #e6ecff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.admSolBtnSecundario:hover:not(:disabled) {
+  background: rgba(132, 82, 224, 0.2);
+  border-color: rgba(186, 134, 255, 0.58);
+  color: #fff;
+}
+
+.admSolResolucion {
+  padding-top: 18px;
+  border-top: 1px solid rgba(148, 126, 222, 0.2);
+  display: grid;
+  gap: 14px;
+}
+
+.admSolResolucion h3,
+.admSolHistorial h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #f5f7ff;
+}
+
+.admSolHistorial {
+  padding-top: 18px;
+  border-top: 1px solid rgba(148, 126, 222, 0.2);
+  display: grid;
+  gap: 12px;
+}
+
+.admSolHistorialLista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.admSolHistorialItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 126, 222, 0.18);
+  background: rgba(10, 17, 46, 0.5);
+  font-size: 13.5px;
+}
+
+.admSolHistorialMeta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admSolHistorialMeta strong {
+  color: #eef2ff;
+  font-weight: 600;
+}
+
+.admSolHistorialMeta span {
+  font-size: 12.5px;
+  color: #97a7cf;
+}
+
+.admSolDecisionesBarra {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 20px;
+  border-top: 1px solid rgba(148, 126, 222, 0.22);
+}
+
+.admSolBtnDecision {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+}
+
+.admSolBtnDecision.aprobar {
+  border: 1px solid rgba(204, 146, 255, 0.52);
+  background: linear-gradient(100deg, #a84ef0 0%, #8436dc 100%);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(132, 54, 220, 0.32);
+}
+
+.admSolBtnDecision.aprobar:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.admSolBtnDecision.correccion {
+  border: 1px solid rgba(245, 185, 91, 0.48);
+  background: rgba(245, 185, 91, 0.1);
+  color: #ffd894;
+}
+
+.admSolBtnDecision.correccion:hover:not(:disabled) {
+  background: rgba(245, 185, 91, 0.18);
+  border-color: rgba(245, 185, 91, 0.72);
+}
+
+.admSolBtnDecision.rechazar {
+  border: 1px solid rgba(255, 126, 146, 0.48);
+  background: rgba(255, 126, 146, 0.1);
+  color: #ffb2be;
+}
+
+.admSolBtnDecision.rechazar:hover:not(:disabled) {
+  background: rgba(255, 126, 146, 0.18);
+  border-color: rgba(255, 126, 146, 0.72);
+}
+
+.admSolBtnDecision:disabled,
+.admSolBtnSecundario:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.admSolBtnDecision:disabled[aria-busy="true"] {
+  cursor: progress;
+}
+
+dialog.admSolModalDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(500px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid rgba(168, 124, 246, 0.42);
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(22, 31, 78, 0.98) 0%, rgba(11, 19, 52, 0.99) 100%);
+  color: #f5f7ff;
+  box-shadow: 0 24px 56px rgba(2, 7, 22, 0.78);
+  overflow: hidden;
+}
+
+.admSolModalDialog::backdrop {
+  background: rgba(4, 9, 28, 0.72);
+  backdrop-filter: blur(5px);
+}
+
+.admSolModalCaja {
+  display: grid;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+
+.admSolModalCabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 14px;
+}
+
+.admSolModalTituloBloque {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.admSolModalIcono {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.admSolModalIcono.aprobar {
+  color: #d6a4ff;
+  background: rgba(168, 78, 240, 0.18);
+  border: 1px solid rgba(196, 138, 255, 0.42);
+}
+
+.admSolModalIcono.correccion {
+  color: #ffd894;
+  background: rgba(245, 185, 91, 0.14);
+  border: 1px solid rgba(245, 185, 91, 0.42);
+}
+
+.admSolModalIcono.rechazar {
+  color: #ffb2be;
+  background: rgba(255, 126, 146, 0.14);
+  border: 1px solid rgba(255, 126, 146, 0.42);
+}
+
+.admSolModalCabeza h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.25;
+}
+
+.admSolModalCerrar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 126, 222, 0.28);
+  background: rgba(16, 26, 64, 0.6);
+  color: #d6ddf2;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
+}
+
+.admSolModalCerrar:hover:not(:disabled) {
+  background: rgba(132, 82, 224, 0.22);
+  color: #fff;
+}
+
+.admSolModalCuerpo {
+  padding: 0 22px 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.admSolModalTexto {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #cdd6f4;
+}
+
+.admSolModalCampo {
+  display: grid;
+  gap: 6px;
+}
+
+.admSolModalCampo span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e4eaff;
+}
+
+.admSolModalTextarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(152, 118, 232, 0.34);
+  background: rgba(9, 17, 44, 0.9);
+  color: #f5f7ff;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.admSolModalTextarea:focus {
+  outline: none;
+  border-color: rgba(178, 114, 255, 0.72);
+  box-shadow: 0 0 0 3px rgba(154, 86, 240, 0.16);
+}
+
+.admSolModalErrorCampo {
+  font-size: 12.5px;
+  color: #ff9fa9;
+  line-height: 1.35;
+}
+
+.admSolModalPie {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px 22px 18px;
+  border-top: 1px solid rgba(148, 126, 222, 0.2);
+}
+
+.admSolTab:focus-visible,
+.admSolVolverBtn:focus-visible,
+.admSolSelect:focus-visible,
+.admSolBtnFila:focus-visible,
+.admSolBtnSecundario:focus-visible,
+.admSolBtnDecision:focus-visible,
+.admSolModalCerrar:focus-visible {
+  outline: 2.5px solid #38e2ff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .admSolFiltros {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admSolTablaWrap {
+    display: none;
+  }
+
+  .admSolCardsMovil {
+    display: grid;
+  }
+
+  .admSolCardMovil {
+    padding: 16px;
+    border-bottom: 1px solid rgba(148, 126, 222, 0.18);
+    display: grid;
+    gap: 10px;
+  }
+
+  .admSolCardMovil:last-child {
+    border-bottom: 0;
+  }
+
+  .admSolCardMovilCabecera {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .admSolCardMovilMeta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: #c4cfe8;
+  }
+
+  .admSolCardMovilAccion {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .admSolExpediente {
+    padding: 18px 16px;
+  }
+
+  .admSolExpGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .admSolDecisionesBarra {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .admSolDecisionesBarra .admSolBtnDecision {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .admSolTitulo h1 {
+    font-size: 26px;
+  }
+
+  .admSolTitulo p {
+    font-size: 13.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admSolTab,
+  .admSolVolverBtn,
+  .admSolBtnFila,
+  .admSolBtnSecundario,
+  .admSolBtnDecision {
+    transition: none;
+  }
+}

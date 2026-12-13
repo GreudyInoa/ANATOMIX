@@ -14,6 +14,20 @@
     linear-gradient(108deg, #050c27 0%, #0b143b 54%, #091032 100%);
 }
 
+.expFigma.administrativo {
+  width: 100%;
+  height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.expFigma.administrativo .expZonaPrincipal {
+  padding-right: 24px;
+}
+
+.expFigma.administrativo .expOndaFondo {
+  width: 100%;
+}
+
 .expFigma.ampliado {
   position: fixed;
   inset: 0;
@@ -1200,6 +1214,8 @@
 }
 
 .expVideoThumb {
+  position: relative;
+  overflow: hidden;
   width: 48px;
   height: 38px;
   flex: none;
@@ -1209,6 +1225,8 @@
   background: radial-gradient(circle, rgba(138, 76, 236, 0.48) 0%, rgba(11, 24, 66, 0.94) 84%);
   border: 1px solid rgba(130, 186, 255, 0.44);
 }
+.expVideoThumb > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.expVideoThumb > .expPlayCirculo { position: relative; z-index: 1; }
 
 .expPlayCirculo {
   width: 22px;
@@ -1682,6 +1700,21 @@
   .expEnfGrid4,
   .expVrGrid2 {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .expFigma.administrativo {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .expFigma.administrativo .expZonaPrincipal {
+    padding: 12px;
+  }
+
+  .expFigma.administrativo .expCanvasCol {
+    min-height: min(68dvh, 620px);
   }
 }
 

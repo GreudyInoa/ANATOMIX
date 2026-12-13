@@ -9,6 +9,7 @@ const RUTAS_ADMIN = new Set([
   '/admin/solicitudes',
   '/admin/actividades',
   '/admin/videos',
+  '/admin/videos/nuevo',
   '/admin/papelera',
   '/admin/auditoria',
   '/admin/usuarios',
@@ -128,6 +129,12 @@ export type ClasificacionRuta = {
 
 export function clasificarRuta(ruta: string): ClasificacionRuta {
   const esRutaAdmin = RUTAS_ADMIN.has(ruta)
+    || /^\/admin\/solicitudes\/[0-9a-f-]{36}$/.test(ruta)
+    || ruta === '/admin/actividades/nueva'
+    || /^\/admin\/actividades\/[0-9a-f-]{36}\/editar$/.test(ruta)
+    || /^\/admin\/videos\/[0-9a-f-]{36}\/editar$/.test(ruta)
+    || /^\/admin\/catalogo\/[0-9a-f-]{36}(?:\/estructuras\/[0-9a-f-]{36})?$/.test(ruta)
+    || /^\/admin\/catalogo\/[0-9a-f-]{36}\/explorar$/.test(ruta)
   const esRutaEspacioDocente = RUTAS_ESPACIO_DOCENTE.has(ruta)
     || /^\/docente\/cursos\/[0-9a-f-]{36}\/(invitar|participantes)$/.test(ruta)
     || /^\/docente\/estudiantes\/[0-9a-f-]{36}$/.test(ruta)

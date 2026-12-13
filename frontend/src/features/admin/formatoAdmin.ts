@@ -38,6 +38,11 @@ export const ETIQUETA_ACCION: Record<string, string> = {
   RECUPERACION_ADMIN: 'Recuperación de acceso admin',
   ENVIADO_PAPELERA: 'Curso enviado a papelera',
   RESTAURADO: 'Curso restaurado',
+  PURGADO_D18: 'Eliminación automática de curso',
+  ERROR_PURGA_D18: 'Error de mantenimiento de curso',
+  VIDEO_PURGADO: 'Eliminación permanente de video',
+  ACTIVIDAD_PURGADA: 'Eliminación permanente de actividad',
+  CONTENIDO_ESTRUCTURA_EDITADO: 'Contenido anatómico actualizado',
 }
 
 export const ETIQUETA_RECURSO: Record<string, string> = {
@@ -45,7 +50,8 @@ export const ETIQUETA_RECURSO: Record<string, string> = {
   ACTIVIDAD_GENERAL: 'Actividad educativa',
   VIDEO_GENERAL: 'Video educativo',
   CUENTA_ADMIN: 'Cuenta administrativa',
-  PAPELERA_CURSO: 'Papelera de cursos',
+  PAPELERA_CURSO: 'Mantenimiento de cursos',
+  ESTRUCTURA_ANATOMICA: 'Estructura anatómica',
 }
 
 export const ETIQUETA_ESTADO_GENERAL: Record<string, { texto: string; clase: string }> = {
@@ -66,4 +72,7 @@ export const ETIQUETA_ESTADO_GENERAL: Record<string, { texto: string; clase: str
   SESIONES_ROTADAS: { texto: 'Sesiones rotadas', clase: 'correccion' },
   ENVIADO_PAPELERA: { texto: 'En papelera', clase: 'eliminada' },
   RESTAURADO: { texto: 'Restaurado', clase: 'aprobada' },
+  PURGADO_D18: { texto: 'Eliminado', clase: 'eliminada' },
+  PURGADO: { texto: 'Eliminado', clase: 'eliminada' },
+  ERROR_PURGA_D18: { texto: 'Error', clase: 'rechazada' },
 }

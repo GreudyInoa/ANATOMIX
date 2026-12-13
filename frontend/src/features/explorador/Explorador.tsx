@@ -25,9 +25,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { api, type Actividad, type AdminVideo, type Pagina } from '../../lib/api'
-import { educacion, enfermedadesOculares, type EnfermedadOcular } from './educacion'
+import type { InfoEstructura, EnfermedadOcular } from './educacion'
+import { FuentesContenidoAnatomico } from './FuentesContenidoAnatomico'
 import { IconoEstructuraOjo } from './IconosAnatomiaOjo'
 import { VideosEstructuraPanel } from './VideosEstructuraPanel'
+import { VisorRecurso } from '../../components/VisorRecurso'
 import { leerContextoCursoExplorador, limpiarContextoCursoExplorador } from '../estudiantes/anatomiaVisual'
 import { prepararApunteDesdeExplorador } from '../apuntes/borradorApunte'
 import { estructuraOjoUuid } from './estructuraOjoUuid'
@@ -40,6 +42,8 @@ import {
 import './explorador.css'
 
 const UNIDAD_OJO_ID = '00000000-0000-0000-0000-000000000001'
+const MODELO_OJO_ID = '00000000-0000-0000-0000-000000000101'
+type ContenidoModelo = { estructuras: Record<string, InfoEstructura>; enfermedades: Record<string, EnfermedadOcular> }
 
 type Structure = { structureId: string; label: string; meshKeys: string[]; visibleByDefault: boolean }
 type Manifest = { organId: string; modelVersion?: string; reviewStatus: string; structures: Structure[] }
@@ -546,8 +550,9 @@ function Escena({
   </>
 }
 
-export function Explorador({ ir }: { ir: (a: string) => void }) {
+export function Explorador({ ir, modeloAdmin }: { ir: (a: string) => void; modeloAdmin?: { id: string; unidadId: string; nombre: string; slug: string; version: string; regreso: string } }) {
   const [data, setData] = useState<SceneData | null>(null)
+  const [contenidoEducativo, setContenidoEducativo] = useState<ContenidoModelo | null>(null)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
   const [hidden, setHidden] = useState<Set<string>>(new Set())
@@ -567,7 +572,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
   const [enfermedadActiva, setEnfermedadActiva] = useState<EnfermedadOcular | null>(null)
   const [resetSignal, setResetSignal] = useState(0)
   const [cantidadActividades, setCantidadActividades] = useState<number | null>(null)
-  const [contextoCurso] = useState(() => leerContextoCursoExplorador())
+  const [contextoCurso] = useState(() => modeloAdmin ? null : leerContextoCursoExplorador())
   const [sesionExploracionId] = useState(() => crearUuidExploracion())
   const [registroIndisponible, setRegistroIndisponible] = useState(false)
   const [avisoRegistroOculto, setAvisoRegistroOculto] = useState(false)
@@ -584,6 +589,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
     metadatos?: MetadatosExploracion,
     keepalive = false,
   ) => {
+    if (modeloAdmin) return
     void registrarEventoExploracion(
       {
         sesionExploracionId,
@@ -605,17 +611,22 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
       },
       keepalive,
     )
-  }, [sesionExploracionId, contextoCurso])
+  }, [sesionExploracionId, contextoCurso, modeloAdmin])
 
   useEffect(() => {
     const abort = new AbortController()
     async function load() {
       const start = performance.now()
       try {
-        const manifestResponse = await fetch('/api/modelos/ojo/manifest', { credentials: 'same-origin', signal: abort.signal })
+        const contenido = await api<ContenidoModelo>(`/api/anatomia/modelos/${modeloAdmin?.id ?? MODELO_OJO_ID}/educacion`)
+        if (!contenido.estructuras || ORDEN_ESTRUCTURAS.some(id => !contenido.estructuras[id])) {
+          throw new Error('El contenido educativo del modelo está incompleto.')
+        }
+        const rutaModelo = `/api/modelos/${modeloAdmin?.slug ?? 'ojo'}`
+        const manifestResponse = await fetch(`${rutaModelo}/manifest`, { credentials: 'same-origin', signal: abort.signal })
         if (!manifestResponse.ok) throw new Error('No se pudo cargar el inventario del ojo.')
         const manifest = await manifestResponse.json() as Manifest
-        const response = await fetch('/api/modelos/ojo/archivo', { credentials: 'same-origin', signal: abort.signal })
+        const response = await fetch(`${rutaModelo}/archivo`, { credentials: 'same-origin', signal: abort.signal })
         if (!response.ok) throw new Error('El modelo 3D no está disponible para esta sesión.')
         const buffer = await response.arrayBuffer()
         const gltf = await new GLTFLoader().parseAsync(buffer, '')
@@ -635,6 +646,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
           modeloVersionRef.current = manifest.modelVersion ?? null
           inicioExploracionMsRef.current = Date.now()
           setData({ manifest, scene: gltf.scene, center, radius, bytes: buffer.byteLength, ms: cargaMs })
+          setContenidoEducativo(contenido)
           emitirEvento('INICIO_EXPLORACION', null, { tiempoCargaMs: cargaMs, modoVisual: 'ensamblado' })
         }
       } catch (e) {
@@ -643,15 +655,16 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
     }
     load()
     return () => abort.abort()
-  }, [emitirEvento])
+  }, [emitirEvento, modeloAdmin])
 
   useEffect(() => {
+    if (modeloAdmin) return
     let vigente = true
     api<Pagina<Actividad>>('/api/actividades/publicadas?page=0&size=1')
       .then(pagina => { if (vigente) setCantidadActividades(pagina.totalElements) })
       .catch(() => { if (vigente) setCantidadActividades(null) })
     return () => { vigente = false }
-  }, [])
+  }, [modeloAdmin])
 
   useEffect(() => {
     return () => {
@@ -702,20 +715,20 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
     if (!contextoCurso?.estructuras.length) return set
     const nombresCurso = new Set(contextoCurso.estructuras.map(e => normalizar(e.nombre)))
     for (const id of ORDEN_ESTRUCTURAS) {
-      const nom = educacion[id]?.nombre
+      const nom = contenidoEducativo?.estructuras[id]?.nombre
       if (nom && nombresCurso.has(normalizar(nom))) set.add(id)
     }
     return set
-  }, [contextoCurso])
+  }, [contextoCurso, contenidoEducativo])
 
   const gruposVisibles = useMemo(
     () => GRUPOS_ESTRUCTURAS_OJO
       .map(grupo => ({
         ...grupo,
-        estructuras: grupo.estructuras.filter(id => id === 'pupila' || byId.has(id) || !data),
+        estructuras: grupo.estructuras.filter(id => contenidoEducativo?.estructuras[id] && (id === 'pupila' || byId.has(id) || !data)),
       }))
       .filter(grupo => grupo.estructuras.length > 0),
-    [byId, data],
+    [byId, data, contenidoEducativo],
   )
 
   const listaDisponible = useMemo(
@@ -723,13 +736,13 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
     [gruposVisibles],
   )
 
-  const info = selected ? educacion[selected] : null
+  const info = selected ? contenidoEducativo?.estructuras[selected] : null
   const enfermedadesLista = useMemo(() => {
-    if (!info) return Object.values(enfermedadesOculares)
+    if (!info) return Object.values(contenidoEducativo?.enfermedades ?? {})
     return info.enfermedadesIds
-      .map(id => enfermedadesOculares[id])
+      .map(id => contenidoEducativo?.enfermedades[id])
       .filter((e): e is EnfermedadOcular => Boolean(e))
-  }, [info])
+  }, [info, contenidoEducativo])
 
   function select(id: string, origenSeleccion: 'lista' | 'modelo_3d' | 'visor_ampliado' = 'modelo_3d') {
     setSelected(id)
@@ -831,7 +844,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
     && (!isolated || isolated === selected),
   )
 
-  return <section className={`expFigma${ampliado ? ' ampliado' : ''}`} aria-label="Explorador anatómico del ojo humano">
+  return <section className={`expFigma${ampliado ? ' ampliado' : ''}${modeloAdmin ? ' administrativo' : ''}`} aria-label={`Explorador anatómico de ${modeloAdmin?.nombre ?? 'Ojo humano'}`}>
     <svg className="expOndaFondo" viewBox="0 0 1100 180" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="expOndaInf" x1="0" y1="0" x2="1" y2="0">
@@ -870,12 +883,13 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
               </svg>
             </span>
             <div>
-              <h1>Ojo humano</h1>
-              <p>Explora sus estructuras y conoce sus funciones.</p>
+              <h1>{modeloAdmin?.nombre ?? 'Ojo humano'}</h1>
+              {!modeloAdmin && <p>Explora sus estructuras y conoce sus funciones.</p>}
             </div>
           </div>
 
           <div className="expHeaderAcciones">
+            {modeloAdmin && <button type="button" className="expVolverCursoPill" onClick={() => ir(modeloAdmin.regreso)}>← Volver al detalle anatómico</button>}
             {contextoCurso && (
               <button
                 type="button"
@@ -960,7 +974,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
                                 onClick={() => select(id, 'lista')}
                               >
                                 <span className={`expCirculo${enCurso ? ' curso' : ''}`} />
-                                <span className="expItemTexto">{educacion[id]?.nombre || id}</span>
+                                <span className="expItemTexto">{contenidoEducativo?.estructuras[id]?.nombre}</span>
                               </button>
                             </li>
                           )
@@ -979,7 +993,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
           </aside>
         )}
 
-        <div className="expCanvasCol" aria-label="Modelo tridimensional del ojo humano">
+        <div className="expCanvasCol" aria-label={`Modelo tridimensional de ${modeloAdmin?.nombre ?? 'Ojo humano'}`}>
           {ampliado && (
             <>
               <div className="expAmpBarraSup">
@@ -987,16 +1001,16 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
                   {info ? (
                     <>
                       <span className="expAmpNombrePill">{info.nombre}</span>
-                      <button
+                      {!modeloAdmin && <button
                         type="button"
                         className="expAmpInfoBtn"
                         onClick={() => setModalAmpliada(true)}
                       >
                         Ampliar información
-                      </button>
+                      </button>}
                     </>
                   ) : (
-                    <span className="expAmpNombrePill neutro">Ojo humano</span>
+                    <span className="expAmpNombrePill neutro">{modeloAdmin?.nombre ?? 'Ojo humano'}</span>
                   )}
                 </div>
                 <button
@@ -1238,7 +1252,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
               )}
             </div>
 
-            <span className="expDockSep" aria-hidden="true" />
+            {!modeloAdmin && <><span className="expDockSep" aria-hidden="true" />
 
             <button type="button" className="expVrBtn" title="Modo VR experimental" onClick={() => setModalVr(true)}>
               <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1251,13 +1265,13 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
                 <strong>Modo VR</strong>
                 <small>experimental</small>
               </span>
-            </button>
+            </button></>}
           </div>
         </div>
       </div>
     </div>
 
-    {!ampliado && (
+    {!ampliado && !modeloAdmin && (
       <aside className="expPanelInfoD03" aria-label="Información educativa contextual">
         <svg className="expSeparadorCurvo" viewBox="0 0 88 860" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -1313,6 +1327,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
                 <div className="expDerFichaTxt">
                   <h2>{info.nombre}</h2>
                   <p>{info.descripcion}</p>
+                  <FuentesContenidoAnatomico fuentes={info.fuentes} />
                 </div>
               </div>
 
@@ -1395,9 +1410,8 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
 
               {selected && (
                 <VideosEstructuraPanel
-                  key={selected}
                   unidadId={UNIDAD_OJO_ID}
-                  estructuraMeshKey={selected}
+                  modeloId={MODELO_OJO_ID}
                   onReproducir={setVideoReproduciendo}
                 />
               )}
@@ -1422,7 +1436,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
       </aside>
     )}
 
-    {modalAmpliada && info && createPortal(
+    {!modeloAdmin && modalAmpliada && info && createPortal(
       <div className="estModalFondo" role="presentation" onClick={e => { if (e.target === e.currentTarget) setModalAmpliada(false) }}>
         <div className="estModalCaja expModalD10" role="dialog" aria-modal="true" aria-labelledby="d10Titulo">
           <div className="expD10Top">
@@ -1437,6 +1451,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
               <IconoEstructuraOjo estructuraId={selected} grande />
               <h3>{info.nombre}</h3>
               <p>{info.informacionAmpliada}</p>
+              <FuentesContenidoAnatomico fuentes={info.fuentes} />
             </div>
             <div className="expD10ColDer">
               <div className="expD10Card">
@@ -1470,7 +1485,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
       document.body,
     )}
 
-    {enfermedadActiva && createPortal(
+    {!modeloAdmin && enfermedadActiva && createPortal(
       <div className="estModalFondo" role="presentation" onClick={e => { if (e.target === e.currentTarget) setEnfermedadActiva(null) }}>
         <div className="estModalCaja expModalEnf" role="dialog" aria-modal="true" aria-labelledby="enfModalTit">
           <div className="expEnfModalTop">
@@ -1478,7 +1493,7 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
               <IconoEstructuraOjo estructuraId={selected} />
               <div>
                 <h2 id="enfModalTit">{enfermedadActiva.nombre}</h2>
-                <span>{enfermedadActiva.subtitulo}</span>
+                {enfermedadActiva.subtitulo && <span>{enfermedadActiva.subtitulo}</span>}
               </div>
             </div>
             <button type="button" className="expCerrarPill" onClick={() => setEnfermedadActiva(null)}>
@@ -1487,26 +1502,28 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
           </div>
 
           <p className="expEnfIntro">{enfermedadActiva.resumen}</p>
-          <span className="expEnfLinea" aria-hidden="true" />
+          {(enfermedadActiva.queEs || enfermedadActiva.sintomas || enfermedadActiva.causasFrecuentes || enfermedadActiva.atencionYCuidado) && <span className="expEnfLinea" aria-hidden="true" />}
 
           <div className="expEnfGrid4">
-            <article className="expEnfBox">
+            {enfermedadActiva.queEs && <article className="expEnfBox">
               <h3><span className="expPuntoVioleta" aria-hidden="true" />¿Qué es?</h3>
               <p>{enfermedadActiva.queEs}</p>
-            </article>
-            <article className="expEnfBox">
+            </article>}
+            {enfermedadActiva.sintomas && <article className="expEnfBox">
               <h3><span className="expPuntoVioleta" aria-hidden="true" />Síntomas</h3>
               <p>{enfermedadActiva.sintomas}</p>
-            </article>
-            <article className="expEnfBox">
+            </article>}
+            {enfermedadActiva.causasFrecuentes && <article className="expEnfBox">
               <h3><span className="expPuntoVioleta" aria-hidden="true" />Causas frecuentes</h3>
               <p>{enfermedadActiva.causasFrecuentes}</p>
-            </article>
-            <article className="expEnfBox">
+            </article>}
+            {enfermedadActiva.atencionYCuidado && <article className="expEnfBox">
               <h3><span className="expPuntoVioleta" aria-hidden="true" />Atención y cuidado</h3>
               <p>{enfermedadActiva.atencionYCuidado}</p>
-            </article>
+            </article>}
           </div>
+
+          {enfermedadActiva.fuente && <p className="expModalNotaPie">Fuente: {enfermedadActiva.fuente}{enfermedadActiva.urlFuente && <> · <a href={enfermedadActiva.urlFuente} target="_blank" rel="noopener noreferrer">Leer fuente original ↗</a></>}</p>}
 
           <p className="expModalNotaPie">Información educativa: no reemplaza una evaluación profesional.</p>
 
@@ -1520,30 +1537,17 @@ export function Explorador({ ir }: { ir: (a: string) => void }) {
       document.body,
     )}
 
-    {videoReproduciendo && createPortal(
-      <div className="estModalFondo" role="presentation" onClick={e => { if (e.target === e.currentTarget) setVideoReproduciendo(null) }}>
-        <div className="estModalCaja expModalVideo" role="dialog" aria-modal="true" aria-labelledby="vidRealTit">
-          <div className="expD10Top">
-            <div>
-              <h2 id="vidRealTit">{videoReproduciendo.titulo}</h2>
-              <p>{videoReproduciendo.fuente}{videoReproduciendo.licencia ? ` · ${videoReproduciendo.licencia}` : ''}</p>
-            </div>
-            <button type="button" className="apModalX" style={{ position: 'static' }} aria-label="Cerrar" onClick={() => setVideoReproduciendo(null)}>×</button>
-          </div>
-          <iframe
-            className="expVideoIframe"
-            src={`https://www.youtube-nocookie.com/embed/${videoReproduciendo.youtubeVideoId}`}
-            title={videoReproduciendo.titulo}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-          <p className="expModalNotaPie">{videoReproduciendo.descripcion}</p>
-        </div>
-      </div>,
-      document.body,
-    )}
+    {!modeloAdmin && videoReproduciendo && <VisorRecurso
+      recurso={{ subtipo: videoReproduciendo.archivoLocal ? 'VIDEO_LOCAL' : 'VIDEO_YOUTUBE',
+        titulo: videoReproduciendo.titulo, descripcion: videoReproduciendo.descripcion,
+        mimeType: videoReproduciendo.archivoLocal ? 'video/mp4' : null,
+        youtubeVideoId: videoReproduciendo.youtubeVideoId, urlExterna: videoReproduciendo.urlExterna }}
+      urlArchivo={videoReproduciendo.archivoLocal ? `/api/videos/${videoReproduciendo.id}/archivo` : null}
+      urlDescarga={null}
+      onCerrar={() => setVideoReproduciendo(null)}
+    />}
 
-    {modalVr && createPortal(
+    {!modeloAdmin && modalVr && createPortal(
       <div className="estModalFondo" role="presentation" onClick={e => { if (e.target === e.currentTarget) setModalVr(false) }}>
         <div className="estModalCaja expModalVr" role="dialog" aria-modal="true" aria-labelledby="vrModalTit">
           <div className="expVrTop">
