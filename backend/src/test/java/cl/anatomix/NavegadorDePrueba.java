@@ -85,6 +85,33 @@ final class NavegadorDePrueba {
                 .POST(HttpRequest.BodyPublishers.ofByteArray(cuerpo.toByteArray())));
     }
 
+    HttpResponse<byte[]> subirVideoLocal(Map<String, ?> datos, String tipo, byte[] archivo) throws Exception {
+        String limite = "anatomix-" + UUID.randomUUID();
+        var cuerpo = new ByteArrayOutputStream();
+        cuerpo.write(("--" + limite + "\r\nContent-Disposition: form-data; name=\"datos\"\r\n"
+                + "Content-Type: application/json\r\n\r\n").getBytes(UTF_8));
+        cuerpo.write(mapper.writeValueAsBytes(datos));
+        cuerpo.write(("\r\n--" + limite + "\r\nContent-Disposition: form-data; name=\"archivo\"; "
+                + "filename=\"video.mp4\"\r\nContent-Type: " + tipo + "\r\n\r\n").getBytes(UTF_8));
+        cuerpo.write(archivo);
+        cuerpo.write(("\r\n--" + limite + "--\r\n").getBytes(UTF_8));
+        return enviar(conCsrf(peticion("/api/admin/videos/local"))
+                .header("Content-Type", "multipart/form-data; boundary=" + limite)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(cuerpo.toByteArray())));
+    }
+
+    HttpResponse<byte[]> reemplazarVideoLocal(String id, long version, String tipo, byte[] archivo) throws Exception {
+        String limite = "anatomix-" + UUID.randomUUID();
+        var cuerpo = new ByteArrayOutputStream();
+        cuerpo.write(("--" + limite + "\r\nContent-Disposition: form-data; name=\"archivo\"; "
+                + "filename=\"video.mp4\"\r\nContent-Type: " + tipo + "\r\n\r\n").getBytes(UTF_8));
+        cuerpo.write(archivo);
+        cuerpo.write(("\r\n--" + limite + "--\r\n").getBytes(UTF_8));
+        return enviar(conCsrf(peticion("/api/admin/videos/" + id + "/archivo?version=" + version))
+                .header("Content-Type", "multipart/form-data; boundary=" + limite)
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(cuerpo.toByteArray())));
+    }
+
     JsonNode json(HttpResponse<byte[]> respuesta, int estado) throws Exception {
         assertThat(respuesta.statusCode()).isEqualTo(estado);
         return mapper.readTree(respuesta.body());

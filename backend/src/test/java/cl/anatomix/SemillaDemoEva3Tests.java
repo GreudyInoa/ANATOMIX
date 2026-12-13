@@ -37,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ActiveProfiles("demo")
 @TestPropertySource(properties = {
         "anatomix.demo.seed-habilitada=SI",
+        "anatomix.papelera.purga-habilitada=false",
         "anatomix.papelera.scheduler-habilitado=false"
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -299,7 +300,7 @@ class SemillaDemoEva3Tests {
         assertThat(demoProps).exists();
         String contenidoProps = Files.readString(demoProps);
         assertThat(contenidoProps).contains("spring.datasource.password=${ANATOMIX_DEMO_DB_PASSWORD}");
-        assertThat(contenidoProps).contains("anatomix.papelera.purga-habilitada=false");
+        assertThat(contenidoProps).contains("anatomix.papelera.purga-habilitada=${ANATOMIX_PAPELERA_PURGA_HABILITADA:true}");
         assertThat(contenidoProps).contains("anatomix.demo.seed-habilitada=${ANATOMIX_DEMO_SEED_HABILITADA:false}");
     }
 

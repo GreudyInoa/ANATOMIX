@@ -122,6 +122,8 @@ class RollbackYPurgaD18Eva2Tests extends PruebasHttp {
         Instant hace12Horas = Instant.now().minus(12, ChronoUnit.HOURS);
         sql.update("update curso set eliminado_en = ? where id = ?", Timestamp.from(hace200Horas), cursoVencidoId);
         sql.update("update curso set eliminado_en = ? where id = ?", Timestamp.from(hace12Horas), cursoVigentePapeleraId);
+        docente.sesion().problema(docente.sesion().post(
+                "/api/docente/cursos/" + cursoVencidoId + "/restaurar", Map.of("version", 2)), 409);
 
         // 6. Ejecutar purga D18 aislada con corte = ahora - 168 h.
         Instant corte = Instant.now().minus(168, ChronoUnit.HOURS);
@@ -152,6 +154,14 @@ class RollbackYPurgaD18Eva2Tests extends PruebasHttp {
         assertThat(sql.queryForObject(
                 "select count(*) from auditoria_papelera_curso where curso_id = ? and accion = 'PURGADO_D18'",
                 Integer.class, cursoVencidoId)).isEqualTo(1);
+
+        String rutaManual = "/api/docente/cursos/" + cursoVigentePapeleraId + "/eliminar-definitivamente";
+        docente.sesion().problema(docente.sesion().post(rutaManual, Map.of("version", 1)), 409);
+        estudiante.sesion().problema(estudiante.sesion().post(rutaManual, Map.of("version", 2)), 403);
+        assertThat(docente.sesion().post(rutaManual, Map.of("version", 2)).statusCode()).isEqualTo(204);
+        assertThat(sql.queryForObject("select count(*) from curso where id = ?", Integer.class, cursoVigentePapeleraId)).isZero();
+        assertThat(sql.queryForObject("select count(*) from auditoria_papelera_curso where curso_id = ? and actor_usuario_id = ? and accion = 'PURGADO_D18'",
+                Integer.class, cursoVigentePapeleraId, docente.id())).isEqualTo(1);
     }
 
     private UUID crearYPublicarCurso(Cuenta docente, String nombre) throws Exception {

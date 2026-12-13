@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @TestPropertySource(properties = {
         "anatomix.demo.seed-habilitada=SI",
         "spring.data.mongodb.uri=mongodb://127.0.0.1:59999/anatomix?connectTimeoutMS=250&serverSelectionTimeoutMS=250",
+        "anatomix.papelera.purga-habilitada=false",
         "anatomix.papelera.scheduler-habilitado=false"
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)

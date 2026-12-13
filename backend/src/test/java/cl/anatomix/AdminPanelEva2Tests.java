@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -81,6 +83,35 @@ class AdminPanelEva2Tests extends PruebasHttp {
                 "descripcion", "Actividad educativa general del ojo humano.",
                 "version", version,
                 "preguntas", preguntas);
+    }
+
+    @Test
+    void papeleraOrdenaVencimientosRealesAntesDeActividadesSinPlazo() throws Exception {
+        var admin = sesionAdmin();
+        String prefijo = "Vencimiento" + UUID.randomUUID().toString().replace("-", "");
+        JsonNode actividad = admin.json(admin.post("/api/admin/actividades",
+                entradaActividad(prefijo + " actividad", 0, false)), 201);
+        JsonNode video = admin.json(admin.post("/api/admin/videos", Map.of(
+                "titulo", prefijo + " video",
+                "descripcion", "Video de prueba aislada.",
+                "unidadId", Actividad.OJO_ID.toString(),
+                "modeloId", "00000000-0000-0000-0000-000000000101",
+                "urlExterna", "https://youtu.be/dQw4w9WgXcQ",
+                "fuente", "Prueba aislada",
+                "publicar", false,
+                "version", 0)), 201);
+        admin.cambiar("DELETE", "/api/admin/actividades/" + actividad.required("id").asText(), Map.of());
+        admin.cambiar("DELETE", "/api/admin/videos/" + video.required("id").asText(), Map.of());
+
+        JsonNode lista = admin.json(admin.get("/api/admin/papelera?q=" + prefijo
+                + "&sort=vencimiento,asc&size=5"), 200).required("items");
+        assertThat(lista).hasSize(2);
+        assertThat(lista.get(0).required("tipo").asText()).isEqualTo("VIDEO_GENERAL");
+        assertThat(lista.get(1).required("tipo").asText()).isEqualTo("ACTIVIDAD_GENERAL");
+        Instant eliminadoEn = Instant.parse(lista.get(0).required("eliminadoEn").asText());
+        Instant expiraEn = Instant.parse(lista.get(0).required("expiraEn").asText());
+        assertThat(ChronoUnit.HOURS.between(eliminadoEn, expiraEn)).isEqualTo(168);
+        assertThat(lista.get(1).path("expiraEn").isNull()).isTrue();
     }
 
     @Test
@@ -238,6 +269,10 @@ class AdminPanelEva2Tests extends PruebasHttp {
         assertThat(admin.cambiar("DELETE", "/api/admin/actividades/" + id, Map.of()).statusCode()).isEqualTo(204);
         JsonNode papelera = admin.json(admin.get("/api/admin/papelera?tipo=ACTIVIDAD_GENERAL"), 200);
         assertThat(papelera.path("items").findValuesAsText("id")).contains(id);
+        Long versionEliminada = sql.queryForObject("select version from recurso_educativo where id = ?",
+                Long.class, UUID.fromString(id));
+        admin.problema(admin.post("/api/admin/papelera/ACTIVIDAD_GENERAL/" + id + "/eliminar-definitivamente",
+                Map.of("version", versionEliminada)), 409);
 
         JsonNode recuperada = admin.json(
                 admin.post("/api/admin/papelera/ACTIVIDAD_GENERAL/" + id + "/restaurar", Map.of()), 200);
@@ -269,15 +304,20 @@ class AdminPanelEva2Tests extends PruebasHttp {
                 "descripcion", "Video educativo sobre el iris humano.",
                 "unidadId", unidadOjo.toString(),
                 "modeloId", modeloOjo.toString(),
-                "estructuraId", estructuraIris.toString(),
                 "urlExterna", "https://youtu.be/dQw4w9WgXcQ",
                 "fuente", "Canal Anatómico Sintético",
                 "licencia", "Licencia estándar de YouTube",
                 "publicar", true,
                 "version", 0)), 201);
         String videoId = creado.required("id").asText();
+        sql.update("update video_educativo set estructura_id = ? where id = ?::uuid", estructuraIris, videoId);
         assertThat(creado.required("youtubeVideoId").asText()).isEqualTo("dQw4w9WgXcQ");
         assertThat(creado.required("estado").asText()).isEqualTo("PUBLICADA");
+        JsonNode videosModelo = admin.json(admin.get("/api/admin/videos?modeloId=" + modeloOjo + "&estado=PUBLICADA&size=3"), 200);
+        assertThat(videosModelo.path("items").findValuesAsText("id")).contains(videoId);
+        assertThat(videosModelo.path("items").findValuesAsText("estado")).containsOnly("PUBLICADA");
+        JsonNode videosBorrador = admin.json(admin.get("/api/admin/videos?modeloId=" + modeloOjo + "&estado=BORRADOR&size=3"), 200);
+        assertThat(videosBorrador.path("items").findValuesAsText("id")).doesNotContain(videoId);
 
         // Estudiante autenticado puede consultar publicados; anónimo recibe 401.
         var anonimo = navegador();
@@ -288,7 +328,20 @@ class AdminPanelEva2Tests extends PruebasHttp {
         assertThat(publicados.required("items").findValuesAsText("id")).contains(videoId);
         assertThat(publicados.required("totalElements").asLong()).isGreaterThanOrEqualTo(1);
 
-        // Editar y enviar a papelera -> deja de aparecer en /api/videos/publicados -> restaurar a BORRADOR.
+        admin.problema(admin.cambiar("PUT", "/api/admin/videos/" + videoId, Map.of(
+                "titulo", "Cambio rechazado en publicado",
+                "descripcion", "No debe modificarse.",
+                "unidadId", unidadOjo.toString(),
+                "modeloId", modeloOjo.toString(),
+                "urlExterna", "https://youtu.be/dQw4w9WgXcQ",
+                "fuente", "Fuente prueba",
+                "version", creado.required("version").asLong())), 409);
+        JsonNode borradorVideo = admin.json(admin.cambiar("PATCH", "/api/admin/videos/" + videoId + "/estado", Map.of(
+                "version", creado.required("version").asLong(), "accion", "BORRADOR")), 200);
+        JsonNode detalleBorradorVideo = admin.json(admin.get("/api/admin/videos/" + videoId), 200);
+        assertThat(detalleBorradorVideo.required("estado").asText()).isEqualTo("BORRADOR");
+        assertThat(detalleBorradorVideo.required("version").asLong()).isEqualTo(borradorVideo.required("version").asLong());
+
         JsonNode editado = admin.json(admin.cambiar("PUT", "/api/admin/videos/" + videoId, Map.of(
                 "titulo", "Funcionamiento del iris actualizado",
                 "descripcion", "Descripción actualizada.",
@@ -299,10 +352,15 @@ class AdminPanelEva2Tests extends PruebasHttp {
                 "fuente", "Canal Anatómico Sintético",
                 "licencia", "CC BY 4.0",
                 "publicar", true,
-                "version", creado.required("version").asLong())), 200);
+                "version", detalleBorradorVideo.required("version").asLong())), 200);
         assertThat(editado.required("titulo").asText()).isEqualTo("Funcionamiento del iris actualizado");
+        JsonNode republicado = admin.json(admin.cambiar("PATCH", "/api/admin/videos/" + videoId + "/estado", Map.of(
+                "version", editado.required("version").asLong(), "accion", "PUBLICAR")), 200);
+        assertThat(republicado.required("estado").asText()).isEqualTo("PUBLICADA");
 
         assertThat(admin.cambiar("DELETE", "/api/admin/videos/" + videoId, Map.of()).statusCode()).isEqualTo(204);
+        sql.update("update recurso_educativo set eliminado_en = ? where id = ?::uuid",
+                java.sql.Timestamp.from(Instant.now().minus(200, ChronoUnit.HOURS)), videoId);
         JsonNode publicadosDespues = estudiante.sesion().json(
                 estudiante.sesion().get("/api/videos/publicados?unidadId=" + unidadOjo), 200);
         assertThat(publicadosDespues.required("items").findValuesAsText("id")).doesNotContain(videoId);
@@ -315,5 +373,27 @@ class AdminPanelEva2Tests extends PruebasHttp {
         JsonNode catalogo = admin.json(admin.get("/api/admin/catalogo"), 200);
         assertThat(catalogo.path("unidades")).isNotEmpty();
         assertThat(catalogo.toString()).doesNotContain("rutaPrivada", "exports/");
+
+        assertThat(admin.cambiar("DELETE", "/api/admin/videos/" + videoId, Map.of()).statusCode()).isEqualTo(204);
+        JsonNode papeleraFinal = admin.json(admin.get("/api/admin/papelera?tipo=VIDEO_GENERAL"), 200);
+        long versionPapelera = -1;
+        for (JsonNode itemPapelera : papeleraFinal.required("items")) {
+            if (videoId.equals(itemPapelera.required("id").asText())) {
+                versionPapelera = itemPapelera.required("version").asLong();
+                break;
+            }
+        }
+        assertThat(versionPapelera).isGreaterThanOrEqualTo(0);
+        String rutaPurgar = "/api/admin/papelera/VIDEO_GENERAL/" + videoId + "/eliminar-definitivamente";
+        estudiante.sesion().problema(estudiante.sesion().post(rutaPurgar, Map.of("version", versionPapelera)), 403);
+        admin.problema(admin.post(rutaPurgar, Map.of("version", versionPapelera - 1)), 409);
+        assertThat(admin.post(rutaPurgar, Map.of("version", versionPapelera)).statusCode()).isEqualTo(204);
+        assertThat(sql.queryForObject("select count(*) from recurso_educativo where id = ?", Integer.class,
+                UUID.fromString(videoId))).isZero();
+        assertThat(sql.queryForObject("select estado_nuevo from auditoria_admin where recurso_id = ? and accion = 'VIDEO_PURGADO'",
+                String.class, UUID.fromString(videoId))).isEqualTo("PURGADO");
+        JsonNode auditoriaPurga = admin.json(admin.get(
+                "/api/admin/auditoria?recursoTipo=VIDEO_GENERAL&accion=VIDEO_PURGADO&q=Funcionamiento"), 200);
+        assertThat(auditoriaPurga.required("items").get(0).required("estadoNuevo").asText()).isEqualTo("PURGADO");
     }
 }

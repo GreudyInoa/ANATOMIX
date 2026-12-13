@@ -250,8 +250,8 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
                 }
             }
         }
-        assertThat(totalOperaciones).isEqualTo(140);
-        assertThat(paths.size()).isEqualTo(112);
+        assertThat(totalOperaciones).isEqualTo(154);
+        assertThat(paths.size()).isEqualTo(124);
 
         // Compatibilidad OpenAPI de los nuevos campos en el endpoint de entrega directa de actividades.
         JsonNode respuestaInProps = schemas.path("RespuestaIn").path("properties");
@@ -314,7 +314,7 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
     }
 
     @Test
-    void todasLasRespuestasDeErrorDeLos131EndpointsUsanProblemJsonYEsquemaProblema() throws Exception {
+    void todasLasRespuestasDeErrorUsanProblemJsonYEsquemaProblema() throws Exception {
         var admin = sesionAdmin();
         JsonNode doc = admin.json(admin.get("/v3/api-docs"), 200);
 
@@ -393,8 +393,8 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
             }
         }
 
-        assertThat(totalOperaciones).isEqualTo(140);
-        assertThat(paths.size()).isEqualTo(112);
+        assertThat(totalOperaciones).isEqualTo(154);
+        assertThat(paths.size()).isEqualTo(124);
 
         // Compatibilidad OpenAPI de los nuevos campos en el endpoint de entrega directa de actividades.
         JsonNode respuestaInProps = schemas.path("RespuestaIn").path("properties");

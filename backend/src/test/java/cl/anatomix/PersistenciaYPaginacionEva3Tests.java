@@ -484,7 +484,7 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         assertThat(totalAuditoria).isGreaterThanOrEqualTo(10);
         assertThat(totalPaginasAuditoria).isGreaterThanOrEqualTo(2);
 
-        // Recorrer todas las páginas y verificar unicidad, orden global descendente y presencia de las 4 fuentes.
+        // Recorrer todas las páginas y verificar unicidad, orden global descendente y fuentes autorizadas.
         Set<String> idsVistos = new HashSet<>();
         Set<String> fuentesVistas = new HashSet<>();
         Instant anteriorFecha = null;
@@ -501,14 +501,32 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
             }
         }
         assertThat(idsVistos).hasSize(totalAuditoria);
-        assertThat(fuentesVistas).containsExactlyInAnyOrder(
-                "AUDITORIA_ADMIN", "SOLICITUD_DOCENTE", "AUDITORIA_RECUPERACION", "AUDITORIA_PAPELERA_CURSO");
+        assertThat(fuentesVistas).contains("AUDITORIA_ADMIN", "SOLICITUD_DOCENTE", "AUDITORIA_RECUPERACION")
+                .doesNotContain("AUDITORIA_PAPELERA_CURSO");
 
         // Filtros combinados en auditoría.
         JsonNode audCurso = admin.json(admin.get(
                 "/api/admin/auditoria?recursoTipo=PAPELERA_CURSO&accion=ENVIADO_PAPELERA&q=Auditado"), 200);
-        assertThat(audCurso.required("totalElements").asInt()).isEqualTo(1);
-        assertThat(audCurso.required("items").get(0).required("recursoNombre").asText()).isEqualTo("Curso Auditado Papelera");
+        assertThat(audCurso.required("totalElements").asInt()).isZero();
+        assertThat(admin.json(admin.get("/api/admin/auditoria?q=Auditado"), 200)
+                .required("items").toString()).doesNotContain("Curso Auditado Papelera");
+        assertThat(sql.queryForObject("select count(*) from auditoria_papelera_curso where curso_id = ?",
+                Integer.class, cursoDocId)).isGreaterThan(0);
+        UUID docenteCursoId = sql.queryForObject("select docente_usuario_id from curso where id = ?", UUID.class, cursoDocId);
+        sql.update("""
+                insert into auditoria_papelera_curso(id, curso_id, docente_usuario_id, curso_nombre,
+                    accion, actor_sistema, ocurrido_en, detalle)
+                values (?, ?, ?, 'Curso reservado privado', 'ERROR_PURGA_D18', 'SCHEDULER_D18', ?, 'Detalle interno privado')
+                """, UUID.randomUUID(), cursoDocId, docenteCursoId, Timestamp.from(Instant.now()));
+        JsonNode mantenimiento = admin.json(admin.get(
+                "/api/admin/auditoria?recursoTipo=PAPELERA_CURSO&accion=ERROR_PURGA_D18"), 200);
+        assertThat(mantenimiento.required("totalElements").asInt()).isEqualTo(1);
+        JsonNode eventoMantenimiento = mantenimiento.required("items").get(0);
+        assertThat(eventoMantenimiento.required("recursoNombre").asText()).isEqualTo("Curso docente");
+        assertThat(eventoMantenimiento.path("recursoId").isNull()).isTrue();
+        assertThat(eventoMantenimiento.path("observacion").isNull()).isTrue();
+        assertThat(admin.json(admin.get("/api/admin/auditoria?q=reservado"), 200)
+                .required("totalElements").asInt()).isZero();
 
         JsonNode audRecuperacion = admin.json(admin.get("/api/admin/auditoria?recursoTipo=CUENTA_ADMIN&q=operador-prueba"), 200);
         assertThat(audRecuperacion.required("totalElements").asInt()).isEqualTo(1);
@@ -724,7 +742,7 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                     .locations("classpath:db/migration")
                     .load()
                     .migrate();
-            assertThat(resultadoV16.migrationsExecuted).isEqualTo(7);
+            assertThat(resultadoV16.migrationsExecuted).isEqualTo(12);
             assertThat(sql.queryForObject("select version_regla_educativa from " + esquema + ".curso where id = ?",
                     Integer.class, cursoLegado)).isEqualTo(1);
 
@@ -779,14 +797,19 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         carga.put("titulo", titulo);
         carga.put("descripcion", "Video educativo de prueba para paginación.");
         carga.put("unidadId", unidadId.toString());
-        if (modeloId != null) carga.put("modeloId", modeloId.toString());
-        if (estructuraId != null) carga.put("estructuraId", estructuraId.toString());
+        UUID modeloCreacion = modeloId != null ? modeloId : UUID.fromString("00000000-0000-0000-0000-000000000101");
+        carga.put("modeloId", modeloCreacion.toString());
         carga.put("urlExterna", "https://youtu.be/dQw4w9WgXcQ");
         carga.put("fuente", "Canal Anatómico Sintético");
         carga.put("licencia", "CC BY 4.0");
         carga.put("publicar", publicar);
         carga.put("version", 0);
-        return admin.json(admin.post("/api/admin/videos", carga), 201);
+        JsonNode creado = admin.json(admin.post("/api/admin/videos", carga), 201);
+        if (estructuraId != null || modeloId == null) {
+            sql.update("update video_educativo set estructura_id = ?, modelo_id = ? where id = ?::uuid",
+                    estructuraId, modeloId, creado.required("id").asText());
+        }
+        return creado;
     }
 
     private boolean contienePaginacionSql(List<String> sentencias, String tabla) {
@@ -841,16 +864,17 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
     private JsonNode crearVideoAdmin(
             NavegadorDePrueba admin, String titulo, UUID unidadId, UUID modeloId, UUID estructuraId, boolean publicar)
             throws Exception {
-        return admin.json(admin.post("/api/admin/videos", Map.of(
+        JsonNode creado = admin.json(admin.post("/api/admin/videos", Map.of(
                 "titulo", titulo,
                 "descripcion", "Video educativo de prueba para paginación.",
                 "unidadId", unidadId.toString(),
                 "modeloId", modeloId.toString(),
-                "estructuraId", estructuraId.toString(),
                 "urlExterna", "https://youtu.be/dQw4w9WgXcQ",
                 "fuente", "Canal Anatómico Sintético",
                 "licencia", "CC BY 4.0",
                 "publicar", publicar,
                 "version", 0)), 201);
+        sql.update("update video_educativo set estructura_id = ? where id = ?::uuid", estructuraId, creado.required("id").asText());
+        return creado;
     }
 }
