@@ -5,6 +5,12 @@ description: Use when developing or reviewing ANATOMIX Java 21 and Spring Boot 3
 
 # ANATOMIX backend
 
+- Papelera 079.9.7: restauración a borrador y eliminación permanente solo con rol, propiedad, estado y versión vigentes; bloquear recursos con historial o asociaciones académicas protegidas. Conservar auditoría; encolar MP4 y miniaturas para limpieza después del commit. La retención docente de 168 horas y la retención administrativa son configuraciones independientes. La demo operativa ejecuta la purga programada; la siembra aislada la mantiene pausada mientras escribe datos.
+
+- Directriz permanente de consistencia integral: los recursos equivalentes comparten validaciones, permisos y reglas de ciclo de vida. Antes de cambiar servicios o contratos, comparar las implementaciones aprobadas y proteger el historial; justificar las diferencias funcionales y comprobar las rutas directas del servidor.
+- Persistencia de editores: guardar un borrador no publica; guardar cambios conserva el estado vigente; publicar requiere una transición explícita autorizada. Mantener `@Version` y validar la versión vigente en cada mutación; una navegación del cliente nunca debe convertirse en una petición de publicación.
+- Videos educativos nuevos (YouTube y MP4): exigir modelo anatómico utilizable y concordante con la unidad; rechazar nuevas asociaciones a estructuras. Permitir conservar relaciones históricas al editar y filtrar la colección publicada por modelo sin migrar datos antiguos.
+
 - Prompt 079.7 / 079.7.1: `PoliticaProteccionAcademicaCurso` es la autoridad de servidor (con `bloquearPorId`) para impedir que cursos con inscritos activos, historial académico (incluyendo intentos en curso o inscripciones canceladas) o finalizados vuelvan a `BORRADOR`, se envíen a papelera o sean purgados por D18, bloqueando cambios en anatomía, prácticas, examen final y eliminación/sustitución de materiales o asociaciones anatómicas. En cursos publicados vigentes permite editar nombre, descripción y duración en semanas (recalculando `fecha_fin_general` desde `primera_publicacion_en`, rechazando vencimientos pasados o reducciones con intentos en curso y conservando ampliaciones individuales). `CursoOut` expone `tieneHistorialAcademico`, `puedeVolverABorrador` y `protegidoAcademicamente` por lotes sin N+1.
 
 - Prompt 079.2.1: simplificar flujos y contratos solo cuando conserve requisitos, seguridad y datos históricos; validar en servicios los límites de negocio, incluida cualquier futura regla aprobada de una práctica y 20 preguntas por examen.
