@@ -3,6 +3,7 @@ package cl.anatomix.service.impl;
 import cl.anatomix.config.MaterialesCursoProperties;
 import cl.anatomix.service.AlmacenamientoMaterialesService;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.Files;
@@ -72,6 +73,31 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         }
     }
 
+    @Override
+    public String guardarVideo(UUID videoId, InputStream contenido) throws IOException {
+        String clave = "videos/" + videoId + "/" + UUID.randomUUID() + ".mp4";
+        Path destino = resolverSeguro(clave);
+        if (Files.isSymbolicLink(raiz.resolve("videos")) || Files.isSymbolicLink(destino.getParent())) {
+            throw new IOException("Directorio de almacenamiento no permitido.");
+        }
+        Files.createDirectories(destino.getParent());
+        if (!destino.getParent().toRealPath().startsWith(raiz.toRealPath())) {
+            throw new IOException("Ruta de almacenamiento fuera de la raíz.");
+        }
+        Path temporal = Files.createTempFile(destino.getParent(), "upload-", ".tmp");
+        try {
+            Files.copy(contenido, temporal, StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.move(temporal, destino, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(temporal, destino);
+            }
+            return clave;
+        } finally {
+            Files.deleteIfExists(temporal);
+        }
+    }
+
     /** {@inheritDoc} */
     @Override
     public Resource cargar(String claveRelativa) {
@@ -80,6 +106,13 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         }
         Path archivo = resolverSeguro(claveRelativa);
         if (!Files.isRegularFile(archivo) || !Files.isReadable(archivo)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Archivo no disponible.");
+        }
+        try {
+            if (!archivo.toRealPath().startsWith(raiz.toRealPath())) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Archivo no disponible.");
+            }
+        } catch (IOException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Archivo no disponible.");
         }
         return new FileSystemResource(archivo);
@@ -121,7 +154,15 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         if (Files.isDirectory(archivo)) {
             throw new IOException("La clave apunta a un directorio en lugar de un archivo.");
         }
-        return Files.deleteIfExists(archivo);
+        boolean eliminado = Files.deleteIfExists(archivo);
+        if (claveRelativa.startsWith("videos/") && claveRelativa.endsWith(".mp4")) {
+            Path miniatura = archivo.resolveSibling(archivo.getFileName().toString().replaceFirst("\\.mp4$", ".jpg"));
+            Path fallo = archivo.resolveSibling(archivo.getFileName() + ".sin-miniatura");
+            if (Files.isSymbolicLink(miniatura) || Files.isSymbolicLink(fallo)) throw new IOException("Miniatura no permitida.");
+            Files.deleteIfExists(miniatura);
+            Files.deleteIfExists(fallo);
+        }
+        return eliminado;
     }
 
     /** {@inheritDoc} */

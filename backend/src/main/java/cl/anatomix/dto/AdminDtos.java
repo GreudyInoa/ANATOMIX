@@ -72,7 +72,6 @@ public final class AdminDtos {
             @NotBlank(message = "Ingresa el título del video.")
             @Size(max = 200, message = "El título no puede superar 200 caracteres.")
             String titulo,
-            @NotBlank(message = "Ingresa la descripción del video.")
             @Size(max = 2000, message = "La descripción no puede superar 2000 caracteres.")
             String descripcion,
             @NotNull(message = "Selecciona una unidad anatómica.")
@@ -82,7 +81,6 @@ public final class AdminDtos {
             @NotBlank(message = "Ingresa el enlace HTTPS de YouTube.")
             @Size(max = 500, message = "El enlace no puede superar 500 caracteres.")
             String urlExterna,
-            @NotBlank(message = "Ingresa la fuente o autor del video.")
             @Size(max = 200, message = "La fuente no puede superar 200 caracteres.")
             String fuente,
             @Size(max = 250, message = "La licencia no puede superar 250 caracteres.")
@@ -109,7 +107,20 @@ public final class AdminDtos {
             String licencia,
             long version,
             Instant creadoEn,
-            Instant actualizadoEn) {}
+            Instant actualizadoEn,
+            boolean archivoLocal,
+            Long tamanoBytes) {}
+
+    public record VideoLocalIn(
+            @NotBlank @Size(max = 200) String titulo,
+            @Size(max = 2000) String descripcion,
+            @NotNull UUID unidadId,
+            UUID modeloId,
+            UUID estructuraId,
+            @Size(max = 200) String fuente,
+            @Size(max = 250) String licencia,
+            Boolean publicar,
+            @NotNull Long version) {}
 
     public record CatalogoAdminOut(
             List<UnidadCatalogoOut> unidades) {}
@@ -145,7 +156,8 @@ public final class AdminDtos {
             String unidadNombre,
             Instant eliminadoEn,
             String eliminadoPorNombre,
-            long version) {}
+            long version,
+            Instant expiraEn) {}
 
     public record RestauradoOut(
             UUID id,

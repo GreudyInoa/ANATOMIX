@@ -1,0 +1,1 @@
+ALTER TABLE video_educativo DROP CONSTRAINT ck_video_educativo_fuente;

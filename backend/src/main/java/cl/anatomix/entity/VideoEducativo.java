@@ -26,11 +26,17 @@ public class VideoEducativo extends RecursoEducativo {
     @Column(name = "estructura_id")
     private UUID estructuraId;
 
-    @Column(name = "url_externa", nullable = false, length = 500)
+    @Column(name = "url_externa", length = 500)
     private String urlExterna;
 
-    @Column(name = "youtube_video_id", nullable = false, length = 16)
+    @Column(name = "youtube_video_id", length = 16)
     private String youtubeVideoId;
+
+    @Column(name = "ruta_privada", length = 200)
+    private String rutaPrivada;
+
+    @Column(name = "tamano_bytes")
+    private Long tamanoBytes;
 
     @Column(nullable = false, length = 200)
     private String fuente;
@@ -59,13 +65,13 @@ public class VideoEducativo extends RecursoEducativo {
             UUID modeloId, UUID estructuraId, String urlExterna, String youtubeVideoId,
             String fuente, String licencia) {
         this.titulo = titulo.trim();
-        this.descripcion = descripcion.trim();
+        this.descripcion = descripcion == null ? "" : descripcion.trim();
         this.unidadId = unidadId;
         this.modeloId = modeloId;
         this.estructuraId = modeloId != null ? estructuraId : null;
         this.urlExterna = urlExterna;
         this.youtubeVideoId = youtubeVideoId;
-        this.fuente = fuente.trim();
+        this.fuente = fuente == null ? "" : fuente.trim();
         this.licencia = (licencia == null || licencia.isBlank()) ? null : licencia.trim();
         tocar(actor);
     }
@@ -79,6 +85,22 @@ public class VideoEducativo extends RecursoEducativo {
         tocar(actor);
     }
 
+    public void usarArchivoLocal(String clave, long tamano, UUID actor) {
+        rutaPrivada = clave;
+        tamanoBytes = tamano;
+        urlExterna = null;
+        youtubeVideoId = null;
+        tocar(actor);
+    }
+
+    public void usarYoutube(String url, String videoId, UUID actor) {
+        rutaPrivada = null;
+        tamanoBytes = null;
+        urlExterna = url;
+        youtubeVideoId = videoId;
+        tocar(actor);
+    }
+
     public void eliminar(UUID actor) {
         marcarEliminado(actor);
     }
@@ -89,6 +111,8 @@ public class VideoEducativo extends RecursoEducativo {
     public UUID getEstructuraId() { return estructuraId; }
     public String getUrlExterna() { return urlExterna; }
     public String getYoutubeVideoId() { return youtubeVideoId; }
+    public String getRutaPrivada() { return rutaPrivada; }
+    public Long getTamanoBytes() { return tamanoBytes; }
     public String getFuente() { return fuente; }
     public String getLicencia() { return licencia; }
 }

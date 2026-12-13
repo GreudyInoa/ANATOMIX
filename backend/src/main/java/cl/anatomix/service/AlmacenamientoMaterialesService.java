@@ -1,6 +1,7 @@
 package cl.anatomix.service;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.UUID;
 import org.springframework.core.io.Resource;
 
@@ -22,6 +23,8 @@ public interface AlmacenamientoMaterialesService {
      * @throws org.springframework.web.server.ResponseStatusException 500 si falla la escritura en disco.
      */
     String guardar(UUID cursoId, byte[] contenido);
+
+    String guardarVideo(UUID videoId, InputStream contenido) throws IOException;
 
     /**
      * Carga un archivo previamente guardado verificando que permanezca dentro del directorio raíz autorizado.

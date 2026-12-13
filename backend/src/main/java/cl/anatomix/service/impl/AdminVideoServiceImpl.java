@@ -8,13 +8,18 @@ import cl.anatomix.entity.ModeloAnatomico;
 import cl.anatomix.entity.UnidadAnatomica;
 import cl.anatomix.entity.Usuario;
 import cl.anatomix.entity.VideoEducativo;
+import cl.anatomix.entity.ArchivoPendientePurga;
+import cl.anatomix.repository.ArchivoPendientePurgaRepository;
 import cl.anatomix.repository.AuditoriaAdminRepository;
 import cl.anatomix.repository.EstructuraAnatomicaRepository;
 import cl.anatomix.repository.ModeloAnatomicoRepository;
+import cl.anatomix.repository.RecursoCursoRepository;
 import cl.anatomix.repository.UnidadAnatomicaRepository;
 import cl.anatomix.repository.UsuarioRepository;
 import cl.anatomix.repository.VideoEducativoRepository;
 import cl.anatomix.service.AdminVideoService;
+import cl.anatomix.service.AlmacenamientoMaterialesService;
+import cl.anatomix.validation.ValidadorMp4;
 import cl.anatomix.validation.ValidadorYoutube;
 import java.util.Collection;
 import java.util.HashSet;
@@ -24,6 +29,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.time.Instant;
+import java.io.IOException;
+import org.springframework.core.io.Resource;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -57,6 +68,10 @@ public class AdminVideoServiceImpl implements AdminVideoService {
     private final ModeloAnatomicoRepository modelos;
     private final EstructuraAnatomicaRepository estructuras;
     private final AuditoriaAdminRepository auditoria;
+    private final AlmacenamientoMaterialesService almacenamiento;
+    private final ArchivoPendientePurgaRepository archivosPendientes;
+    private final MiniaturasVideo miniaturas;
+    private final RecursoCursoRepository recursosCurso;
 
     public AdminVideoServiceImpl(
             VideoEducativoRepository videos,
@@ -64,13 +79,20 @@ public class AdminVideoServiceImpl implements AdminVideoService {
             UnidadAnatomicaRepository unidades,
             ModeloAnatomicoRepository modelos,
             EstructuraAnatomicaRepository estructuras,
-            AuditoriaAdminRepository auditoria) {
+            AuditoriaAdminRepository auditoria,
+            AlmacenamientoMaterialesService almacenamiento,
+            ArchivoPendientePurgaRepository archivosPendientes, MiniaturasVideo miniaturas,
+            RecursoCursoRepository recursosCurso) {
         this.videos = videos;
         this.usuarios = usuarios;
         this.unidades = unidades;
         this.modelos = modelos;
         this.estructuras = estructuras;
         this.auditoria = auditoria;
+        this.almacenamiento = almacenamiento;
+        this.archivosPendientes = archivosPendientes;
+        this.miniaturas = miniaturas;
+        this.recursosCurso = recursosCurso;
     }
 
     /**
@@ -90,6 +112,15 @@ public class AdminVideoServiceImpl implements AdminVideoService {
         return PageDto.de(resultado.map(v -> mapear(v, ctx)));
     }
 
+    @Override
+    @PreAuthorize(COMO_ADMIN)
+    public PageDto<AdminDtos.VideoOut> listarPorModelo(UUID actor, String q, String estado, UUID modeloId, Pageable pagina) {
+        adminVigente(actor);
+        Page<VideoEducativo> resultado = videos.buscarAdminPorModelo(limpiar(q), limpiarEstado(estado), modeloId, pagina);
+        ContextoVideos ctx = cargarContexto(resultado.getContent());
+        return PageDto.de(resultado.map(v -> mapear(v, ctx)));
+    }
+
     /** {@inheritDoc} */
     @Override
     @Transactional
@@ -100,11 +131,11 @@ public class AdminVideoServiceImpl implements AdminVideoService {
             throw error(HttpStatus.BAD_REQUEST, "La versión inicial debe ser cero.");
         }
         validarTextoSeguro(entrada.titulo(), "Ingresa un título válido.");
-        validarTextoSeguro(entrada.descripcion(), "Ingresa una descripción válida.");
-        validarTextoSeguro(entrada.fuente(), "Ingresa la fuente o autor del video.");
+        validarOpcionalSeguro(entrada.descripcion(), "Revisa la descripción del video.");
+        validarOpcionalSeguro(entrada.fuente(), "Revisa la fuente o autor del video.");
         validarOpcionalSeguro(entrada.licencia(), "Revisa el texto de licencia.");
         ValidadorYoutube.ResultadoYoutube yt = ValidadorYoutube.parsear(entrada.urlExterna());
-        AnatomiaVideo anatomia = validarAnatomia(entrada.unidadId(), entrada.modeloId(), entrada.estructuraId());
+        AnatomiaVideo anatomia = validarAnatomia(entrada.unidadId(), entrada.modeloId(), entrada.estructuraId(), null);
         boolean publicar = Boolean.TRUE.equals(entrada.publicar());
 
         VideoEducativo nuevo = VideoEducativo.crear(
@@ -128,6 +159,146 @@ public class AdminVideoServiceImpl implements AdminVideoService {
         return mapear(guardado, cargarContexto(List.of(guardado)));
     }
 
+    @Override
+    @Transactional
+    @PreAuthorize(COMO_ADMIN)
+    public AdminDtos.VideoOut crearLocal(UUID actor, AdminDtos.VideoLocalIn entrada, MultipartFile archivo) {
+        adminVigente(actor);
+        if (entrada.version() != 0) throw error(HttpStatus.BAD_REQUEST, "La versión inicial debe ser cero.");
+        validarTextoSeguro(entrada.titulo(), "Ingresa un título válido.");
+        validarOpcionalSeguro(entrada.descripcion(), "Revisa la descripción del video.");
+        validarOpcionalSeguro(entrada.fuente(), "Revisa la fuente o autor del video.");
+        validarOpcionalSeguro(entrada.licencia(), "Revisa el texto de licencia.");
+        AnatomiaVideo anatomia = validarAnatomia(entrada.unidadId(), entrada.modeloId(), entrada.estructuraId(), null);
+        VideoEducativo nuevo = VideoEducativo.crear(actor, entrada.titulo(), entrada.descripcion(),
+                anatomia.unidadId(), anatomia.modeloId(), anatomia.estructuraId(), null, null,
+                entrada.fuente(), entrada.licencia(), Boolean.TRUE.equals(entrada.publicar()));
+        verificarTituloUnico(nuevo.getTitulo(), nuevo.getId());
+        String clave = almacenarMp4(nuevo.getId(), archivo);
+        nuevo.usarArchivoLocal(clave, archivo.getSize(), actor);
+        VideoEducativo guardado = guardar(nuevo);
+        auditoria.save(AuditoriaAdmin.porActor(actor, "VIDEO_CREADO", "VIDEO_GENERAL", guardado.getId(),
+                guardado.getTitulo(), null, guardado.getEstado(), "Archivo local MP4"));
+        return mapear(guardado, cargarContexto(List.of(guardado)));
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize(COMO_ADMIN)
+    public AdminDtos.VideoOut reemplazarArchivo(UUID actor, UUID id, long version, MultipartFile archivo) {
+        adminVigente(actor);
+        VideoEducativo video = obtenerActivo(id);
+        verificarVersion(video, version);
+        exigirBorradorParaEdicion(video);
+        String anterior = video.getRutaPrivada();
+        String clave = almacenarMp4(id, archivo);
+        video.usarArchivoLocal(clave, archivo.getSize(), actor);
+        VideoEducativo guardado = guardar(video);
+        if (anterior != null) archivosPendientes.save(new ArchivoPendientePurga(id, anterior));
+        auditoria.save(AuditoriaAdmin.porActor(actor, "VIDEO_EDITADO", "VIDEO_GENERAL", id,
+                guardado.getTitulo(), guardado.getEstado(), guardado.getEstado(), "Archivo local reemplazado"));
+        return mapear(guardado, cargarContexto(List.of(guardado)));
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize(COMO_ADMIN)
+    public AdminDtos.VideoOut editarLocal(UUID actor, UUID id, AdminDtos.VideoLocalIn entrada) {
+        adminVigente(actor);
+        VideoEducativo video = obtenerActivo(id);
+        verificarVersion(video, entrada.version());
+        exigirBorradorParaEdicion(video);
+        if (video.getRutaPrivada() == null) throw error(HttpStatus.CONFLICT, "Este video utiliza YouTube.");
+        validarTextoSeguro(entrada.titulo(), "Ingresa un título válido.");
+        validarOpcionalSeguro(entrada.descripcion(), "Revisa la descripción del video.");
+        validarOpcionalSeguro(entrada.fuente(), "Revisa la fuente o autor del video.");
+        validarOpcionalSeguro(entrada.licencia(), "Revisa el texto de licencia.");
+        AnatomiaVideo anatomia = validarAnatomia(entrada.unidadId(), entrada.modeloId(),
+                estructuraParaEdicion(video, entrada.modeloId(), entrada.estructuraId()), video);
+        verificarTituloUnico(entrada.titulo().trim(), id);
+        video.editar(actor, entrada.titulo(), entrada.descripcion(), anatomia.unidadId(),
+                anatomia.modeloId(), anatomia.estructuraId(), null, null, entrada.fuente(), entrada.licencia());
+        VideoEducativo guardado = guardar(video);
+        auditoria.save(AuditoriaAdmin.porActor(actor, "VIDEO_EDITADO", "VIDEO_GENERAL", id,
+                guardado.getTitulo(), guardado.getEstado(), guardado.getEstado(), "Metadatos de archivo local"));
+        return mapear(guardado, cargarContexto(List.of(guardado)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Resource archivo(UUID actor, UUID id, boolean vistaAdmin) {
+        Usuario usuario = usuarios.findById(actor).filter(Usuario::estaActivo)
+                .orElseThrow(() -> error(HttpStatus.UNAUTHORIZED, "La sesión no está vigente."));
+        VideoEducativo video = videos.findById(id)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Video no encontrado."));
+        if (vistaAdmin) {
+            if (!usuario.getRoles().contains("ADMIN")) throw error(HttpStatus.FORBIDDEN, "Se requiere acceso administrativo.");
+            if (VideoEducativo.ESTADO_ELIMINADA.equals(video.getEstado())) throw error(HttpStatus.NOT_FOUND, "Video no encontrado.");
+        } else if (!VideoEducativo.ESTADO_PUBLICADA.equals(video.getEstado())) {
+            throw error(HttpStatus.NOT_FOUND, "Video no disponible.");
+        }
+        if (video.getRutaPrivada() == null) throw error(HttpStatus.NOT_FOUND, "Este video usa YouTube.");
+        return almacenamiento.cargar(video.getRutaPrivada());
+    }
+
+    @Override
+    public Resource miniatura(UUID actor, UUID id, boolean vistaAdmin) {
+        Resource mp4 = archivo(actor, id, vistaAdmin);
+        try {
+            Resource imagen = miniaturas.obtener(mp4.getFile().toPath());
+            if (imagen != null) return imagen;
+        } catch (IOException ex) {
+            throw error(HttpStatus.NOT_FOUND, "Miniatura no disponible.");
+        }
+        throw error(HttpStatus.NOT_FOUND, "Miniatura no disponible.");
+    }
+
+    private String almacenarMp4(UUID id, MultipartFile archivo) {
+        if (archivo == null || archivo.isEmpty() || archivo.getSize() > ValidadorMp4.MAX_BYTES
+                || !"video/mp4".equalsIgnoreCase(archivo.getContentType())) {
+            throw error(HttpStatus.BAD_REQUEST, "Selecciona un archivo MP4 de hasta 100 MB.");
+        }
+        String clave;
+        try {
+            clave = almacenamiento.guardarVideo(id, archivo.getInputStream());
+            try {
+                ValidadorMp4.validar(almacenamiento.cargar(clave).getFile().toPath());
+                try { miniaturas.obtener(almacenamiento.cargar(clave).getFile().toPath()); }
+                catch (IOException ignored) { /* El video sigue disponible con icono genérico. */ }
+            } catch (IOException | RuntimeException ex) {
+                almacenamiento.eliminarSilencioso(clave);
+                throw ex;
+            }
+        } catch (IOException ex) {
+            throw error(HttpStatus.BAD_REQUEST, "No se pudo validar el archivo MP4.");
+        }
+        String nuevaClave = clave;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override public void afterCompletion(int status) {
+                if (status != STATUS_COMMITTED) almacenamiento.eliminarSilencioso(nuevaClave);
+            }
+        });
+        return clave;
+    }
+
+    @Override
+    @Transactional
+    public int purgarVencidos(Instant corte) {
+        List<VideoEducativo> vencidos = videos.findTop30ByEstadoAndEliminadoEnBeforeOrderByEliminadoEnAsc(
+                VideoEducativo.ESTADO_ELIMINADA, corte);
+        for (VideoEducativo video : vencidos) {
+            if (video.getRutaPrivada() != null
+                    && videos.countByRutaPrivadaAndIdNot(video.getRutaPrivada(), video.getId()) == 0
+                    && recursosCurso.countByRutaPrivada(video.getRutaPrivada()) == 0) {
+                archivosPendientes.save(new ArchivoPendientePurga(video.getId(), video.getRutaPrivada()));
+            }
+            videos.delete(video);
+            auditoria.save(AuditoriaAdmin.porSistema("SCHEDULER_D18", "VIDEO_PURGADO", "VIDEO_GENERAL",
+                    video.getId(), video.getTitulo(), VideoEducativo.ESTADO_ELIMINADA, "PURGADO"));
+        }
+        return vencidos.size();
+    }
+
     /** {@inheritDoc} */
     @Override
     @PreAuthorize(COMO_ADMIN)
@@ -145,12 +316,14 @@ public class AdminVideoServiceImpl implements AdminVideoService {
         adminVigente(actor);
         VideoEducativo video = obtenerActivo(id);
         verificarVersion(video, entrada.version());
+        exigirBorradorParaEdicion(video);
         validarTextoSeguro(entrada.titulo(), "Ingresa un título válido.");
-        validarTextoSeguro(entrada.descripcion(), "Ingresa una descripción válida.");
-        validarTextoSeguro(entrada.fuente(), "Ingresa la fuente o autor del video.");
+        validarOpcionalSeguro(entrada.descripcion(), "Revisa la descripción del video.");
+        validarOpcionalSeguro(entrada.fuente(), "Revisa la fuente o autor del video.");
         validarOpcionalSeguro(entrada.licencia(), "Revisa el texto de licencia.");
         ValidadorYoutube.ResultadoYoutube yt = ValidadorYoutube.parsear(entrada.urlExterna());
-        AnatomiaVideo anatomia = validarAnatomia(entrada.unidadId(), entrada.modeloId(), entrada.estructuraId());
+        AnatomiaVideo anatomia = validarAnatomia(entrada.unidadId(), entrada.modeloId(),
+                estructuraParaEdicion(video, entrada.modeloId(), entrada.estructuraId()), video);
         verificarTituloUnico(entrada.titulo().trim(), id);
 
         video.editar(
@@ -164,7 +337,10 @@ public class AdminVideoServiceImpl implements AdminVideoService {
                 yt.videoId(),
                 entrada.fuente(),
                 entrada.licencia());
+        String archivoAnterior = video.getRutaPrivada();
+        video.usarYoutube(yt.urlNormalizada(), yt.videoId(), actor);
         VideoEducativo guardado = guardar(video);
+        if (archivoAnterior != null) archivosPendientes.save(new ArchivoPendientePurga(id, archivoAnterior));
         auditoria.save(AuditoriaAdmin.porActor(
                 actor, "VIDEO_EDITADO", "VIDEO_GENERAL", guardado.getId(),
                 guardado.getTitulo(), guardado.getEstado(), guardado.getEstado(),
@@ -251,6 +427,7 @@ public class AdminVideoServiceImpl implements AdminVideoService {
     public PageDto<AdminDtos.VideoOut> listarPublicados(
             UUID actor,
             UUID unidadId,
+            UUID modeloId,
             UUID estructuraId,
             String estructuraMeshKey,
             boolean soloGenerales,
@@ -261,7 +438,7 @@ public class AdminVideoServiceImpl implements AdminVideoService {
         String texto = limpiar(q);
         String meshKey = limpiar(estructuraMeshKey);
         Page<VideoEducativo> resultado = videos.listarPublicados(
-                unidadId, estructuraId, meshKey, soloGenerales, texto, pagina);
+                unidadId, modeloId, estructuraId, meshKey, soloGenerales, texto, pagina);
         ContextoVideos ctx = cargarContexto(resultado.getContent());
         return PageDto.de(resultado.map(v -> mapear(v, ctx)));
     }
@@ -307,10 +484,20 @@ public class AdminVideoServiceImpl implements AdminVideoService {
 
     private record AnatomiaVideo(UUID unidadId, UUID modeloId, UUID estructuraId) {}
 
-    private AnatomiaVideo validarAnatomia(UUID unidadId, UUID modeloId, UUID estructuraId) {
+    private AnatomiaVideo validarAnatomia(UUID unidadId, UUID modeloId, UUID estructuraId, VideoEducativo existente) {
+        boolean asociacionHistorica = existente != null
+                && Objects.equals(unidadId, existente.getUnidadId())
+                && Objects.equals(modeloId, existente.getModeloId())
+                && Objects.equals(estructuraId, existente.getEstructuraId());
+        if (modeloId == null && (existente == null || existente.getModeloId() != null)) {
+            throw error(HttpStatus.BAD_REQUEST, "Selecciona un modelo anatómico para el video.");
+        }
+        if (estructuraId != null && (existente == null || !estructuraId.equals(existente.getEstructuraId()))) {
+            throw error(HttpStatus.BAD_REQUEST, "Los videos nuevos se asocian al modelo completo, no a una estructura.");
+        }
         UnidadAnatomica unidad = unidades.findById(unidadId)
                 .orElseThrow(() -> error(HttpStatus.BAD_REQUEST, "La unidad anatómica seleccionada no existe."));
-        if (!UnidadAnatomica.DISPONIBLE.equals(unidad.getEstado())) {
+        if (!asociacionHistorica && !UnidadAnatomica.DISPONIBLE.equals(unidad.getEstado())) {
             throw error(HttpStatus.BAD_REQUEST, "Solo se pueden asociar videos a unidades anatómicas disponibles.");
         }
         if (modeloId == null) {
@@ -320,7 +507,7 @@ public class AdminVideoServiceImpl implements AdminVideoService {
             return new AnatomiaVideo(unidad.getId(), null, null);
         }
         ModeloAnatomico modelo = modelos.findById(modeloId)
-                .filter(ModeloAnatomico::estaUtilizable)
+                .filter(m -> asociacionHistorica || m.estaUtilizable())
                 .orElseThrow(() -> error(HttpStatus.BAD_REQUEST, "El modelo anatómico seleccionado no está disponible."));
         if (!modelo.getUnidadId().equals(unidad.getId())) {
             throw error(HttpStatus.BAD_REQUEST, "El modelo seleccionado no pertenece a la unidad anatómica elegida.");
@@ -334,6 +521,13 @@ public class AdminVideoServiceImpl implements AdminVideoService {
             throw error(HttpStatus.BAD_REQUEST, "La estructura seleccionada no pertenece al modelo elegido.");
         }
         return new AnatomiaVideo(unidad.getId(), modelo.getId(), estructura.getId());
+    }
+
+    private UUID estructuraParaEdicion(VideoEducativo existente, UUID modeloId, UUID estructuraId) {
+        if (estructuraId == null && Objects.equals(modeloId, existente.getModeloId())) {
+            return existente.getEstructuraId();
+        }
+        return estructuraId;
     }
 
     private record ContextoVideos(
@@ -386,7 +580,9 @@ public class AdminVideoServiceImpl implements AdminVideoService {
                 v.getLicencia(),
                 v.getVersion(),
                 v.getCreadoEn(),
-                v.getActualizadoEn());
+                v.getActualizadoEn(),
+                v.getRutaPrivada() != null,
+                v.getTamanoBytes());
     }
 
     private String limpiarEstado(String estado) {
@@ -396,6 +592,12 @@ public class AdminVideoServiceImpl implements AdminVideoService {
             throw error(HttpStatus.BAD_REQUEST, "Estado de filtro inválido.");
         }
         return limpio;
+    }
+
+    private void exigirBorradorParaEdicion(VideoEducativo video) {
+        if (!VideoEducativo.ESTADO_BORRADOR.equals(video.getEstado())) {
+            throw error(HttpStatus.CONFLICT, "Pasa el video a borrador antes de editarlo.");
+        }
     }
 
     private String limpiar(String q) {

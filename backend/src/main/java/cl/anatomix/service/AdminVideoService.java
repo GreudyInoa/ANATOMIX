@@ -3,6 +3,9 @@ package cl.anatomix.service;
 import cl.anatomix.dto.AdminDtos;
 import cl.anatomix.dto.PageDto;
 import java.util.UUID;
+import java.time.Instant;
+import org.springframework.core.io.Resource;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.data.domain.Pageable;
 
 /**
@@ -28,6 +31,7 @@ public interface AdminVideoService {
      * @throws org.springframework.web.server.ResponseStatusException 400 si el estado o búsqueda son inválidos; 401/403 sin rol {@code ADMIN} vigente.
      */
     PageDto<AdminDtos.VideoOut> listar(UUID actor, String q, String estado, UUID unidadId, UUID estructuraId, Pageable pagina);
+    PageDto<AdminDtos.VideoOut> listarPorModelo(UUID actor, String q, String estado, UUID modeloId, Pageable pagina);
 
     /**
      * Crea un video educativo general validando el enlace de YouTube y la jerarquía anatómica, y audita la creación.
@@ -38,6 +42,13 @@ public interface AdminVideoService {
      * @throws org.springframework.web.server.ResponseStatusException 400 si la versión inicial no es 0, el enlace YouTube o la anatomía son inválidos; 409 si ya existe un video activo con ese título.
      */
     AdminDtos.VideoOut crear(UUID actor, AdminDtos.VideoIn entrada);
+
+    AdminDtos.VideoOut crearLocal(UUID actor, AdminDtos.VideoLocalIn entrada, MultipartFile archivo);
+    AdminDtos.VideoOut reemplazarArchivo(UUID actor, UUID id, long version, MultipartFile archivo);
+    AdminDtos.VideoOut editarLocal(UUID actor, UUID id, AdminDtos.VideoLocalIn entrada);
+    Resource archivo(UUID actor, UUID id, boolean vistaAdmin);
+    Resource miniatura(UUID actor, UUID id, boolean vistaAdmin);
+    int purgarVencidos(Instant corte);
 
     /**
      * Consulta el detalle de un video educativo general no eliminado.
@@ -98,6 +109,7 @@ public interface AdminVideoService {
     PageDto<AdminDtos.VideoOut> listarPublicados(
             UUID actor,
             UUID unidadId,
+            UUID modeloId,
             UUID estructuraId,
             String estructuraMeshKey,
             boolean soloGenerales,

@@ -17,6 +17,9 @@ import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,6 +30,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -78,9 +83,11 @@ public class AdminVideosController {
             @Parameter(description = "Filtro por estado (BORRADOR, PUBLICADA, ARCHIVADA)") @RequestParam(required = false) String estado,
             @Parameter(description = "Filtro por UUID de unidad anatómica") @RequestParam(required = false) UUID unidadId,
             @Parameter(description = "Filtro por UUID de estructura anatómica") @RequestParam(required = false) UUID estructuraId,
+            @Parameter(description = "Filtro por UUID de modelo anatómico publicado") @RequestParam(required = false) UUID modeloId,
             @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
             @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
             @Parameter(description = "Orden permitido: actualizadoEn, creadoEn o titulo con asc|desc") @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
+        if (modeloId != null) return servicio.listarPorModelo(UUID.fromString(principal.getName()), q, estado, modeloId, pagina(page, size, sort));
         return servicio.listar(
                 UUID.fromString(principal.getName()), q, estado, unidadId, estructuraId, pagina(page, size, sort));
     }
@@ -104,6 +111,67 @@ public class AdminVideosController {
     public ResponseEntity<AdminDtos.VideoOut> crear(Principal principal, @Valid @RequestBody AdminDtos.VideoIn entrada) {
         AdminDtos.VideoOut salida = servicio.crear(UUID.fromString(principal.getName()), entrada);
         return ResponseEntity.created(URI.create("/api/admin/videos/" + salida.id())).body(salida);
+    }
+
+    @Operation(summary = "Crear video educativo local MP4", tags = {"Administración"})
+    @PostMapping(value = "/api/admin/videos/local", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<AdminDtos.VideoOut> crearLocal(Principal principal,
+            @Valid @RequestPart("datos") AdminDtos.VideoLocalIn datos,
+            @RequestPart("archivo") MultipartFile archivo) {
+        AdminDtos.VideoOut salida = servicio.crearLocal(UUID.fromString(principal.getName()), datos, archivo);
+        return ResponseEntity.created(URI.create("/api/admin/videos/" + salida.id())).body(salida);
+    }
+
+    @Operation(summary = "Reemplazar archivo MP4 de un video educativo en borrador", tags = {"Administración"})
+    @PutMapping(value = "/api/admin/videos/{id}/archivo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public AdminDtos.VideoOut reemplazarArchivo(Principal principal, @PathVariable UUID id,
+            @RequestParam long version, @RequestPart("archivo") MultipartFile archivo) {
+        return servicio.reemplazarArchivo(UUID.fromString(principal.getName()), id, version, archivo);
+    }
+
+    @Operation(summary = "Editar datos de un video local en borrador", tags = {"Administración"})
+    @PutMapping("/api/admin/videos/{id}/local")
+    public AdminDtos.VideoOut editarLocal(Principal principal, @PathVariable UUID id,
+            @Valid @RequestBody AdminDtos.VideoLocalIn datos) {
+        return servicio.editarLocal(UUID.fromString(principal.getName()), id, datos);
+    }
+
+    @Operation(summary = "Consultar archivo MP4 de un video educativo administrativo", tags = {"Administración"})
+    @GetMapping("/api/admin/videos/{id}/archivo")
+    public ResponseEntity<Resource> archivoAdmin(Principal principal, @PathVariable UUID id) {
+        return respuestaArchivo(servicio.archivo(UUID.fromString(principal.getName()), id, true));
+    }
+
+    @Operation(summary = "Consultar miniatura de un video educativo administrativo", tags = {"Administración"})
+    @GetMapping("/api/admin/videos/{id}/miniatura")
+    public ResponseEntity<Resource> miniaturaAdmin(Principal principal, @PathVariable UUID id) {
+        return respuestaMiniatura(servicio.miniatura(UUID.fromString(principal.getName()), id, true));
+    }
+
+    @Operation(summary = "Consultar miniatura de un video educativo publicado", tags = {"Catálogo anatómico"})
+    @GetMapping("/api/videos/{id}/miniatura")
+    public ResponseEntity<Resource> miniaturaPublicada(Principal principal, @PathVariable UUID id) {
+        return respuestaMiniatura(servicio.miniatura(UUID.fromString(principal.getName()), id, false));
+    }
+
+    private ResponseEntity<Resource> respuestaMiniatura(Resource imagen) {
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
+                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=3600")
+                .header("X-Content-Type-Options", "nosniff").body(imagen);
+    }
+
+    @Operation(summary = "Consultar archivo MP4 de un video educativo publicado", tags = {"Catálogo anatómico"})
+    @GetMapping("/api/videos/{id}/archivo")
+    public ResponseEntity<Resource> archivoPublicado(Principal principal, @PathVariable UUID id) {
+        return respuestaArchivo(servicio.archivo(UUID.fromString(principal.getName()), id, false));
+    }
+
+    private ResponseEntity<Resource> respuestaArchivo(Resource archivo) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("video/mp4"))
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(archivo);
     }
 
     /**
@@ -221,6 +289,7 @@ public class AdminVideosController {
     public PageDto<AdminDtos.VideoOut> publicados(
             Principal principal,
             @Parameter(description = "Filtro por UUID de unidad anatómica") @RequestParam(required = false) UUID unidadId,
+            @Parameter(description = "Filtro por UUID de modelo anatómico") @RequestParam(required = false) UUID modeloId,
             @Parameter(description = "Filtro por UUID de estructura anatómica") @RequestParam(required = false) UUID estructuraId,
             @Parameter(description = "Filtro por meshKey 3D de la estructura (ej. cornea, retina)") @RequestParam(required = false) String estructuraMeshKey,
             @Parameter(description = "Si es true devuelve solo videos generales sin estructura específica") @RequestParam(defaultValue = "false") boolean soloGenerales,
@@ -231,6 +300,7 @@ public class AdminVideosController {
         return servicio.listarPublicados(
                 UUID.fromString(principal.getName()),
                 unidadId,
+                modeloId,
                 estructuraId,
                 estructuraMeshKey,
                 soloGenerales,

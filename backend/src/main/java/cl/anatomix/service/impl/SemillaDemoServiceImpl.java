@@ -350,7 +350,7 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
         }
         if (propiedadesPapelera.isPurgaHabilitada()) {
             throw new IllegalStateException(
-                    "La purga automática D18 debe permanecer deshabilitada en el entorno de demostración.");
+                    "Pausa la purga automática durante la inicialización aislada de datos demo.");
         }
         String urlJdbc = jdbc.execute((Connection con) -> con.getMetaData().getURL());
         validarConexionPostgresDemo(urlJdbc);
@@ -956,7 +956,7 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
                 "Material audiovisual general de demostración asociado al explorador 3D del ojo humano.",
                 ojo.unidadId(),
                 ojo.modeloId(),
-                ojo.id("cornea"),
+                null,
                 YOUTUBE_ADMIN_DEMO,
                 "Recurso educativo abierto de demostración (YouTube)",
                 "Licencia estándar de YouTube (uso referencial académico)",

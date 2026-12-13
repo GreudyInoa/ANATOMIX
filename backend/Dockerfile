@@ -12,7 +12,7 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -DskipTests package \
  && cp target/anatomix-backend-0.0.1-SNAPSHOT.jar /workspace/app.jar
 
 FROM eclipse-temurin:21-jre-alpine AS runtime
-RUN apk add --no-cache fontconfig ttf-dejavu \
+RUN apk add --no-cache fontconfig ttf-dejavu ffmpeg \
  && fc-cache -f \
  && addgroup -S -g 1001 anatomix \
  && adduser -S -u 1001 -G anatomix -H -D anatomix \
