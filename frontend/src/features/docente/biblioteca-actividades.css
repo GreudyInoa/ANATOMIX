@@ -543,6 +543,29 @@
   color: #9ba8d1;
 }
 
+.bibActPaginaAdmin .bibActMenuItem {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.bibActPaginaAdmin .bibActMenuItem svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.bibActPaginaAdmin .bibActMenuItem small {
+  margin-left: 28px;
+}
+
+.bibActPaginaAdmin .bibActMenuItem.peligro {
+  margin-top: 3px;
+  border-top: 1px solid rgba(152, 128, 222, .28);
+  border-radius: 0 0 8px 8px;
+}
+
 /* Estados vacíos y carga */
 .bibActEstadoCaja {
   padding: 36px 24px;
@@ -896,4 +919,127 @@
   .bibPrevNavegacion {
     margin-left: auto;
   }
+}
+
+.bibActPaginaAdmin {
+  max-width: none;
+}
+
+.bibActPaginaAdmin .bibActNombre strong {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+.bibActPaginaAdmin .bibActTabla.conEstado col.colActividad { width: 42%; }
+.bibActPaginaAdmin .bibActTabla.conEstado col.colModelo { width: 19%; }
+.bibActPaginaAdmin .bibActTabla.conEstado col.colPreguntas { width: 11%; }
+.bibActPaginaAdmin .bibActTabla.conEstado col.colEstado { width: 13%; }
+.bibActPaginaAdmin .bibActTabla.conEstado col.colAcciones { width: 15%; }
+.bibActPaginaAdmin .bibActPaginacion { justify-content: flex-end; }
+
+.bibActPaginaAdmin .bibActFiltros {
+  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(140px, 1fr));
+}
+
+@media (max-width: 1000px) {
+  .bibActPaginaAdmin .bibActFiltros {
+    grid-template-columns: minmax(180px, 1.6fr) repeat(3, minmax(120px, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 760px) {
+  .bibActPaginaAdmin .bibActFiltros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bibActPaginaAdmin .bibActCampoBuscar { grid-column: 1 / -1; }
+}
+
+@media (max-width: 480px) {
+  .bibActPaginaAdmin .bibActFiltros { grid-template-columns: minmax(0, 1fr); }
+  .bibActPaginaAdmin .bibActCampoBuscar { grid-column: auto; }
+}
+
+.bibActEditorPagina {
+  display: grid;
+  gap: 22px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
+  color: #f5f7ff;
+}
+.bibActEditorVista { width: 100%; max-width: none; margin: 0; }
+.bibActEditorPlegable { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0; border: 0; background: transparent; color: #f5f7ff; font: inherit; font-size: 19px; font-weight: 650; text-align: left; cursor: pointer; }
+.bibActEditorPlegable:focus-visible { outline: 2px solid #30dfff; outline-offset: 4px; }
+.bibActInformacionCampos { display: grid; gap: 14px; }
+.bibActInformacionCampos[hidden] { display: none; }
+.bibActPuntajeTexto { color: #b8c8e7; font-size: 13px; }
+.bibActEditorPagina .practicasPreguntasTituloWrap { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 7px; }
+
+.bibActEditorPagina .practicasEditorForm { min-height: 0; }
+.bibActEditorPagina .practicasEditorScroll {
+  overflow: visible;
+  padding: 20px 22px;
+  border: 1px solid rgba(152, 114, 236, .34);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(20, 28, 70, .88), rgba(12, 20, 52, .92));
+}
+.bibActEditorPagina .practicasEditorScroll { gap: 14px; }
+.bibActEditorSeccionTitulo { margin: 0; font-size: 19px; font-weight: 650; }
+.bibActEditorPagina .practicasPreguntasSeccion { margin-top: 12px; }
+.bibActEditorPagina .practicasEditorPie { justify-content: flex-end; padding: 16px 0 0; }
+.bibActEditorPagina .examenPreguntaEnunciado { white-space: normal; overflow: visible; text-overflow: clip; }
+
+.bibActEditorPagina .docenteBoton,
+.bibPrevModal .docenteBoton,
+.motorSelectorAdmin .docenteBoton {
+  min-height: 40px;
+  border: 1px solid rgba(204, 146, 255, .48);
+  border-radius: 9px;
+  padding: 0 18px;
+  background: linear-gradient(100deg, #a84ef0, #8436dc);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bibActEditorPagina .docenteBoton.secundario,
+.bibPrevModal .docenteBoton.secundario,
+.motorSelectorAdmin .docenteBoton.secundario {
+  border-color: rgba(152, 128, 222, .55);
+  background: rgba(16, 26, 64, .72);
+}
+.bibActEditorPagina .docenteBoton:disabled,
+.bibPrevModal .docenteBoton:disabled,
+.motorSelectorAdmin .docenteBoton:disabled { opacity: .55; cursor: not-allowed; }
+.bibActEditorPagina .docenteBoton:focus-visible,
+.bibPrevModal .docenteBoton:focus-visible,
+.motorSelectorAdmin .docenteBoton:focus-visible { outline: 2px solid #30dfff; outline-offset: 2px; }
+.motorSelectorAdmin .motorSelectorGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.motorSelectorAdmin .motorSelectorCard.activa { border-color: rgba(114, 134, 192, .36); background: rgba(15, 24, 62, .8); box-shadow: none; }
+.bibPrevModal .bibPrevCuerpo { padding-bottom: 14px; }
+.bibPrevModal .bibPrevComprobar { min-height: 44px; padding: 2px 2px 6px; overflow: visible; }
+.bibPrevModal .bibPrevComprobar .docenteBoton { flex: none; max-width: 100%; white-space: normal; }
+
+@media (max-width: 600px) {
+  .bibActEditorPagina .practicasEditorScroll { padding: 16px; }
+  .bibActEditorPagina .practicasFormGridSimple { grid-template-columns: 1fr; }
+  .bibActEditorPagina .practicasPreguntasCabeza { align-items: stretch; flex-direction: column; }
+  .bibActEditorPagina .practicaPreguntaCompacta {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 10px;
+  }
+  .bibActEditorPagina .practicaPreguntaMiniAcciones {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    padding-top: 6px;
+    border-top: 1px solid rgba(146, 122, 218, .18);
+  }
+  .bibActEditorPagina .practicasEditorPie { flex-wrap: wrap; }
+  .bibActEditorPagina .practicasEditorPie .docenteBoton { flex: 1 1 130px; }
+  .motorSelectorAdmin .motorSelectorGrid { grid-template-columns: 1fr; }
 }

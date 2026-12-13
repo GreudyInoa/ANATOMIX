@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { api, ApiError, type Sesion } from '../../lib/api'
 import { CargaDiferida } from '../../components/CargaDiferida'
+import { ModalCerrarSesion } from '../../components/ModalCerrarSesion'
 import fondo from '../../assets/perfil/fondo.png'
 import curva from '../../assets/perfil/curva.png'
 import avatar from '../../assets/perfil/avatar.png'
@@ -191,5 +192,5 @@ function ConfirmarSalida({ cerrar, confirmar }: { cerrar: () => void; confirmar:
     try { await confirmar() }
     catch (fallo) { setError(mensaje(fallo)); setCerrando(false) }
   }
-  return <ModalBase titulo="¿Cerrar sesión?" cerrar={cerrar} clase="perfilModalInformativo"><span className="perfilModalExito perfilModalSalida" aria-hidden="true"><img src={salirIcono} alt="" /></span><p>Tu sesión actual finalizará y tendrás que identificarte nuevamente para entrar.</p>{error && <p className="perfilModalError" role="alert">{error}</p>}<div className="perfilModalAcciones"><button type="button" autoFocus onClick={cerrar} disabled={cerrando}>Cancelar</button><button type="button" className="primario" onClick={salir} disabled={cerrando}>{cerrando ? 'Cerrando…' : 'Cerrar sesión'}</button></div></ModalBase>
+  return <ModalCerrarSesion abierto cerrando={cerrando} error={error} onCerrar={cerrar} onConfirmar={() => void salir()} />
 }

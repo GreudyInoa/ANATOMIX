@@ -163,3 +163,7 @@
   font-size: 13px;
   color: #9baad4;
 }
+.axSelMiniatura { width: 30px; height: 30px; flex: none; border-radius: 7px; object-fit: cover; }
+.axSelWrap.conMiniaturaValor .axSelMiniatura, .axSelMiniaturaValor { width: 28px; height: 28px; flex: none; border-radius: 6px; object-fit: contain; }
+.axSelEtiqueta { flex: 1 1 auto; min-width: 0; text-align: left; }
+.axSelOpcion.deshabilitada,.axSelOpcion.deshabilitada:hover{cursor:not-allowed;opacity:.58;background:transparent;color:#b8bed8}

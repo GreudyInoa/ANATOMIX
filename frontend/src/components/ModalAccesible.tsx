@@ -4,6 +4,7 @@ type Props = {
   abierto: boolean
   onCerrar: () => void
   titulo?: string
+  icono?: ReactNode
   descripcion?: string
   tamano?: 'compacto' | 'medio'
   variante?: 'estandar' | 'acceso' | 'demo'
@@ -14,6 +15,7 @@ type Props = {
   labelCerrar?: string
   pie?: ReactNode
   children?: ReactNode
+  claseAdicional?: string
 }
 
 function fueraDelRectangulo(evento: PointerEvent, elemento: HTMLElement) {
@@ -29,6 +31,7 @@ export function ModalAccesible({
   abierto,
   onCerrar,
   titulo,
+  icono,
   descripcion,
   tamano = 'medio',
   variante = 'estandar',
@@ -39,6 +42,7 @@ export function ModalAccesible({
   labelCerrar = 'Cerrar diálogo',
   pie,
   children,
+  claseAdicional,
 }: Props) {
   const dialogoRef = useRef<HTMLDialogElement>(null)
   const botonCerrarRef = useRef<HTMLButtonElement>(null)
@@ -84,6 +88,7 @@ export function ModalAccesible({
 
   const clases = [
     'axModal',
+    claseAdicional ?? '',
     tamano === 'compacto' ? 'compacto' : '',
     variante === 'acceso' ? 'acceso' : '',
     variante === 'demo' ? 'demo' : '',
@@ -130,7 +135,7 @@ export function ModalAccesible({
         </button>
       ) : (
         <div className="axModalCabecera">
-          {titulo && <h2 id={tituloId}>{titulo}</h2>}
+          {titulo && <div className="axModalTituloConIcono">{icono && <span className="axModalIconoTitulo" aria-hidden="true">{icono}</span>}<h2 id={tituloId}>{titulo}</h2></div>}
           <button
             ref={botonCerrarRef}
             type="button"

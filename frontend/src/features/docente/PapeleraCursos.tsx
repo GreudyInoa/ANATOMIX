@@ -1,127 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type Curso, type Pagina } from '../../lib/api'
 import { textoError } from '../../lib/errores'
-import { formatearFechaHora, formatearFechaNumerica } from '../../lib/formato'
 import { useNotificaciones } from '../../components/Notificaciones'
+import { AccionesPapelera, ConfirmacionPapelera, IconoLupaPapelera, IconoPapelera, type AccionPapelera } from '../../components/PapeleraAcciones'
+import { calcularTiempoRestantePapelera, FechaEliminacion, PaginacionPapelera, TiempoRestante } from '../../components/PapeleraPresentacion'
+import { SelectorBuscable } from '../../components/SelectorBuscable'
 import { EncabezadoDocente, IconoCurso } from './DocenteUI'
 import './papelera-cursos.css'
 
-const HORAS_RETENCION = 168
-const MS_RETENCION = HORAS_RETENCION * 60 * 60 * 1000
-const MS_HORA = 60 * 60 * 1000
-const MS_24_HORAS = 24 * MS_HORA
-const MS_MINUTO = 60 * 1000
-
-export type NivelUrgenciaPlazo = 'normal' | 'ambar' | 'urgente' | 'vencido'
-
-export type EstadoPlazoPapelera = {
-  vencido: boolean
-  nivel: NivelUrgenciaPlazo
-  etiqueta: string
-}
-
-export function formatearEliminacionPartes(valor: string | null): { fecha: string; hora: string } {
-  if (!valor) return { fecha: '—', hora: '' }
-  const completo = formatearFechaHora(valor, '')
-  if (!completo) return { fecha: '—', hora: '' }
-  const [fecha, hora = ''] = completo.split(', ')
-  return { fecha: fecha || formatearFechaNumerica(valor, '—'), hora }
-}
-
-export function calcularTiempoRestantePapelera(curso: Pick<Curso, 'expiraEn' | 'eliminadoEn' | 'restauracionVencida'>, ahoraMs: number): EstadoPlazoPapelera {
-  const expiraMs = curso.expiraEn
-    ? Date.parse(curso.expiraEn)
-    : curso.eliminadoEn
-      ? Date.parse(curso.eliminadoEn) + MS_RETENCION
-      : Number.NaN
-
-  if (curso.restauracionVencida || Number.isNaN(expiraMs) || expiraMs <= ahoraMs) {
-    return { vencido: true, nivel: 'vencido', etiqueta: 'Plazo vencido' }
-  }
-
-  const restanteMs = expiraMs - ahoraMs
-  let etiqueta: string
-  if (restanteMs < MS_MINUTO) {
-    etiqueta = 'Menos de 1 minuto'
-  } else if (restanteMs < MS_HORA) {
-    const mins = Math.floor(restanteMs / MS_MINUTO)
-    etiqueta = `${mins} ${mins === 1 ? 'minuto' : 'minutos'}`
-  } else if (restanteMs < MS_24_HORAS) {
-    const horas = Math.floor(restanteMs / MS_HORA)
-    etiqueta = `${horas} ${horas === 1 ? 'hora' : 'horas'}`
-  } else {
-    const dias = Math.floor(restanteMs / MS_24_HORAS)
-    const horas = Math.floor((restanteMs % MS_24_HORAS) / MS_HORA)
-    const dTexto = `${dias} ${dias === 1 ? 'día' : 'días'}`
-    etiqueta = horas > 0 ? `${dTexto} y ${horas} h` : dTexto
-  }
-
-  const nivel: NivelUrgenciaPlazo = restanteMs < MS_HORA
-    ? 'urgente'
-    : restanteMs < MS_24_HORAS
-      ? 'ambar'
-      : 'normal'
-
-  return { vencido: false, nivel, etiqueta }
-}
-
-function paginasVisibles(actual: number, total: number): number[] {
-  const maxBotones = 5
-  if (total <= maxBotones) return Array.from({ length: total }, (_, i) => i)
-  let inicio = Math.max(0, actual - 2)
-  const fin = Math.min(total - 1, inicio + maxBotones - 1)
-  inicio = Math.max(0, fin - maxBotones + 1)
-  const lista: number[] = []
-  for (let i = inicio; i <= fin; i += 1) lista.push(i)
-  return lista
-}
-
-function IconoLupa() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.6-3.6" />
-    </svg>
-  )
-}
-
-function IconoReloj() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </svg>
-  )
-}
-
-function IconoAlerta() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
-      <path d="M12 9v4M12 17h.01" />
-    </svg>
-  )
-}
-
-function IconoRestaurar() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-      <path d="M3 3v5h5" />
-    </svg>
-  )
-}
-
-function IconoPapelera() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-      <path d="M10 11v6M14 11v6" />
-      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-    </svg>
-  )
-}
+export { calcularTiempoRestantePapelera, formatearEliminacionPartes } from '../../components/PapeleraPresentacion'
 
 export function PapeleraCursos({ onVolver }: { onVolver?: () => void }) {
   const { notificar } = useNotificaciones()
@@ -132,6 +19,8 @@ export function PapeleraCursos({ onVolver }: { onVolver?: () => void }) {
   const [claveCargada, setClaveCargada] = useState('')
   const [errorCarga, setErrorCarga] = useState('')
   const [restaurandoIds, setRestaurandoIds] = useState<Set<string>>(() => new Set())
+  const [confirmar, setConfirmar] = useState<{ curso: Curso; accion: AccionPapelera } | null>(null)
+  const [errorAccion, setErrorAccion] = useState('')
   const [recarga, setRecarga] = useState(0)
   const [ahoraMs, setAhoraMs] = useState(() => Date.now())
   const vencidosPreviosRef = useRef(0)
@@ -143,7 +32,7 @@ export function PapeleraCursos({ onVolver }: { onVolver?: () => void }) {
     return () => window.clearInterval(intervalo)
   }, [])
 
-  const params = new URLSearchParams({ page: String(numero), size: '10', sort: orden })
+  const params = new URLSearchParams({ page: String(numero), size: '5', sort: orden })
   if (q.trim()) params.set('q', q.trim())
   const consulta = params.toString()
   const claveConsulta = `${consulta}|${recarga}`
@@ -203,11 +92,12 @@ export function PapeleraCursos({ onVolver }: { onVolver?: () => void }) {
       })
       notificar({
         tipo: 'exito',
-        mensaje: 'Curso restaurado como borrador. Las invitaciones anteriores siguen revocadas.',
+        mensaje: 'Curso restaurado.',
       })
+      setConfirmar(null)
       recargar()
     } catch (fallo) {
-      notificar({ tipo: 'error', mensaje: textoError(fallo) })
+      setErrorAccion(textoError(fallo))
       recargar()
     } finally {
       setRestaurandoIds(prev => {
@@ -218,10 +108,24 @@ export function PapeleraCursos({ onVolver }: { onVolver?: () => void }) {
     }
   }
 
-  const numerosPagina = useMemo(
-    () => (pagina && pagina.totalPages > 1 ? paginasVisibles(pagina.page, pagina.totalPages) : []),
-    [pagina],
-  )
+  async function eliminarDefinitivamente(curso: Curso) {
+    if (restaurandoIds.has(curso.id)) return
+    setRestaurandoIds(prev => new Set(prev).add(curso.id))
+    setErrorAccion('')
+    try {
+      await api(`/api/docente/cursos/${curso.id}/eliminar-definitivamente`, {
+        method: 'POST', body: JSON.stringify({ version: curso.version }),
+      })
+      setConfirmar(null)
+      notificar({ tipo: 'exito', mensaje: 'Curso eliminado permanentemente.' })
+      recargar()
+    } catch (fallo) {
+      setErrorAccion(textoError(fallo))
+      recargar()
+    } finally {
+      setRestaurandoIds(prev => { const siguiente = new Set(prev); siguiente.delete(curso.id); return siguiente })
+    }
+  }
 
   const hayBusqueda = Boolean(q.trim())
   const mostrarControles = Boolean(hayBusqueda || (pagina && pagina.totalElements > 0))
@@ -246,7 +150,7 @@ export function PapeleraCursos({ onVolver }: { onVolver?: () => void }) {
           <div className="papCampoFiltro papCampoBusqueda">
             <span className="papFiltroEtiquetaOculta" aria-hidden="true">Buscar</span>
             <div className="papBuscadorWrap">
-              <span className="papBuscadorIcono" aria-hidden="true"><IconoLupa /></span>
+              <span className="papBuscadorIcono" aria-hidden="true"><IconoLupaPapelera /></span>
               <input
                 type="search"
                 className="papInput"
@@ -260,15 +164,9 @@ export function PapeleraCursos({ onVolver }: { onVolver?: () => void }) {
 
           <label className="papCampoFiltro">
             <span>Orden</span>
-            <select
-              className="papSelect"
-              value={orden}
-              onChange={e => { setOrden(e.target.value); setNumero(0) }}
-            >
-              <option value="eliminadoEn,asc">Próximos a vencer</option>
-              <option value="eliminadoEn,desc">Eliminados recientemente</option>
-              <option value="nombre,asc">Nombre A–Z</option>
-            </select>
+            <SelectorBuscable valor={orden} etiquetaVacia="Próximos a vencer" ariaLabel="Ordenar cursos eliminados" buscable={false} vacioSoloPlaceholder
+              opciones={[{ valor: 'eliminadoEn,asc', etiqueta: 'Próximos a vencer' }, { valor: 'eliminadoEn,desc', etiqueta: 'Eliminados recientemente' }, { valor: 'nombre,asc', etiqueta: 'Nombre A–Z' }, { valor: 'nombre,desc', etiqueta: 'Nombre Z–A' }]}
+              onChange={valor => { setOrden(valor); setNumero(0) }} />
           </label>
         </div>
       )}
@@ -276,7 +174,7 @@ export function PapeleraCursos({ onVolver }: { onVolver?: () => void }) {
       {errorCarga && <p className="docenteAlerta papError" role="alert">{errorCarga}</p>}
       {cargando && !pagina && <p className="docenteCarga" role="status">Cargando papelera…</p>}
 
-      {pagina && pagina.items.length === 0 && (
+      {pagina && pagina.items.length === 0 && !errorCarga && (
         <article className="papVacio">
           <span className="papVacioIcono" aria-hidden="true"><IconoPapelera /></span>
           {hayBusqueda ? (
@@ -314,7 +212,6 @@ export function PapeleraCursos({ onVolver }: { onVolver?: () => void }) {
               </thead>
               <tbody>
                 {pagina.items.map(curso => {
-                  const fechaElim = formatearEliminacionPartes(curso.eliminadoEn)
                   const plazo = calcularTiempoRestantePapelera(curso, ahoraMs)
                   const ocupado = restaurandoIds.has(curso.id)
                   return (
@@ -326,32 +223,15 @@ export function PapeleraCursos({ onVolver }: { onVolver?: () => void }) {
                         </div>
                       </td>
                       <td data-etiqueta="Fecha de eliminación">
-                        <div className="papFechaTexto">
-                          <span>{fechaElim.fecha}</span>
-                          {fechaElim.hora && <small>{fechaElim.hora}</small>}
-                        </div>
+                        <FechaEliminacion valor={curso.eliminadoEn} />
                       </td>
                       <td data-etiqueta="Tiempo restante">
-                        <span className={`papPlazo ${plazo.nivel}`}>
-                          {plazo.nivel === 'urgente' || plazo.nivel === 'vencido'
-                            ? <IconoAlerta />
-                            : plazo.nivel === 'ambar'
-                              ? <IconoReloj />
-                              : null}
-                          <span>{plazo.etiqueta}</span>
-                        </span>
+                        <TiempoRestante plazo={plazo} />
                       </td>
                       <td className="papColAccion" data-etiqueta="Acciones">
-                        <button
-                          type="button"
-                          className="papBtnRestaurar"
-                          disabled={ocupado || plazo.vencido}
-                          aria-busy={ocupado || undefined}
-                          onClick={() => restaurar(curso)}
-                        >
-                          <IconoRestaurar />
-                          <span>{ocupado ? 'Restaurando…' : 'Restaurar'}</span>
-                        </button>
+                        <AccionesPapelera nombre={curso.nombre} ocupado={ocupado} restaurarDeshabilitado={plazo.vencido}
+                          onRestaurar={() => { setErrorAccion(''); setConfirmar({ curso, accion: 'restaurar' }) }}
+                          onEliminar={() => { setErrorAccion(''); setConfirmar({ curso, accion: 'eliminar' }) }} />
                       </td>
                     </tr>
                   )
@@ -360,46 +240,13 @@ export function PapeleraCursos({ onVolver }: { onVolver?: () => void }) {
             </table>
           </div>
 
-          {pagina.totalPages > 1 && (
-            <footer className="papPaginacion">
-              <span className="papPaginacionInfo">
-                Mostrando {pagina.items.length} de {pagina.totalElements} {pagina.totalElements === 1 ? 'curso' : 'cursos'}
-              </span>
-              <nav className="papPaginacionBotones" aria-label="Paginación de papelera">
-                <button
-                  type="button"
-                  className="papPagBtn"
-                  aria-label="Página anterior"
-                  disabled={pagina.page === 0}
-                  onClick={() => setNumero(pagina.page - 1)}
-                >
-                  ‹
-                </button>
-                {numerosPagina.map(idx => (
-                  <button
-                    key={idx}
-                    type="button"
-                    className={`papPagBtn${idx === pagina.page ? ' activa' : ''}`}
-                    aria-current={idx === pagina.page ? 'page' : undefined}
-                    onClick={() => setNumero(idx)}
-                  >
-                    {idx + 1}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="papPagBtn"
-                  aria-label="Página siguiente"
-                  disabled={pagina.page + 1 >= pagina.totalPages}
-                  onClick={() => setNumero(pagina.page + 1)}
-                >
-                  ›
-                </button>
-              </nav>
-            </footer>
-          )}
         </div>
       )}
+      {pagina && <PaginacionPapelera pagina={pagina.page} totalPaginas={pagina.totalPages} onPagina={setNumero} />}
+      {confirmar && <ConfirmacionPapelera accion={confirmar.accion} nombre={confirmar.curso.nombre} tipo="curso"
+        ocupado={restaurandoIds.has(confirmar.curso.id)} error={errorAccion}
+        onCerrar={() => { setConfirmar(null); setErrorAccion('') }}
+        onConfirmar={() => { if (confirmar.accion === 'restaurar') void restaurar(confirmar.curso); else void eliminarDefinitivamente(confirmar.curso) }} />}
     </section>
   )
 }

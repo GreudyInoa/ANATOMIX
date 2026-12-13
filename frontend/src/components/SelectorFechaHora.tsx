@@ -157,6 +157,8 @@ type Props = {
   fechaMinimaMs?: number | null
   deshabilitado?: boolean
   invalido?: boolean
+  soloFecha?: boolean
+  etiquetaFecha?: string
   onChange: (nuevo: FechaHoraSegmentos) => void
 }
 
@@ -165,6 +167,8 @@ export function SelectorFechaHora({
   fechaMinimaMs = null,
   deshabilitado = false,
   invalido = false,
+  soloFecha = false,
+  etiquetaFecha = 'Nueva fecha límite (DD/MM/AAAA)',
   onChange,
 }: Props) {
   const [popover, setPopover] = useState<'calendario' | 'reloj' | null>(null)
@@ -184,7 +188,7 @@ export function SelectorFechaHora({
   const btnRelojRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
-  const refs = [diaRef, mesRef, anioRef, horaRef, minRef]
+  const refs = soloFecha ? [diaRef, mesRef, anioRef] : [diaRef, mesRef, anioRef, horaRef, minRef]
 
   useEffect(() => {
     if (!popover) return
@@ -352,9 +356,9 @@ export function SelectorFechaHora({
   }
 
   return (
-    <div className="axFhGrid">
+    <div className={`axFhGrid${soloFecha ? ' soloFecha' : ''}`}>
       <div className="axFhGrupo">
-        <span className="axFhEtiqueta">Nueva fecha límite (DD/MM/AAAA)</span>
+        <span className="axFhEtiqueta">{etiquetaFecha}</span>
         <div className={`axFhCaja${deshabilitado ? ' deshabilitado' : ''}${invalido ? ' invalido' : ''}`}>
           <div className="axFhSegmentos" role="group" aria-label="Fecha en formato día, mes y año">
             <input
@@ -419,7 +423,7 @@ export function SelectorFechaHora({
         </div>
       </div>
 
-      <div className="axFhGrupo">
+      {!soloFecha && <div className="axFhGrupo">
         <span className="axFhEtiqueta">Hora</span>
         <div className={`axFhCaja${deshabilitado ? ' deshabilitado' : ''}${invalido ? ' invalido' : ''}`}>
           <div className="axFhSegmentos" role="group" aria-label="Hora en formato de 12 horas">
@@ -489,7 +493,7 @@ export function SelectorFechaHora({
             </svg>
           </button>
         </div>
-      </div>
+      </div>}
 
       {popover === 'calendario' && createPortal(
         <div ref={panelRef} className="axFhPopover axFhCalendario" style={estiloPopover} role="dialog" aria-label="Calendario">

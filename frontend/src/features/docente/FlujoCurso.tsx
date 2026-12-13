@@ -3,6 +3,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { api, ApiError, type CatalogoAnatomia, type Curso, type CursoIn, type ExamenCurso, type Pagina, type PracticaCurso, type RecursoCurso, type SeleccionAnatomica } from '../../lib/api'
 import { textoError } from '../../lib/errores'
 import { useNotificaciones } from '../../components/Notificaciones'
+import { ModalCambiosSinGuardar } from '../../components/ModalCambiosSinGuardar'
 import { construirItemsCatalogo } from './AnatomiaCurso'
 import { ModelosCurso079 } from './ModelosCurso079'
 import { PasoMateriales, type ResumenRecursos } from './MaterialesCurso'
@@ -61,21 +62,7 @@ const seleccionesIguales = (a: SeleccionAnatomica[], b: SeleccionAnatomica[]): b
 }
 
 function ConfirmarSalida({ abierto, onConfirmar, onCancelar }: { abierto: boolean; onConfirmar: () => void; onCancelar: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const dialogo = ref.current
-    if (!dialogo) return
-    if (abierto && !dialogo.open) dialogo.showModal()
-    if (!abierto && dialogo.open) dialogo.close()
-  }, [abierto])
-  return <dialog ref={ref} className="cursosDialogo" aria-labelledby="cursosSalidaDialogoTitulo" onCancel={evento => { evento.preventDefault(); onCancelar() }}>
-    <h2 id="cursosSalidaDialogoTitulo">¿Salir sin guardar los cambios?</h2>
-    <p>Tienes cambios sin guardar en este curso. Si vuelves a Mis cursos ahora, se descartarán las modificaciones no guardadas.</p>
-    <div className="cursosAcciones cursosDialogoAcciones">
-      <button type="button" className="docenteBoton secundario" onClick={onCancelar}>Seguir editando</button>
-      <button type="button" className="docenteBoton cursosPeligro" onClick={onConfirmar}>Salir sin guardar</button>
-    </div>
-  </dialog>
+  return <ModalCambiosSinGuardar abierto={abierto} descripcion="Se perderán los cambios pendientes del curso." claseBoton="docenteBoton secundario" onContinuar={onCancelar} onDescartar={onConfirmar} />
 }
 
 export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null; cancelar: () => void; guardado: (texto: string) => void }) {
@@ -377,7 +364,7 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
     <div className={`cursosFormGrid${esAncho ? ' cursosFormGridAncho' : ''}${etapa === 3 ? ' cursosFormGridPaso3' : ''}${etapa === 5 ? ' cursosFormGridPaso5' : ''}`}>
       <form
         className={`cursosFormulario cursosFormPanel${etapa === 3 ? ' cursosFormPanelPaso3' : ''}${etapa === 4 ? ' cursosFormPanelPaso4' : ''}${etapa === 5 ? ' cursosFormPanelPaso5' : ''}`}
-        onSubmit={e => { e.preventDefault(); if (etapa < 5) void irA(etapa + 1) }}
+        onSubmit={e => e.preventDefault()}
         noValidate
       >
         <div className="cursosFormCampos" hidden={etapa !== 1}>
@@ -468,7 +455,7 @@ export function FlujoCurso({ curso, cancelar, guardado }: { curso: Curso | null;
         disabled={ocupadoTotal}
         onClick={() => { if (etapa === 1) solicitarVolver(); else void irA(etapa - 1) }}
       >
-        ← Anterior
+        {etapa === 1 ? 'Salir del editor' : '← Anterior'}
       </button>
 
       <div className="cursosPieDerecha">

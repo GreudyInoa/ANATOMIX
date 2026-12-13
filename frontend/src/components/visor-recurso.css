@@ -256,3 +256,7 @@
     margin-left: 0;
   }
 }
+.visorRecursoIntegrado { display: grid; gap: 10px; width: 100%; min-width: 0; }
+.visorRecursoIntegrado :is(video, iframe) { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 70vh; border: 0; border-radius: 10px; background: #080e25; }
+.visorRecursoCerrarIntegrado { justify-self: end; border: 1px solid rgba(152, 128, 222, .55); border-radius: 8px; padding: 8px 12px; background: #182752; color: #f5f7ff; cursor: pointer; }
+.visorRecursoCerrarIntegrado:focus-visible { outline: 2px solid #73dff3; outline-offset: 2px; }

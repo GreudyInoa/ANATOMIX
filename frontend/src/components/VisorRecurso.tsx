@@ -6,10 +6,11 @@ import './visor-recurso.css'
 const VisorPdfCanvas = lazy(() => import('./VisorPdfCanvas'))
 
 type Props = {
-  recurso: Pick<RecursoCurso, 'subtipo' | 'titulo' | 'descripcion' | 'mimeType' | 'youtubeVideoId' | 'urlExterna'>
+  recurso: Pick<RecursoCurso, 'titulo' | 'descripcion' | 'mimeType' | 'youtubeVideoId' | 'urlExterna'> & { subtipo: RecursoCurso['subtipo'] | 'VIDEO_LOCAL' }
   urlArchivo: string | null
   urlDescarga: string | null
   onCerrar: () => void
+  integrado?: boolean
 }
 
 type EstadoCarga = {
@@ -19,7 +20,7 @@ type EstadoCarga = {
   error: string
 }
 
-export function VisorRecurso({ recurso, urlArchivo, urlDescarga, onCerrar }: Props) {
+export function VisorRecurso({ recurso, urlArchivo, urlDescarga, onCerrar, integrado = false }: Props) {
   const dialogoRef = useRef<HTMLDialogElement>(null)
   const [carga, setCarga] = useState<EstadoCarga | null>(null)
   const [errorVisual, setErrorVisual] = useState('')
@@ -34,12 +35,13 @@ export function VisorRecurso({ recurso, urlArchivo, urlDescarga, onCerrar }: Pro
     : null
   const esPdf = recurso.mimeType === 'application/pdf'
   const esVideo = recurso.subtipo === 'VIDEO_YOUTUBE'
+  const esVideoLocal = recurso.subtipo === 'VIDEO_LOCAL'
   const esImagen = recurso.subtipo === 'ARCHIVO' && !esPdf
 
   const imagenUrl = urlArchivo && carga?.url === urlArchivo ? carga.blobUrl : null
   const pdfBytes = urlArchivo && carga?.url === urlArchivo ? carga.pdfBytes : null
   const error = errorVisual || (urlArchivo && carga?.url === urlArchivo ? carga.error : '')
-  const cargando = Boolean(urlArchivo) && carga?.url !== urlArchivo
+  const cargando = Boolean(urlArchivo) && !esVideoLocal && carga?.url !== urlArchivo
 
   const reportarError = useCallback((mensaje: string) => setErrorVisual(mensaje), [])
   const reportarTotalPaginas = useCallback((total: number) => {
@@ -54,7 +56,7 @@ export function VisorRecurso({ recurso, urlArchivo, urlDescarga, onCerrar }: Pro
   }, [])
 
   useEffect(() => {
-    if (!urlArchivo) return
+    if (!urlArchivo || esVideoLocal) return
     const controlador = new AbortController()
     let objeto: string | null = null
     fetch(urlArchivo, { credentials: 'same-origin', signal: controlador.signal, cache: 'no-store' })
@@ -85,15 +87,24 @@ export function VisorRecurso({ recurso, urlArchivo, urlDescarga, onCerrar }: Pro
       controlador.abort()
       if (objeto) URL.revokeObjectURL(objeto)
     }
-  }, [urlArchivo, esPdf])
+  }, [urlArchivo, esPdf, esVideoLocal])
 
   const puedeZoom = (esPdf && Boolean(pdfBytes)) || (esImagen && Boolean(imagenUrl))
   const zoomMin = esPdf ? 0.6 : 0.5
   const zoomMax = esPdf ? 2.5 : 4
 
+  if (integrado) return <div className="visorRecursoIntegrado" aria-label={`Reproductor de ${recurso.titulo}`}>
+    {esVideo && embed && <iframe className="visorRecursoVideo" src={embed} title={recurso.titulo}
+      allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+      allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}
+    {esVideoLocal && urlArchivo && <video controls preload="metadata" src={urlArchivo}
+      aria-label={recurso.titulo} onError={() => setErrorVisual('No se pudo reproducir el video. Comprueba tu acceso e inténtalo de nuevo.')} />}
+    {errorVisual && <p role="alert">{errorVisual}</p>}
+  </div>
+
   return createPortal(<dialog
     ref={dialogoRef}
-    className={`cursosDialogo visorRecurso${ampliado ? ' ampliado' : ''}${esVideo ? ' esVideo' : ''}`}
+    className={`cursosDialogo visorRecurso${ampliado ? ' ampliado' : ''}${esVideo || esVideoLocal ? ' esVideo' : ''}`}
     aria-labelledby="visorRecursoTitulo"
     onCancel={evento => { evento.preventDefault(); onCerrar() }}
     onClick={evento => { if (evento.target === dialogoRef.current) onCerrar() }}
@@ -153,6 +164,7 @@ export function VisorRecurso({ recurso, urlArchivo, urlDescarga, onCerrar }: Pro
           </p>
         )
       )}
+      {esVideoLocal && urlArchivo && <div className="visorRecursoVideoArea"><video controls preload="metadata" src={urlArchivo} style={{ display: 'block', width: '100%', maxHeight: '70vh' }} onError={() => setErrorVisual('No se pudo reproducir el video. Comprueba tu acceso e inténtalo de nuevo.')} /></div>}
     </div>
 
     <footer className="visorRecursoAcciones">

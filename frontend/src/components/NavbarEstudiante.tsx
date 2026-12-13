@@ -4,7 +4,7 @@ import { textoError } from '../lib/errores'
 import { CabeceraPublica } from './CabeceraPublica'
 import { DrawerNavegacion } from './DrawerNavegacion'
 import { MarcaNavbar } from './MarcaNavbar'
-import { ModalAccesible } from './ModalAccesible'
+import { ModalCerrarSesion } from './ModalCerrarSesion'
 import { MenuPerfilAnimado, type OpcionMenuPerfil } from './PerfilMenu'
 import './navbar-estudiante.css'
 
@@ -206,37 +206,7 @@ export function NavbarEstudiante({
       </button>
     </DrawerNavegacion>
 
-    <ModalAccesible
-      abierto={confirmarSalida}
-      onCerrar={() => setConfirmarSalida(false)}
-      titulo="Cerrar sesión"
-      descripcion="Se cerrará tu sesión actual en ANATOMIX y volverás a la portada pública."
-      tamano="compacto"
-      cerrarBloqueado={saliendo}
-      labelCerrar="Cerrar"
-      pie={
-        <>
-          <button
-            type="button"
-            className="axBtn axBtnSecundario"
-            disabled={saliendo}
-            onClick={() => setConfirmarSalida(false)}
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            className="axBtn axBtnPeligro"
-            disabled={saliendo}
-            onClick={ejecutarSalida}
-          >
-            {saliendo ? 'Cerrando…' : 'Cerrar sesión'}
-          </button>
-        </>
-      }
-    >
-      {errorSalida && <p role="alert">{errorSalida}</p>}
-    </ModalAccesible>
+    <ModalCerrarSesion abierto={confirmarSalida} cerrando={saliendo} error={errorSalida} onCerrar={() => setConfirmarSalida(false)} onConfirmar={ejecutarSalida} />
   </>
 }
 

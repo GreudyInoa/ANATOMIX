@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { api, ApiError, type SolicitudDocente } from '../../lib/api'
 import { textoError } from '../../lib/errores'
 import { formatearFechaHora } from '../../lib/formato'
 import { useNotificaciones } from '../../components/Notificaciones'
+import { ModalCerrarSesion } from '../../components/ModalCerrarSesion'
+import { ModalCambiosSinGuardar } from '../../components/ModalCambiosSinGuardar'
+export { obtenerIniciales } from '../../components/perfilCuenta'
 
 export type PerfilCuentaOut = {
   usuarioId: string
@@ -22,13 +25,6 @@ type DatosPassword = {
   passwordActual: string
   passwordNueva: string
   confirmar: string
-}
-
-export function obtenerIniciales(nombre: string): string {
-  const partes = nombre.trim().split(/\s+/).filter(Boolean)
-  if (partes.length === 0) return 'AD'
-  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase()
-  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase()
 }
 
 function IconoOjo({ visible }: { visible: boolean }) {
@@ -63,6 +59,48 @@ function useDialogoModal(abierto: boolean) {
   return ref
 }
 
+function useSalidaCuenta(hayCambios: boolean, bloqueado: boolean, onCerrar: () => void) {
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
+  const [destino, setDestino] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!hayCambios) return
+    const proteger = (evento: BeforeUnloadEvent) => { evento.preventDefault(); evento.returnValue = '' }
+    window.addEventListener('beforeunload', proteger)
+    return () => window.removeEventListener('beforeunload', proteger)
+  }, [hayCambios])
+
+  useEffect(() => {
+    if (!hayCambios) return
+    const proteger = (evento: Event) => {
+      evento.preventDefault()
+      setDestino((evento as CustomEvent<string>).detail)
+      setConfirmarSalida(true)
+    }
+    window.addEventListener('anatomix:antes-navegar-admin', proteger)
+    return () => window.removeEventListener('anatomix:antes-navegar-admin', proteger)
+  }, [hayCambios])
+
+  function solicitarCerrar() {
+    if (bloqueado) return
+    if (hayCambios) setConfirmarSalida(true)
+    else onCerrar()
+  }
+
+  function descartar() {
+    const ruta = destino
+    setConfirmarSalida(false)
+    setDestino(null)
+    onCerrar()
+    if (ruta) window.dispatchEvent(new CustomEvent('anatomix:navegar-admin-confirmado', { detail: ruta }))
+  }
+
+  const modalSalida = <ModalCambiosSinGuardar abierto={confirmarSalida} descripcion="Se perderán los cambios pendientes de tu cuenta."
+    claseBoton="docenteBoton secundario" bloqueado={bloqueado}
+    onContinuar={() => { setConfirmarSalida(false); setDestino(null) }} onDescartar={descartar} />
+  return { solicitarCerrar, modalSalida }
+}
+
 export function ModalEditarPerfilDocente({
   perfil,
   onCerrar,
@@ -74,10 +112,16 @@ export function ModalEditarPerfilDocente({
 }) {
   const { notificar } = useNotificaciones()
   const ref = useDialogoModal(true)
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<DatosPerfil>({
+  const { register, handleSubmit, setError, control, formState: { errors, isSubmitting } } = useForm<DatosPerfil>({
     defaultValues: { nombre: perfil.nombre, email: perfil.email },
+    mode: 'onChange',
   })
   const [errorGeneral, setErrorGeneral] = useState('')
+  const [nombreActual, emailActual] = useWatch({ control, name: ['nombre', 'email'] })
+  const hayCambios = nombreActual?.trim() !== perfil.nombre.trim() || emailActual?.trim() !== perfil.email.trim()
+  const valoresValidos = Boolean(nombreActual?.trim() && nombreActual.length <= 160
+    && emailActual && emailActual.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailActual))
+  const { solicitarCerrar, modalSalida } = useSalidaCuenta(hayCambios, isSubmitting, onCerrar)
 
   async function enviar(datos: DatosPerfil) {
     setErrorGeneral('')
@@ -104,12 +148,12 @@ export function ModalEditarPerfilDocente({
     }
   }
 
-  return createPortal(<dialog
+  return <>{createPortal(<dialog
     ref={ref}
     className="cursosDialogo editorCurso079 axDocModal axCuentaModal"
     aria-labelledby="axEditarPerfilTitulo"
-    onCancel={evento => { evento.preventDefault(); if (!isSubmitting) onCerrar() }}
-    onMouseDown={evento => { if (evento.target === evento.currentTarget && !isSubmitting) onCerrar() }}
+    onCancel={evento => { evento.preventDefault(); solicitarCerrar() }}
+    onMouseDown={evento => { if (evento.target === evento.currentTarget) solicitarCerrar() }}
   >
     <div className="axDocModalTop">
       <span className="axDocModalIcono violeta" aria-hidden="true">
@@ -118,7 +162,7 @@ export function ModalEditarPerfilDocente({
           <path d="M5 20a7 7 0 0 1 14 0" />
         </svg>
       </span>
-      <button type="button" className="axDocModalCerrar" onClick={onCerrar} disabled={isSubmitting} aria-label="Cerrar ventana">×</button>
+      <button type="button" className="axDocModalCerrar" onClick={solicitarCerrar} disabled={isSubmitting} aria-label="Cerrar ventana">×</button>
     </div>
 
     <h2 id="axEditarPerfilTitulo" className="axDocModalTitulo">Editar información personal</h2>
@@ -162,15 +206,15 @@ export function ModalEditarPerfilDocente({
 
       <hr className="axDocModalDivisor" />
       <div className="axDocModalAcciones">
-        <button type="button" className="docenteBoton secundario" onClick={onCerrar} disabled={isSubmitting}>
+        <button type="button" className="docenteBoton secundario" onClick={solicitarCerrar} disabled={isSubmitting}>
           Cancelar
         </button>
-        <button type="submit" className="docenteBoton" disabled={isSubmitting} aria-busy={isSubmitting || undefined}>
+        <button type="submit" className="docenteBoton" disabled={isSubmitting || !hayCambios || !valoresValidos} aria-busy={isSubmitting || undefined}>
           {isSubmitting ? 'Guardando…' : 'Guardar cambios'}
         </button>
       </div>
     </form>
-  </dialog>, document.body)
+  </dialog>, document.body)}{modalSalida}</>
 }
 
 export function ModalCambiarPasswordDocente({
@@ -180,11 +224,18 @@ export function ModalCambiarPasswordDocente({
 }) {
   const { notificar } = useNotificaciones()
   const ref = useDialogoModal(true)
-  const { register, handleSubmit, getValues, setError, reset, formState: { errors, isSubmitting } } = useForm<DatosPassword>()
+  const { register, handleSubmit, getValues, setError, reset, control, formState: { errors, isSubmitting } } = useForm<DatosPassword>({ mode: 'onChange' })
   const [errorGeneral, setErrorGeneral] = useState('')
   const [verActual, setVerActual] = useState(false)
   const [verNueva, setVerNueva] = useState(false)
   const [verConfirmar, setVerConfirmar] = useState(false)
+  const valores = useWatch({ control })
+  const hayCambios = Boolean(valores.passwordActual || valores.passwordNueva || valores.confirmar)
+  const passwordValido = Boolean(valores.passwordActual && (valores.passwordNueva?.length ?? 0) >= 12
+    && valores.confirmar === valores.passwordNueva
+    && new TextEncoder().encode(valores.passwordActual).length <= 72
+    && new TextEncoder().encode(valores.passwordNueva ?? '').length <= 72)
+  const { solicitarCerrar, modalSalida } = useSalidaCuenta(hayCambios, isSubmitting, onCerrar)
 
   const maximoBytes = (valor: string) =>
     new TextEncoder().encode(valor).length <= 72 || 'Usa una contraseña de hasta 72 bytes UTF-8.'
@@ -211,12 +262,12 @@ export function ModalCambiarPasswordDocente({
     }
   }
 
-  return createPortal(<dialog
+  return <>{createPortal(<dialog
     ref={ref}
     className="cursosDialogo editorCurso079 axDocModal axCuentaModal"
     aria-labelledby="axCambiarPasswordTitulo"
-    onCancel={evento => { evento.preventDefault(); if (!isSubmitting) onCerrar() }}
-    onMouseDown={evento => { if (evento.target === evento.currentTarget && !isSubmitting) onCerrar() }}
+    onCancel={evento => { evento.preventDefault(); solicitarCerrar() }}
+    onMouseDown={evento => { if (evento.target === evento.currentTarget) solicitarCerrar() }}
   >
     <div className="axDocModalTop">
       <span className="axDocModalIcono cian" aria-hidden="true">
@@ -225,7 +276,7 @@ export function ModalCambiarPasswordDocente({
           <path d="M8 11V7a4 4 0 0 1 8 0v4" />
         </svg>
       </span>
-      <button type="button" className="axDocModalCerrar" onClick={onCerrar} disabled={isSubmitting} aria-label="Cerrar ventana">×</button>
+      <button type="button" className="axDocModalCerrar" onClick={solicitarCerrar} disabled={isSubmitting} aria-label="Cerrar ventana">×</button>
     </div>
 
     <h2 id="axCambiarPasswordTitulo" className="axDocModalTitulo">Cambiar contraseña</h2>
@@ -316,15 +367,15 @@ export function ModalCambiarPasswordDocente({
 
       <hr className="axDocModalDivisor" />
       <div className="axDocModalAcciones">
-        <button type="button" className="docenteBoton secundario" onClick={onCerrar} disabled={isSubmitting}>
+        <button type="button" className="docenteBoton secundario" onClick={solicitarCerrar} disabled={isSubmitting}>
           Cancelar
         </button>
-        <button type="submit" className="docenteBoton" disabled={isSubmitting} aria-busy={isSubmitting || undefined}>
+        <button type="submit" className="docenteBoton" disabled={isSubmitting || !passwordValido} aria-busy={isSubmitting || undefined}>
           {isSubmitting ? 'Guardando…' : 'Guardar contraseña'}
         </button>
       </div>
     </form>
-  </dialog>, document.body)
+  </dialog>, document.body)}{modalSalida}</>
 }
 
 export function ModalCerrarSesionDocente({
@@ -336,7 +387,6 @@ export function ModalCerrarSesionDocente({
   onCerrar: () => void
   onConfirmar: () => void | Promise<void>
 }) {
-  const ref = useDialogoModal(abierto)
   const [cerrando, setCerrando] = useState(false)
   const [error, setError] = useState('')
 
@@ -353,38 +403,7 @@ export function ModalCerrarSesionDocente({
     }
   }
 
-  return createPortal(<dialog
-    ref={ref}
-    className="cursosDialogo editorCurso079 axDocModal axCuentaModal"
-    aria-labelledby="axCerrarSesionTitulo"
-    onCancel={evento => { evento.preventDefault(); if (!cerrando) onCerrar() }}
-    onMouseDown={evento => { if (evento.target === evento.currentTarget && !cerrando) onCerrar() }}
-  >
-    <div className="axDocModalTop">
-      <span className="axDocModalIcono peligro" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-          <path d="m16 17 5-5-5-5" />
-          <path d="M21 12H9" />
-        </svg>
-      </span>
-      <button type="button" className="axDocModalCerrar" onClick={onCerrar} disabled={cerrando} aria-label="Cerrar ventana">×</button>
-    </div>
-
-    <h2 id="axCerrarSesionTitulo" className="axDocModalTitulo">Cerrar sesión</h2>
-    <p className="axDocModalMensaje">¿Quieres cerrar tu sesión de ANATOMIX?</p>
-    {error && <p className="axCuentaErrorGeneral" role="alert">{error}</p>}
-
-    <hr className="axDocModalDivisor" />
-    <div className="axDocModalAcciones">
-      <button type="button" className="docenteBoton secundario" autoFocus onClick={onCerrar} disabled={cerrando}>
-        Cancelar
-      </button>
-      <button type="button" className="docenteBoton cursosPeligro" onClick={() => { void confirmarSalida() }} disabled={cerrando} aria-busy={cerrando || undefined}>
-        {cerrando ? 'Cerrando…' : 'Cerrar sesión'}
-      </button>
-    </div>
-  </dialog>, document.body)
+  return <ModalCerrarSesion abierto={abierto} cerrando={cerrando} error={error} onCerrar={onCerrar} onConfirmar={() => void confirmarSalida()} />
 }
 
 function resolverBadgeSolicitud(solicitud: SolicitudDocente | null, esDocente: boolean): {

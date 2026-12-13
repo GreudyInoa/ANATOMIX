@@ -1,0 +1,7 @@
+dialog.axCerrarSesionModal .axModalIconoTitulo { color: #d7a6ff; background: rgba(125,57,210,.22); border-color: rgba(170,110,255,.55); }
+dialog.axCerrarSesionModal .axModalPie { border-top: 1px solid rgba(164,170,220,.35); padding-top: 16px; margin-top: 16px; }
+.axCerrarSesionSecundario,.axCerrarSesionPrimario { min-height: 44px; padding: 0 18px; border-radius: 9px; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.axCerrarSesionSecundario { border: 1px solid rgba(160,173,222,.45); background: rgba(24,36,78,.8); }
+.axCerrarSesionPrimario { border: 1px solid #a34eff; background: linear-gradient(110deg,#7221d9,#a637ed); }
+.axCerrarSesionSecundario:disabled,.axCerrarSesionPrimario:disabled { cursor: not-allowed; opacity: .6; }
+.axCerrarSesionError { color: #ff9aab; }

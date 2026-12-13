@@ -119,8 +119,10 @@ export type AdminVideo = {
   modeloVersion: string | null
   estructuraId: string | null
   estructuraNombre: string | null
-  urlExterna: string
-  youtubeVideoId: string
+  urlExterna: string | null
+  youtubeVideoId: string | null
+  archivoLocal: boolean
+  tamanoBytes: number | null
   fuente: string
   licencia: string | null
   version: number
@@ -156,4 +158,5 @@ export type AdminPapeleraItem = {
   eliminadoEn: string | null
   eliminadoPorNombre: string | null
   version: number
+  expiraEn?: string | null
 }

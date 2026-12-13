@@ -1,0 +1,4 @@
+dialog.axModalSalida .axModalIconoTitulo { border-color: rgba(244,114,138,.38); background: rgba(239,68,68,.14); color: #fda4af; }
+dialog.axModalSalida .axModalPie { border-top: 1px solid rgba(164,170,220,.35); padding-top: 16px; margin-top: 16px; }
+dialog.axModalSalida .axModalSalirPeligro { border-color: #e35d7a; background: #9f2146; color: #fff; }
+dialog.axModalSalida .axModalSalirPeligro:hover:not(:disabled) { border-color: #ff95a8; background: #bb2c55; }

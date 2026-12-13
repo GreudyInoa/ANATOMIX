@@ -1,8 +1,12 @@
+@import '../../components/perfil-cuenta-compartido.css';
+
 .perfilDocVista {
   display: flex;
   flex-direction: column;
   gap: 22px;
   width: 100%;
+  color: #f7f7ff;
+  font-family: AnatomixInter, Inter, system-ui, sans-serif;
 }
 
 .perfilDocVolverBtn {
@@ -114,6 +118,10 @@
   gap: 16px;
 }
 
+.perfilDocFilaSecundaria.unaColumna {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .perfilDocSeccion {
   display: flex;
   flex-direction: column;
@@ -153,6 +161,40 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
+}
+
+.perfilDocSeccionHorizontal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+}
+
+.perfilDocSeccionContenido {
+  min-width: 0;
+}
+
+.perfilDocSeccionHorizontal .perfilDocSeccionContenido {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.perfilDocSeguridadIcono {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(139, 92, 246, 0.16);
+  border: 1px solid rgba(167, 139, 250, 0.25);
+}
+
+.perfilDocSeguridadIcono img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
 }
 
 .perfilDocEstadoPildora {
@@ -199,6 +241,7 @@
 /* Modales de cuenta unificados sobre .axDocModal */
 .axCuentaModal {
   width: min(460px, calc(100vw - 28px));
+  font-family: AnatomixInter, Inter, system-ui, sans-serif;
 }
 
 .axCuentaModalForm {
@@ -307,6 +350,16 @@
   }
 
   .perfilDocIdentidadAccion .docenteBoton {
+    width: 100%;
+  }
+
+  .perfilDocSeccionHorizontal {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .perfilDocSeccionHorizontal .perfilDocSeccionAccion,
+  .perfilDocSeccionHorizontal .docenteBoton {
     width: 100%;
   }
 }

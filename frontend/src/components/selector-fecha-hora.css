@@ -329,3 +329,4 @@
     grid-template-columns: 1fr;
   }
 }
+.axFhGrid.soloFecha{grid-template-columns:minmax(0,1fr)}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CatalogoAnatomia, SeleccionAnatomica } from '../../lib/api'
-import { modulosAnatomicos } from '../catalogo/modulosAnatomicos'
+import { modulosAnatomicos, moduloAnatomico, modeloAnatomicoUtilizable } from '../catalogo/modulosAnatomicos'
 import ojoImg from '../../assets/catalogo/ojo.webp'
 import iconoCandado from '../../assets/docente/candado.svg'
 
@@ -22,7 +22,6 @@ export type ItemCatalogo = {
 }
 
 const PLACEHOLDERS_UI: Omit<ItemCatalogo, 'disponible' | 'modeloId' | 'estructuras'>[] = modulosAnatomicos
-  .filter(modulo => modulo.organo !== 'ojo')
   .map(modulo => ({ clave: `placeholder-${modulo.organo}`, nombre: modulo.nombre, slug: modulo.organo, sistema: modulo.sistema, imagen: modulo.imagen }))
 
 function normalizarTexto(valor: string): string {
@@ -30,19 +29,19 @@ function normalizarTexto(valor: string): string {
 }
 
 function metadatosVisuales(slug: string, nombre: string): { sistema: string; imagen: string; claveCanon: string } {
-  const norm = normalizarTexto(`${slug} ${nombre}`)
-  const modulo = modulosAnatomicos.find(item => norm.includes(normalizarTexto(item.organo)) || norm.includes(normalizarTexto(item.nombre)))
+  const modulo = moduloAnatomico(slug, nombre)
   if (modulo) return { sistema: modulo.sistema, imagen: modulo.imagen, claveCanon: modulo.organo }
   return { sistema: 'Anatomía general', imagen: ojoImg, claveCanon: normalizarTexto(slug || nombre) }
 }
 
 export function construirItemsCatalogo(catalogo: CatalogoAnatomia | null): ItemCatalogo[] {
+  if (!catalogo) return []
   const reales: ItemCatalogo[] = []
   const clavesReales = new Set<string>()
   for (const unidad of catalogo?.unidades ?? []) {
     const meta = metadatosVisuales(unidad.slug, unidad.nombre)
-    clavesReales.add(meta.claveCanon)
-    for (const modelo of unidad.modelos) {
+    for (const modelo of unidad.modelos.filter(modelo => modeloAnatomicoUtilizable(modelo.estado))) {
+      clavesReales.add(meta.claveCanon)
       reales.push({
         clave: modelo.id,
         modeloId: modelo.id,

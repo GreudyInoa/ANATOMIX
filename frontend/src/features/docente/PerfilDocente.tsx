@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError, type Sesion, type SolicitudDocente } from '../../lib/api'
 import { textoError } from '../../lib/errores'
-import { CargaDiferida } from '../../components/CargaDiferida'
+import { PerfilCuentaPaneles } from '../../components/PerfilCuentaPaneles'
 import { EncabezadoDocente } from './DocenteUI'
 import {
   ModalCambiarPasswordDocente,
   ModalEditarPerfilDocente,
-  obtenerIniciales,
   type PerfilCuentaOut,
 } from './ModalesCuentaDocente'
 import './perfil-docente.css'
@@ -98,7 +97,6 @@ export function PerfilDocente({
 
   const esDocente = sesion.capacidades.includes('DOCENTE')
   const nombre = perfil?.nombre ?? sesion.nombre
-  const iniciales = obtenerIniciales(nombre)
   const acceso = resolverEstadoAcceso(esDocente, solicitud)
 
   return <section className="perfilDocVista" aria-label="Mi perfil">
@@ -109,33 +107,10 @@ export function PerfilDocente({
 
     {errorCarga && <p className="docenteAlerta" role="alert">{errorCarga}</p>}
 
-    <div className="perfilDocPaneles">
-      <article className="perfilDocTarjeta perfilDocIdentidad" aria-labelledby="perfilDocIdentidadTitulo">
-        <div className="perfilDocIdentidadIzq">
-          <span className="perfilDocAvatar" aria-hidden="true">{iniciales}</span>
-          <div className="perfilDocIdentidadTexto">
-            <div className="perfilDocNombreFila">
-              <h2 id="perfilDocIdentidadTitulo">{nombre}</h2>
-              <span className="perfilDocRolBadge">{esDocente ? 'Docente' : 'Cuenta personal'}</span>
-            </div>
-            <p className="perfilDocCorreo">
-              {perfil?.email ?? (errorCarga ? 'Correo no disponible' : <CargaDiferida>Consultando correo…</CargaDiferida>)}
-            </p>
-          </div>
-        </div>
-        <div className="perfilDocIdentidadAccion">
-          <button
-            type="button"
-            className="docenteBoton"
-            disabled={!perfil}
-            onClick={() => setModal('editar')}
-          >
-            Editar perfil
-          </button>
-        </div>
-      </article>
-
-      <div className="perfilDocFilaSecundaria">
+    <PerfilCuentaPaneles nombre={nombre} email={perfil?.email} rol={esDocente ? 'Docente' : 'Cuenta personal'}
+      perfilCargado={Boolean(perfil)} errorCarga={Boolean(errorCarga)}
+      onEditar={() => setModal('editar')} onCambiarPassword={() => setModal('password')}
+      complemento={
         <article className="perfilDocTarjeta perfilDocSeccion" aria-labelledby="perfilDocAccesoTitulo">
           <div className="perfilDocSeccionCuerpo">
             <div className="perfilDocSeccionCabecera">
@@ -160,26 +135,7 @@ export function PerfilDocente({
             </button>
           </div>
         </article>
-
-        <article className="perfilDocTarjeta perfilDocSeccion" aria-labelledby="perfilDocSeguridadTitulo">
-          <div className="perfilDocSeccionCuerpo">
-            <div className="perfilDocSeccionCabecera">
-              <h2 id="perfilDocSeguridadTitulo">Seguridad de la cuenta</h2>
-            </div>
-            <p>Gestiona la contraseña de tu cuenta.</p>
-          </div>
-          <div className="perfilDocSeccionAccion">
-            <button
-              type="button"
-              className="docenteBoton secundario"
-              onClick={() => setModal('password')}
-            >
-              Cambiar contraseña
-            </button>
-          </div>
-        </article>
-      </div>
-    </div>
+      } />
 
     {modal === 'editar' && perfil && (
       <ModalEditarPerfilDocente

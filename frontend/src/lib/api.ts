@@ -94,3 +94,35 @@ export async function api<T>(ruta: string, init: OpcionesApi = {}): Promise<T> {
 export function borrarCsrf() {
   csrf = null
 }
+
+export async function apiMultipartConProgreso<T>(ruta: string, metodo: 'POST' | 'PUT', datos: FormData,
+  onProgreso: (porcentaje: number) => void): Promise<T> {
+  const token = await obtenerCsrf()
+  return new Promise<T>((resolver, rechazar) => {
+    const solicitud = new XMLHttpRequest()
+    solicitud.open(metodo, ruta)
+    solicitud.withCredentials = true
+    solicitud.setRequestHeader(token.headerName, token.token)
+    solicitud.upload.onprogress = evento => {
+      if (evento.lengthComputable) onProgreso(Math.round(evento.loaded * 100 / evento.total))
+    }
+    solicitud.onload = () => {
+      if (solicitud.status >= 200 && solicitud.status < 300) {
+        try { resolver(JSON.parse(solicitud.responseText) as T) }
+        catch { rechazar(new ApiError(solicitud.status, { detail: 'Respuesta inesperada del servidor.' })) }
+      } else {
+        let problema: Problema = {}
+        try { problema = JSON.parse(solicitud.responseText) as Problema } catch { /* respuesta sin JSON */ }
+        if (solicitud.status === 401) {
+          csrf = null
+          dispatchEvent(new CustomEvent(EVENTO_SESION_EXPIRADA))
+        }
+        if (esErrorCsrf(solicitud.status, problema)) csrf = null
+        if (solicitud.status === 413 && !problema.detail) problema.detail = 'El archivo supera el límite de 100 MiB.'
+        rechazar(new ApiError(solicitud.status, problema))
+      }
+    }
+    solicitud.onerror = () => rechazar(new ApiError(0, { detail: 'No se pudo conectar con el servidor.' }))
+    solicitud.send(datos)
+  })
+}

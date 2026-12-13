@@ -61,7 +61,9 @@ function ModalSelectorPreguntaContenido({
           aria-disabled={!funcional || undefined}
           aria-pressed={funcional ? activa : undefined}
           onClick={() => {
-            if (tipoFuncional !== null) setSeleccion(tipoFuncional)
+            if (tipoFuncional !== null) {
+              setSeleccion(tipoFuncional)
+            }
           }}
         >
           {activa && <span className="motorSelectorCheck" aria-hidden="true">✓</span>}

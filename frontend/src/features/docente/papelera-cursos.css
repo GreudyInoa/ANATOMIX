@@ -6,6 +6,12 @@
   min-width: 0;
 }
 
+.papVista .adminPapeleraFiltros{grid-template-columns:minmax(220px,1fr) minmax(170px,220px) minmax(200px,250px)}
+.adminPapeleraNombre{display:grid;gap:2px;min-width:0}.adminPapeleraNombre small{color:#aebbe0;font-size:12px}.papCeldaCurso>svg{width:23px;height:23px;flex:none;color:#bb9cf3}
+.papVista .papCampoFiltro .selectorBuscable{min-width:0}
+@media(max-width:800px){.papVista .adminPapeleraFiltros{grid-template-columns:1fr 1fr}.papVista .adminPapeleraFiltros .papCampoBusqueda{grid-column:1/-1}}
+@media(max-width:560px){.papVista .adminPapeleraFiltros{grid-template-columns:1fr}.papVista .adminPapeleraFiltros .papCampoBusqueda{grid-column:auto}}
+
 .papVista .doc079Encabezado {
   margin-bottom: 22px;
 }
@@ -333,23 +339,18 @@
 .papPaginacion {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   flex-wrap: wrap;
-  gap: 10px 14px;
-  padding: 13px 18px;
-  border-top: 1px solid rgba(146, 124, 220, 0.18);
-  background: rgba(9, 15, 42, 0.44);
+  gap: 10px;
+  padding: 16px 0 0;
 }
 
-.papPaginacionInfo {
+.papPagActual {
   font-size: 13px;
-  color: #a4b2d8;
-}
-
-.papPaginacionBotones {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  font-weight: 600;
+  color: #dce4fa;
+  min-width: 74px;
+  text-align: center;
 }
 
 .papPagBtn {
@@ -368,12 +369,6 @@
 
 .papPagBtn:hover:not(:disabled) {
   border-color: rgba(190, 134, 255, 0.62);
-  color: #ffffff;
-}
-
-.papPagBtn.activa {
-  border-color: rgba(204, 150, 255, 0.62);
-  background: linear-gradient(100deg, #a64ef0 0%, #8235dc 100%);
   color: #ffffff;
 }
 

@@ -5,6 +5,8 @@ import './selector-buscable.css'
 export type OpcionSelectorBuscable = {
   valor: string
   etiqueta: string
+  imagen?: string
+  deshabilitada?: boolean
 }
 
 type Props = {
@@ -12,6 +14,9 @@ type Props = {
   valor: string
   opciones: OpcionSelectorBuscable[]
   etiquetaVacia: string
+  vacioSoloPlaceholder?: boolean
+  preferirAbajo?: boolean
+  miniaturaEnValor?: boolean
   etiquetaValorHistorico?: string | null
   deshabilitado?: boolean
   buscable?: boolean
@@ -29,6 +34,9 @@ export function SelectorBuscable({
   valor,
   opciones,
   etiquetaVacia,
+  vacioSoloPlaceholder = false,
+  preferirAbajo = false,
+  miniaturaEnValor = false,
   etiquetaValorHistorico,
   deshabilitado = false,
   buscable = true,
@@ -55,7 +63,7 @@ export function SelectorBuscable({
   const buscadorRef = useRef<HTMLInputElement>(null)
 
   const opcionesCompletas = useMemo(() => {
-    const lista: OpcionSelectorBuscable[] = [{ valor: '', etiqueta: etiquetaVacia }, ...opciones]
+    const lista: OpcionSelectorBuscable[] = vacioSoloPlaceholder ? [...opciones] : [{ valor: '', etiqueta: etiquetaVacia }, ...opciones]
     if (valor && !lista.some(op => op.valor === valor)) {
       lista.push({
         valor,
@@ -63,7 +71,7 @@ export function SelectorBuscable({
       })
     }
     return lista
-  }, [opciones, etiquetaVacia, valor, etiquetaValorHistorico])
+  }, [opciones, etiquetaVacia, valor, etiquetaValorHistorico, vacioSoloPlaceholder])
 
   const filtradas = useMemo(() => {
     const q = normalizar(busqueda)
@@ -75,8 +83,17 @@ export function SelectorBuscable({
     const encontrada = opcionesCompletas.find(op => op.valor === valor)
     return encontrada ? encontrada.etiqueta : etiquetaVacia
   }, [opcionesCompletas, valor, etiquetaVacia])
+  const imagenSeleccionada = valor ? opcionesCompletas.find(op => op.valor === valor)?.imagen : undefined
 
   const mostrarBuscador = buscable && opcionesCompletas.length > 5
+  const indiceHabilitado = (lista: OpcionSelectorBuscable[], desde: number, direccion: 1 | -1) => {
+    if (!lista.length) return 0
+    for (let paso = 0; paso < lista.length; paso++) {
+      const indice = (desde + direccion * paso + lista.length * 2) % lista.length
+      if (!lista[indice].deshabilitada) return indice
+    }
+    return 0
+  }
 
   useEffect(() => {
     if (!abierto) return
@@ -87,9 +104,9 @@ export function SelectorBuscable({
       const margen = 12
       const espacioInferior = window.innerHeight - rect.bottom - margen
       const espacioSuperior = rect.top - margen
-      const abrirAbajo = espacioInferior >= 220 || espacioInferior >= espacioSuperior
+      const abrirAbajo = preferirAbajo ? espacioInferior >= 80 || espacioInferior >= espacioSuperior : espacioInferior >= 220 || espacioInferior >= espacioSuperior
       const disponible = abrirAbajo ? espacioInferior : espacioSuperior
-      const maxHeight = Math.min(280, Math.max(140, disponible - 8))
+      const maxHeight = Math.min(280, Math.max(24, disponible - 8))
       const width = Math.min(Math.max(rect.width, 220), window.innerWidth - margen * 2)
       const left = Math.min(Math.max(margen, rect.left), window.innerWidth - width - margen)
 
@@ -134,13 +151,13 @@ export function SelectorBuscable({
       window.removeEventListener('resize', posicionar)
       window.removeEventListener('scroll', posicionar, true)
     }
-  }, [abierto, mostrarBuscador])
+  }, [abierto, mostrarBuscador, preferirAbajo])
 
   function abrir() {
     if (deshabilitado) return
     setDevolverFoco(false)
     setBusqueda('')
-    const idx = Math.max(0, opcionesCompletas.findIndex(op => op.valor === valor))
+    const idx = indiceHabilitado(opcionesCompletas, Math.max(0, opcionesCompletas.findIndex(op => op.valor === valor)), 1)
     setIndiceActivo(idx)
     setAbierto(true)
   }
@@ -152,10 +169,11 @@ export function SelectorBuscable({
   }, [abierto, devolverFoco])
 
   const seleccionar = useCallback((nuevoValor: string) => {
+    if (opcionesCompletas.find(op => op.valor === nuevoValor)?.deshabilitada) return
     onChange(nuevoValor)
     setDevolverFoco(true)
     setAbierto(false)
-  }, [onChange])
+  }, [onChange, opcionesCompletas])
 
   function manejarTeclado(ev: ReactKeyboardEvent) {
     if (!abierto) {
@@ -167,20 +185,20 @@ export function SelectorBuscable({
     }
     if (ev.key === 'ArrowDown') {
       ev.preventDefault()
-      setIndiceActivo(actual => (filtradas.length === 0 ? 0 : (actual + 1) % filtradas.length))
+      setIndiceActivo(actual => indiceHabilitado(filtradas, actual + 1, 1))
     } else if (ev.key === 'ArrowUp') {
       ev.preventDefault()
-      setIndiceActivo(actual => (filtradas.length === 0 ? 0 : (actual - 1 + filtradas.length) % filtradas.length))
+      setIndiceActivo(actual => indiceHabilitado(filtradas, actual - 1, -1))
     } else if (ev.key === 'Home') {
       ev.preventDefault()
-      setIndiceActivo(0)
+      setIndiceActivo(indiceHabilitado(filtradas, 0, 1))
     } else if (ev.key === 'End') {
       ev.preventDefault()
-      setIndiceActivo(Math.max(0, filtradas.length - 1))
+      setIndiceActivo(indiceHabilitado(filtradas, filtradas.length - 1, -1))
     } else if (ev.key === 'Enter') {
       ev.preventDefault()
       const op = filtradas[indiceActivo]
-      if (op) seleccionar(op.valor)
+      if (op && !op.deshabilitada) seleccionar(op.valor)
     }
   }
 
@@ -192,7 +210,7 @@ export function SelectorBuscable({
   }
 
   return (
-    <div className="axSelWrap">
+    <div className={`axSelWrap${miniaturaEnValor ? ' conMiniaturaValor' : ''}`}>
       <button
         ref={disparadorRef}
         id={id}
@@ -207,6 +225,7 @@ export function SelectorBuscable({
         onClick={() => (abierto ? setAbierto(false) : abrir())}
         onKeyDown={manejarTeclado}
       >
+        {miniaturaEnValor && imagenSeleccionada && <img className="axSelMiniaturaValor" src={imagenSeleccionada} alt="" />}
         <span className="axSelValorTexto">{etiquetaSeleccionada}</span>
         <svg className="axSelChevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
@@ -235,7 +254,7 @@ export function SelectorBuscable({
                 aria-label={placeholderBusqueda}
                 onChange={ev => {
                   setBusqueda(ev.target.value)
-                  setIndiceActivo(0)
+                  setIndiceActivo(indiceHabilitado(opcionesCompletas.filter(op => normalizar(op.etiqueta).includes(normalizar(ev.target.value))), 0, 1))
                 }}
               />
             </div>
@@ -255,12 +274,14 @@ export function SelectorBuscable({
                     key={op.valor || '__vacio__'}
                     role="option"
                     aria-selected={elegida}
-                    className={`axSelOpcion${elegida ? ' elegida' : ''}${activa ? ' activa' : ''}`}
-                    onMouseEnter={() => setIndiceActivo(idx)}
+                    aria-disabled={op.deshabilitada || undefined}
+                    className={`axSelOpcion${elegida ? ' elegida' : ''}${activa ? ' activa' : ''}${op.deshabilitada ? ' deshabilitada' : ''}`}
+                    onMouseEnter={() => { if (!op.deshabilitada) setIndiceActivo(idx) }}
                     onMouseDown={ev => ev.preventDefault()}
-                    onClick={() => seleccionar(op.valor)}
+                    onClick={() => { if (!op.deshabilitada) seleccionar(op.valor) }}
                   >
-                    <span>{op.etiqueta}</span>
+                    {op.imagen && <img className="axSelMiniatura" src={op.imagen} alt="" />}
+                    <span className="axSelEtiqueta">{op.etiqueta}</span>
                     {elegida && <span className="axSelCheck" aria-hidden="true">✓</span>}
                   </li>
                 )

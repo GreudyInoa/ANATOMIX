@@ -212,6 +212,11 @@ dialog.axModal.acceso {
   color: var(--ax-text-primary);
 }
 
+.axModalTituloConIcono { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.axModalTituloConIcono h2 { margin: 0; }
+.axModalIconoTitulo { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid rgba(169,115,255,.55); border-radius: 12px; color: #b98aff; background: rgba(117,58,195,.18); }
+.axModalIconoTitulo svg { width: 24px; height: 24px; }
+
 .axModalCerrar {
   display: grid;
   place-items: center;
