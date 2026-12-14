@@ -5,7 +5,7 @@ description: Use when designing or reviewing ANATOMIX PostgreSQL, MongoDB, Sprin
 
 # ANATOMIX database
 
-- Read [architecture](../../../docs/ARCHITECTURE.md) and [decisions](../../../docs/DECISIONS.md), backed by BD V11 pp. 1–7. Preserve the 22 conceptual entities and JOINED baseline; the physical ER is not yet approved. Resolve promotion to teacher, overlapping roles and admin identity before mapping the inheritance.
+- Follow [AGENTS.md](../../../AGENTS.md) and the applied Flyway migrations (`backend/src/main/resources/db/migration/`), backed by BD V11 pp. 1–7. Preserve the permanent `Usuario` role/profile model, the `JOINED` hierarchy in `RecursoEducativo`, and never modify already applied Flyway migrations.
 - For PostgreSQL, define keys, constraints, indexes, and migration paths alongside JPA relationships. Check fetch behavior and transaction boundaries where queries need them.
 - For MongoDB, document document shape, identifiers, indexes, and consistency expectations for the specific use case.
 - Keep transactional ownership/results in PostgreSQL and non-sensitive exploration events in MongoDB `evento_exploracion`. Do not promise a single SQL/Mongo rollback. Inscripcion carries association attributes; enforce email, invitation, enrollment and model/meshKey uniqueness.

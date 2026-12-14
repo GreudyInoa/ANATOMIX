@@ -7,7 +7,7 @@ description: Use when reviewing ANATOMIX changes for correctness, maintainabilit
 
 - Prompt 079.2.1: revisar necesidad, duplicación, posibilidad de automatización, coherencia y escala de cada cambio en experiencias públicas, estudiantiles, docentes y administrativas; comprobar que la simplificación no relegue reglas de negocio al frontend.
 
-- Review the actual diff and relevant call paths against [requirements](../../../docs/REQUIREMENTS.md) and [decisions](../../../docs/DECISIONS.md). The official PDF overrides V11, which overrides historical annexes and Figma.
+- Review the actual diff and relevant call paths against [AGENTS.md](../../../AGENTS.md) and [README.md](../../../README.md). The official PDF overrides V11, which overrides historical annexes and Figma.
 - Prioritize reproducible defects, security gaps, regressions, and material performance costs. Include file location, affected scenario, impact, and evidence for each finding.
 - Check relevant tests and browser behavior with Playwright MCP when rendered UI claims are involved. Verify version-sensitive API claims with Context7.
 - For ANATOMIX UI reviews after Prompt 076.2, assess the task priority, layout density, proportional use of space, accessible disclosure of secondary content and device-specific composition. Compare with current rendering and approved references; do not treat an unapproved proposal or no-overflow result as visual approval.

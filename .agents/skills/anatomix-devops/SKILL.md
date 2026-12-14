@@ -5,7 +5,7 @@ description: Use when preparing or reviewing ANATOMIX Docker Compose, Git and Gi
 
 # ANATOMIX DevOps
 
-- Read [project status](../../../docs/PROJECT_STATUS.md) and [architecture](../../../docs/ARCHITECTURE.md), backed by official PDF pp. 5, 7–8, 13, 17. Inspect current scripts and Git first; the phase 0 directories are placeholders, not runnable projects.
+- Follow [AGENTS.md](../../../AGENTS.md) and [README.md](../../../README.md), backed by official PDF pp. 5, 7–8, 13, 17. Inspect current Docker Compose files (`infra/`), scripts and Git status first.
 - Keep Docker Compose services and environment variables aligned with the implemented application. Use sample values and documented names; never store credentials or tokens.
 - Do not invent environment variable names as approved contracts. Add .env.example when names are defined. Future U3 uses dev/test/prod, justified HikariCP parameters, prod ddl-auto validate and authenticated/indexed Mongo with encrypted prod connections.
 - Prefer the Maven Wrapper and repository package scripts when present. Keep automation reproducible and verify commands before reporting success.

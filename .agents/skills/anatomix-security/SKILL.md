@@ -5,7 +5,7 @@ description: Use when implementing or reviewing ANATOMIX Spring Security authent
 
 # ANATOMIX security
 
-- Read [architecture](../../../docs/ARCHITECTURE.md) and [decisions](../../../docs/DECISIONS.md), backed by API V11 pp. 1, 5–9 and BD V11 p. 1. JWT versus session/CSRF and controlled admin provisioning remain open; do not pick them as already approved.
+- Follow [AGENTS.md](../../../AGENTS.md), backed by API V11 pp. 1, 5–9 and BD V11 p. 1. Keep the approved Spring Security session/HttpOnly/CSRF/BCrypt model and controlled admin provisioning (`provisionar-admin`).
 - Enforce authorization at the server boundary and for resource ownership; UI visibility alone is insufficient. Validate inputs and use safe error responses.
 - Only home/catalog are public. GLB, explorer content, questions and attempts require authentication; private courses require active enrollment or authorized ownership. Use 401 without authentication and 403 for insufficient role/ownership/enrollment. PUBLICADA does not mean anonymous access.
 - Public registration cannot grant teacher/admin privileges. Teacher approval is controlled; a Figma admin demo button must never become a role-granting endpoint. Derive identity from authenticated state and validate one-use internal login returns.

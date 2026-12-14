@@ -5,7 +5,7 @@ description: Use when planning, writing, running, or reviewing ANATOMIX JUnit, M
 
 # ANATOMIX testing
 
-- Derive cases from [requirements](../../../docs/REQUIREMENTS.md) and [testing strategy](../../../docs/TESTING_STRATEGY.md), backed by official PDF pp. 6, 11–15, 21. Distinguish planned cases from executed tests; no application suite exists in phase 0.
+- Derive cases from [AGENTS.md](../../../AGENTS.md) and the implemented backend/frontend test suites, backed by official PDF pp. 6, 11–15, 21. Distinguish planned cases from executed tests.
 - Use JUnit and Mockito for Java unit and service behavior; use integration tests for HTTP, security, and persistence contracts that mocks cannot prove.
 - Use Vitest and React Testing Library for component behavior and accessibility. Prefer user-visible outcomes to implementation details.
 - Use Playwright MCP for exploratory browser checks and UI evidence. Use repository Playwright tests if a test runner is already configured; do not assume MCP checks create persistent tests.

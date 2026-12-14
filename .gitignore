@@ -56,7 +56,7 @@ yarn-error.log*
 !.vscode/launch.json
 *.code-workspace
 
-# Sistema y herramientas temporales de fase 0
+# Sistema y herramientas temporales
 .DS_Store
 Thumbs.db
 Desktop.ini
@@ -70,10 +70,6 @@ Desktop.ini
 .superpowers/
 .agy-*
 /design-references/
-design/assets/3d/originals/*
-!design/assets/3d/originals/.gitkeep
-design/assets/3d/derived/*
-!design/assets/3d/derived/.gitkeep
 **/__pycache__/
 *.py[cod]
 .venv/

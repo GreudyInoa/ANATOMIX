@@ -106,16 +106,16 @@ Regla permanente obligatoria en todos los incrementos futuros (tanto para Antigr
 
 Proyecto académico individual de Desarrollo de Software Web II. ANATOMIX propone exploración anatómica 3D, contenido breve y actividades con retroalimentación para estudiantes de 1.º medio en Chile. La primera unidad es el ojo humano. El recurso principal de innovación evaluado es la actividad educativa con CRUD docente, vinculada a la exploración; el visor aislado no cubre ese requisito.
 
-Prioridad: PDF oficial y rúbrica del profesor > actualización V11 y decisiones aprobadas > prototipo Figma > skills y recomendaciones. Los anexos V10/V9 solo complementan lo no sustituido por V11. Consultar [requisitos](docs/REQUIREMENTS.md), [arquitectura](docs/ARCHITECTURE.md) y [decisiones](docs/DECISIONS.md). Citar nombre de PDF y página física, contando desde 1. Ante contradicciones, documentarlas sin cambiar unilateralmente reglas funcionales.
+Prioridad: PDF oficial y rúbrica del profesor > actualización V11 y decisiones aprobadas > prototipo Figma > skills y recomendaciones. Los anexos V10/V9 solo complementan lo no sustituido por V11. La documentación histórica de desarrollo (`REQUIREMENTS.md`, `ARCHITECTURE.md`, `DECISIONS.md` y bitácora IA) se conserva en el archivo histórico externo del proyecto; citar nombre de PDF y página física, contando desde 1. Ante contradicciones, documentarlas sin cambiar unilateralmente reglas funcionales.
 
 ## Arquitectura y organización
 
-- Monorepo: `frontend/`, `backend/`, `docs/`, `design/`, `infra/` y `.agents/skills/`.
+- Monorepo: `frontend/`, `backend/`, `assets/`, `infra/` y `.agents/skills/`.
 - Stack aprobado: Java 21, Spring Boot 3.x, Maven Wrapper, React, TypeScript, Tailwind, React Hook Form, Three.js/React Three Fiber/Drei, PostgreSQL/JPA/Flyway, Spring Security, MongoDB y Docker Compose. Fijar versiones compatibles al iniciar cada proyecto; no actualizar de familia sin justificarlo.
 - Backend: paquetes por capa `controller`, `dto`, `service` (interfaces), `service/impl`, `repository`, `entity`, `security`, `validation`, `exception`, `config`. Los controladores delegan en servicios; nunca inyectan repositorios. El negocio, permisos, puntuación y transacciones pertenecen a Spring.
 - Frontend: `app` para router/proveedores, `features` por capacidad, `components` compartidos, `lib` para HTTP/utilidades y `types` para contratos. Separar escena 3D, selección y contenido educativo. No publicar GLB protegidos en `public/`.
 - No exponer entidades JPA en JSON. Usar DTO, Bean Validation, `ProblemDetail`, mensajes en español y OpenAPI con springdoc. Listados con búsqueda, filtros, `Pageable` y orden; evitar N+1 y SQL nativo injustificado.
-- Mantener las 22 entidades de V11 como inventario conceptual. **Decisión posterior aprobada:** `Usuario` permanente con roles/perfiles; herencia `JOINED` en `RecursoEducativo`→Actividad/Ficha asignada. Consultar [ER físico](docs/ER_PHYSICAL.md) y [API](docs/API_CONTRACTS.md). No crear tablas para pantallas o variables de Figma.
+- Mantener las 22 entidades de V11 como inventario conceptual. **Decisión posterior aprobada:** `Usuario` permanente con roles/perfiles; herencia `JOINED` en `RecursoEducativo`→Actividad/Ficha asignada. Consultar el esquema Flyway vigente (`backend/src/main/resources/db/migration/`) y los contratos OpenAPI/DTO implementados. No crear tablas para pantallas o variables de Figma.
 
 ## Convenciones
 
@@ -141,7 +141,7 @@ Context7 sirve para verificar APIs y compatibilidad antes de cambios dependiente
 
 ## Calidad y entrega
 
-Preservar fondo azul oscuro, violetas/cian, tipografía de la referencia, bordes redondeados y anatomía realista. HTML semántico, teclado, foco visible, etiquetas, errores junto al campo y modales accesibles; proporcionar alternativa textual a la selección 3D. El modelo anatómico activo `ANATOMIX Eye V1 1.1.0-review` se distribuye fuera de `frontend/public/` según [EYE_V1_DISTRIBUTION.md](docs/EYE_V1_DISTRIBUTION.md), manteniendo licencias y atribuciones separadas.
+Preservar fondo azul oscuro, violetas/cian, tipografía de la referencia, bordes redondeados y anatomía realista. HTML semántico, teclado, foco visible, etiquetas, errores junto al campo y modales accesibles; proporcionar alternativa textual a la selección 3D. El modelo anatómico activo `ANATOMIX Eye V1 1.1.0-review` se distribuye fuera de `frontend/public/` según [LICENCIAS_Y_ATRIBUCIONES.md](LICENCIAS_Y_ATRIBUCIONES.md) y [assets/models/eye-v1/ATTRIBUTION_AND_LICENSE.txt](assets/models/eye-v1/ATTRIBUTION_AND_LICENSE.txt), manteniendo licencias y atribuciones separadas.
 
 Validar en cliente y servidor, conservar entradas inválidas y mostrar resultado de cada operación. Proteger integridad con restricciones de BD además de validación.
 
@@ -149,7 +149,7 @@ Pruebas: JUnit/Mockito, integración HTTP/seguridad/persistencia con Testcontain
 
 Antes de editar, revisar Git y proteger trabajo existente. No borrar archivos ajenos ni revertir cambios del usuario. Conventional Commits cuando se autoricen commits; preservar historial real distribuido en tres semanas por parte. No fabricar fechas, entrevistas, pruebas, resultados, avances ni registros de IA. Push, publicación y cambios remotos requieren estar dentro del encargo. Nunca incluir secretos o artefactos de compilación.
 
-Actualizar documentación, trazabilidad, estado y [bitácora IA](docs/AI_LOG.md) con actividades comprobables. La entrega académica requiere informe formal, fuentes APA 7 y evidencias reales; estos Markdown no reemplazan el informe. Una tarea termina cuando satisface sus criterios, se verificó lo aplicable, se revisó el diff y se informaron fallos y límites. WebXR es experimental y MediaPipe futuro, fuera del MVP.
+Actualizar documentación, trazabilidad, estado y la bitácora IA (conservada en el archivo histórico externo) con actividades comprobables. La entrega académica requiere informe formal, fuentes APA 7 y evidencias reales; estos Markdown no reemplazan el informe. Una tarea termina cuando satisface sus criterios, se verificó lo aplicable, se revisó el diff y se informaron fallos y límites. WebXR es experimental y MediaPipe futuro, fuera del MVP.
 
 ## Densidad visual y dimensiones
 
@@ -161,8 +161,8 @@ La experiencia móvil debe ser deliberadamente más limpia, minimalista y compac
 
 Reducir textos promocionales, decoración, resplandores excesivos, contenedores redundantes y acciones secundarias siempre visibles. Mostrar lo necesario para la tarea actual y dejar el contenido complementario accesible bajo demanda mediante menús, paneles desplegables o diálogos. Conservar la identidad visual, la accesibilidad y todas las funciones. Tablet puede requerir una composición propia. El desplazamiento vertical es válido para contenido necesario; la ausencia de desbordamiento horizontal, por sí sola, no acredita calidad visual. Revisar también densidad, legibilidad, equilibrio, prioridad de acciones y contenido visible inicialmente.
 
-**Decisión posterior del propietario (Prompt 076.3):** las propuestas visuales de [UX_UI_STRATEGY.md](docs/UX_UI_STRATEGY.md) y su galería 076.2 están rechazadas y no son referencia de implementación. El prototipo original de Figma es la referencia visual principal para escritorio y móvil. Reproducir el frame correspondiente, conservar las funciones aprobadas después del prototipo y documentar las adaptaciones necesarias. En tablet, interpolar las referencias móvil y escritorio sin crear otra dirección estética. La [matriz de frames y rutas](docs/FIGMA_ROUTE_MATRIX_076_3.csv) registra la correspondencia y sus límites. El Prompt 076 se consolida localmente en 076.8 con aceptación visual provisional; la revisión estética definitiva queda para el rediseño integral y no bloquea 077.
+**Decisión posterior del propietario (Prompt 076.3):** las propuestas visuales rechazadas de 076.2 (`UX_UI_STRATEGY.md`, archivado externamente) no son referencia de implementación. El prototipo original de Figma es la referencia visual principal para escritorio y móvil. Reproducir el frame correspondiente, conservar las funciones aprobadas después del prototipo y documentar las adaptaciones necesarias. En tablet, interpolar las referencias móvil y escritorio sin crear otra dirección estética. La matriz histórica de frames y rutas (`FIGMA_ROUTE_MATRIX_076_3.csv`, archivada externamente) registra la correspondencia y sus límites. El Prompt 076 se consolida localmente en 076.8 con aceptación visual provisional; la revisión estética definitiva queda para el rediseño integral y no bloquea 077.
 
 ## Estado de entrega
 
-Las decisiones principales de arquitectura, persistencia políglota (PostgreSQL + MongoDB), seguridad y distribución del modelo Eye V1 están implementadas y documentadas en [README.md](README.md), [DECISIONS.md](docs/DECISIONS.md) y [AI_LOG.md](docs/AI_LOG.md). WebXR continúa experimental y MediaPipe fuera del MVP.
+Las decisiones principales de arquitectura, persistencia políglota (PostgreSQL + MongoDB), seguridad y distribución del modelo Eye V1 están implementadas y documentadas en [README.md](README.md) y [LICENCIAS_Y_ATRIBUCIONES.md](LICENCIAS_Y_ATRIBUCIONES.md) (con registros históricos y bitácora IA preservados en el archivo histórico externo). WebXR continúa experimental y MediaPipe fuera del MVP.

@@ -17,7 +17,7 @@ description: Use when developing or reviewing ANATOMIX Java 21 and Spring Boot 3
 
 - Prompt 079.2.1: simplificar flujos y contratos solo cuando conserve requisitos, seguridad y datos históricos; validar en servicios los límites de negocio, incluida cualquier futura regla aprobada de una práctica y 20 preguntas por examen.
 
-- Read [architecture](../../../docs/ARCHITECTURE.md) and [open decisions](../../../docs/DECISIONS.md), backed by API V11 pp. 1–9. Routes are planning proposals until contracts are approved; do not silently complete missing endpoints.
+- Follow [AGENTS.md](../../../AGENTS.md) and the implemented OpenAPI/DTO contracts, backed by API V11 pp. 1–9. Do not silently invent unapproved endpoints or bypass server-side authorization.
 - Use Java 21 and Spring Boot 3 conventions established in the repository. Run builds through the Maven Wrapper when present.
 - Keep controllers focused on HTTP concerns and services on application behavior. Define explicit request and response contracts, validation, status codes, and error handling for each API.
 - Use Service interfaces and implementations; controllers never inject repositories. Keep DTO separate from entities, document OpenAPI with springdoc, and return ProblemDetail with Spanish field errors. Calculate scores and enforce ownership/publication rules on the server.
