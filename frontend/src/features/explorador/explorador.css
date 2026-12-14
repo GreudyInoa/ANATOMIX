@@ -28,6 +28,10 @@
   width: 100%;
 }
 
+.expFigma:not(.administrativo) .expOndaFondo {
+  width: 100%;
+}
+
 .expFigma.ampliado {
   position: fixed;
   inset: 0;
@@ -1130,20 +1134,6 @@
   color: #dce3f8;
 }
 
-.expLinkMas {
-  justify-self: start;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: #6ee7ff;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.expLinkMas:hover {
-  text-decoration: underline;
-}
-
 .expDatosBullets {
   margin: 0;
   padding-left: 16px;
@@ -1316,14 +1306,32 @@
 
 .expCtaActividadProximo {
   width: 100%;
-  height: 38px;
-  border-radius: 999px;
-  border: 1px solid rgba(144, 134, 224, 0.36);
-  background: rgba(16, 24, 62, 0.72);
-  color: #9baad4;
-  font-size: 13px;
+  min-height: 44px;
+  padding: 6px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(132, 146, 212, 0.36);
+  background: rgba(86, 101, 150, 0.32);
+  color: #b8c6e8;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: not-allowed;
+}
+
+.expCtaProximoTextos {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.expCtaProximoTextos small {
+  font-size: 11px;
+  font-weight: 500;
+  color: #93a4cf;
 }
 
 .expCtaActividad {
@@ -1356,116 +1364,6 @@
 .expCtaApunte:hover {
   border-color: rgba(186, 118, 255, 0.62);
   color: #ffffff;
-}
-
-.expModalD10 {
-  width: min(760px, 100%);
-  display: grid;
-  gap: 14px;
-}
-
-.expD10Top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.expD10Top h2 {
-  margin: 0;
-  font-size: 20px;
-  color: #ffffff;
-}
-
-.expD10Top p {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: #a9b6da;
-}
-
-.expD10Grid {
-  display: grid;
-  grid-template-columns: 210px minmax(0, 1fr);
-  gap: 14px;
-}
-
-.expD10ColIzq {
-  padding: 18px 14px;
-  border: 1px solid rgba(132, 146, 212, 0.32);
-  border-radius: 14px;
-  background: rgba(8, 16, 44, 0.78);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 10px;
-}
-
-.expD10ColIzq h3 {
-  margin: 4px 0 0;
-  font-size: 16px;
-}
-
-.expD10ColIzq p {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: #c2cde8;
-}
-
-.expD10ColDer {
-  display: grid;
-  gap: 10px;
-}
-
-.expD10Card {
-  padding: 13px 15px;
-  border: 1px solid rgba(132, 146, 212, 0.3);
-  border-radius: 13px;
-  background: rgba(8, 16, 44, 0.76);
-}
-
-.expD10Card h4 {
-  margin: 0 0 6px;
-  font-size: 13.5px;
-  color: #9ceeff;
-}
-
-.expD10CardTit {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.expD10Card p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #dce4fb;
-}
-
-.expD10Chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.expD10Chips button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid rgba(140, 148, 214, 0.36);
-  border-radius: 8px;
-  background: rgba(14, 24, 62, 0.85);
-  color: #e6ecff;
-  font-size: 12.5px;
-}
-
-.expD10Chips button:hover {
-  border-color: #c084fc;
-  background: rgba(136, 62, 255, 0.25);
 }
 
 .expModalEnf {
@@ -1550,12 +1448,6 @@
   font-size: 13px;
   line-height: 1.48;
   color: #c2cde8;
-}
-
-.expModalNotaPie {
-  margin: 0;
-  font-size: 12px;
-  color: #8f9ecb;
 }
 
 .expEnfModalPie {
@@ -1696,7 +1588,6 @@
   .expDockSep {
     display: none;
   }
-  .expD10Grid,
   .expEnfGrid4,
   .expVrGrid2 {
     grid-template-columns: 1fr;
@@ -1722,4 +1613,207 @@
   .expDock {
     width: calc(100% - 12px);
   }
+}
+
+.expDerHeaderInicial {
+  gap: 12px;
+}
+
+.expInfoIcono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 2px solid rgba(114, 206, 255, .78);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #365aaf, #22215e);
+  color: #fff;
+  font: 700 25px Georgia, serif;
+}
+
+.expTarjetaVaciaD03 {
+  justify-items: center;
+  gap: 12px;
+  padding: 32px 18px 22px;
+  text-align: center;
+  border-radius: 20px;
+}
+
+.expSeleccionIcono {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 4px;
+  color: #c5a0ff;
+}
+
+.expTarjetaVaciaD03 h3 {
+  display: block;
+  font-size: 20px;
+}
+
+.expTarjetaVaciaD03 p {
+  max-width: 290px;
+  font-size: 14px;
+}
+
+.expAccionesVacias {
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(155, 166, 226, .4);
+}
+
+.expAccionesPanel .expCtaActividad,
+.expAccionesPanel .expCtaApunte {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+.expAccionesPanel svg {
+  flex: none;
+}
+
+.expDerHeaderFicha {
+  align-items: flex-start;
+}
+
+.expDerFichaTxt p,
+.expAcordCuerpo p,
+.expDatosBullets {
+  line-height: 1.6;
+}
+
+.expDatosBullets {
+  gap: 8px;
+}
+
+.expModalTexto {
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(85vh, 760px);
+  overflow-y: auto;
+}
+
+.expModalSeccion {
+  padding: 14px 0;
+  border-top: 1px solid rgba(132, 146, 212, .3);
+}
+
+.expModalSeccion h3 {
+  margin: 0 0 8px;
+  color: #9ceeff;
+  font-size: 15px;
+}
+
+.expModalSeccion p,
+.expModalSeccion li {
+  margin: 0;
+  color: #dce4fb;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.expEnfSubtitulo {
+  margin: 0 0 8px;
+  color: #a9b6da;
+}
+
+.expModalTexto .expModalSeccion p + p {
+  margin-top: 8px;
+}
+
+.expModalTexto .expModalSeccion h3::before {
+  content: '•';
+  margin-right: 8px;
+  color: #ba63ff;
+}
+
+.expVrBtn {
+  height: 42px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+  color: #dce4ff;
+}
+
+.expVrBtn:hover {
+  border-color: rgba(186, 134, 255, .42);
+  background: rgba(138, 68, 255, .24);
+  box-shadow: none;
+}
+
+.expVrBtn small {
+  color: #bfc9ee;
+}
+
+.expAccionesPanel {
+  gap: 8px;
+}
+
+.expAccionesPanel .expCtaActividad,
+.expAccionesPanel .expCtaApunte,
+.expAccionesPanel .expCtaActividadProximo {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.expAccionesPanel .expCtaApunte {
+  border-color: rgba(165, 173, 239, .68);
+}
+
+.expDatosBullets {
+  display: block;
+  list-style-type: disc;
+  list-style-position: outside;
+  padding-left: 22px;
+}
+
+.expDatosBullets li {
+  display: list-item;
+  margin-bottom: 7px;
+}
+
+.expDatosBullets li::marker {
+  color: #ba63ff;
+}
+
+.expTarjetaVaciaD03 {
+  gap: 10px;
+}
+
+.expDerHeaderInicial h2 {
+  line-height: 1.2;
+}
+
+.expModalTexto .axModalCabecera {
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(132, 146, 212, .4);
+}
+
+.expModalTexto .axModalIconoTitulo {
+  border-radius: 50%;
+}
+
+.expModalTexto .expEnfSubtitulo {
+  margin: -4px 0 12px 56px;
+  color: #c3cdeb;
+}
+
+.expModalTexto .expModalSeccion {
+  padding: 12px 0;
+}
+
+.expModalTexto .expModalSeccion:first-of-type {
+  border-top: 0;
+}
+
+.expModalTexto .expModalSeccion h3 {
+  color: #fff;
 }

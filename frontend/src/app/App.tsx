@@ -1,17 +1,19 @@
 import './como-funciona.css'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
-import { api, ApiError, borrarCsrf, EVENTO_SESION_EXPIRADA, type Experiencia, type Sesion } from '../lib/api'
-import { textoError } from '../lib/errores'
+import { api, ApiError, borrarCsrf, EVENTO_CSRF_INVALIDO, EVENTO_SESION_EXPIRADA, type Experiencia, type Sesion } from '../lib/api'
+import { CODIGO_CSRF_INVALIDO, textoError } from '../lib/errores'
 import {
   avisar,
   CLAVE_EXPERIENCIA,
   CLAVE_RETORNO,
+  CLAVE_RETORNO_ROL,
   clasificarRuta,
   Enlace,
   experienciaGuardada,
   Redireccion,
   resolverDestinoIncompatible,
+  retornoRolValido,
   retornoValido,
   useRuta,
 } from './router'
@@ -63,7 +65,6 @@ const UnirseCurso = lazy(() => import('../features/estudiantes/InvitacionEstudia
 const MisCursosEstudiante = lazy(() => import('../features/estudiantes/MisCursosEstudiante').then(m => ({ default: m.MisCursosEstudiante })))
 const CursoEstudianteVista = lazy(() => import('../features/estudiantes/CursoEstudianteVista').then(m => ({ default: m.CursoEstudianteVista })))
 const MisApuntes = lazy(() => import('../features/apuntes/MisApuntes').then(m => ({ default: m.MisApuntes })))
-const ActividadesGenerales = lazy(() => import('../features/evaluaciones/ActividadesGenerales').then(m => ({ default: m.ActividadesGenerales })))
 const EvaluacionRunner = lazy(() => import('../features/evaluaciones/EvaluacionRunner').then(m => ({ default: m.EvaluacionRunner })))
 const PracticaUnificadaRunner = lazy(() => import('../features/evaluaciones/PracticaUnificadaRunner').then(m => ({ default: m.PracticaUnificadaRunner })))
 const PanelAdmin = lazy(() => import('../features/admin/AdminPanel').then(m => ({ default: m.PanelAdmin })))
@@ -81,7 +82,8 @@ export function App() {
   const [cargando, setCargando] = useState(true)
   const [esperaProlongada, setEsperaProlongada] = useState(false)
   const [aviso, setAviso] = useState('')
-  const [expiracion, setExpiracion] = useState<{ mensaje: string; perfil: 'ESTUDIANTE' | 'DOCENTE' } | null>(null)
+  const [expiracion, setExpiracion] = useState<{ titulo: string; mensaje: string; perfil: 'ESTUDIANTE' | 'DOCENTE' } | null>(null)
+  const [perfilLoginInicial, setPerfilLoginInicial] = useState<'ESTUDIANTE' | 'DOCENTE'>('ESTUDIANTE')
   const sesionActual = useRef<Sesion | null>(null)
   const experienciaActual = useRef<Experiencia | null>(null)
 
@@ -92,37 +94,91 @@ export function App() {
 
   const ir = useCallback((destino: string) => {
     const url = new URL(destino, location.origin)
-    if (url.pathname !== '/login') setExpiracion(null)
+    if (url.pathname !== '/login') {
+      setExpiracion(null)
+      setPerfilLoginInicial('ESTUDIANTE')
+    }
     navegarBase(destino)
   }, [navegarBase])
 
   useEffect(() => {
     const limpiarAlNavegarHistorial = () => {
-      if (location.pathname !== '/login') setExpiracion(null)
+      if (location.pathname !== '/login') {
+        setExpiracion(null)
+        setPerfilLoginInicial('ESTUDIANTE')
+      }
     }
     addEventListener('popstate', limpiarAlNavegarHistorial)
     return () => removeEventListener('popstate', limpiarAlNavegarHistorial)
+  }, [])
+
+  const manejarCaducidadSesion = useCallback((modoPrevio: Experiencia | null, rutaActual: string) => {
+    borrarCsrf()
+    sessionStorage.removeItem(CLAVE_EXPERIENCIA)
+    const clasifActual = clasificarRuta(rutaActual)
+    let perfilDestino: 'ESTUDIANTE' | 'DOCENTE' = 'ESTUDIANTE'
+    if (clasifActual.esRutaAdmin) {
+      const retornoAdmin = retornoRolValido(rutaActual, 'ADMIN')
+      if (retornoAdmin) sessionStorage.setItem(CLAVE_RETORNO_ROL, retornoAdmin)
+      else sessionStorage.removeItem(CLAVE_RETORNO_ROL)
+      sessionStorage.removeItem(CLAVE_RETORNO)
+    } else if (modoPrevio === 'docente' || clasifActual.esRutaEspacioDocente) {
+      perfilDestino = 'DOCENTE'
+      const retornoDocente = retornoRolValido(rutaActual, 'DOCENTE')
+      if (retornoDocente) sessionStorage.setItem(CLAVE_RETORNO_ROL, retornoDocente)
+      else sessionStorage.removeItem(CLAVE_RETORNO_ROL)
+      sessionStorage.removeItem(CLAVE_RETORNO)
+    } else {
+      sessionStorage.removeItem(CLAVE_RETORNO_ROL)
+      const destinoSeguro = retornoValido(rutaActual)
+      if (destinoSeguro !== '/catalogo' || rutaActual === '/catalogo') {
+        sessionStorage.setItem(CLAVE_RETORNO, destinoSeguro)
+      } else {
+        sessionStorage.removeItem(CLAVE_RETORNO)
+      }
+    }
+    setAviso('')
+    setExperiencia(null)
+    setSesion(null)
+    setExpiracion({
+      titulo: 'Tu sesión ha caducado',
+      mensaje: 'Vuelve a iniciar sesión para continuar donde lo dejaste.',
+      perfil: perfilDestino,
+    })
+    if (location.pathname !== '/login') {
+      history.replaceState(null, '', '/login')
+      dispatchEvent(new PopStateEvent('popstate'))
+    }
   }, [])
 
   useEffect(() => {
     // Limpieza centralizada ante un 401 real de cualquier solicitud autenticada. Sin sesión local no hay nada que limpiar (evita bucles).
     const expirada = () => {
       if (!sesionActual.current) return
-      const modo = experienciaActual.current
-      borrarCsrf()
-      sessionStorage.removeItem(CLAVE_EXPERIENCIA)
-      if (modo !== 'docente') sessionStorage.setItem(CLAVE_RETORNO, retornoValido(location.pathname))
-      else sessionStorage.removeItem(CLAVE_RETORNO)
-      setAviso('')
-      setExperiencia(null)
-      setSesion(null)
-      setExpiracion({ mensaje: 'Tu sesión expiró o ya no es válida. Inicia sesión nuevamente para continuar.', perfil: modo === 'docente' ? 'DOCENTE' : 'ESTUDIANTE' })
-      history.replaceState(null, '', '/login')
-      dispatchEvent(new PopStateEvent('popstate'))
+      manejarCaducidadSesion(experienciaActual.current, location.pathname)
+    }
+    // En mutaciones con sesión caducada, Spring Security evalúa CSRF antes de autorización (403 CSRF_INVALIDO).
+    // Comprobamos /api/auth/me para distinguir caducidad real (401) de una rotación aislada de token.
+    let verificandoCsrf = false
+    const csrfInvalido = () => {
+      if (!sesionActual.current || verificandoCsrf) return
+      verificandoCsrf = true
+      fetch('/api/auth/me', { credentials: 'same-origin' })
+        .then(res => {
+          if (res.status === 401 && sesionActual.current) {
+            manejarCaducidadSesion(experienciaActual.current, location.pathname)
+          }
+        })
+        .catch(() => {})
+        .finally(() => { verificandoCsrf = false })
     }
     addEventListener(EVENTO_SESION_EXPIRADA, expirada)
-    return () => removeEventListener(EVENTO_SESION_EXPIRADA, expirada)
-  }, [])
+    addEventListener(EVENTO_CSRF_INVALIDO, csrfInvalido)
+    return () => {
+      removeEventListener(EVENTO_SESION_EXPIRADA, expirada)
+      removeEventListener(EVENTO_CSRF_INVALIDO, csrfInvalido)
+    }
+  }, [manejarCaducidadSesion])
 
   useEffect(() => {
     const temporizador = window.setTimeout(() => setEsperaProlongada(true), 400)
@@ -130,25 +186,37 @@ export function App() {
   }, [])
 
   useEffect(() => {
+    const modoPrevio = experienciaGuardada()
+    const rutaInicial = location.pathname
     api<Sesion>('/api/auth/me')
       .then(datos => {
         setSesion(datos)
         if (!experienciaGuardada()) {
-          sessionStorage.setItem(CLAVE_EXPERIENCIA, 'educativa')
-          setExperiencia('educativa')
+          const clasifInicial = clasificarRuta(rutaInicial)
+          const esRutaSolicitudDocente = rutaInicial === '/docente/solicitud' || rutaInicial === '/solicitar-docencia'
+          const abrirComoDocente = !datos.capacidades.includes('ADMIN')
+            && (clasifInicial.esRutaEspacioDocente || rutaInicial.startsWith('/docente/'))
+            && (datos.capacidades.includes('DOCENTE') || esRutaSolicitudDocente)
+          const modoInicial: Experiencia = abrirComoDocente ? 'docente' : 'educativa'
+          sessionStorage.setItem(CLAVE_EXPERIENCIA, modoInicial)
+          setExperiencia(modoInicial)
         }
       })
       .catch(error => {
         setSesion(null)
         if (error instanceof ApiError && error.status === 401) {
-          sessionStorage.removeItem(CLAVE_EXPERIENCIA)
-          setExperiencia(null)
+          if (modoPrevio && !['/login', '/registro', '/'].includes(rutaInicial)) {
+            manejarCaducidadSesion(modoPrevio, rutaInicial)
+          } else {
+            sessionStorage.removeItem(CLAVE_EXPERIENCIA)
+            setExperiencia(null)
+          }
         } else {
           setAviso(textoError(error))
         }
       })
       .finally(() => setCargando(false))
-  }, [])
+  }, [manejarCaducidadSesion])
 
   useEffect(() => {
     const recibir = (evento: Event) => setAviso((evento as CustomEvent<string>).detail)
@@ -157,17 +225,44 @@ export function App() {
   }, [])
 
   function acceso(destino: string) {
-    sessionStorage.setItem(CLAVE_RETORNO, retornoValido(destino))
+    const retornoAdmin = retornoRolValido(destino, 'ADMIN')
+    const retornoDocente = retornoRolValido(destino, 'DOCENTE')
+    if (retornoAdmin) {
+      sessionStorage.setItem(CLAVE_RETORNO_ROL, retornoAdmin)
+      sessionStorage.removeItem(CLAVE_RETORNO)
+      setPerfilLoginInicial('ESTUDIANTE')
+    } else if (retornoDocente) {
+      sessionStorage.setItem(CLAVE_RETORNO_ROL, retornoDocente)
+      sessionStorage.removeItem(CLAVE_RETORNO)
+      setPerfilLoginInicial('DOCENTE')
+    } else {
+      sessionStorage.setItem(CLAVE_RETORNO, retornoValido(destino))
+      sessionStorage.removeItem(CLAVE_RETORNO_ROL)
+      setPerfilLoginInicial('ESTUDIANTE')
+    }
     ir('/login')
   }
 
   async function salir() {
-    await api('/api/auth/logout', { method: 'POST' })
+    try {
+      await api('/api/auth/logout', { method: 'POST' })
+    } catch (error) {
+      if (error instanceof ApiError && error.code === CODIGO_CSRF_INVALIDO) {
+        try {
+          await api('/api/auth/logout', { method: 'POST' })
+        } catch (reintento) {
+          if (!(reintento instanceof ApiError && reintento.status === 401)) throw reintento
+        }
+      } else if (!(error instanceof ApiError && error.status === 401)) {
+        throw error
+      }
+    }
     borrarCsrf()
     sesionActual.current = null
     experienciaActual.current = null
     sessionStorage.removeItem(CLAVE_EXPERIENCIA)
     sessionStorage.removeItem(CLAVE_RETORNO)
+    sessionStorage.removeItem(CLAVE_RETORNO_ROL)
     sessionStorage.removeItem('anatomix-curso-explorador')
     sessionStorage.removeItem('anatomix-apunte-contextual')
     setAviso('')
@@ -205,7 +300,8 @@ export function App() {
   const resultadoQueryId = new URLSearchParams(query).get('resultado')
   const destinoIncompatible = resolverDestinoIncompatible(ruta, clasificacion, sesion, experiencia)
   const accesoRequerido = !sesion && (
-    ruta === '/perfil' || ruta === '/explorador/ojo' || ruta === '/mis-cursos' || ruta === '/apuntes' ||
+    ruta === '/perfil' || ruta === '/explorador/ojo' || ruta === '/actividades' || ruta === '/mis-cursos' || ruta === '/apuntes' ||
+    esRutaEspacioDocente || esRutaAdmin || ruta.startsWith('/admin/') || ruta.startsWith('/docente/') ||
     Boolean(coincidenciaCursoEstudiante || coincidenciaPracticaUnificada || coincidenciaPracticaCurso || coincidenciaExamenCurso || coincidenciaActividadGeneral)
   )
   const expiracionActiva = ruta === '/login' ? expiracion : null
@@ -224,30 +320,36 @@ export function App() {
   else if (ruta === '/') contenido = <Portada ir={ir} />
   else if (ruta === '/como-funciona') contenido = <ComoFuncionaAdaptativo ir={ir} />
   else if (ruta === '/catalogo') contenido = <Catalogo ir={ir} sesion={sesion} acceso={acceso} salir={salir} sesionPendiente={cargando} />
-  else if (ruta === '/perfil') contenido = sesion ? conSuspense(<Perfil sesion={sesion} contexto="educativo" ir={ir} salir={salir} actualizarSesion={actualizarSesion} />) : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
-  else if (ruta === '/login' || ruta === '/registro') contenido = <Acceso key={ruta} registro={ruta === '/registro'} ir={ir} entrar={completarAcceso} expiracion={expiracionActiva} />
+  else if (ruta === '/perfil') contenido = sesion ? conSuspense(<Perfil sesion={sesion} contexto="educativo" ir={ir} salir={salir} actualizarSesion={actualizarSesion} />) : <AccesoRequerido destino="/perfil" acceso={acceso} ir={ir} />
+  else if (ruta === '/login' || ruta === '/registro') contenido = <Acceso key={ruta} registro={ruta === '/registro'} ir={ir} entrar={completarAcceso} expiracion={expiracionActiva} perfilInicial={expiracionActiva?.perfil ?? perfilLoginInicial} />
   else if (ruta === '/explorador/ojo') contenido = sesion ? conSuspense(<Explorador ir={ir} />, <EstadoPantalla rol="status" descripcion="Preparando explorador…" />) : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
   else if (coincidenciaUnirse) contenido = conSuspense(<UnirseCurso codigoUrl={coincidenciaUnirse[1]} sesion={sesion} experiencia={experiencia} ir={ir} acceso={acceso} salir={salir} avisar={avisar} />)
   else if (ruta === '/mis-cursos') contenido = sesion ? conSuspense(<MisCursosEstudiante ir={ir} />) : <AccesoRequerido destino="/mis-cursos" acceso={acceso} ir={ir} />
-  else if (ruta === '/apuntes') contenido = sesion ? conSuspense(<MisApuntes />) : <AccesoRequerido destino="/apuntes" acceso={acceso} ir={ir} />
+  else if (ruta === '/apuntes') contenido = sesion ? conSuspense(<MisApuntes ir={ir} />) : <AccesoRequerido destino="/apuntes" acceso={acceso} ir={ir} />
   else if (coincidenciaCursoEstudiante) contenido = sesion ? conSuspense(<CursoEstudianteVista cursoId={coincidenciaCursoEstudiante[1]} ir={ir} />) : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
   else if (coincidenciaPracticaUnificada) contenido = sesion ? conSuspense(<PracticaUnificadaRunner cursoId={coincidenciaPracticaUnificada[1]} resultadoInicialId={resultadoQueryId} ir={ir} />) : <AccesoRequerido destino={`/cursos/${coincidenciaPracticaUnificada[1]}/practica`} acceso={acceso} ir={ir} />
   else if (coincidenciaPracticaCurso) contenido = sesion ? <Redireccion destino={`/cursos/${coincidenciaPracticaCurso[1]}/practica`} reemplazar={reemplazar} /> : <AccesoRequerido destino={`/cursos/${coincidenciaPracticaCurso[1]}/practica`} acceso={acceso} ir={ir} />
-  else if (coincidenciaExamenCurso) contenido = sesion ? conSuspense(<EvaluacionRunner modo="examen_curso" cursoId={coincidenciaExamenCurso[1]} resultadoInicialId={resultadoQueryId} ir={ir} />) : <AccesoRequerido destino={`/cursos/${coincidenciaExamenCurso[1]}`} acceso={acceso} ir={ir} />
-  else if (ruta === '/actividades') contenido = sesion ? conSuspense(<ActividadesGenerales ir={ir} />) : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
-  else if (coincidenciaActividadGeneral) contenido = sesion ? conSuspense(<EvaluacionRunner modo="publica" actividadId={coincidenciaActividadGeneral[1]} resultadoInicialId={resultadoQueryId} ir={ir} />) : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
+  else if (coincidenciaExamenCurso) contenido = sesion ? conSuspense(<EvaluacionRunner modo="examen_curso" cursoId={coincidenciaExamenCurso[1]} resultadoInicialId={resultadoQueryId} ir={ir} />) : <AccesoRequerido destino={`/cursos/${coincidenciaExamenCurso[1]}/examen`} acceso={acceso} ir={ir} />
+  else if (ruta === '/actividades' || coincidenciaActividadGeneral) contenido = sesion
+    ? <EstadoPantalla
+      etiqueta="Próximamente"
+      titulo="Actividades educativas del explorador"
+      descripcion="Las actividades educativas independientes del explorador estarán disponibles en una próxima versión. Puedes continuar con el explorador 3D y las evaluaciones de tus cursos."
+      acciones={<button type="button" className="axBtnPrimario" onClick={() => ir('/explorador/ojo')}>Volver al explorador</button>}
+    />
+    : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
   else if (esRutaEspacioDocente) contenido = sesion
     ? conSuspense(<EspacioDocente ruta={ruta} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} actividades={esDocente && ruta === '/docente/actividades' ? conSuspense(<BibliotecaActividades />) : undefined} />)
-    : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
+    : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
   else if (esRutaActividadDocenteLegada) contenido = esDocente
     ? <Redireccion destino="/docente/actividades" reemplazar={reemplazar} />
     : <SinPermiso ir={ir} />
-  else if (/^\/admin\/catalogo\/[0-9a-f-]{36}\/explorar$/.test(ruta)) contenido = sesion && esAdmin
-    ? conSuspense(<ExploradorModeloAdmin modeloId={ruta.split('/')[3]} ir={ir} />, <EstadoPantalla rol="status" descripcion="Preparando explorador…" />)
-    : <SinPermiso ir={ir} />
+  else if (/^\/admin\/catalogo\/[0-9a-f-]{36}\/explorar$/.test(ruta)) contenido = sesion
+    ? (esAdmin ? conSuspense(<ExploradorModeloAdmin modeloId={ruta.split('/')[3]} ir={ir} />, <EstadoPantalla rol="status" descripcion="Preparando explorador…" />) : <SinPermiso ir={ir} />)
+    : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
   else if (esRutaAdmin || ruta.startsWith('/admin/')) contenido = sesion
     ? (esAdmin ? conSuspense(<PanelAdmin ruta={ruta} query={query} sesion={sesion} ir={ir} salir={salir} actualizarSesion={actualizarSesion} />) : <SinPermiso ir={ir} />)
-    : <AccesoRequerido destino="/catalogo" acceso={acceso} ir={ir} />
+    : <AccesoRequerido destino={ruta} acceso={acceso} ir={ir} />
   else if (ruta === '/403') { paginaError = true; contenido = <ErrorPagina codigo="403" ir={ir} /> }
   else if (ruta === '/500') { paginaError = true; contenido = <ErrorPagina codigo="500" ir={ir} /> }
   else if (ruta === '/504') { paginaError = true; contenido = <ErrorPagina codigo="504" ir={ir} /> }
@@ -437,10 +539,10 @@ function MarcoAcceso({ ir, children, ariaLabel, registro = false }: { ir: (a: st
 
 type DatosAcceso = { nombre: string; email: string; password: string; confirmarPassword: string }
 
-function Acceso({ registro, ir, entrar, expiracion }: { registro: boolean; ir: (a: string) => void; entrar: (s: Sesion, modo: Experiencia) => void; expiracion: { mensaje: string; perfil: 'ESTUDIANTE' | 'DOCENTE' } | null }) {
+function Acceso({ registro, ir, entrar, expiracion, perfilInicial = 'ESTUDIANTE' }: { registro: boolean; ir: (a: string) => void; entrar: (s: Sesion, modo: Experiencia) => void; expiracion: { titulo: string; mensaje: string; perfil: 'ESTUDIANTE' | 'DOCENTE' } | null; perfilInicial?: 'ESTUDIANTE' | 'DOCENTE' }) {
   const { register, handleSubmit, formState: { errors, isSubmitting }, setError, getValues, reset } = useForm<DatosAcceso>({ defaultValues: { nombre: '', email: '', password: '', confirmarPassword: '' } })
-  const [error, setMensaje] = useState(!registro && expiracion ? expiracion.mensaje : '')
-  const [perfil, setPerfil] = useState<'ESTUDIANTE' | 'DOCENTE'>(!registro && expiracion ? expiracion.perfil : 'ESTUDIANTE')
+  const [error, setMensaje] = useState('')
+  const [perfil, setPerfil] = useState<'ESTUDIANTE' | 'DOCENTE'>(!registro ? perfilInicial : 'ESTUDIANTE')
   const [mostrarPassword, setMostrarPassword] = useState(false)
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false)
   async function enviar(datos: DatosAcceso) {
@@ -451,11 +553,21 @@ function Acceso({ registro, ir, entrar, expiracion }: { registro: boolean; ir: (
         ir('/login')
         return
       }
-      const retorno = perfil === 'DOCENTE' ? '/catalogo' : sessionStorage.getItem('anatomix-retorno') || '/catalogo'
+      const retorno = perfil === 'DOCENTE'
+        ? '/catalogo'
+        : retornoValido(sessionStorage.getItem(CLAVE_RETORNO) || '/catalogo')
+      const retornoRol = sessionStorage.getItem(CLAVE_RETORNO_ROL)
       const login = await api<{ usuarioId: string; nombre: string; capacidades: string[]; destino: string }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: datos.email, password: datos.password, retorno }) })
-      sessionStorage.removeItem('anatomix-retorno')
+      sessionStorage.removeItem(CLAVE_RETORNO)
+      sessionStorage.removeItem(CLAVE_RETORNO_ROL)
       entrar(login, perfil === 'DOCENTE' ? 'docente' : 'educativa')
-      ir(login.capacidades.includes('ADMIN') ? '/admin' : perfil === 'DOCENTE' ? '/docente' : retornoValido(login.destino))
+      if (login.capacidades.includes('ADMIN')) {
+        ir(retornoRolValido(retornoRol, 'ADMIN') ?? '/admin')
+      } else if (perfil === 'DOCENTE') {
+        ir(retornoRolValido(retornoRol, 'DOCENTE') ?? '/docente')
+      } else {
+        ir(retornoValido(login.destino))
+      }
     } catch (e) {
       if (e instanceof ApiError) e.problema.fieldErrors?.forEach(c => { if (['nombre', 'email', 'password'].includes(c.field)) setError(c.field as 'nombre' | 'email' | 'password', { message: c.message }) })
       if (registro && e instanceof ApiError && e.status === 409) {
@@ -545,6 +657,12 @@ function Acceso({ registro, ir, entrar, expiracion }: { registro: boolean; ir: (
             <button type="button" aria-pressed={perfil === 'ESTUDIANTE'} className={perfil === 'ESTUDIANTE' ? 'loginPerfil loginPerfilActivo' : 'loginPerfil'} onClick={() => { if (perfil !== 'ESTUDIANTE') { reset(); setMensaje(''); setPerfil('ESTUDIANTE') } }}>Estudiante / público</button>
             <button type="button" aria-pressed={perfil === 'DOCENTE'} className={perfil === 'DOCENTE' ? 'loginPerfil loginPerfilActivo' : 'loginPerfil'} onClick={() => { if (perfil !== 'DOCENTE') { reset(); setMensaje(''); setPerfil('DOCENTE') } }}>Docente</button>
           </div>
+          {expiracion && !error && (
+            <div className="loginAvisoCaducada" role="status" aria-live="polite">
+              <strong>{expiracion.titulo}</strong>
+              <span>{expiracion.mensaje}</span>
+            </div>
+          )}
           <form className="loginFormulario" onSubmit={handleSubmit(enviar)} noValidate>
             <label className="loginCampo loginCampoCorreo">
               <span>Correo electrónico</span>

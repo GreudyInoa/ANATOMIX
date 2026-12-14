@@ -43,6 +43,7 @@ function AdminVideoListado({ ir }: { ir: (ruta: string) => void }) {
   const [ocupado, setOcupado] = useState(false)
   const [confirmar, setConfirmar] = useState<AdminVideo | null>(null)
   const [accionConfirmar, setAccionConfirmar] = useState<'PUBLICAR' | 'BORRADOR' | 'RESTAURAR' | 'ELIMINAR' | null>(null)
+  const [errorModal, setErrorModal] = useState('')
   const [menuAbierto, setMenuAbierto] = useState<string | null>(null)
   const [vistaPrevia, setVistaPrevia] = useState<AdminVideo | null>(null)
   useEffect(() => sincronizarFiltrosRecursosUrl(modeloFiltro, estado, orden, q, numero), [modeloFiltro, estado, orden, q, numero])
@@ -60,6 +61,7 @@ function AdminVideoListado({ ir }: { ir: (ruta: string) => void }) {
 
   function solicitar(video: AdminVideo, accion: 'PUBLICAR' | 'BORRADOR' | 'RESTAURAR' | 'ELIMINAR') {
     setMenuAbierto(null)
+    setErrorModal('')
     setConfirmar(video)
     setAccionConfirmar(accion)
   }
@@ -88,7 +90,7 @@ function AdminVideoListado({ ir }: { ir: (ruta: string) => void }) {
   async function cambiarEstado(video: AdminVideo, accion: 'PUBLICAR' | 'BORRADOR' | 'ARCHIVAR' | 'RESTAURAR') {
     if (ocupado) return
     setOcupado(true)
-    setError('')
+    setErrorModal('')
     try {
       await api(`/api/admin/videos/${video.id}/estado`, {
         method: 'PATCH', body: JSON.stringify({ version: video.version, accion }),
@@ -100,7 +102,7 @@ function AdminVideoListado({ ir }: { ir: (ruta: string) => void }) {
       setAccionConfirmar(null)
       setRecarga(n => n + 1)
     } catch (fallo) {
-      setError(textoError(fallo))
+      setErrorModal(textoError(fallo))
     } finally {
       setOcupado(false)
     }
@@ -109,7 +111,7 @@ function AdminVideoListado({ ir }: { ir: (ruta: string) => void }) {
   async function eliminar() {
     if (!confirmar || ocupado) return
     setOcupado(true)
-    setError('')
+    setErrorModal('')
     try {
       await api(`/api/admin/videos/${confirmar.id}`, { method: 'DELETE' })
       notificar({ tipo: 'exito', mensaje: 'Video enviado a la papelera.' })
@@ -117,7 +119,7 @@ function AdminVideoListado({ ir }: { ir: (ruta: string) => void }) {
       setAccionConfirmar(null)
       setRecarga(n => n + 1)
     } catch (fallo) {
-      setError(textoError(fallo))
+      setErrorModal(textoError(fallo))
     } finally {
       setOcupado(false)
     }
@@ -161,8 +163,8 @@ function AdminVideoListado({ ir }: { ir: (ruta: string) => void }) {
       <button type="button" className="bibActPagBtn" disabled={numero + 1 >= pagina.totalPages} onClick={() => setNumero(n => n + 1)}>Siguiente</button>
     </div></nav>}
     {vistaPrevia && <VisorRecurso recurso={{ subtipo: vistaPrevia.archivoLocal ? 'VIDEO_LOCAL' : 'VIDEO_YOUTUBE', titulo: vistaPrevia.titulo, descripcion: vistaPrevia.descripcion, mimeType: vistaPrevia.archivoLocal ? 'video/mp4' : null, youtubeVideoId: vistaPrevia.youtubeVideoId, urlExterna: vistaPrevia.urlExterna }} urlArchivo={vistaPrevia.archivoLocal ? `/api/admin/videos/${vistaPrevia.id}/archivo` : null} urlDescarga={null} onCerrar={() => setVistaPrevia(null)} />}
-    <ModalAccesible abierto={Boolean(confirmar && accionConfirmar)} onCerrar={() => { if (!ocupado) { setConfirmar(null); setAccionConfirmar(null) } }} icono={<IconoAccionRecurso accion={accionConfirmar ?? 'ELIMINAR'} />} titulo={accionConfirmar === 'PUBLICAR' ? 'Publicar video' : accionConfirmar === 'BORRADOR' ? 'Volver a borrador' : accionConfirmar === 'RESTAURAR' ? 'Restaurar como borrador' : 'Enviar a papelera'} cerrarBloqueado={ocupado}>
-      {confirmar && <div className="adminVideoConfirmacion"><p>{accionConfirmar === 'PUBLICAR' ? 'El video estará disponible en la colección educativa.' : accionConfirmar === 'BORRADOR' ? 'Dejará de estar disponible para estudiantes.' : accionConfirmar === 'RESTAURAR' ? 'El video volverá a borrador.' : 'El video permanecerá en la papelera hasta su eliminación definitiva.'}</p><div className="adminVideoConfirmacionRecurso"><span className="adminVideoMiniatura"><MiniaturaVideo id={confirmar.id} youtubeId={confirmar.youtubeVideoId} version={confirmar.version} administracion /></span><span><strong>{confirmar.titulo}</strong><small>{confirmar.unidadNombre}</small></span></div><footer><button type="button" className="adminRecursoBtn" disabled={ocupado} onClick={() => { setConfirmar(null); setAccionConfirmar(null) }}>Cancelar</button><button type="button" className={`adminRecursoBtn ${accionConfirmar === 'ELIMINAR' ? 'peligro' : 'principal'}`} disabled={ocupado} onClick={() => { if (accionConfirmar === 'ELIMINAR') void eliminar(); else if (accionConfirmar) void cambiarEstado(confirmar, accionConfirmar) }}>{accionConfirmar === 'PUBLICAR' ? 'Publicar' : accionConfirmar === 'BORRADOR' ? 'Volver a borrador' : accionConfirmar === 'RESTAURAR' ? 'Restaurar como borrador' : 'Enviar a papelera'}</button></footer></div>}
+    <ModalAccesible abierto={Boolean(confirmar && accionConfirmar)} onCerrar={() => { if (!ocupado) { setConfirmar(null); setAccionConfirmar(null); setErrorModal('') } }} icono={<IconoAccionRecurso accion={accionConfirmar ?? 'ELIMINAR'} />} titulo={accionConfirmar === 'PUBLICAR' ? 'Publicar video' : accionConfirmar === 'BORRADOR' ? 'Volver a borrador' : accionConfirmar === 'RESTAURAR' ? 'Restaurar como borrador' : 'Enviar a papelera'} cerrarBloqueado={ocupado}>
+      {confirmar && <div className="adminVideoConfirmacion"><p>{accionConfirmar === 'PUBLICAR' ? 'El video estará disponible en la colección educativa.' : accionConfirmar === 'BORRADOR' ? 'Dejará de estar disponible para estudiantes.' : accionConfirmar === 'RESTAURAR' ? 'El video volverá a borrador.' : 'El video permanecerá en la papelera hasta su eliminación definitiva.'}</p><div className="adminVideoConfirmacionRecurso"><span className="adminVideoMiniatura"><MiniaturaVideo id={confirmar.id} youtubeId={confirmar.youtubeVideoId} version={confirmar.version} administracion /></span><span><strong>{confirmar.titulo}</strong><small>{confirmar.unidadNombre}</small></span></div>{errorModal && <p className="adminAlerta error" role="alert">{errorModal}</p>}<footer><button type="button" className="adminRecursoBtn" disabled={ocupado} onClick={() => { setConfirmar(null); setAccionConfirmar(null); setErrorModal('') }}>Cancelar</button><button type="button" className={`adminRecursoBtn ${accionConfirmar === 'ELIMINAR' ? 'peligro' : 'principal'}`} disabled={ocupado} onClick={() => { if (accionConfirmar === 'ELIMINAR') void eliminar(); else if (accionConfirmar) void cambiarEstado(confirmar, accionConfirmar) }}>{accionConfirmar === 'PUBLICAR' ? 'Publicar' : accionConfirmar === 'BORRADOR' ? 'Volver a borrador' : accionConfirmar === 'RESTAURAR' ? 'Restaurar como borrador' : 'Enviar a papelera'}</button></footer></div>}
     </ModalAccesible>
   </section>
 }

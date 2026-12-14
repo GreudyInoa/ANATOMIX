@@ -57,82 +57,70 @@ export function evaluarRequisitosPracticas(
     }
   }
 
-  const faltantes: ModeloPendiente[] = []
-  const incompletas: PracticaIncompleta[] = []
-
-  for (const seleccion of selecciones) {
-    const practica = practicas.find(item => item.modeloId === seleccion.modeloId)
-    const nombre = nombreModelo(seleccion.modeloId, itemsCatalogo, practica)
-    if (!practica) {
-      faltantes.push({ modeloId: seleccion.modeloId, nombre })
-      continue
+  if (practicas.length === 0) {
+    return {
+      valida: false,
+      pasoDestino: 4,
+      mensaje: 'Añade la práctica del curso (entre 1 y 20 preguntas) antes de continuar.',
+      faltantes: selecciones.map(s => ({ modeloId: s.modeloId, nombre: nombreModelo(s.modeloId, itemsCatalogo) })),
+      incompletas: [],
     }
+  }
+
+  const modelosPermitidos = new Set(selecciones.map(s => s.modeloId))
+  const practicasAjenas = practicas.some(p => !p.modeloId || !modelosPermitidos.has(p.modeloId))
+  if (practicasAjenas) {
+    return {
+      valida: false,
+      pasoDestino: 4,
+      mensaje: 'Revisa las prácticas asociadas a los modelos anatómicos del curso.',
+      faltantes: [],
+      incompletas: [],
+    }
+  }
+
+  const incompletas: PracticaIncompleta[] = []
+  let totalPreguntas = 0
+
+  for (const practica of practicas) {
     const objetivo = practica.preguntasObjetivo ?? 20
+    totalPreguntas += practica.cantidadPreguntas
     if (practica.cantidadPreguntas !== objetivo) {
       incompletas.push({
-        modeloId: seleccion.modeloId,
-        nombre,
+        modeloId: practica.modeloId ?? '',
+        nombre: nombreModelo(practica.modeloId ?? '', itemsCatalogo, practica),
         actual: practica.cantidadPreguntas,
         objetivo,
       })
     }
   }
 
-  if (faltantes.length === 1 && incompletas.length === 0) {
-    return {
-      valida: false,
-      pasoDestino: 4,
-      mensaje: `Añade la práctica de ${faltantes[0].nombre} antes de continuar.`,
-      faltantes,
-      incompletas,
-    }
-  }
-
-  if (faltantes.length > 1) {
-    return {
-      valida: false,
-      pasoDestino: 4,
-      mensaje: `Faltan las prácticas de ${unirListaNatural(faltantes.map(m => m.nombre))}.`,
-      faltantes,
-      incompletas,
-    }
-  }
-
-  if (incompletas.length === 1 && faltantes.length === 0) {
+  if (incompletas.length === 1) {
     const p = incompletas[0]
     return {
       valida: false,
       pasoDestino: 4,
       mensaje: `Completa la práctica de ${p.nombre} (${p.actual}/${p.objetivo} preguntas) antes de continuar.`,
-      faltantes,
+      faltantes: [],
       incompletas,
     }
   }
 
-  if (incompletas.length > 0 || faltantes.length > 0) {
-    const partes: string[] = []
-    if (faltantes.length > 0) {
-      partes.push(`falta la práctica de ${unirListaNatural(faltantes.map(m => m.nombre))}`)
-    }
-    if (incompletas.length > 0) {
-      partes.push(`faltan preguntas en ${unirListaNatural(incompletas.map(p => p.nombre))}`)
-    }
+  if (incompletas.length > 1) {
     return {
       valida: false,
       pasoDestino: 4,
-      mensaje: `Completa las prácticas pendientes: ${partes.join(' y ')}.`,
-      faltantes,
+      mensaje: `Completa las preguntas pendientes en ${unirListaNatural(incompletas.map(p => p.nombre))}.`,
+      faltantes: [],
       incompletas,
     }
   }
 
-  const modelosPermitidos = new Set(selecciones.map(s => s.modeloId))
-  const practicasAjenas = practicas.some(p => !p.modeloId || !modelosPermitidos.has(p.modeloId))
-  if (practicasAjenas || practicas.length !== selecciones.length) {
+  if (totalPreguntas < 1 || totalPreguntas > 20) {
     return {
       valida: false,
       pasoDestino: 4,
-      mensaje: 'Revisa las prácticas asociadas a los modelos anatómicos del curso.',
+      mensaje: `La práctica del curso debe tener entre 1 y 20 preguntas en total (actuales: ${totalPreguntas}).`,
       faltantes: [],
       incompletas: [],
     }

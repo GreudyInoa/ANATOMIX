@@ -20,4 +20,6 @@ export type Problema = {
   code?: string
   traceId?: string
   fieldErrors?: CampoError[]
+  comprobacionesPendientes?: number
+  primerIndicePendiente?: number
 }

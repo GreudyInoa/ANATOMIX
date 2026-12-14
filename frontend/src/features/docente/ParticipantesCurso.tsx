@@ -65,8 +65,15 @@ export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (dest
           {cursoNombre && <p>{cursoNombre}</p>}
         </div>
       </div>
-      {cursoPublicado && (
-        <div className="participantesAccionesTop">
+      <div className="participantesAccionesTop">
+        <button
+          type="button"
+          className="invitarBotonSecundario"
+          onClick={() => ir(cursoPublicado ? `/docente/cursos/${cursoId}/invitar` : '/docente/cursos')}
+        >
+          ← Volver
+        </button>
+        {cursoPublicado && (
           <button
             type="button"
             className="invitarBotonCopiar"
@@ -74,8 +81,8 @@ export function ParticipantesCurso({ cursoId, ir }: { cursoId: string; ir: (dest
           >
             Invitar estudiantes
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </header>
 
     <div className="participantesFiltros">

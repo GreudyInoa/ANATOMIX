@@ -237,7 +237,9 @@ export function InvitarCurso({ cursoId, ir }: { cursoId: string; ir: (destino: s
           </> : <div className="invitarInactivaBloque">
             <span className="invitarEstadoPildora inactiva">Invitación inactiva</span>
             <p>
-              Este curso está en borrador y no acepta nuevas inscripciones. Publícalo desde Mis cursos para habilitar un código y enlace de invitación.
+              {invitacion.cursoEstado === 'FINALIZADO'
+                ? 'El plazo de este curso finalizó y ya no acepta nuevas inscripciones. Los estudiantes inscritos conservan acceso de lectura a sus resultados.'
+                : 'Este curso está en borrador y no acepta nuevas inscripciones. Publícalo desde Mis cursos para habilitar un código y enlace de invitación.'}
             </p>
           </div>}
         </article>

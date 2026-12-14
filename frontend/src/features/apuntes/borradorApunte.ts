@@ -3,6 +3,7 @@ export type BorradorApunteExplorador = {
   categoriaAnatomica?: string
   contenido?: string
   estructuraId?: string | null
+  modeloId?: string
 }
 
 const CLAVE_BORRADOR_EXPLORADOR = 'anatomix-apunte-contextual'
@@ -12,6 +13,7 @@ export function prepararApunteDesdeExplorador(datos: {
   categoriaAnatomica: string
   contenido?: string
   estructuraId?: string | null
+  modeloId?: string
 }) {
   sessionStorage.setItem(CLAVE_BORRADOR_EXPLORADOR, JSON.stringify(datos))
 }

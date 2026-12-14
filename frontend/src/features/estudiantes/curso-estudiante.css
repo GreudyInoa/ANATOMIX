@@ -1,0 +1,819 @@
+.ceViewport {
+  position: relative;
+  min-height: calc(100vh - var(--anatomix-nav-altura));
+  overflow: hidden;
+  padding: 20px 28px 34px;
+  color: #f5f7ff;
+  font-family: AnatomixInter, Inter, system-ui, sans-serif;
+  background:
+    radial-gradient(ellipse 46% 36% at 10% 10%, rgba(45, 195, 255, .14), transparent 70%),
+    radial-gradient(ellipse 48% 42% at 88% 82%, rgba(145, 58, 240, .2), transparent 72%),
+    linear-gradient(112deg, #060d29 0%, #0b143b 55%, #101640 100%);
+}
+
+.ceCurvaDecorativa {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 50%;
+}
+
+.ceCurvaDecorativa.izq {
+  left: -120px;
+  bottom: -140px;
+  width: 420px;
+  height: 220px;
+  border-top: 2px solid rgba(180, 75, 255, .55);
+  box-shadow: 0 -4px 20px rgba(178, 75, 251, .35);
+}
+
+.ceCurvaDecorativa.der {
+  right: -110px;
+  bottom: -130px;
+  width: 360px;
+  height: 200px;
+  border-top: 2px solid rgba(49, 214, 237, .55);
+  box-shadow: 0 -4px 20px rgba(49, 214, 237, .35);
+}
+
+.ceContenedor {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: 18px;
+}
+
+.ceContenedor .doc079Encabezado {
+  margin-bottom: 0;
+}
+
+.ceVolver {
+  min-height: 40px;
+}
+
+.ceVolver span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.ceEstadoTexto {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  color: #b8c6e8;
+}
+
+.ceEstadoError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid rgba(244, 114, 138, .48);
+  border-radius: 11px;
+  background: rgba(120, 22, 46, .28);
+  color: #ffd5dd;
+  font-size: 14px;
+}
+
+.ceResumenPanel {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px;
+  border: 1px solid rgba(132, 146, 212, .32);
+  border-radius: 13px;
+  background: linear-gradient(155deg, rgba(19, 26, 68, .86) 0%, rgba(10, 17, 48, .92) 100%);
+}
+
+.ceResumenFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.cePlazoLinea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #dce4fb;
+}
+
+.cePlazoLinea svg {
+  flex: none;
+  color: #93a7dc;
+}
+
+.cePlazoLinea.vencido {
+  color: #f6c7d2;
+}
+
+.cePlazoLinea.vencido svg {
+  color: #f48da2;
+}
+
+.ceEstadoEtiqueta {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(148, 163, 212, .34);
+  background: rgba(148, 163, 212, .14);
+  color: #dce4fb;
+  white-space: nowrap;
+}
+
+.ceEstadoEtiqueta.ampliado,
+.ceEstadoEtiqueta.curso {
+  border-color: rgba(49, 214, 237, .45);
+  background: rgba(18, 152, 200, .18);
+  color: #9ceeff;
+}
+
+.ceEstadoEtiqueta.vencido,
+.ceEstadoEtiqueta.bloqueado {
+  border-color: rgba(244, 114, 138, .48);
+  background: rgba(225, 29, 72, .18);
+  color: #fda4af;
+}
+
+.ceEstadoEtiqueta.aprobado {
+  border-color: rgba(52, 211, 153, .48);
+  background: rgba(16, 185, 129, .16);
+  color: #6ee7b7;
+}
+
+.ceEstadoEtiqueta.pendiente {
+  border-color: rgba(245, 180, 65, .48);
+  background: rgba(245, 158, 11, .16);
+  color: #fde68a;
+}
+
+.ceSolicitudEstado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(132, 146, 212, .26);
+  background: rgba(9, 17, 46, .6);
+  font-size: 13px;
+  color: #d4ddf5;
+}
+
+.ceProgresoBloque {
+  display: grid;
+  gap: 5px;
+}
+
+.ceProgresoCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #b8c6e8;
+}
+
+.ceProgresoCabecera strong {
+  font-weight: 600;
+  color: #82ecff;
+}
+
+.ceProgresoBarra {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(140, 154, 216, .2);
+  overflow: hidden;
+}
+
+.ceProgresoBarra > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a855f7 0%, #31d6ed 100%);
+}
+
+.cePlegable {
+  border-top: 1px solid rgba(132, 146, 212, .18);
+  padding-top: 8px;
+}
+
+.cePlegableBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #dce4fb;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cePlegableBtn:hover {
+  color: #ffffff;
+}
+
+.cePlegableBtn:focus-visible {
+  outline: 2px solid #30dfff;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.cePlegableBtn svg {
+  transition: transform .16s ease;
+  color: #a6b7e2;
+}
+
+.cePlegableBtn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.cePlegableCuerpo {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #cdd7f2;
+  white-space: pre-line;
+}
+
+.ceGrupo {
+  display: grid;
+  gap: 10px;
+}
+
+.ceGrupoTitulo {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #9cb0df;
+}
+
+.ceAprendizajeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ceAprendizajeCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid rgba(146, 124, 220, .38);
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(22, 29, 74, .9) 0%, rgba(11, 18, 52, .94) 100%);
+  color: #f5f7ff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s ease, transform .16s ease;
+}
+
+.ceAprendizajeCard:hover {
+  border-color: rgba(182, 112, 255, .72);
+  transform: translateY(-2px);
+}
+
+.ceAprendizajeCard:focus-visible {
+  outline: 2px solid #30dfff;
+  outline-offset: 2px;
+}
+
+.ceAprendizajeIzq {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ceAccesoIcono {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  border: 1px solid rgba(164, 122, 245, .38);
+  background: rgba(129, 72, 215, .18);
+  color: #cbb0ff;
+}
+
+.ceAccesoIcono.cian {
+  border-color: rgba(49, 214, 237, .4);
+  background: rgba(18, 152, 200, .18);
+  color: #8eeeff;
+}
+
+.ceAprendizajeCard strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.ceAccesoFlecha {
+  font-size: 18px;
+  color: #9eb0dc;
+  flex: none;
+}
+
+.ceBloqueLista {
+  border: 1px solid rgba(132, 146, 212, .34);
+  border-radius: 13px;
+  background: rgba(13, 21, 56, .84);
+  overflow: hidden;
+}
+
+.ceBloqueFila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 18px;
+}
+
+.ceBloqueFila + .ceBloqueFila {
+  border-top: 1px solid rgba(132, 146, 212, .2);
+}
+
+.ceBloqueFilaIzq {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ceFilaIconoChico {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 134, 224, .32);
+  background: rgba(129, 72, 215, .14);
+  color: #cbb0ff;
+}
+
+.ceBloqueFilaTexto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.ceBloqueFilaTexto strong {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.ceBloqueFilaAccion {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ceBtnCompacto {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+
+.ceModelosGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ceModeloCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid rgba(132, 146, 212, .38);
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(20, 27, 70, .9) 0%, rgba(10, 18, 50, .94) 100%);
+}
+
+.ceModeloCard img {
+  width: min(100%, 160px);
+  height: 118px;
+  object-fit: contain;
+}
+
+.ceModeloCard h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.ceListaCompacta {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(132, 146, 212, .34);
+  border-radius: 13px;
+  background: rgba(13, 21, 56, .84);
+  overflow: hidden;
+}
+
+.ceFilaRecurso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 18px;
+}
+
+.ceFilaRecurso + .ceFilaRecurso {
+  border-top: 1px solid rgba(132, 146, 212, .2);
+}
+
+.ceFilaIzq {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ceMatIcono {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 1px solid rgba(132, 146, 212, .28);
+  background: rgba(10, 18, 48, .76);
+  color: #9ceeff;
+}
+
+.ceFilaTexto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ceFilaTexto strong {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.ceFilaTexto span {
+  font-size: 13px;
+  color: #aebce0;
+}
+
+.ceFilaAcciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.cePracticaBloque {
+  border: 1px solid rgba(132, 146, 212, .36);
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(20, 27, 70, .9) 0%, rgba(10, 18, 50, .94) 100%);
+  overflow: hidden;
+}
+
+.cePracticaFila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+.cePracticaIzq {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cePracticaThumb {
+  width: 58px;
+  height: 58px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border-radius: 11px;
+  border: 1px solid rgba(132, 146, 212, .28);
+  background: rgba(8, 16, 44, .82);
+}
+
+.cePracticaThumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.cePracticaInfo {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cePracticaTituloFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cePracticaTituloFila h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.cePracticaMeta {
+  margin: 0;
+  font-size: 13.5px;
+  color: #b8c6e8;
+}
+
+.cePracticaDer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+}
+
+.cePracticaHistorial {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 11px 20px;
+  border-top: 1px solid rgba(132, 146, 212, .2);
+  background: rgba(8, 15, 42, .56);
+  font-size: 13px;
+  color: #c8f3ff;
+}
+
+.cePaginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: #b8c6e8;
+}
+
+.ceModalAmpliacionMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(132, 146, 212, .3);
+  background: rgba(10, 18, 48, .72);
+  font-size: 13px;
+  color: #b8c6e8;
+}
+
+.ceModalAmpliacionMeta strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.ceModalForm {
+  display: grid;
+  gap: 10px;
+}
+
+.ceModalCampo {
+  display: grid;
+  gap: 5px;
+}
+
+.ceModalCampo span {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #e2e8fa;
+}
+
+.ceModalTextarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(132, 146, 212, .5);
+  border-radius: 9px;
+  background: #10183d;
+  color: #f5f7ff;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.ceModalTextarea:focus-visible {
+  outline: 2px solid #30dfff;
+  outline-offset: 2px;
+  border-color: #30dfff;
+}
+
+.ceModalNota {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #b4c2e4;
+}
+
+.ceFichaMeta {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #b4c2e4;
+}
+
+.ceFichaCuerpo {
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 4px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #e6ecff;
+}
+
+@media (max-width: 960px) {
+  .ceModelosGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ceViewport {
+    padding: 18px 16px 30px;
+  }
+
+  .ceAprendizajeGrid,
+  .ceModelosGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .ceBloqueFila,
+  .ceFilaRecurso,
+  .cePracticaFila {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ceBloqueFilaAccion,
+  .ceFilaAcciones,
+  .cePracticaDer {
+    justify-content: flex-start;
+  }
+}
+
+.ceMatVista {
+  display: grid;
+  gap: 14px;
+}
+
+.ceMatFiltros {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.ceMatFiltros .papBuscadorWrap,
+.ceMatFiltros .papSelect {
+  min-width: 0;
+  width: 100%;
+}
+
+.ceMatVacio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ceMatLista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.ceMatCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid rgba(132, 146, 212, .36);
+  border-radius: 13px;
+  background: linear-gradient(155deg, rgba(20, 27, 70, .9) 0%, rgba(10, 18, 50, .94) 100%);
+  transition: border-color .16s ease;
+}
+
+.ceMatCard:hover {
+  border-color: rgba(182, 112, 255, .64);
+}
+
+.ceMatCardIzq {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ceMatThumb {
+  position: relative;
+  width: 112px;
+  height: 68px;
+  flex: none;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid rgba(132, 146, 212, .3);
+  background: rgba(8, 15, 42, .88);
+  display: grid;
+  place-items: center;
+}
+
+.ceMatThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ceMatThumb.fallback {
+  background: linear-gradient(145deg, rgba(24, 34, 82, .9), rgba(10, 18, 50, .95));
+}
+
+.ceMatThumbPlay {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 13, 36, .78);
+  border: 1px solid rgba(255, 255, 255, .45);
+  color: #ffffff;
+  font-size: 11px;
+  padding-left: 2px;
+}
+
+.ceMatAbrirBtn {
+  min-width: 96px;
+}
+
+@media (max-width: 640px) {
+  .ceMatFiltros {
+    grid-template-columns: 1fr;
+  }
+
+  .ceMatCard {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ceMatThumb {
+    width: 88px;
+    height: 58px;
+  }
+
+  .ceMatAbrirBtn {
+    width: 100%;
+  }
+}

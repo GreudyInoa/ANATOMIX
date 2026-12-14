@@ -6,7 +6,7 @@ import craneo from '../../assets/catalogo/craneo.webp'
 import type { AdminCatalogo, CatalogoAnatomia } from '../../lib/api'
 
 export const modulosAnatomicos = [
-  { organo: 'ojo', nombre: 'Ojo humano', sistema: 'Sistema sensorial', imagen: ojo, ancho: 800, alto: 789, detalle: 'Explora sus partes y funciones.', disponible: true },
+  { organo: 'ojo', nombre: 'Ojo humano', modeloId: '00000000-0000-0000-0000-000000000101', sistema: 'Sistema sensorial', imagen: ojo, ancho: 800, alto: 789, detalle: 'Explora sus partes y funciones.', disponible: true },
   { organo: 'corazon', nombre: 'Corazón', sistema: 'Sistema cardiovascular', imagen: corazon, ancho: 640, alto: 640, disponible: false },
   { organo: 'oido', nombre: 'Oído humano', nombrePublico: 'Oído', sistema: 'Sistema sensorial', imagen: oido, ancho: 640, alto: 640, disponible: false },
   { organo: 'pulmones', nombre: 'Pulmones', nombrePublico: 'Sistema respiratorio', sistema: 'Sistema respiratorio', imagen: pulmones, ancho: 640, alto: 640, disponible: false },

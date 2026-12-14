@@ -3,6 +3,7 @@ import type { Experiencia, Sesion } from '../types/auth'
 
 export const CLAVE_EXPERIENCIA = 'anatomix-experiencia'
 export const CLAVE_RETORNO = 'anatomix-retorno'
+export const CLAVE_RETORNO_ROL = 'anatomix-retorno-rol'
 
 const RUTAS_ADMIN = new Set([
   '/admin',
@@ -30,9 +31,18 @@ const RUTAS_ESPACIO_DOCENTE = new Set([
 ])
 
 export function retornoValido(ruta: string): string {
-  return /^\/(catalogo|explorador\/ojo|mis-cursos|apuntes|unirse(?:\/[A-Za-z0-9-]{4,32})?|cursos\/[0-9a-f-]{36}(?:\/practica|\/examen)?|actividades\/[0-9a-f-]{36})$/.test(ruta)
+  return /^\/(catalogo|perfil|explorador\/ojo|mis-cursos|apuntes|unirse(?:\/[A-Za-z0-9-]{4,32})?|cursos\/[0-9a-f-]{36}(?:\/(?:practica|examen))?|actividades\/[0-9a-f-]{36})$/.test(ruta)
     ? ruta
     : '/catalogo'
+}
+
+export function retornoRolValido(ruta: string | null, rol: 'ADMIN' | 'DOCENTE'): string | null {
+  if (!ruta || !ruta.startsWith('/') || ruta.startsWith('//') || ruta.includes('?') || ruta.includes('#')) {
+    return null
+  }
+  const clasif = clasificarRuta(ruta)
+  if (rol === 'ADMIN') return clasif.esRutaAdmin ? ruta : null
+  return clasif.esRutaEspacioDocente ? ruta : null
 }
 
 export function avisar(texto: string) {
@@ -51,6 +61,7 @@ export function useRuta() {
     const cambio = () => {
       if (!['/login', '/registro'].includes(location.pathname)) {
         sessionStorage.removeItem(CLAVE_RETORNO)
+        sessionStorage.removeItem(CLAVE_RETORNO_ROL)
       }
       setUbicacion({ ruta: location.pathname, query: location.search })
     }
@@ -62,6 +73,7 @@ export function useRuta() {
     const url = new URL(destino, location.origin)
     if (['/login', '/registro'].includes(location.pathname) && !['/login', '/registro'].includes(url.pathname)) {
       sessionStorage.removeItem(CLAVE_RETORNO)
+      sessionStorage.removeItem(CLAVE_RETORNO_ROL)
     }
     history.pushState(null, '', `${url.pathname}${url.search}`)
     setUbicacion({ ruta: url.pathname, query: url.search })

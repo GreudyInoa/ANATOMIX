@@ -1,37 +1,58 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { createPortal } from 'react-dom'
-import { api, type InscripcionResumen, type Pagina } from '../../lib/api'
+import {
+  api,
+  type InscripcionCurso,
+  type InscripcionResumen,
+  type Pagina,
+  type PresentacionInvitacion,
+} from '../../lib/api'
 import { textoError } from '../../lib/errores'
-import { formatearFechaCorta as fecha } from '../../lib/formato'
+import { formatearFechaNumerica } from '../../lib/formato'
+import { ModalAccesible } from '../../components/ModalAccesible'
+import { useNotificaciones } from '../../components/Notificaciones'
+import { IconoLupaPapelera, IconoRecursoPapelera } from '../../components/PapeleraAcciones'
+import { AdminEncabezado } from '../admin/AdminEncabezado'
 import { infoVisualAnatomia } from './anatomiaVisual'
-import './invitacion-estudiante.css'
+import '../docente/biblioteca-actividades.css'
+import '../docente/papelera-cursos.css'
+import './mis-cursos.css'
 
-type FiltroEstadoCurso = 'TODOS' | 'EN_PROGRESO' | 'SIN_INICIAR' | 'COMPLETADOS'
+type FiltroEstadoCurso = 'TODOS' | 'SIN_INICIAR' | 'EN_PROGRESO' | 'COMPLETADOS'
 
 const normalizarCodigo = (valor: string) => valor.trim().replace(/[\s-]+/g, '').toUpperCase()
 
-function clasificarCurso(item: InscripcionResumen): {
-  categoria: Exclude<FiltroEstadoCurso, 'TODOS'>
-  etiqueta: string
-  claseBadge: string
-} {
-  if (item.progresoEstado === 'CON_PROGRESO' && item.progresoPorcentaje === 100) {
-    return { categoria: 'COMPLETADOS', etiqueta: 'Completado', claseBadge: 'estBadgeExito' }
-  }
-  if (item.progresoEstado === 'CON_PROGRESO') {
-    return { categoria: 'EN_PROGRESO', etiqueta: 'En progreso', claseBadge: 'estBadgeCian' }
-  }
-  if (item.progresoEstado === 'SIN_ACTIVIDAD') {
-    return { categoria: 'SIN_INICIAR', etiqueta: 'Sin iniciar', claseBadge: 'estBadgeVioleta' }
-  }
-  return { categoria: 'SIN_INICIAR', etiqueta: 'Inscrito', claseBadge: 'estBadgeNeutro' }
+function categoriaCurso(item: InscripcionResumen): Exclude<FiltroEstadoCurso, 'TODOS'> {
+  if (item.progresoEstado === 'CON_PROGRESO' && item.progresoPorcentaje === 100) return 'COMPLETADOS'
+  if (item.progresoEstado === 'CON_PROGRESO') return 'EN_PROGRESO'
+  return 'SIN_INICIAR'
 }
 
-function textoEstadoExamen(estado: InscripcionResumen['examenFinalEstado']): string | null {
-  if (estado === 'APROBADO') return 'Examen aprobado'
-  if (estado === 'REPROBADO') return 'Examen no aprobado'
-  if (estado === 'PENDIENTE') return 'Examen pendiente'
+function textoFechaLimite(item: InscripcionResumen): string {
+  if (!item.fechaLimiteEfectiva) return 'Sin fecha límite'
+  const fechaTexto = formatearFechaNumerica(item.fechaLimiteEfectiva, '')
+  if (!fechaTexto) return 'Sin fecha límite'
+  if (item.estadoEducativo === 'FINALIZADO') return `Finalizó el ${fechaTexto}`
+  if (item.estadoEducativo === 'AMPLIADO' || item.tieneAmpliacionActiva) {
+    return `Hasta el ${fechaTexto} · Ampliado`
+  }
+  return `Hasta el ${fechaTexto}`
+}
+
+function progresoVisible(item: InscripcionResumen): number | null {
+  if (item.progresoEstado === 'CON_PROGRESO' && item.progresoPorcentaje != null) {
+    return item.progresoPorcentaje
+  }
+  if (item.progresoEstado === 'SIN_ACTIVIDAD') return 0
   return null
+}
+
+function IconoEducativo() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+      <path d="M6 12v5c3 3 9 3 12 0v-5" />
+    </svg>
+  )
 }
 
 export function MisCursosEstudiante({ ir }: { ir: (destino: string) => void }) {
@@ -40,11 +61,18 @@ export function MisCursosEstudiante({ ir }: { ir: (destino: string) => void }) {
   const [filtro, setFiltro] = useState<FiltroEstadoCurso>('TODOS')
   const [pagina, setPagina] = useState<Pagina<InscripcionResumen> | null>(null)
   const [numero, setNumero] = useState(0)
+  const [recarga, setRecarga] = useState(0)
   const [claveCargada, setClaveCargada] = useState('')
   const [error, setError] = useState('')
+
   const [modalCodigo, setModalCodigo] = useState(false)
   const [codigo, setCodigo] = useState('')
+  const [codigoConsultado, setCodigoConsultado] = useState('')
   const [errorCodigo, setErrorCodigo] = useState('')
+  const [consultando, setConsultando] = useState(false)
+  const [confirmando, setConfirmando] = useState(false)
+  const [presentacion, setPresentacion] = useState<PresentacionInvitacion | null>(null)
+  const { notificar } = useNotificaciones()
 
   useEffect(() => {
     const temporizador = setTimeout(() => {
@@ -56,368 +84,379 @@ export function MisCursosEstudiante({ ir }: { ir: (destino: string) => void }) {
 
   const params = new URLSearchParams({ page: String(numero), size: '24' })
   if (busquedaAplicada) params.set('q', busquedaAplicada)
-  const consulta = params.toString()
+  const consulta = `${params.toString()}|${recarga}`
   const cargando = claveCargada !== consulta
 
   useEffect(() => {
     let vigente = true
-    api<Pagina<InscripcionResumen>>(`/api/me/inscripciones?${consulta}`)
+    api<Pagina<InscripcionResumen>>(`/api/me/inscripciones?${params.toString()}`)
       .then(datos => { if (vigente) { setError(''); setPagina(datos) } })
       .catch(fallo => { if (vigente) setError(textoError(fallo, 'No se pudo cargar tus cursos.')) })
       .finally(() => { if (vigente) setClaveCargada(consulta) })
     return () => { vigente = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consulta])
-
-  useEffect(() => {
-    if (!modalCodigo) return
-    const alEscape = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') setModalCodigo(false)
-    }
-    document.addEventListener('keydown', alEscape)
-    return () => document.removeEventListener('keydown', alEscape)
-  }, [modalCodigo])
-
-  const conteos = useMemo(() => {
-    const lista = pagina?.items ?? []
-    const res = { TODOS: lista.length, EN_PROGRESO: 0, SIN_INICIAR: 0, COMPLETADOS: 0 }
-    for (const item of lista) {
-      res[clasificarCurso(item).categoria]++
-    }
-    return res
-  }, [pagina])
 
   const cursosFiltrados = useMemo(() => {
     const lista = pagina?.items ?? []
     if (filtro === 'TODOS') return lista
-    return lista.filter(item => clasificarCurso(item).categoria === filtro)
+    return lista.filter(item => categoriaCurso(item) === filtro)
   }, [pagina, filtro])
 
   function abrirModalCodigo() {
     setCodigo('')
+    setCodigoConsultado('')
     setErrorCodigo('')
+    setPresentacion(null)
+    setConsultando(false)
+    setConfirmando(false)
     setModalCodigo(true)
   }
 
-  function enviarCodigo(evento: FormEvent) {
+  function cerrarModalCodigo() {
+    if (consultando || confirmando) return
+    setModalCodigo(false)
+  }
+
+  async function consultarInvitacion(evento: FormEvent) {
     evento.preventDefault()
+    if (consultando) return
     setErrorCodigo('')
     const limpio = normalizarCodigo(codigo)
     if (!limpio || limpio.length < 6 || !/^[A-Z0-9]{6,32}$/.test(limpio)) {
       setErrorCodigo('Ingresa un código de invitación válido (solo letras y números, mínimo 6 caracteres).')
       return
     }
-    setModalCodigo(false)
-    ir(`/unirse/${limpio}`)
+    setConsultando(true)
+    try {
+      const datos = await api<PresentacionInvitacion>(`/api/invitaciones/${encodeURIComponent(limpio)}`)
+      setCodigoConsultado(limpio)
+      setPresentacion(datos)
+    } catch (fallo) {
+      setErrorCodigo(textoError(fallo, 'No se pudo consultar la invitación.'))
+    } finally {
+      setConsultando(false)
+    }
+  }
+
+  async function confirmarInscripcion() {
+    if (!codigoConsultado || confirmando) return
+    setConfirmando(true)
+    setErrorCodigo('')
+    try {
+      const resultado = await api<InscripcionCurso>('/api/me/inscripciones', {
+        method: 'POST',
+        body: JSON.stringify({ codigo: codigoConsultado }),
+      })
+      setModalCodigo(false)
+      setRecarga(actual => actual + 1)
+      notificar({
+        tipo: 'exito',
+        mensaje: resultado.yaExistia
+          ? `Ya estabas inscrito en ${resultado.cursoNombre}.`
+          : `Inscripción confirmada en ${resultado.cursoNombre}.`,
+      })
+    } catch (fallo) {
+      setErrorCodigo(textoError(fallo, 'No se pudo confirmar la inscripción.'))
+    } finally {
+      setConfirmando(false)
+    }
   }
 
   const tieneFiltrosActivos = Boolean(busquedaAplicada) || filtro !== 'TODOS'
-  const sinCursosEnAbsoluto = pagina !== null && pagina.totalElements === 0 && !busquedaAplicada
+  const sinCursosEnAbsoluto = pagina !== null && pagina.totalElements === 0 && !busquedaAplicada && !error
 
-  return <section className="estContenedor" aria-label="Mis cursos privados">
-    <header className="estEncabezado">
-      <div className="estEncabezadoIzq">
-        <span className="estBarraAcento" aria-hidden="true" />
-        <div>
-          <h1>Mis cursos privados</h1>
-          <p>Accede a tus cursos inscritos, consulta tus materiales y sigue tu avance real.</p>
+  const pieModal = !presentacion ? (
+    <>
+      <button type="button" className="papModalBtn" onClick={cerrarModalCodigo} disabled={consultando}>
+        Cancelar
+      </button>
+      <button type="submit" form="mcFormUnirseCodigo" className="papModalBtn principal" disabled={consultando} aria-busy={consultando}>
+        {consultando ? 'Consultando…' : 'Consultar invitación'}
+      </button>
+    </>
+  ) : presentacion.esDocentePropietario ? (
+    <>
+      <button type="button" className="papModalBtn" onClick={() => { setPresentacion(null); setErrorCodigo('') }}>
+        Probar otro código
+      </button>
+      <button type="button" className="papModalBtn principal" onClick={cerrarModalCodigo}>
+        Cerrar
+      </button>
+    </>
+  ) : presentacion.yaInscrito ? (
+    <>
+      <button type="button" className="papModalBtn" onClick={cerrarModalCodigo}>
+        Cerrar
+      </button>
+      <button
+        type="button"
+        className="papModalBtn principal"
+        onClick={() => { setModalCodigo(false); ir(`/cursos/${presentacion.cursoId}`) }}
+      >
+        Ver curso →
+      </button>
+    </>
+  ) : (
+    <>
+      <button type="button" className="papModalBtn" onClick={cerrarModalCodigo} disabled={confirmando}>
+        Cancelar
+      </button>
+      <button
+        type="button"
+        className="papModalBtn principal"
+        disabled={confirmando}
+        aria-busy={confirmando}
+        onClick={() => void confirmarInscripcion()}
+      >
+        {confirmando ? 'Confirmando…' : 'Confirmar inscripción'}
+      </button>
+    </>
+  )
+
+  return <section className="mcViewport" aria-label="Mis cursos">
+    <div className="mcCurvaDecorativa izq" aria-hidden="true" />
+    <div className="mcCurvaDecorativa der" aria-hidden="true" />
+    <div className="mcContenedor papVista">
+      <AdminEncabezado
+        titulo="Mis cursos"
+        accion={
+          <button type="button" className="bibActNuevaBtn" onClick={abrirModalCodigo}>
+            <span aria-hidden="true">+</span>Unirse con código
+          </button>
+        }
+      />
+
+      {!sinCursosEnAbsoluto && (
+        <div className="mcFiltros" role="search">
+          <div className="papBuscadorWrap">
+            <span className="papBuscadorIcono" aria-hidden="true"><IconoLupaPapelera /></span>
+            <input
+              type="search"
+              className="papInput"
+              aria-label="Buscar cursos"
+              placeholder="Buscar cursos..."
+              value={busqueda}
+              onChange={evento => setBusqueda(evento.target.value)}
+            />
+          </div>
+          <select
+            className="papSelect"
+            aria-label="Filtrar por estado"
+            value={filtro}
+            onChange={evento => setFiltro(evento.target.value as FiltroEstadoCurso)}
+          >
+            <option value="TODOS">Todos los estados</option>
+            <option value="SIN_INICIAR">Sin iniciar</option>
+            <option value="EN_PROGRESO">En progreso</option>
+            <option value="COMPLETADOS">Completados</option>
+          </select>
         </div>
-      </div>
-      <div className="estEncabezadoAcciones">
-        <button type="button" className="estBtnPrimario" onClick={abrirModalCodigo}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
-          Unirse con código
-        </button>
-      </div>
-    </header>
+      )}
 
-    {!sinCursosEnAbsoluto && (
-      <div className="estBarraFiltros">
-        <div className="estCampoConIcono estBuscadorCursos">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <line x1="20" y1="20" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            type="search"
-            className="estInput"
-            aria-label="Buscar en mis cursos privados"
-            value={busqueda}
-            onChange={e => setBusqueda(e.target.value)}
-            placeholder="Buscar curso por nombre, descripción o docente…"
-          />
-          {busqueda && (
+      {error && (
+        <div className="mcEstadoError" role="alert">
+          <span>{error}</span>
+          <button type="button" className="papBtnRestaurar" onClick={() => setRecarga(actual => actual + 1)}>
+            Reintentar
+          </button>
+        </div>
+      )}
+
+      {cargando && !pagina && !error && (
+        <p className="mcEstadoTexto" role="status">Cargando cursos…</p>
+      )}
+
+      {sinCursosEnAbsoluto && (
+        <div className="mcEstadoVacio">
+          <p>Aún no estás inscrito en ningún curso.</p>
+          <button type="button" className="bibActNuevaBtn" onClick={abrirModalCodigo}>
+            <span aria-hidden="true">+</span>Unirse con código
+          </button>
+        </div>
+      )}
+
+      {!sinCursosEnAbsoluto && !cargando && !error && pagina && cursosFiltrados.length === 0 && (
+        <div className="mcEstadoVacio">
+          <p>No se encontraron cursos con los filtros actuales.</p>
+          {tieneFiltrosActivos && (
             <button
               type="button"
-              className="estLimpiarInput"
-              aria-label="Limpiar búsqueda"
-              onClick={() => setBusqueda('')}
+              className="papBtnRestaurar"
+              onClick={() => { setBusqueda(''); setBusquedaAplicada(''); setFiltro('TODOS'); setNumero(0) }}
             >
-              ×
+              Limpiar filtros
             </button>
           )}
         </div>
+      )}
 
-        <div className="estFiltrosPildoras" role="group" aria-label="Filtrar cursos por estado">
-          {([
-            ['TODOS', 'Todos'],
-            ['EN_PROGRESO', 'En progreso'],
-            ['SIN_INICIAR', 'Sin iniciar'],
-            ['COMPLETADOS', 'Completados'],
-          ] as [FiltroEstadoCurso, string][]).map(([clave, texto]) => (
-            <button
-              key={clave}
-              type="button"
-              className={`estFiltroBtn${filtro === clave ? ' activo' : ''}`}
-              aria-pressed={filtro === clave}
-              onClick={() => setFiltro(clave)}
-            >
-              <span>{texto}</span>
-              <span className="estFiltroConteo">{conteos[clave]}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    )}
+      {!error && cursosFiltrados.length > 0 && (
+        <ul className="mcGrid">
+          {cursosFiltrados.map(item => {
+            const primerModelo = item.modelosAnatomicos[0]
+            const visual = primerModelo
+              ? infoVisualAnatomia(primerModelo.unidadSlug, primerModelo.unidadNombre)
+              : null
+            const extrasModelos = Math.max(0, item.modelosAnatomicos.length - 1)
+            const progreso = progresoVisible(item)
 
-    {error && <div className="estCard estCardError" role="alert"><p>{error}</p></div>}
-
-    {cargando && !pagina && (
-      <div className="estCard estEstadoCarga" role="status">Cargando tus cursos privados…</div>
-    )}
-
-    {sinCursosEnAbsoluto && (
-      <article className="estCard estEstadoVacio">
-        <div className="estIconoVacio" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-            <path d="M8 7h8" />
-            <path d="M8 11h5" />
-          </svg>
-        </div>
-        <h2>Aún no estás inscrito en cursos privados</h2>
-        <p>
-          Cuando tu docente comparta un código o enlace de invitación, ingrésalo aquí para revisar la presentación del curso y confirmar tu inscripción.
-        </p>
-        <div className="estAccionesCentradas">
-          <button type="button" className="estBtnPrimario" onClick={abrirModalCodigo}>
-            Unirse con código de invitación
-          </button>
-          <button type="button" className="estBtnSecundario" onClick={() => ir('/catalogo')}>
-            Explorar catálogo público
-          </button>
-        </div>
-      </article>
-    )}
-
-    {!sinCursosEnAbsoluto && pagina && cursosFiltrados.length === 0 && !cargando && (
-      <article className="estCard estEstadoVacio compact">
-        <h2>No encontramos cursos con estos filtros</h2>
-        <p>Prueba con otra palabra clave o vuelve a mostrar todos tus cursos inscritos.</p>
-        {tieneFiltrosActivos && (
-          <button
-            type="button"
-            className="estBtnSecundario"
-            onClick={() => { setBusqueda(''); setBusquedaAplicada(''); setFiltro('TODOS') }}
-          >
-            Limpiar filtros
-          </button>
-        )}
-      </article>
-    )}
-
-    {cursosFiltrados.length > 0 && (
-      <ul className="estGridCursos">
-        {cursosFiltrados.map(item => {
-          const estado = clasificarCurso(item)
-          const primerModelo = item.modelosAnatomicos[0]
-          const visual = primerModelo
-            ? infoVisualAnatomia(primerModelo.unidadSlug, primerModelo.unidadNombre)
-            : null
-          const extrasModelos = Math.max(0, item.modelosAnatomicos.length - 1)
-          const etiquetaCta = item.progresoEstado === 'CON_PROGRESO' ? 'Continuar curso →' : 'Ver curso →'
-
-          return (
-            <li key={item.inscripcionId} className="estCursoTarjeta">
-              <div className="estCursoMedia">
-                {visual ? (
-                  <img src={visual.imagen} alt="" draggable="false" />
-                ) : (
-                  <div className="estCursoMediaFallback" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.6">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M12 7v5l3 2" />
-                    </svg>
-                  </div>
-                )}
-                <span className={`estCursoEstadoPill ${estado.claseBadge}`}>{estado.etiqueta}</span>
-                {primerModelo && (
-                  <span className="estCursoModeloPill">
-                    {primerModelo.unidadNombre}{extrasModelos > 0 ? ` +${extrasModelos}` : ''}
-                  </span>
-                )}
-              </div>
-
-              <div className="estCursoCuerpo">
-                <h2>{item.cursoNombre}</h2>
-                <p className="estCursoDocente">
-                  Docente: <strong>{item.docenteNombre}</strong>
-                  {item.duracionSemanas != null && (
-                    <> · {item.duracionSemanas} {item.duracionSemanas === 1 ? 'semana' : 'semanas'}</>
-                  )}
-                </p>
-                {item.fechaLimiteEfectiva && (
-                  <p className="estCursoPlazoLinea">
-                    <span className={`estPlazoChip ${(item.estadoEducativo ?? 'VIGENTE').toLowerCase()}`}>
-                      {item.estadoEducativo === 'FINALIZADO'
-                        ? 'Finalizado'
-                        : item.estadoEducativo === 'AMPLIADO'
-                          ? 'Plazo ampliado'
-                          : 'Vigente'}
-                    </span>
-                    <span>
-                      {item.estadoEducativo === 'FINALIZADO'
-                        ? `Finalizó el ${fecha(item.fechaLimiteEfectiva)}`
-                        : `Hasta el ${fecha(item.fechaLimiteEfectiva)}`}
-                    </span>
-                  </p>
-                )}
-                {item.cursoDescripcion && (
-                  <p className="estCursoDesc">{item.cursoDescripcion}</p>
-                )}
-
-                <div className="estCursoContadores">
-                  <span>{item.modelosAnatomicos.length} {item.modelosAnatomicos.length === 1 ? 'modelo' : 'modelos'}</span>
-                  <span>{item.cantidadMateriales} {item.cantidadMateriales === 1 ? 'material' : 'materiales'}</span>
-                  <span>{item.practicasTotal > 0 ? 'Práctica integrada' : 'Sin práctica'}</span>
-                  {item.tieneExamenFinal && <span>Examen final</span>}
-                </div>
-
-                <div className="estCursoProgreso">
-                  {item.progresoEstado === 'CON_PROGRESO' && item.progresoPorcentaje != null ? (
-                    <>
-                      <div className="estProgresoCabecera">
-                        <span>Progreso real</span>
-                        <strong>{item.progresoPorcentaje}%</strong>
-                      </div>
-                      <div className="estProgresoBarra" role="progressbar" aria-valuenow={item.progresoPorcentaje} aria-valuemin={0} aria-valuemax={100}>
-                        <span style={{ width: `${item.progresoPorcentaje}%` }} />
-                      </div>
-                      <small>
-                        {[
-                          item.practicasTotal > 0
-                            ? (item.practicasCompletadas > 0 ? 'Práctica completada' : 'Práctica pendiente')
-                            : null,
-                          item.tieneExamenFinal ? textoEstadoExamen(item.examenFinalEstado) : null,
-                        ].filter(Boolean).join(' · ') || 'Avance registrado'}
-                      </small>
-                    </>
-                  ) : item.progresoEstado === 'SIN_ACTIVIDAD' ? (
-                    <div className="estProgresoSinDatos">
-                      <span>Sin actividad registrada todavía</span>
-                      <small>Inscrito el {fecha(item.inscritoEn)}</small>
-                    </div>
+            return (
+              <li key={item.inscripcionId} className="mcCard">
+                <div className="mcCardMedia">
+                  {visual ? (
+                    <img src={visual.imagen} alt="" draggable="false" />
                   ) : (
-                    <div className="estProgresoSinDatos">
-                      <span>Sin actividades evaluables aún</span>
-                      <small>Inscrito el {fecha(item.inscritoEn)}</small>
+                    <div className="mcCardMediaFallback" aria-hidden="true">
+                      <IconoRecursoPapelera tipo="curso" />
                     </div>
+                  )}
+                  {extrasModelos > 0 && (
+                    <span
+                      className="mcCardExtraOrganos"
+                      title={item.modelosAnatomicos.map(m => m.unidadNombre).join(', ')}
+                      aria-label={`${item.modelosAnatomicos.length} órganos asociados`}
+                    >
+                      +{extrasModelos}
+                    </span>
                   )}
                 </div>
 
-                <div className="estCursoPie">
+                <div className="mcCardCuerpo">
+                  <h2>{item.cursoNombre}</h2>
+
+                  <p className={`mcCardFecha${item.estadoEducativo === 'FINALIZADO' ? ' vencido' : ''}`}>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="18" rx="2" />
+                      <line x1="16" y1="2" x2="16" y2="6" />
+                      <line x1="8" y1="2" x2="8" y2="6" />
+                      <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                    <span>{textoFechaLimite(item)}</span>
+                  </p>
+
+                  <div className="mcCardProgreso">
+                    <div className="mcProgresoCabecera">
+                      <span>Progreso</span>
+                      <strong>{progreso != null ? `${progreso}%` : '—'}</strong>
+                    </div>
+                    <div
+                      className="mcProgresoBarra"
+                      role="progressbar"
+                      aria-label={`Progreso de ${item.cursoNombre}`}
+                      aria-valuenow={progreso ?? 0}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuetext={progreso != null ? `${progreso}%` : 'Sin actividades evaluables'}
+                    >
+                      <span style={{ width: `${progreso ?? 0}%` }} />
+                    </div>
+                  </div>
+
                   <button
                     type="button"
-                    className="estBtnPrimario estBtnAncho"
+                    className="bibActNuevaBtn mcCardBtn"
                     onClick={() => ir(`/cursos/${item.cursoId}`)}
                   >
-                    {etiquetaCta}
+                    Ver curso <span aria-hidden="true">→</span>
                   </button>
                 </div>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-    )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
 
-    {pagina && pagina.totalPages > 1 && (
-      <nav className="estPaginador" aria-label="Paginación de mis cursos">
-        <button
-          type="button"
-          className="estBtnSecundario"
-          disabled={pagina.page === 0}
-          onClick={() => setNumero(pagina.page - 1)}
-        >
-          Anterior
-        </button>
-        <span>Página {pagina.page + 1} de {pagina.totalPages}</span>
-        <button
-          type="button"
-          className="estBtnSecundario"
-          disabled={pagina.page + 1 >= pagina.totalPages}
-          onClick={() => setNumero(pagina.page + 1)}
-        >
-          Siguiente
-        </button>
-      </nav>
-    )}
+      {!cargando && !error && pagina && pagina.totalPages > 1 && (
+        <nav className="mcPaginacion" aria-label="Paginación de mis cursos">
+          <button
+            type="button"
+            className="papPagBtn"
+            disabled={pagina.page === 0}
+            onClick={() => setNumero(pagina.page - 1)}
+          >
+            Anterior
+          </button>
+          <span>Página {pagina.page + 1} de {pagina.totalPages}</span>
+          <button
+            type="button"
+            className="papPagBtn"
+            disabled={pagina.page + 1 >= pagina.totalPages}
+            onClick={() => setNumero(pagina.page + 1)}
+          >
+            Siguiente
+          </button>
+        </nav>
+      )}
+    </div>
 
-    {modalCodigo && createPortal(
-      <div
-        className="estModalFondo"
-        role="presentation"
-        onClick={e => { if (e.target === e.currentTarget) setModalCodigo(false) }}
-      >
-        <div
-          className="estModalCaja estModalPequeno"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="estModalUnirseTitulo"
-        >
-          <div className="estModalCabecera">
-            <h2 id="estModalUnirseTitulo">Unirse a un curso privado</h2>
-            <button
-              type="button"
-              className="estModalCerrar"
-              aria-label="Cerrar modal"
-              onClick={() => setModalCodigo(false)}
-            >
-              ×
-            </button>
-          </div>
-          <p className="estModalTexto">
-            Ingresa el código de invitación que te compartió tu docente. Podrás revisar los datos del curso antes de confirmar tu inscripción.
-          </p>
-          <form className="estModalForm" onSubmit={enviarCodigo} noValidate>
-            <label className="estLabelCampo">
+    <ModalAccesible
+      abierto={modalCodigo}
+      onCerrar={cerrarModalCodigo}
+      titulo="Unirse a un curso"
+      icono={<IconoEducativo />}
+      cerrarBloqueado={consultando || confirmando}
+      claseAdicional="papModalConfirmacion papModalRestaurar"
+      pie={pieModal}
+    >
+      {!presentacion ? (
+        <>
+          <p>Ingresa el código de invitación de tu docente.</p>
+          <form id="mcFormUnirseCodigo" className="mcModalForm" onSubmit={evento => void consultarInvitacion(evento)} noValidate>
+            <label className="mcModalCampo">
               <span>Código de invitación</span>
               <input
                 type="text"
-                className="estInput"
+                className="mcModalInput"
                 value={codigo}
-                onChange={e => { setCodigo(e.target.value.toUpperCase()); setErrorCodigo('') }}
-                placeholder="Ej. AX7K2P9M"
+                onChange={evento => { setCodigo(evento.target.value.toUpperCase()); setErrorCodigo('') }}
+                placeholder="Escribe el código..."
                 autoComplete="off"
-                autoFocus
                 maxLength={32}
+                disabled={consultando}
               />
             </label>
-            {errorCodigo && <small className="estErrorCampo" role="alert">{errorCodigo}</small>}
-            <div className="estModalAcciones">
-              <button type="button" className="estBtnSecundario" onClick={() => setModalCodigo(false)}>
-                Cancelar
-              </button>
-              <button type="submit" className="estBtnPrimario">
-                Consultar invitación →
-              </button>
-            </div>
+            {errorCodigo && <p className="papModalError" role="alert">{errorCodigo}</p>}
           </form>
+        </>
+      ) : (
+        <div className="mcModalPreview">
+          <div className="mcModalCursoCard">
+            <strong>{presentacion.cursoNombre}</strong>
+            <p className="mcModalCursoMeta">
+              Docente: {presentacion.docenteNombre}
+              {presentacion.duracionSemanas != null && (
+                <> · {presentacion.duracionSemanas} {presentacion.duracionSemanas === 1 ? 'semana' : 'semanas'}</>
+              )}
+            </p>
+            {presentacion.cursoDescripcion && (
+              <p className="mcModalCursoDesc">{presentacion.cursoDescripcion}</p>
+            )}
+            <div className="mcModalResumenLista">
+              <span>{presentacion.cantidadModelos} {presentacion.cantidadModelos === 1 ? 'modelo' : 'modelos'}</span>
+              <span>{presentacion.cantidadMateriales} {presentacion.cantidadMateriales === 1 ? 'material' : 'materiales'}</span>
+              <span>{presentacion.cantidadPracticas} {presentacion.cantidadPracticas === 1 ? 'práctica' : 'prácticas'}</span>
+              {presentacion.tieneExamenFinal && <span>Examen final</span>}
+            </div>
+          </div>
+
+          {presentacion.esDocentePropietario ? (
+            <p className="mcModalAviso">
+              Eres el docente propietario de este curso y no puedes inscribirte como estudiante.
+            </p>
+          ) : presentacion.yaInscrito ? (
+            <p className="mcModalAviso">
+              Ya tienes una inscripción activa en este curso.
+            </p>
+          ) : (
+            <p className="mcModalNota">
+              Al confirmar tu inscripción, el docente verá tu nombre y correo en el listado del curso.
+            </p>
+          )}
+
+          {errorCodigo && <p className="papModalError" role="alert">{errorCodigo}</p>}
         </div>
-      </div>,
-      document.body,
-    )}
+      )}
+    </ModalAccesible>
   </section>
 }

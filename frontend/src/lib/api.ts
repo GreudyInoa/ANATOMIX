@@ -5,6 +5,7 @@ export * from '../types'
 export { ApiError }
 
 export const EVENTO_SESION_EXPIRADA = 'anatomix:sesion-expirada'
+export const EVENTO_CSRF_INVALIDO = 'anatomix:csrf-invalido'
 
 type TokenCsrf = { headerName: string; token: string }
 export type OpcionesApi = RequestInit & {
@@ -13,6 +14,7 @@ export type OpcionesApi = RequestInit & {
 
 const RUTAS_SIN_EXPIRACION_401 = new Set([
   '/api/auth/login',
+  '/api/auth/logout',
   '/api/auth/registro',
   '/api/auth/csrf',
   '/api/auth/me',
@@ -76,6 +78,9 @@ export async function api<T>(ruta: string, init: OpcionesApi = {}): Promise<T> {
     }
     if (esErrorCsrf(res.status, problema)) {
       csrf = null
+      if (!RUTAS_SIN_EXPIRACION_401.has(ruta)) {
+        dispatchEvent(new CustomEvent(EVENTO_CSRF_INVALIDO))
+      }
     }
     // 503 SERVICIO_DOCUMENTAL_NO_DISPONIBLE (MongoDB) es degradación controlada local, nunca redirección a /500.
     if (res.status >= 500 && redirigirEn500 && !esErrorDocumentalRecuperable(res.status, problema) && location.pathname !== '/500') {
@@ -117,7 +122,10 @@ export async function apiMultipartConProgreso<T>(ruta: string, metodo: 'POST' | 
           csrf = null
           dispatchEvent(new CustomEvent(EVENTO_SESION_EXPIRADA))
         }
-        if (esErrorCsrf(solicitud.status, problema)) csrf = null
+        if (esErrorCsrf(solicitud.status, problema)) {
+          csrf = null
+          dispatchEvent(new CustomEvent(EVENTO_CSRF_INVALIDO))
+        }
         if (solicitud.status === 413 && !problema.detail) problema.detail = 'El archivo supera el límite de 100 MiB.'
         rechazar(new ApiError(solicitud.status, problema))
       }
