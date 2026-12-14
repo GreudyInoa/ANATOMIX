@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { ModalAccesible } from '../../components/ModalAccesible'
 import {
   api,
   ApiError,
+  type ComprobarPreguntaPracticaOut,
   type GuardarRespuestasOut,
   type PracticaUnificadaActiva,
   type PracticaUnificadaResultado,
@@ -10,8 +11,23 @@ import {
 } from '../../lib/api'
 import { textoError } from '../../lib/errores'
 import { formatearFechaHora as fechaHora } from '../../lib/formato'
+import { AdminEncabezado } from '../admin/AdminEncabezado'
 import { RespuestaPreguntaInteractiva } from '../docente/preguntas/RespuestaPreguntaInteractiva'
+import {
+  AvisoErrorEvaluacion,
+  guardarPosicionEvaluacion,
+  IconoAlertaEvaluacion,
+  IconoEntregarEvaluacion,
+  IconoSalirEvaluacion,
+  leerPosicionEvaluacion,
+  limpiarPosicionEvaluacion,
+} from './componentesCompartidos'
+import { SelectorPreguntaCompacto, type EstadoPreguntaSelector } from './SelectorPreguntaCompacto'
 import { VistaResultadoCompacto } from './VistaResultadoCompacto'
+import '../docente/biblioteca-actividades.css'
+import '../docente/papelera-cursos.css'
+import '../../components/papelera-acciones.css'
+import '../estudiantes/invitacion-estudiante.css'
 import './evaluaciones.css'
 
 const ETIQUETA_ESTADO: Record<PracticaUnificadaResumen['estado'], { texto: string; clase: string }> = {
@@ -39,21 +55,26 @@ function PracticaUnificadaContenido({
   const [intento, setIntento] = useState<PracticaUnificadaActiva | null>(null)
   const [resultado, setResultado] = useState<PracticaUnificadaResultado | null>(null)
   const [selecciones, setSelecciones] = useState<Record<string, string[]>>({})
+  const [comprobadas, setComprobadas] = useState<Record<string, ComprobarPreguntaPracticaOut>>({})
   const [indicePregunta, setIndicePregunta] = useState(0)
 
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [iniciando, setIniciando] = useState(false)
+  const [comprobando, setComprobando] = useState(false)
   const [guardandoBorrador, setGuardandoBorrador] = useState(false)
   const [guardandoPaso, setGuardandoPaso] = useState(false)
   const [ultimoGuardado, setUltimoGuardado] = useState<string | null>(null)
   const [entregando, setEntregando] = useState(false)
   const [confirmarEntrega, setConfirmarEntrega] = useState(false)
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
+  const [pendientesComprobar, setPendientesComprobar] = useState<{ cantidad: number; primerIndice: number } | null>(null)
 
   const versionRef = useRef(0)
   const seleccionesRef = useRef<Record<string, string[]>>({})
   const dirtyRef = useRef(false)
   const guardadoEnVueloRef = useRef<Promise<boolean> | null>(null)
+  const comprobandoRef = useRef(false)
   const entregaEnVueloRef = useRef(false)
   const timerGuardadoRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -99,13 +120,15 @@ function PracticaUnificadaContenido({
     try {
       const activo = await api<PracticaUnificadaActiva>(`${baseUrl}/intentos/iniciar`, { method: 'POST' })
       const respuestasIniciales = activo.respuestasGuardadas ?? {}
+      const comprobadasIniciales = activo.comprobadas ?? {}
       versionRef.current = activo.version
       dirtyRef.current = false
       seleccionesRef.current = respuestasIniciales
       setIntento(activo)
       setResultado(null)
       setSelecciones(respuestasIniciales)
-      setIndicePregunta(0)
+      setComprobadas(comprobadasIniciales)
+      setIndicePregunta(leerPosicionEvaluacion(activo.intentoId, activo.preguntas.length))
       setUltimoGuardado(null)
     } catch (fallo) {
       setError(textoError(fallo))
@@ -125,8 +148,6 @@ function PracticaUnificadaContenido({
         setCargando(false)
         if (resultadoInicialId) {
           void abrirResultado(resultadoInicialId)
-        } else if (datos.tieneIntentoActivo) {
-          void iniciarOReanudar()
         }
       })
       .catch(fallo => {
@@ -135,7 +156,13 @@ function PracticaUnificadaContenido({
         setCargando(false)
       })
     return () => { vigente = false }
-  }, [baseUrl, abrirResultado, iniciarOReanudar, resultadoInicialId])
+  }, [baseUrl, abrirResultado, resultadoInicialId])
+
+  useEffect(() => {
+    if (intento) {
+      guardarPosicionEvaluacion(intento.intentoId, indicePregunta)
+    }
+  }, [intento, indicePregunta])
 
   useEffect(() => {
     return () => {
@@ -255,14 +282,23 @@ function PracticaUnificadaContenido({
         }),
       })
       dirtyRef.current = false
+      limpiarPosicionEvaluacion(intento.intentoId)
       setResultado(res)
       setIntento(null)
       await cargarResumen()
     } catch (fallo) {
       if (fallo instanceof ApiError && fallo.status === 409) {
+        if (fallo.problema.code === 'COMPROBACIONES_PENDIENTES') {
+          const cantidad = fallo.problema.comprobacionesPendientes ?? 1
+          const primerIndice = fallo.problema.primerIndicePendiente ?? 0
+          await iniciarOReanudar()
+          setPendientesComprobar({ cantidad, primerIndice })
+          return
+        }
         const datos = await cargarResumen()
         const entregado = datos?.historial.find(h => h.intentoId === intento.intentoId && h.estado === 'ENTREGADO')
         if (entregado) {
+          limpiarPosicionEvaluacion(intento.intentoId)
           await abrirResultado(entregado.intentoId)
           return
         }
@@ -272,10 +308,10 @@ function PracticaUnificadaContenido({
       setEntregando(false)
       entregaEnVueloRef.current = false
     }
-  }, [intento, baseUrl, construirPayloadRespuestas, cargarResumen, abrirResultado])
+  }, [intento, baseUrl, construirPayloadRespuestas, cargarResumen, abrirResultado, iniciarOReanudar])
 
   function cambiarRespuesta(preguntaId: string, nuevas: string[]) {
-    if (!intento || entregando || guardandoPaso) return
+    if (!intento || entregando || guardandoPaso || comprobando || comprobadas[preguntaId]) return
     const actualizado = { ...seleccionesRef.current, [preguntaId]: nuevas }
     seleccionesRef.current = actualizado
     dirtyRef.current = true
@@ -286,6 +322,58 @@ function PracticaUnificadaContenido({
       void guardarBorradorServidor(intento, false)
     }, 450)
   }
+
+  const comprobarPreguntaActual = useCallback(async (preguntaId: string) => {
+    if (!intento || entregando || guardandoPaso || comprobando || comprobandoRef.current || comprobadas[preguntaId]) return
+    const seleccionadas = seleccionesRef.current[preguntaId] ?? []
+    if (seleccionadas.length === 0) return
+
+    comprobandoRef.current = true
+    if (timerGuardadoRef.current) {
+      clearTimeout(timerGuardadoRef.current)
+      timerGuardadoRef.current = null
+    }
+    if (guardadoEnVueloRef.current) {
+      await guardadoEnVueloRef.current
+    }
+
+    setComprobando(true)
+    setError('')
+    try {
+      const resp = await api<ComprobarPreguntaPracticaOut>(
+        `${baseUrl}/intentos/${intento.intentoId}/preguntas/${preguntaId}/comprobar`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            version: versionRef.current,
+            opcionIds: seleccionadas,
+          }),
+        },
+      )
+      versionRef.current = resp.version
+      dirtyRef.current = false
+      const actualizado = { ...seleccionesRef.current, [preguntaId]: resp.opcionesSeleccionadasIds }
+      seleccionesRef.current = actualizado
+      setSelecciones(actualizado)
+      setComprobadas(actual => ({ ...actual, [preguntaId]: resp }))
+      setUltimoGuardado(resp.guardadoEn)
+    } catch (fallo) {
+      if (fallo instanceof ApiError && fallo.status === 409) {
+        const datos = await cargarResumen()
+        const entregado = datos?.historial.find(h => h.intentoId === intento.intentoId && h.estado === 'ENTREGADO')
+        if (entregado) {
+          await abrirResultado(entregado.intentoId)
+          return
+        }
+        await iniciarOReanudar()
+        return
+      }
+      setError(`No se pudo comprobar tu respuesta. (${textoError(fallo)})`)
+    } finally {
+      comprobandoRef.current = false
+      setComprobando(false)
+    }
+  }, [intento, entregando, guardandoPaso, comprobando, comprobadas, baseUrl, cargarResumen, abrirResultado, iniciarOReanudar])
 
   const totalPreguntas = intento?.preguntas.length ?? 0
   const respondidas = intento
@@ -301,16 +389,21 @@ function PracticaUnificadaContenido({
   }
 
   if (error && !resumen && !intento && !resultado) {
-    return <section className="estContenedor estContenedorAngosto">
-      <article className="estCard estCardError estCardInvitacionCentrada" role="alert">
-        <h1>No se pudo abrir la práctica</h1>
-        <p className="estTextoCentrado">{error}</p>
-        <div className="estAccionesCentradas">
-          <button type="button" className="estBtnPrimario" onClick={() => ir(rutaCurso)}>
-            Volver al curso
-          </button>
-        </div>
-      </article>
+    return <section className="evalShell">
+      <div className="evalShellContenedor">
+        <article className="evalErrorPantalla" role="alert">
+          <h1>No se pudo abrir la práctica</h1>
+          <p>{error}</p>
+          <div className="evalErrorAcciones">
+            <button type="button" className="bibActNuevaBtn" onClick={() => void cargarResumen()}>
+              Reintentar
+            </button>
+            <button type="button" className="papBtnRestaurar" onClick={() => ir(rutaCurso)}>
+              Volver al curso
+            </button>
+          </div>
+        </article>
+      </div>
     </section>
   }
 
@@ -318,18 +411,17 @@ function PracticaUnificadaContenido({
     const parciales = resultado.preguntas.filter(p => !p.correcta && Number(p.puntosObtenidos) > 0).length
     const sinResponder = resultado.preguntas.filter(p => p.opcionesSeleccionadasIds.length === 0).length
     const incorrectasRespondidas = Math.max(0, resultado.totalPreguntas - resultado.correctas - parciales - sinResponder)
+    const entregadosHistorial = resumen?.historial.filter(h => h.estado === 'ENTREGADO') ?? []
 
     return <VistaResultadoCompacto
       ariaLabel="Resultado de la práctica del curso"
-      etiquetaMiga={resultado.cursoNombre}
-      migaActual="Resultado de práctica"
       onVolverMiga={() => ir(rutaCurso)}
-      tituloPrincipal="Práctica completada"
+      tituloPrincipal="Resultado de la práctica"
       subtituloContexto={resultado.cursoNombre}
       fechaEntregaTexto={fechaHora(resultado.entregadoEn)}
       numeroIntento={resultado.numeroIntento}
       estadoEtiqueta="Completada"
-      tono="exito"
+      tono="neutro"
       porcentaje={Number(resultado.porcentajeGlobal)}
       puntajeObtenido={Number(resultado.puntajeObtenido)}
       puntajeMaximo={Number(resultado.puntajeMaximo)}
@@ -340,22 +432,24 @@ function PracticaUnificadaContenido({
       incorrectas={incorrectasRespondidas}
       sinResponder={sinResponder}
       mostrarSoluciones={true}
-      acciones={<>
-        <button type="button" className="estBtnPrimario" onClick={() => ir(rutaCurso)}>
-          Regresar al curso
-        </button>
-        <button
-          type="button"
-          className="estBtnSecundario"
-          disabled={iniciando}
-          onClick={() => void iniciarOReanudar()}
-        >
-          {iniciando ? 'Preparando…' : 'Volver a practicar'}
-        </button>
-        <button type="button" className="estBtnSecundario" onClick={() => setResultado(null)}>
-          Ver historial
-        </button>
-      </>}
+      acciones={(resumen?.puedeIniciar !== false || entregadosHistorial.length > 1) ? <>
+        {resumen?.puedeIniciar !== false && (
+          <button
+            type="button"
+            className="bibActNuevaBtn"
+            disabled={iniciando}
+            aria-busy={iniciando}
+            onClick={() => void iniciarOReanudar()}
+          >
+            {iniciando ? 'Preparando…' : 'Volver a practicar'}
+          </button>
+        )}
+        {entregadosHistorial.length > 1 && (
+          <button type="button" className="papBtnRestaurar" onClick={() => setResultado(null)}>
+            Ver historial ({entregadosHistorial.length})
+          </button>
+        )}
+      </> : undefined}
       preguntas={resultado.preguntas.map((p, idx) => ({
         id: p.preguntaId,
         numero: idx + 1,
@@ -373,325 +467,426 @@ function PracticaUnificadaContenido({
 
   if (intento) {
     const preguntaActual = intento.preguntas[indicePregunta]
+    const comprobadaActual = preguntaActual ? comprobadas[preguntaActual.preguntaId] ?? null : null
+    const seleccionActual = preguntaActual ? (selecciones[preguntaActual.preguntaId] ?? []) : []
     const porcentajeProgreso = totalPreguntas > 0 ? Math.round((respondidas / totalPreguntas) * 100) : 0
-    const bloqueado = entregando || guardandoPaso
+    const bloqueado = entregando || guardandoPaso || comprobando
+    const estadosPorIndice: EstadoPreguntaSelector[] = intento.preguntas.map(p => {
+      if (comprobadas[p.preguntaId]) return 'comprobada'
+      if ((selecciones[p.preguntaId]?.length ?? 0) > 0) return 'respondida'
+      return 'pendiente'
+    })
+    const primerIndicePendiente = intento.preguntas.findIndex(p => (selecciones[p.preguntaId]?.length ?? 0) === 0)
 
-    return <section className="estContenedor estContenedorMedio" aria-label="Práctica del curso en ejecución">
-      <header className="estCard evalActivaCabeza">
-        <div className="evalActivaTitulo">
-          <div className="estBadgesFila">
-            <span className="estBadgeVioleta">Práctica del curso</span>
-            <span className="estBadgeNeutro">Intento #{intento.numeroIntento}</span>
-            <span className="estBadgeCian">Pregunta {indicePregunta + 1} de {totalPreguntas}</span>
-            {guardandoBorrador || guardandoPaso ? (
-              <span className="estBadgeCian">Guardando avance…</span>
-            ) : ultimoGuardado ? (
-              <span className="estBadgeExito">Avance guardado</span>
-            ) : null}
-          </div>
-          <h1>{intento.cursoNombre}</h1>
-        </div>
-
-        <div className="evalActivaMetaDer">
-          <div className="evalAvanceBox">
-            <span>Progreso global ({porcentajeProgreso}%)</span>
-            <strong>{respondidas} / {totalPreguntas} respondidas</strong>
-          </div>
-        </div>
-      </header>
-
-      {error && <div className="estCard estCardError" role="alert" style={{ marginBottom: 14 }}><p>{error}</p></div>}
-
-      <div className="evalNavegadorPreguntas" role="navigation" aria-label="Navegación entre preguntas">
-        {intento.preguntas.map((p, i) => {
-          const marcada = (selecciones[p.preguntaId]?.length ?? 0) > 0
-          return (
-            <button
-              key={p.preguntaId}
-              type="button"
-              disabled={bloqueado}
-              className={`evalNavNum${i === indicePregunta ? ' actual' : ''}${marcada ? ' respondida' : ''}`}
-              aria-current={i === indicePregunta ? 'step' : undefined}
-              onClick={() => void irAPregunta(i, false)}
-            >
-              {i + 1}
-            </button>
-          )
-        })}
-      </div>
-
-      {preguntaActual && (
-        <div className="evalPreguntaWrap">
-          <RespuestaPreguntaInteractiva
-            idGrupo={`prac-uni-${intento.intentoId}-${preguntaActual.preguntaId}`}
-            indice={indicePregunta}
-            tipo={preguntaActual.tipo}
-            enunciado={preguntaActual.enunciado}
-            puntos={preguntaActual.puntos}
-            seleccionMultiple={preguntaActual.seleccionMultiple}
-            cantidadRespuestasCorrectas={preguntaActual.cantidadRespuestasCorrectas}
-            opciones={preguntaActual.opciones.map(o => ({ clave: o.id, texto: o.texto }))}
-            seleccionadas={selecciones[preguntaActual.preguntaId] ?? []}
-            onCambiarSeleccion={nuevas => cambiarRespuesta(preguntaActual.preguntaId, nuevas)}
-            deshabilitado={bloqueado}
-          />
-        </div>
-      )}
-
-      <footer className="evalActivaPie">
-        <div className="evalPieNav">
-          <button
-            type="button"
-            className="estBtnSecundario"
-            disabled={indicePregunta === 0 || bloqueado}
-            onClick={() => void irAPregunta(indicePregunta - 1, false)}
-          >
-            ← Anterior
-          </button>
-          <button
-            type="button"
-            className="estBtnSecundario"
-            disabled={bloqueado}
-            onClick={() => void salirYContinuarLuego()}
-          >
-            Salir y continuar luego
-          </button>
-        </div>
-
-        {!esUltimaPregunta ? (
-          <button
-            type="button"
-            className="estBtnPrimario"
-            disabled={bloqueado}
-            onClick={() => void irAPregunta(indicePregunta + 1, true)}
-          >
-            {guardandoPaso ? 'Guardando…' : 'Siguiente →'}
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="estBtnPrimario"
-            disabled={bloqueado}
-            onClick={async () => {
-              if (dirtyRef.current) {
-                setGuardandoPaso(true)
-                const ok = await guardarPendiente(true)
-                setGuardandoPaso(false)
-                if (!ok) return
-              }
-              setConfirmarEntrega(true)
-            }}
-          >
-            {entregando ? 'Corrigiendo…' : guardandoPaso ? 'Guardando…' : 'Finalizar práctica'}
-          </button>
-        )}
-      </footer>
-
-      {confirmarEntrega && createPortal(
-        <div
-          className="estModalFondo"
-          role="presentation"
-          onClick={e => { if (e.target === e.currentTarget && !entregando) setConfirmarEntrega(false) }}
-        >
-          <div className="estModalCaja estModalPequeno" role="dialog" aria-modal="true" aria-labelledby="modalEntregarPracticaTitulo">
-            <div className="estModalCabecera">
-              <h2 id="modalEntregarPracticaTitulo">Confirmar entrega de la práctica</h2>
-              <button type="button" className="estModalCerrar" aria-label="Cerrar" disabled={entregando} onClick={() => setConfirmarEntrega(false)}>×</button>
+    return <section className="evalShell" aria-label="Práctica del curso en ejecución">
+      <div className="evalShellContenedor">
+        <header className="evalBarraActiva">
+          <div className="evalBarraIzq">
+            <div className="evalBarraTituloRow">
+              <h1>Práctica del curso</h1>
+              {guardandoBorrador || guardandoPaso ? (
+                <span className="evalGuardadoPill">Guardando…</span>
+              ) : ultimoGuardado ? (
+                <span className="evalGuardadoPill">Guardado</span>
+              ) : null}
             </div>
-            {todasRespondidas ? (
-              <p className="estModalTexto">
-                Has respondido las <strong>{totalPreguntas}</strong> preguntas de la práctica del curso. Al entregar se calculará tu resultado global y podrás revisar cada explicación.
-              </p>
-            ) : (
-              <p className="estModalTexto">
-                Te faltan <strong>{totalPreguntas - respondidas}</strong> {totalPreguntas - respondidas === 1 ? 'pregunta' : 'preguntas'} por responder. Responde todas las preguntas antes de finalizar.
-              </p>
-            )}
-            <div className="estModalAcciones">
-              <button type="button" className="estBtnSecundario" disabled={entregando} onClick={() => setConfirmarEntrega(false)}>
-                Seguir revisando
-              </button>
+            <div className="evalProgresoInline">
+              <div className="evalProgresoTrack" aria-hidden="true">
+                <span style={{ width: `${porcentajeProgreso}%` }} />
+              </div>
+              <span>{respondidas} de {totalPreguntas} respondidas</span>
+            </div>
+          </div>
+
+          <div className="evalBarraDer">
+            <SelectorPreguntaCompacto
+              total={totalPreguntas}
+              indiceActual={indicePregunta}
+              estadosPorIndice={estadosPorIndice}
+              modo="practica"
+              deshabilitado={bloqueado}
+              onSeleccionar={i => void irAPregunta(i, false)}
+            />
+          </div>
+        </header>
+
+        {error && (
+          <AvisoErrorEvaluacion
+            mensaje={error}
+            etiquetaReintentar="Recargar intento"
+            onReintentar={() => void iniciarOReanudar()}
+          />
+        )}
+
+        {preguntaActual && (
+          <div className="evalPreguntaWrap">
+            <RespuestaPreguntaInteractiva
+              idGrupo={`prac-uni-${intento.intentoId}-${preguntaActual.preguntaId}`}
+              indice={indicePregunta}
+              tipo={preguntaActual.tipo}
+              enunciado={preguntaActual.enunciado}
+              puntos={preguntaActual.puntos}
+              seleccionMultiple={preguntaActual.seleccionMultiple}
+              cantidadRespuestasCorrectas={preguntaActual.cantidadRespuestasCorrectas}
+              opciones={preguntaActual.opciones.map(o => ({ clave: o.id, texto: o.texto }))}
+              seleccionadas={seleccionActual}
+              onCambiarSeleccion={nuevas => cambiarRespuesta(preguntaActual.preguntaId, nuevas)}
+              deshabilitado={bloqueado || Boolean(comprobadaActual)}
+              resultado={comprobadaActual}
+              explicacion={comprobadaActual?.explicacion ?? null}
+            />
+          </div>
+        )}
+
+        <footer className="evalActivaPie">
+          <div className="evalPieNav">
+            <button
+              type="button"
+              className="papBtnRestaurar"
+              disabled={indicePregunta === 0 || bloqueado}
+              onClick={() => void irAPregunta(indicePregunta - 1, false)}
+            >
+              ← Anterior
+            </button>
+            <button
+              type="button"
+              className="papBtnRestaurar"
+              disabled={bloqueado}
+              onClick={() => setConfirmarSalida(true)}
+            >
+              Guardar y salir
+            </button>
+          </div>
+
+          <div className="evalPieAccionesDer">
+            {preguntaActual && !comprobadaActual && (!esUltimaPregunta || seleccionActual.length > 0) ? (
               <button
                 type="button"
-                className="estBtnPrimario"
-                disabled={entregando || !todasRespondidas}
-                onClick={() => void ejecutarEntrega()}
+                className="bibActNuevaBtn"
+                disabled={bloqueado || seleccionActual.length === 0}
+                aria-busy={comprobando}
+                onClick={() => void comprobarPreguntaActual(preguntaActual.preguntaId)}
               >
-                {entregando ? 'Corrigiendo…' : 'Entregar práctica'}
+                {comprobando ? 'Comprobando…' : 'Comprobar respuesta'}
               </button>
-            </div>
+            ) : !esUltimaPregunta ? (
+              <button
+                type="button"
+                className="bibActNuevaBtn"
+                disabled={bloqueado}
+                onClick={() => void irAPregunta(indicePregunta + 1, false)}
+              >
+                {guardandoPaso ? 'Guardando…' : 'Siguiente →'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="bibActNuevaBtn"
+                disabled={bloqueado}
+                aria-busy={entregando || guardandoPaso}
+                onClick={async () => {
+                  if (bloqueado) return
+                  if (dirtyRef.current) {
+                    setGuardandoPaso(true)
+                    const ok = await guardarPendiente(true)
+                    setGuardandoPaso(false)
+                    if (!ok) return
+                  }
+                  const indicesSinComprobar = intento.preguntas
+                    .map((p, idx) => ((seleccionesRef.current[p.preguntaId]?.length ?? 0) > 0 && !comprobadas[p.preguntaId] ? idx : -1))
+                    .filter(idx => idx >= 0)
+                  if (indicesSinComprobar.length > 0) {
+                    setPendientesComprobar({
+                      cantidad: indicesSinComprobar.length,
+                      primerIndice: indicesSinComprobar[0],
+                    })
+                    return
+                  }
+                  setConfirmarEntrega(true)
+                }}
+              >
+                {entregando ? 'Corrigiendo…' : guardandoPaso ? 'Guardando…' : 'Finalizar práctica'}
+              </button>
+            )}
           </div>
-        </div>,
-        document.body,
-      )}
+        </footer>
+      </div>
+
+      <ModalAccesible
+        abierto={Boolean(pendientesComprobar)}
+        onCerrar={() => setPendientesComprobar(null)}
+        titulo="Tienes respuestas pendientes de comprobar"
+        icono={<IconoAlertaEvaluacion />}
+        claseAdicional="papModalConfirmacion papModalRestaurar"
+        pie={
+          <>
+            <button type="button" className="papModalBtn" onClick={() => setPendientesComprobar(null)}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="papModalBtn principal"
+              onClick={() => {
+                const destino = pendientesComprobar?.primerIndice ?? 0
+                setPendientesComprobar(null)
+                void irAPregunta(destino, false)
+              }}
+            >
+              Volver a la primera pendiente
+            </button>
+          </>
+        }
+      >
+        {pendientesComprobar && (
+          <p>
+            Tienes <strong>{pendientesComprobar.cantidad}</strong>{' '}
+            {pendientesComprobar.cantidad === 1
+              ? 'respuesta que todavía no has comprobado. Debes comprobarla antes de entregar la práctica.'
+              : 'respuestas que todavía no has comprobado. Debes comprobarlas antes de entregar la práctica.'}
+          </p>
+        )}
+      </ModalAccesible>
+
+      <ModalAccesible
+        abierto={confirmarSalida}
+        onCerrar={() => setConfirmarSalida(false)}
+        titulo="Salir de la práctica"
+        icono={<IconoSalirEvaluacion />}
+        cerrarBloqueado={bloqueado}
+        claseAdicional="papModalConfirmacion papModalRestaurar"
+        pie={
+          <>
+            <button type="button" className="papModalBtn" disabled={bloqueado} onClick={() => setConfirmarSalida(false)}>
+              Seguir respondiendo
+            </button>
+            <button
+              type="button"
+              className="papModalBtn principal"
+              disabled={bloqueado}
+              onClick={() => { setConfirmarSalida(false); void salirYContinuarLuego() }}
+            >
+              Guardar y salir
+            </button>
+          </>
+        }
+      >
+        <p>Tu avance se guardará automáticamente y podrás retomar esta práctica cuando lo necesites.</p>
+      </ModalAccesible>
+
+      <ModalAccesible
+        abierto={confirmarEntrega}
+        onCerrar={() => { if (!entregando) setConfirmarEntrega(false) }}
+        titulo={todasRespondidas ? 'Confirmar entrega de la práctica' : 'Preguntas sin responder'}
+        icono={todasRespondidas ? <IconoEntregarEvaluacion /> : <IconoAlertaEvaluacion />}
+        cerrarBloqueado={entregando}
+        claseAdicional="papModalConfirmacion papModalRestaurar"
+        pie={
+          <>
+            <button
+              type="button"
+              className="papModalBtn"
+              disabled={entregando}
+              onClick={() => {
+                setConfirmarEntrega(false)
+                if (!todasRespondidas && primerIndicePendiente >= 0) {
+                  void irAPregunta(primerIndicePendiente, false)
+                }
+              }}
+            >
+              {todasRespondidas ? 'Seguir revisando' : 'Ir a pendiente'}
+            </button>
+            <button
+              type="button"
+              className="papModalBtn principal"
+              disabled={entregando}
+              aria-busy={entregando}
+              onClick={() => void ejecutarEntrega()}
+            >
+              {entregando
+                ? 'Corrigiendo…'
+                : todasRespondidas
+                  ? 'Entregar práctica'
+                  : 'Entregar de todas formas'}
+            </button>
+          </>
+        }
+      >
+        {todasRespondidas ? (
+          <p>Has respondido las <strong>{totalPreguntas}</strong> preguntas. Al entregar podrás revisar tu resultado completo.</p>
+        ) : (
+          <p>
+            Tienes <strong>{totalPreguntas - respondidas}</strong> {totalPreguntas - respondidas === 1 ? 'pregunta sin responder' : 'preguntas sin responder'}.
+            Puedes volver para completarla o entregar ahora (las preguntas omitidas recibirán 0 puntos).
+          </p>
+        )}
+      </ModalAccesible>
     </section>
   }
 
   if (!resumen) return null
   const badgeEstado = ETIQUETA_ESTADO[resumen.estado] ?? ETIQUETA_ESTADO.SIN_INTENTOS
+  const entregados = resumen.historial.filter(h => h.estado === 'ENTREGADO')
+  const ultimoEntregado = entregados[0] ?? null
+  const motivoBloqueo = resumen.totalPreguntas === 0
+    ? 'No hay preguntas prácticas configuradas todavía.'
+    : 'El plazo educativo del curso ha finalizado; tus resultados anteriores siguen disponibles.'
 
-  return <section className="estContenedor estContenedorMedio" aria-label="Práctica del curso">
-    <nav className="estMigas" aria-label="Ubicación">
-      <button type="button" className="estMigaVolver" onClick={() => ir(rutaCurso)}>
-        <span aria-hidden="true">‹</span> {resumen.cursoNombre}
-      </button>
-      <span className="estMigaSep" aria-hidden="true">/</span>
-      <span className="estMigaActual">Práctica del curso</span>
-    </nav>
+  return <section className="evalShell" aria-label="Práctica del curso">
+    <div className="evalShellContenedor">
+      <AdminEncabezado
+        titulo="Práctica del curso"
+        descripcion={resumen.cursoNombre}
+        accion={
+          <button type="button" className="papBtnRestaurar" onClick={() => ir(rutaCurso)}>
+            <span aria-hidden="true">←</span> Volver
+          </button>
+        }
+      />
 
-    {error && <div className="estCard estCardError" role="alert" style={{ marginBottom: 14 }}><p>{error}</p></div>}
-
-    <article className="estCard evalPresentacion">
-      <div className="estBadgesFila">
-        <span className="estBadgeVioleta">Práctica integrada del curso</span>
-        <span className={badgeEstado.clase}>{badgeEstado.texto}</span>
-        {resumen.modalidades.map(m => (
-          <span key={m} className="estBadgeNeutro">{m}</span>
-        ))}
-        {resumen.mejorPorcentaje != null && (
-          <span className="estBadgeExito">Mejor resultado: {resumen.mejorPorcentaje}%</span>
-        )}
-      </div>
-
-      <h1>Práctica del curso</h1>
-      <p className="estDescripcion">
-        Reúne todas las preguntas prácticas asignadas por tu docente en un recorrido continuo con guardado automático y retroalimentación educativa al finalizar.
-      </p>
-
-      <dl className="estMetricasGrid">
-        <div>
-          <dt>Total preguntas</dt>
-          <dd>{resumen.totalPreguntas}</dd>
-        </div>
-        <div>
-          <dt>Puntaje máximo</dt>
-          <dd>{resumen.puntajeMaximo} pts</dd>
-        </div>
-        <div>
-          <dt>Intentos entregados</dt>
-          <dd>{resumen.cantidadIntentos}</dd>
-        </div>
-        <div>
-          <dt>Mejor puntaje</dt>
-          <dd>
-            {resumen.mejorPuntaje != null && resumen.puntajeMaximoMejor != null
-              ? `${resumen.mejorPuntaje} / ${resumen.puntajeMaximoMejor} pts`
-              : '—'}
-          </dd>
-        </div>
-      </dl>
-
-      {resumen.actividadesIncluidas.length > 0 && (
-        <p className="estMetaLinea">
-          Integrada a partir de {resumen.actividadesIncluidas.length}{' '}
-          {resumen.actividadesIncluidas.length === 1 ? 'actividad vinculada' : 'actividades vinculadas'} por el docente
-          {' '}({resumen.actividadesIncluidas.map(a => a.titulo).join(' · ')}).
-        </p>
+      {error && (
+        <AvisoErrorEvaluacion mensaje={error} onReintentar={() => void cargarResumen()} />
       )}
 
-      <div className="estAcciones">
-        {resumen.puedeIniciar ? (
-          <button
-            type="button"
-            className="estBtnPrimario"
-            disabled={iniciando}
-            onClick={() => void iniciarOReanudar()}
-          >
-            {iniciando
-              ? 'Preparando…'
-              : resumen.tieneIntentoActivo
-                ? `Continuar práctica (${resumen.preguntasRespondidasActivo}/${resumen.totalPreguntas}) →`
-                : resumen.cantidadIntentos > 0
-                  ? 'Volver a practicar →'
-                  : 'Comenzar práctica →'}
-          </button>
-        ) : (
-          <span className="estBadgeNeutro">No hay preguntas prácticas configuradas todavía</span>
+      <article className="evalPrepCard">
+        {resumen.tieneIntentoActivo && (
+          <div className="estBadgesFila">
+            <span className={badgeEstado.clase}>{badgeEstado.texto}</span>
+          </div>
         )}
-        {resumen.ultimoIntentoEntregadoId && (
-          <button
-            type="button"
-            className="estBtnSecundario"
-            onClick={() => void abrirResultado(resumen.ultimoIntentoEntregadoId!)}
-          >
-            Ver último resultado
-          </button>
-        )}
-        <button type="button" className="estBtnSecundario" onClick={() => ir(rutaCurso)}>
-          Volver al curso
-        </button>
-      </div>
-    </article>
 
-    {resumen.historial.length > 0 && (
-      <section className="evalHistorial" aria-label="Historial de intentos de la práctica">
-        <h2>Intentos realizados</h2>
-        <ul className="evalHistLista">
-          {resumen.historial.map(item => (
-            <li key={item.intentoId} className="estCard evalHistFila">
-              <div>
-                <strong>Intento #{item.numeroIntento}</strong>
-                <span className="estMetaLinea">
-                  {item.estado === 'ENTREGADO'
-                    ? `Entregado el ${fechaHora(item.entregadoEn)} · ${item.correctas}/${item.totalPreguntas} correctas`
-                    : `Iniciado el ${fechaHora(item.iniciadoEn)} (en curso)`}
-                </span>
-              </div>
-              <div className="evalHistDer">
-                {item.estado === 'ENTREGADO' && item.puntajeObtenido != null && (
-                  <span className="estBadgeCian">
-                    {item.puntajeObtenido} / {item.puntajeMaximo} pts ({item.porcentajeObtenido ?? 0}%)
+        <dl className="evalDatosFranja">
+          <div>
+            <dt>Preguntas</dt>
+            <dd>{resumen.totalPreguntas}</dd>
+          </div>
+          <div>
+            <dt>Puntaje máximo</dt>
+            <dd>{resumen.puntajeMaximo} pts</dd>
+          </div>
+          {entregados.length > 0 && (
+            <div>
+              <dt>Intentos entregados</dt>
+              <dd>{entregados.length}</dd>
+            </div>
+          )}
+        </dl>
+
+        {resumen.actividadesIncluidas.length > 0 && (
+          <div className="evalModelosChips" aria-label="Contenidos incluidos">
+            {resumen.actividadesIncluidas.map(a => (
+              <span key={a.actividadId} className="evalModeloChip">{a.titulo}</span>
+            ))}
+          </div>
+        )}
+
+        {ultimoEntregado && (
+          <div className="evalUltimoResFranja">
+            <div className="evalUltimoResDato">
+              <span>Último resultado:</span>
+              <strong>{ultimoEntregado.porcentajeObtenido ?? 0}%</strong>
+              <span>
+                ({ultimoEntregado.puntajeObtenido ?? 0} / {ultimoEntregado.puntajeMaximo ?? resumen.puntajeMaximo} pts)
+              </span>
+            </div>
+            <span className="estBadgeCian">Intento #{ultimoEntregado.numeroIntento}</span>
+          </div>
+        )}
+
+        {resumen.puedeIniciar && !resumen.tieneIntentoActivo && entregados.length === 0 && (
+          <p className="evalNotaSuave">
+            Práctica formativa y voluntaria. Puedes comprobar cada respuesta al instante y tus avances se guardan automáticamente.
+          </p>
+        )}
+
+        {!resumen.puedeIniciar && !resumen.tieneIntentoActivo && (
+          <p className="evalNotaSuave">{motivoBloqueo}</p>
+        )}
+
+        <div className="evalPrepAcciones">
+          {resumen.puedeIniciar && (
+            <button
+              type="button"
+              className="bibActNuevaBtn"
+              disabled={iniciando}
+              aria-busy={iniciando}
+              onClick={() => void iniciarOReanudar()}
+            >
+              {iniciando
+                ? 'Preparando…'
+                : resumen.tieneIntentoActivo
+                  ? `Continuar práctica (${resumen.preguntasRespondidasActivo}/${resumen.totalPreguntas}) →`
+                  : entregados.length > 0
+                    ? 'Volver a practicar →'
+                    : 'Comenzar práctica →'}
+            </button>
+          )}
+          {ultimoEntregado && (
+            <button
+              type="button"
+              className={resumen.puedeIniciar ? 'papBtnRestaurar' : 'bibActNuevaBtn'}
+              onClick={() => void abrirResultado(ultimoEntregado.intentoId)}
+            >
+              Ver resultado
+            </button>
+          )}
+        </div>
+      </article>
+
+      {entregados.length > 1 && (
+        <section className="evalHistorial" aria-label="Historial de intentos de la práctica">
+          <h2>Intentos realizados</h2>
+          <ul className="evalHistLista">
+            {entregados.map(item => (
+              <li key={item.intentoId} className="estCard evalHistFila">
+                <div>
+                  <strong>Intento #{item.numeroIntento}</strong>
+                  <span className="estMetaLinea">
+                    {fechaHora(item.entregadoEn)}
                   </span>
-                )}
-                {item.estado === 'ENTREGADO' ? (
+                </div>
+                <div className="evalHistDer">
+                  {item.puntajeObtenido != null && (
+                    <span className="estBadgeCian">
+                      {item.puntajeObtenido} / {item.puntajeMaximo} pts ({item.porcentajeObtenido ?? 0}%)
+                    </span>
+                  )}
                   <button
                     type="button"
-                    className="estBtnSecundario estBtnChico"
+                    className="papBtnRestaurar"
                     onClick={() => void abrirResultado(item.intentoId)}
                   >
                     Ver resultado
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="estBtnPrimario estBtnChico"
-                    onClick={() => void iniciarOReanudar()}
-                  >
-                    Continuar
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-    {resumen.historialPrevio.length > 0 && (
-      <section className="evalHistorial" aria-label="Registros históricos previos">
-        <h2>Registros previos conservados</h2>
-        <p className="estMetaLinea">
-          Intentos individuales registrados antes de unificar la práctica del curso. Se conservan como respaldo histórico y no reemplazan el resultado de la práctica unificada.
-        </p>
-        <ul className="evalHistLista">
-          {resumen.historialPrevio.map(prev => (
-            <li key={prev.actividadId} className="estCard evalHistFila">
-              <div>
-                <strong>{prev.actividadTitulo}</strong>
-                <span className="estMetaLinea">
-                  {prev.cantidadIntentos} {prev.cantidadIntentos === 1 ? 'intento previo' : 'intentos previos'}
-                  {prev.ultimoIntentoEn ? ` · Último el ${fechaHora(prev.ultimoIntentoEn)}` : ''}
-                </span>
-              </div>
-              <div className="evalHistDer">
-                {prev.mejorPuntaje != null && prev.puntajeMaximo != null && (
-                  <span className="estBadgeNeutro">{prev.mejorPuntaje} / {prev.puntajeMaximo} pts</span>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
+      {resumen.historialPrevio.length > 0 && (
+        <section className="evalHistorial" aria-label="Registros históricos previos">
+          <h2>Registros previos conservados</h2>
+          <ul className="evalHistLista">
+            {resumen.historialPrevio.map(prev => (
+              <li key={prev.actividadId} className="estCard evalHistFila">
+                <div>
+                  <strong>{prev.actividadTitulo}</strong>
+                  <span className="estMetaLinea">
+                    {prev.cantidadIntentos} {prev.cantidadIntentos === 1 ? 'intento previo' : 'intentos previos'}
+                    {prev.ultimoIntentoEn ? ` · Último el ${fechaHora(prev.ultimoIntentoEn)}` : ''}
+                  </span>
+                </div>
+                <div className="evalHistDer">
+                  {prev.mejorPuntaje != null && prev.puntajeMaximo != null && (
+                    <span className="estBadgeNeutro">{prev.mejorPuntaje} / {prev.puntajeMaximo} pts</span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   </section>
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { ModalAccesible } from '../../components/ModalAccesible'
 import {
   api,
   ApiError,
@@ -10,8 +10,24 @@ import {
 } from '../../lib/api'
 import { textoError } from '../../lib/errores'
 import { formatearFechaHora as fechaHora, formatearTiempoRestante } from '../../lib/formato'
+import { AdminEncabezado } from '../admin/AdminEncabezado'
 import { RespuestaPreguntaInteractiva } from '../docente/preguntas/RespuestaPreguntaInteractiva'
+import {
+  AvisoErrorEvaluacion,
+  guardarPosicionEvaluacion,
+  IconoAlertaEvaluacion,
+  IconoEntregarEvaluacion,
+  IconoIniciarExamen,
+  IconoSalirEvaluacion,
+  leerPosicionEvaluacion,
+  limpiarPosicionEvaluacion,
+} from './componentesCompartidos'
+import { SelectorPreguntaCompacto } from './SelectorPreguntaCompacto'
 import { VistaResultadoCompacto } from './VistaResultadoCompacto'
+import '../docente/biblioteca-actividades.css'
+import '../docente/papelera-cursos.css'
+import '../../components/papelera-acciones.css'
+import '../estudiantes/invitacion-estudiante.css'
 import './evaluaciones.css'
 
 export type ModoFlujoEvaluacion = 'publica' | 'practica_curso' | 'examen_curso'
@@ -59,6 +75,8 @@ function EvaluacionRunnerContenido({
 
   const [confirmarInicio, setConfirmarInicio] = useState(false)
   const [confirmarEntrega, setConfirmarEntrega] = useState(false)
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
+  const [instruccionesAbiertas, setInstruccionesAbiertas] = useState(false)
 
   const [reloj, setReloj] = useState<{ intentoId: string; ahoraMs: number } | null>(null)
   const offsetServidorRef = useRef(0)
@@ -93,7 +111,6 @@ function EvaluacionRunnerContenido({
   }, [modo, cursoId])
 
   const rutaRetorno = modo === 'publica' ? '/actividades' : `/cursos/${cursoId}`
-  const etiquetaRetorno = modo === 'publica' ? 'Actividades educativas' : (resumen?.cursoNombre ?? 'Volver al curso')
 
   const cargarResumen = useCallback(async () => {
     setCargando(true)
@@ -141,7 +158,7 @@ function EvaluacionRunnerContenido({
       setIntento(activo)
       setResultado(null)
       setSelecciones(respuestasIniciales)
-      setIndicePregunta(0)
+      setIndicePregunta(leerPosicionEvaluacion(activo.intentoId, activo.preguntas.length))
       setUltimoGuardado(null)
     } catch (fallo) {
       setError(textoError(fallo))
@@ -162,8 +179,6 @@ function EvaluacionRunnerContenido({
         setCargando(false)
         if (resultadoInicialId) {
           void abrirResultado(datos.actividadId, resultadoInicialId)
-        } else if (datos.tieneIntentoActivo) {
-          void iniciarOReanudar()
         }
       })
       .catch(fallo => {
@@ -172,7 +187,13 @@ function EvaluacionRunnerContenido({
         setCargando(false)
       })
     return () => { vigente = false }
-  }, [urlResumen, abrirResultado, iniciarOReanudar, resultadoInicialId])
+  }, [urlResumen, abrirResultado, resultadoInicialId])
+
+  useEffect(() => {
+    if (intento) {
+      guardarPosicionEvaluacion(intento.intentoId, indicePregunta)
+    }
+  }, [intento, indicePregunta])
 
   const construirPayloadRespuestas = useCallback((mapa: Record<string, string[]>) => {
     return Object.entries(mapa)
@@ -277,6 +298,7 @@ function EvaluacionRunnerContenido({
         }),
       })
       dirtyRef.current = false
+      limpiarPosicionEvaluacion(intento.intentoId)
       setResultado(res)
       setIntento(null)
       await cargarResumen()
@@ -285,6 +307,7 @@ function EvaluacionRunnerContenido({
         const datos = await cargarResumen()
         const entregado = datos?.historial.find(h => h.intentoId === intento.intentoId && h.estado === 'ENTREGADO')
         if (entregado) {
+          limpiarPosicionEvaluacion(intento.intentoId)
           await abrirResultado(intento.actividadId, entregado.intentoId)
           return
         }
@@ -353,16 +376,21 @@ function EvaluacionRunnerContenido({
   }
 
   if (error && !resumen && !intento && !resultado) {
-    return <section className="estContenedor estContenedorAngosto">
-      <article className="estCard estCardError estCardInvitacionCentrada" role="alert">
-        <h1>No se pudo abrir la evaluación</h1>
-        <p className="estTextoCentrado">{error}</p>
-        <div className="estAccionesCentradas">
-          <button type="button" className="estBtnPrimario" onClick={() => ir(rutaRetorno)}>
-            Volver
-          </button>
-        </div>
-      </article>
+    return <section className="evalShell">
+      <div className="evalShellContenedor">
+        <article className="evalErrorPantalla" role="alert">
+          <h1>No se pudo abrir la evaluación</h1>
+          <p>{error}</p>
+          <div className="evalErrorAcciones">
+            <button type="button" className="bibActNuevaBtn" onClick={() => void cargarResumen()}>
+              Reintentar
+            </button>
+            <button type="button" className="papBtnRestaurar" onClick={() => ir(rutaRetorno)}>
+              Volver
+            </button>
+          </div>
+        </article>
+      </div>
     </section>
   }
 
@@ -383,11 +411,12 @@ function EvaluacionRunnerContenido({
     const sinResponder = resultado.preguntas.filter(p => p.opcionesSeleccionadasIds.length === 0).length
     const incorrectas = Math.max(0, total - correctas - parciales - sinResponder)
 
+    const entregadosHistorial = resumen?.historial.filter(h => h.estado === 'ENTREGADO') ?? []
+    const tieneAccionesResultado = puedeReintentar || entregadosHistorial.length > 1
+
     return <>
       <VistaResultadoCompacto
         ariaLabel="Resultado de la evaluación"
-        etiquetaMiga={etiquetaRetorno}
-        migaActual="Resultado"
         onVolverMiga={() => ir(rutaRetorno)}
         tituloPrincipal={tituloPrincipal}
         subtituloContexto={resultado.titulo}
@@ -405,35 +434,28 @@ function EvaluacionRunnerContenido({
         parciales={parciales}
         incorrectas={incorrectas}
         sinResponder={sinResponder}
-        porcentajeAprobacion={esExamen ? resultado.porcentajeAprobacion : null}
-        intentosRestantes={esExamen ? resultado.intentosRestantes : undefined}
         mostrarSoluciones={resultado.mostrarSoluciones}
         avisoIntegridad={!resultado.mostrarSoluciones
           ? 'Todavía tienes intentos disponibles en este examen. Por integridad académica, las respuestas correctas y explicaciones se mostrarán al aprobar o al agotar los intentos permitidos.'
           : null}
-        acciones={<>
-          <button type="button" className="estBtnPrimario" onClick={() => ir(rutaRetorno)}>
-            {modo === 'publica' ? 'Volver a actividades' : 'Regresar al curso'}
-          </button>
+        acciones={tieneAccionesResultado ? <>
           {puedeReintentar && (
             <button
               type="button"
-              className="estBtnSecundario"
+              className="bibActNuevaBtn"
               disabled={iniciando}
+              aria-busy={iniciando}
               onClick={() => (esExamen ? setConfirmarInicio(true) : void iniciarOReanudar())}
             >
               Realizar otro intento
             </button>
           )}
-          <button type="button" className="estBtnSecundario" onClick={() => setResultado(null)}>
-            Ver historial
-          </button>
-          {modo === 'publica' && (
-            <button type="button" className="estBtnSecundario" onClick={() => ir('/explorador/ojo')}>
-              Volver al explorador 3D
+          {entregadosHistorial.length > 1 && (
+            <button type="button" className="papBtnRestaurar" onClick={() => setResultado(null)}>
+              Ver historial ({entregadosHistorial.length})
             </button>
           )}
-        </>}
+        </> : undefined}
         preguntas={resultado.preguntas.map((p, idx) => ({
           id: p.preguntaId,
           numero: idx + 1,
@@ -447,34 +469,32 @@ function EvaluacionRunnerContenido({
           explicacion: resultado.mostrarSoluciones ? p.explicacion : null,
         }))}
       />
-      {confirmarInicio && resumen && createPortal(
-        <div
-          className="estModalFondo"
-          role="presentation"
-          onClick={e => { if (e.target === e.currentTarget && !iniciando) setConfirmarInicio(false) }}
-        >
-          <div className="estModalCaja estModalPequeno" role="dialog" aria-modal="true" aria-labelledby="modalReintentarExamenTitulo">
-            <div className="estModalCabecera">
-              <h2 id="modalReintentarExamenTitulo">¿Iniciar un nuevo intento del examen?</h2>
-              <button type="button" className="estModalCerrar" aria-label="Cerrar" disabled={iniciando} onClick={() => setConfirmarInicio(false)}>×</button>
-            </div>
-            <p className="estModalTexto">
-              Al confirmar se iniciará tu intento #{resumen.intentosUtilizados + 1} de {resumen.intentosPermitidos ?? 1}.
-              {resumen.tiempoLimiteMinutos != null
-                ? ` Tendrás ${resumen.tiempoLimiteMinutos} minutos contados en el servidor.`
-                : ' No tiene límite de tiempo y tus respuestas se guardarán automáticamente.'}
-            </p>
-            <div className="estModalAcciones">
-              <button type="button" className="estBtnSecundario" disabled={iniciando} onClick={() => setConfirmarInicio(false)}>
+      {resumen && (
+        <ModalAccesible
+          abierto={confirmarInicio}
+          onCerrar={() => { if (!iniciando) setConfirmarInicio(false) }}
+          titulo="¿Iniciar un nuevo intento del examen?"
+          icono={<IconoIniciarExamen />}
+          cerrarBloqueado={iniciando}
+          claseAdicional="papModalConfirmacion papModalRestaurar"
+          pie={
+            <>
+              <button type="button" className="papModalBtn" disabled={iniciando} onClick={() => setConfirmarInicio(false)}>
                 Cancelar
               </button>
-              <button type="button" className="estBtnPrimario" disabled={iniciando} onClick={() => void iniciarOReanudar()}>
+              <button type="button" className="papModalBtn principal" disabled={iniciando} aria-busy={iniciando} onClick={() => void iniciarOReanudar()}>
                 {iniciando ? 'Iniciando…' : 'Sí, iniciar intento'}
               </button>
-            </div>
-          </div>
-        </div>,
-        document.body,
+            </>
+          }
+        >
+          <p>
+            Al confirmar se iniciará tu intento #{resumen.intentosUtilizados + 1} de {resumen.intentosPermitidos ?? 1}.
+            {resumen.tiempoLimiteMinutos != null
+              ? ` Tendrás ${resumen.tiempoLimiteMinutos} minutos contados en el servidor.`
+              : ' No tiene límite de tiempo y tus respuestas se guardarán automáticamente.'}
+          </p>
+        </ModalAccesible>
       )}
     </>
   }
@@ -484,321 +504,413 @@ function EvaluacionRunnerContenido({
     const esExamen = intento.modo === 'EXAMEN_CURSO'
     const tiempoBajo = segundosRestantes !== null && segundosRestantes <= 120
     const bloqueado = entregando || guardandoPaso
+    const porcentajeProgreso = totalPreguntas > 0 ? Math.round((respondidas / totalPreguntas) * 100) : 0
+    const respondidasPorIndice = intento.preguntas.map(p => (selecciones[p.id]?.length ?? 0) > 0)
+    const primerIndicePendiente = intento.preguntas.findIndex(p => (selecciones[p.id]?.length ?? 0) === 0)
 
-    return <section className="estContenedor estContenedorMedio" aria-label={intento.titulo}>
-      <header className="estCard evalActivaCabeza">
-        <div className="evalActivaTitulo">
-          <div className="estBadgesFila">
-            <span className="estBadgeVioleta">{esExamen ? 'Examen final' : 'Actividad educativa'}</span>
-            <span className="estBadgeNeutro">Intento #{intento.numeroIntento}</span>
-            <span className="estBadgeCian">Pregunta {indicePregunta + 1} de {totalPreguntas}</span>
-            {guardandoBorrador || guardandoPaso ? (
-              <span className="estBadgeCian">Guardando avance…</span>
-            ) : ultimoGuardado ? (
-              <span className="estBadgeExito">Avance guardado</span>
-            ) : null}
-          </div>
-          <h1>{intento.titulo}</h1>
-          {intento.instrucciones && <p className="estDescripcion">{intento.instrucciones}</p>}
-        </div>
-
-        <div className="evalActivaMetaDer">
-          {segundosRestantes !== null && (
-            <div className={`evalCronometro${tiempoBajo ? ' alerta' : ''}`} role="timer" aria-live="off">
-              <span>Tiempo restante</span>
-              <strong>{formatearTiempoRestante(segundosRestantes)}</strong>
+    return <section className="evalShell" aria-label={intento.titulo}>
+      <div className="evalShellContenedor">
+        <header className="evalBarraActiva">
+          <div className="evalBarraIzq">
+            <div className="evalBarraTituloRow">
+              <h1>{intento.titulo}</h1>
+              {guardandoBorrador || guardandoPaso ? (
+                <span className="evalGuardadoPill">Guardando…</span>
+              ) : ultimoGuardado ? (
+                <span className="evalGuardadoPill">Guardado</span>
+              ) : null}
             </div>
-          )}
-          <div className="evalAvanceBox">
-            <span>Progreso</span>
-            <strong>{respondidas} / {totalPreguntas} respondidas</strong>
+            <div className="evalProgresoInline">
+              <div className="evalProgresoTrack" aria-hidden="true">
+                <span style={{ width: `${porcentajeProgreso}%` }} />
+              </div>
+              <span>{respondidas} de {totalPreguntas} respondidas</span>
+            </div>
           </div>
-        </div>
-      </header>
 
-      {error && <div className="estCard estCardError" role="alert" style={{ marginBottom: 14 }}><p>{error}</p></div>}
+          <div className="evalBarraDer">
+            {segundosRestantes !== null && (
+              <div className={`evalTimerChip${tiempoBajo ? ' alerta' : ''}`} role="timer" aria-live="off">
+                <span>Tiempo</span>
+                <strong>{formatearTiempoRestante(segundosRestantes)}</strong>
+              </div>
+            )}
+            <SelectorPreguntaCompacto
+              total={totalPreguntas}
+              indiceActual={indicePregunta}
+              respondidasPorIndice={respondidasPorIndice}
+              deshabilitado={bloqueado}
+              onSeleccionar={i => void irAPregunta(i, false)}
+            />
+          </div>
+        </header>
 
-      <div className="evalNavegadorPreguntas" role="navigation" aria-label="Navegación entre preguntas">
-        {intento.preguntas.map((p, i) => {
-          const marcada = (selecciones[p.id]?.length ?? 0) > 0
-          return (
+        {error && (
+          <AvisoErrorEvaluacion
+            mensaje={error}
+            etiquetaReintentar="Recargar intento"
+            onReintentar={() => void iniciarOReanudar()}
+          />
+        )}
+
+        {preguntaActual && (
+          <div className="evalPreguntaWrap">
+            <RespuestaPreguntaInteractiva
+              idGrupo={`eval-${intento.intentoId}-${preguntaActual.id}`}
+              indice={indicePregunta}
+              tipo={preguntaActual.tipo}
+              enunciado={preguntaActual.enunciado}
+              puntos={preguntaActual.puntos}
+              seleccionMultiple={preguntaActual.seleccionMultiple}
+              cantidadRespuestasCorrectas={preguntaActual.cantidadRespuestasCorrectas}
+              opciones={preguntaActual.opciones.map(o => ({ clave: o.id, texto: o.texto }))}
+              seleccionadas={selecciones[preguntaActual.id] ?? []}
+              onCambiarSeleccion={nuevas => cambiarRespuesta(preguntaActual.id, nuevas)}
+              deshabilitado={bloqueado}
+            />
+          </div>
+        )}
+
+        <footer className="evalActivaPie">
+          <div className="evalPieNav">
             <button
-              key={p.id}
               type="button"
-              disabled={bloqueado}
-              className={`evalNavNum${i === indicePregunta ? ' actual' : ''}${marcada ? ' respondida' : ''}`}
-              aria-current={i === indicePregunta ? 'step' : undefined}
-              onClick={() => void irAPregunta(i, false)}
+              className="papBtnRestaurar"
+              disabled={indicePregunta === 0 || bloqueado}
+              onClick={() => void irAPregunta(indicePregunta - 1, false)}
             >
-              {i + 1}
+              ← Anterior
             </button>
-          )
-        })}
+            <button
+              type="button"
+              className="papBtnRestaurar"
+              disabled={bloqueado}
+              onClick={() => setConfirmarSalida(true)}
+            >
+              Salir
+            </button>
+          </div>
+
+          {!esUltimaPregunta ? (
+            <button
+              type="button"
+              className="bibActNuevaBtn"
+              disabled={bloqueado}
+              onClick={() => void irAPregunta(indicePregunta + 1, true)}
+            >
+              {guardandoPaso ? 'Guardando…' : 'Siguiente →'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="bibActNuevaBtn"
+              disabled={bloqueado}
+              onClick={async () => {
+                if (dirtyRef.current) {
+                  setGuardandoPaso(true)
+                  const ok = await guardarPendiente(true)
+                  setGuardandoPaso(false)
+                  if (!ok) return
+                }
+                setConfirmarEntrega(true)
+              }}
+            >
+              {entregando
+                ? 'Entregando…'
+                : guardandoPaso
+                  ? 'Guardando…'
+                  : (esExamen ? 'Finalizar examen' : 'Finalizar actividad')}
+            </button>
+          )}
+        </footer>
       </div>
 
-      {preguntaActual && (
-        <div className="evalPreguntaWrap">
-          <RespuestaPreguntaInteractiva
-            idGrupo={`eval-${intento.intentoId}-${preguntaActual.id}`}
-            indice={indicePregunta}
-            tipo={preguntaActual.tipo}
-            enunciado={preguntaActual.enunciado}
-            puntos={preguntaActual.puntos}
-            seleccionMultiple={preguntaActual.seleccionMultiple}
-            cantidadRespuestasCorrectas={preguntaActual.cantidadRespuestasCorrectas}
-            opciones={preguntaActual.opciones.map(o => ({ clave: o.id, texto: o.texto }))}
-            seleccionadas={selecciones[preguntaActual.id] ?? []}
-            onCambiarSeleccion={nuevas => cambiarRespuesta(preguntaActual.id, nuevas)}
-            deshabilitado={bloqueado}
-          />
-        </div>
-      )}
+      <ModalAccesible
+        abierto={confirmarSalida}
+        onCerrar={() => setConfirmarSalida(false)}
+        titulo="Salir de la evaluación"
+        icono={<IconoSalirEvaluacion />}
+        cerrarBloqueado={bloqueado}
+        claseAdicional="papModalConfirmacion papModalRestaurar"
+        pie={
+          <>
+            <button type="button" className="papModalBtn" disabled={bloqueado} onClick={() => setConfirmarSalida(false)}>
+              Seguir respondiendo
+            </button>
+            <button
+              type="button"
+              className="papModalBtn principal"
+              disabled={bloqueado}
+              onClick={async () => {
+                if (dirtyRef.current) await guardarPendiente(true)
+                setConfirmarSalida(false)
+                ir(rutaRetorno)
+              }}
+            >
+              Salir
+            </button>
+          </>
+        }
+      >
+        <p>
+          Tus respuestas guardadas se conservarán.
+          {segundosRestantes !== null
+            ? ' Ten en cuenta que el cronómetro del servidor seguirá corriendo.'
+            : ' Podrás retomar este intento más adelante.'}
+        </p>
+      </ModalAccesible>
 
-      <footer className="evalActivaPie">
-        <div className="evalPieNav">
-          <button
-            type="button"
-            className="estBtnSecundario"
-            disabled={indicePregunta === 0 || bloqueado}
-            onClick={() => void irAPregunta(indicePregunta - 1, false)}
-          >
-            ← Anterior
-          </button>
-        </div>
-
-        {!esUltimaPregunta ? (
-          <button
-            type="button"
-            className="estBtnPrimario"
-            disabled={bloqueado}
-            onClick={() => void irAPregunta(indicePregunta + 1, true)}
-          >
-            {guardandoPaso ? 'Guardando…' : 'Siguiente →'}
-          </button>
+      <ModalAccesible
+        abierto={confirmarEntrega}
+        onCerrar={() => { if (!entregando) setConfirmarEntrega(false) }}
+        titulo={todasRespondidas ? (esExamen ? 'Confirmar entrega del examen' : 'Confirmar entrega') : 'Preguntas sin responder'}
+        icono={todasRespondidas ? <IconoEntregarEvaluacion /> : <IconoAlertaEvaluacion />}
+        cerrarBloqueado={entregando}
+        claseAdicional="papModalConfirmacion papModalRestaurar"
+        pie={
+          <>
+            <button
+              type="button"
+              className="papModalBtn"
+              disabled={entregando}
+              onClick={() => {
+                setConfirmarEntrega(false)
+                if (!todasRespondidas && primerIndicePendiente >= 0) {
+                  void irAPregunta(primerIndicePendiente, false)
+                }
+              }}
+            >
+              {todasRespondidas ? 'Seguir revisando' : 'Ir a pendiente'}
+            </button>
+            <button
+              type="button"
+              className="papModalBtn principal"
+              disabled={entregando}
+              aria-busy={entregando}
+              onClick={() => void ejecutarEntrega(false)}
+            >
+              {entregando
+                ? 'Corrigiendo…'
+                : todasRespondidas
+                  ? 'Entregar ahora'
+                  : 'Entregar de todas formas'}
+            </button>
+          </>
+        }
+      >
+        {todasRespondidas ? (
+          <p>Has respondido las <strong>{totalPreguntas}</strong> preguntas. Una vez entregado, el sistema calculará tu calificación y no podrás modificar este intento.</p>
         ) : (
-          <button
-            type="button"
-            className="estBtnPrimario"
-            disabled={bloqueado}
-            onClick={async () => {
-              if (dirtyRef.current) {
-                setGuardandoPaso(true)
-                const ok = await guardarPendiente(true)
-                setGuardandoPaso(false)
-                if (!ok) return
-              }
-              setConfirmarEntrega(true)
-            }}
-          >
-            {entregando
-              ? 'Entregando…'
-              : guardandoPaso
-                ? 'Guardando…'
-                : (esExamen ? 'Finalizar examen' : 'Finalizar actividad')}
-          </button>
+          <p>
+            Tienes <strong>{totalPreguntas - respondidas}</strong> {totalPreguntas - respondidas === 1 ? 'pregunta sin responder' : 'preguntas sin responder'}.
+            Puedes volver para completarla o entregar ahora (las preguntas omitidas recibirán 0 puntos).
+          </p>
         )}
-      </footer>
-
-      {confirmarEntrega && createPortal(
-        <div
-          className="estModalFondo"
-          role="presentation"
-          onClick={e => { if (e.target === e.currentTarget && !entregando) setConfirmarEntrega(false) }}
-        >
-          <div className="estModalCaja estModalPequeno" role="dialog" aria-modal="true" aria-labelledby="modalEntregarTitulo">
-            <div className="estModalCabecera">
-              <h2 id="modalEntregarTitulo">{esExamen ? 'Confirmar entrega del examen' : 'Confirmar entrega'}</h2>
-              <button type="button" className="estModalCerrar" aria-label="Cerrar" disabled={entregando} onClick={() => setConfirmarEntrega(false)}>×</button>
-            </div>
-            {todasRespondidas ? (
-              <p className="estModalTexto">
-                Has respondido las <strong>{totalPreguntas}</strong> preguntas. Una vez entregado, el sistema calculará tu calificación definitiva y no podrás modificar este intento.
-              </p>
-            ) : (
-              <p className="estModalTexto">
-                Te faltan <strong>{totalPreguntas - respondidas}</strong> {totalPreguntas - respondidas === 1 ? 'pregunta' : 'preguntas'} por responder. Responde todas las preguntas antes de entregar.
-              </p>
-            )}
-            <div className="estModalAcciones">
-              <button type="button" className="estBtnSecundario" disabled={entregando} onClick={() => setConfirmarEntrega(false)}>
-                Seguir revisando
-              </button>
-              <button
-                type="button"
-                className="estBtnPrimario"
-                disabled={entregando || !todasRespondidas}
-                onClick={() => void ejecutarEntrega(false)}
-              >
-                {entregando ? 'Corrigiendo…' : 'Entregar ahora'}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body,
-      )}
+      </ModalAccesible>
     </section>
   }
 
   if (!resumen) return null
   const esExamen = resumen.modo === 'EXAMEN_CURSO'
+  const entregados = resumen.historial.filter(h => h.estado === 'ENTREGADO')
+  const ultimoEntregado = entregados[0] ?? null
+  const motivoBloqueo = resumen.cantidadPreguntas === 0
+    ? 'Sin preguntas configuradas todavía.'
+    : resumen.intentosRestantes === 0
+      ? 'Has agotado los intentos permitidos para este examen.'
+      : 'El plazo educativo del curso ha finalizado; no es posible iniciar nuevos intentos.'
 
-  return <section className="estContenedor estContenedorMedio" aria-label={resumen.titulo}>
-    <nav className="estMigas" aria-label="Ubicación">
-      <button type="button" className="estMigaVolver" onClick={() => ir(rutaRetorno)}>
-        <span aria-hidden="true">‹</span> {etiquetaRetorno}
-      </button>
-      <span className="estMigaSep" aria-hidden="true">/</span>
-      <span className="estMigaActual">{resumen.titulo}</span>
-    </nav>
+  return <section className="evalShell" aria-label={resumen.titulo}>
+    <div className="evalShellContenedor">
+      <AdminEncabezado
+        titulo={resumen.titulo}
+        descripcion={resumen.cursoNombre ?? (ETIQUETA_TIPO[resumen.tipoPractica] ?? resumen.tipoPractica)}
+        accion={
+          <button type="button" className="papBtnRestaurar" onClick={() => ir(rutaRetorno)}>
+            <span aria-hidden="true">←</span> Volver
+          </button>
+        }
+      />
 
-    {error && <div className="estCard estCardError" role="alert" style={{ marginBottom: 14 }}><p>{error}</p></div>}
-
-    <article className="estCard evalPresentacion">
-      <div className="estBadgesFila">
-        <span className="estBadgeVioleta">{ETIQUETA_TIPO[resumen.tipoPractica] ?? resumen.tipoPractica}</span>
-        {resumen.cursoNombre && <span className="estBadgeCian">{resumen.cursoNombre}</span>}
-        {resumen.mejorPorcentaje != null && (
-          <span className="estBadgeExito">Mejor resultado: {resumen.mejorPorcentaje}%</span>
-        )}
-      </div>
-
-      <h1>{resumen.titulo}</h1>
-      {resumen.instrucciones && <p className="estDescripcion">{resumen.instrucciones}</p>}
-
-      <dl className="estMetricasGrid">
-        <div>
-          <dt>Preguntas</dt>
-          <dd>{resumen.cantidadPreguntas}</dd>
-        </div>
-        <div>
-          <dt>Puntaje máximo</dt>
-          <dd>{resumen.puntajeMaximo} pts</dd>
-        </div>
-        <div>
-          <dt>Tiempo límite</dt>
-          <dd>{resumen.tiempoLimiteMinutos != null ? `${resumen.tiempoLimiteMinutos} min` : 'Sin límite'}</dd>
-        </div>
-        <div>
-          <dt>Intentos</dt>
-          <dd>
-            {resumen.intentosPermitidos != null
-              ? `${resumen.intentosUtilizados} / ${resumen.intentosPermitidos}`
-              : `${resumen.intentosUtilizados} realizados`}
-          </dd>
-        </div>
-      </dl>
-
-      {esExamen && (
-        <div className="estAvisoCian">
-          Porcentaje mínimo de aprobación: <strong>{resumen.porcentajeAprobacion ?? 70}%</strong>.{' '}
-          {resumen.tiempoLimiteMinutos != null
-            ? `Una vez iniciado el examen, el cronómetro de ${resumen.tiempoLimiteMinutos} minutos corre de forma continua en el servidor.`
-            : 'Este examen no tiene límite de tiempo.'}{' '}
-          Tus respuestas se guardan automáticamente mientras avanzas.
-        </div>
+      {error && (
+        <AvisoErrorEvaluacion mensaje={error} onReintentar={() => void cargarResumen()} />
       )}
 
-      <div className="estAcciones">
-        {resumen.puedeIniciar ? (
-          <button
-            type="button"
-            className="estBtnPrimario"
-            disabled={iniciando}
-            onClick={() => (esExamen && !resumen.tieneIntentoActivo ? setConfirmarInicio(true) : void iniciarOReanudar())}
-          >
-            {iniciando
-              ? 'Preparando…'
-              : resumen.tieneIntentoActivo
-                ? (esExamen ? 'Continuar examen →' : 'Continuar actividad →')
-                : resumen.intentosUtilizados > 0
-                  ? (esExamen ? 'Iniciar nuevo intento →' : 'Volver a realizar →')
-                  : (esExamen ? 'Comenzar examen →' : 'Comenzar actividad →')}
-          </button>
-        ) : (
-          <span className="estBadgeNeutro">
-            {resumen.cantidadPreguntas === 0
-              ? 'Sin preguntas configuradas todavía'
-              : 'Sin intentos disponibles'}
-          </span>
+      <article className="evalPrepCard">
+        {resumen.tieneIntentoActivo && (
+          <div className="estBadgesFila">
+            <span className="estBadgeCian">En curso</span>
+          </div>
         )}
-        <button type="button" className="estBtnSecundario" onClick={() => ir(rutaRetorno)}>
-          Volver
-        </button>
-      </div>
-    </article>
 
-    {resumen.historial.length > 0 && (
-      <section className="evalHistorial" aria-label="Historial de intentos">
-        <h2>Historial de intentos</h2>
-        <ul className="evalHistLista">
-          {resumen.historial.map(item => (
-            <li key={item.intentoId} className="estCard evalHistFila">
-              <div>
-                <strong>Intento #{item.numeroIntento}</strong>
-                <span className="estMetaLinea">
-                  {item.estado === 'ENTREGADO'
-                    ? `Entregado el ${fechaHora(item.entregadoEn)}`
-                    : `Iniciado el ${fechaHora(item.iniciadoEn)} (en curso)`}
-                </span>
-              </div>
-              <div className="evalHistDer">
-                {item.estado === 'ENTREGADO' && item.puntajeObtenido != null && (
-                  <span className={item.aprobado === true ? 'estBadgeExito' : item.aprobado === false ? 'estBadgeError' : 'estBadgeCian'}>
-                    {item.puntajeObtenido} / {item.puntajeMaximo} pts ({item.porcentajeObtenido ?? 0}%)
+        <dl className="evalDatosFranja">
+          <div>
+            <dt>Preguntas</dt>
+            <dd>{resumen.cantidadPreguntas}</dd>
+          </div>
+          <div>
+            <dt>Puntaje máximo</dt>
+            <dd>{resumen.puntajeMaximo} pts</dd>
+          </div>
+          {resumen.puedeIniciar && (
+            <div>
+              <dt>Duración</dt>
+              <dd>{resumen.tiempoLimiteMinutos != null ? `${resumen.tiempoLimiteMinutos} min` : 'Sin límite'}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Intentos disponibles</dt>
+            <dd>
+              {resumen.intentosPermitidos != null
+                ? `${resumen.intentosRestantes} de ${resumen.intentosPermitidos}`
+                : 'Ilimitados'}
+            </dd>
+          </div>
+          {esExamen && (
+            <div>
+              <dt>Aprobación mínima</dt>
+              <dd>{resumen.porcentajeAprobacion ?? 70}%</dd>
+            </div>
+          )}
+        </dl>
+
+        {ultimoEntregado && (
+          <div className="evalUltimoResFranja">
+            <div className="evalUltimoResDato">
+              <span>Último resultado:</span>
+              <strong>{ultimoEntregado.porcentajeObtenido ?? 0}%</strong>
+              <span>
+                ({ultimoEntregado.puntajeObtenido ?? 0} / {ultimoEntregado.puntajeMaximo ?? resumen.puntajeMaximo} pts)
+              </span>
+            </div>
+            <span className={ultimoEntregado.aprobado === true ? 'estBadgeExito' : ultimoEntregado.aprobado === false ? 'estBadgeError' : 'estBadgeCian'}>
+              {ultimoEntregado.aprobado === true
+                ? 'Aprobado'
+                : ultimoEntregado.aprobado === false
+                  ? 'No aprobado'
+                  : `Intento #${ultimoEntregado.numeroIntento}`}
+            </span>
+          </div>
+        )}
+
+        {resumen.puedeIniciar && resumen.instrucciones && (
+          <div className="evalInstruccionesPlegable">
+            <button
+              type="button"
+              className="evalInstruccionesBtn"
+              aria-expanded={instruccionesAbiertas}
+              aria-controls="evalInstruccionesDocente"
+              onClick={() => setInstruccionesAbiertas(actual => !actual)}
+            >
+              <span>Instrucciones del docente</span>
+              <span aria-hidden="true">{instruccionesAbiertas ? '▴' : '▾'}</span>
+            </button>
+            {instruccionesAbiertas && (
+              <p id="evalInstruccionesDocente" className="estDescripcion">{resumen.instrucciones}</p>
+            )}
+          </div>
+        )}
+
+        {resumen.puedeIniciar && esExamen && (
+          <p className="evalAvisoExamen">
+            {resumen.tiempoLimiteMinutos != null
+              ? `El cronómetro de ${resumen.tiempoLimiteMinutos} minutos corre de forma continua en el servidor una vez iniciado. `
+              : ''}
+            Tus respuestas se guardan automáticamente mientras avanzas.
+          </p>
+        )}
+
+        {!resumen.puedeIniciar && !resumen.tieneIntentoActivo && (
+          <p className="evalNotaSuave">{motivoBloqueo}</p>
+        )}
+
+        <div className="evalPrepAcciones">
+          {resumen.puedeIniciar && (
+            <button
+              type="button"
+              className="bibActNuevaBtn"
+              disabled={iniciando}
+              aria-busy={iniciando}
+              onClick={() => (esExamen && !resumen.tieneIntentoActivo ? setConfirmarInicio(true) : void iniciarOReanudar())}
+            >
+              {iniciando
+                ? 'Preparando…'
+                : resumen.tieneIntentoActivo
+                  ? (esExamen ? 'Continuar examen →' : 'Continuar actividad →')
+                  : entregados.length > 0
+                    ? (esExamen ? 'Iniciar nuevo intento →' : 'Volver a realizar →')
+                    : (esExamen ? 'Comenzar examen →' : 'Comenzar actividad →')}
+            </button>
+          )}
+          {ultimoEntregado && (
+            <button
+              type="button"
+              className={resumen.puedeIniciar ? 'papBtnRestaurar' : 'bibActNuevaBtn'}
+              onClick={() => void abrirResultado(resumen.actividadId, ultimoEntregado.intentoId)}
+            >
+              Ver resultado
+            </button>
+          )}
+        </div>
+      </article>
+
+      {entregados.length > 1 && (
+        <section className="evalHistorial" aria-label="Historial de intentos">
+          <h2>Intentos realizados</h2>
+          <ul className="evalHistLista">
+            {entregados.map(item => (
+              <li key={item.intentoId} className="estCard evalHistFila">
+                <div>
+                  <strong>Intento #{item.numeroIntento}</strong>
+                  <span className="estMetaLinea">
+                    {fechaHora(item.entregadoEn)}
                   </span>
-                )}
-                {item.estado === 'ENTREGADO' ? (
+                </div>
+                <div className="evalHistDer">
+                  {item.puntajeObtenido != null && (
+                    <span className={item.aprobado === true ? 'estBadgeExito' : item.aprobado === false ? 'estBadgeError' : 'estBadgeCian'}>
+                      {item.puntajeObtenido} / {item.puntajeMaximo} pts ({item.porcentajeObtenido ?? 0}%)
+                    </span>
+                  )}
                   <button
                     type="button"
-                    className="estBtnSecundario estBtnChico"
+                    className="papBtnRestaurar"
                     onClick={() => void abrirResultado(resumen.actividadId, item.intentoId)}
                   >
                     Ver resultado
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="estBtnPrimario estBtnChico"
-                    onClick={() => void iniciarOReanudar()}
-                  >
-                    Continuar
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
 
-    {confirmarInicio && createPortal(
-      <div
-        className="estModalFondo"
-        role="presentation"
-        onClick={e => { if (e.target === e.currentTarget && !iniciando) setConfirmarInicio(false) }}
-      >
-        <div className="estModalCaja estModalPequeno" role="dialog" aria-modal="true" aria-labelledby="modalIniciarExamenTitulo">
-          <div className="estModalCabecera">
-            <h2 id="modalIniciarExamenTitulo">¿Comenzar el examen final?</h2>
-            <button type="button" className="estModalCerrar" aria-label="Cerrar" disabled={iniciando} onClick={() => setConfirmarInicio(false)}>×</button>
-          </div>
-          <p className="estModalTexto">
-            Al confirmar se iniciará tu intento #{resumen.intentosUtilizados + 1} de {resumen.intentosPermitidos ?? 1}.
-            {resumen.tiempoLimiteMinutos != null
-              ? ` Tendrás ${resumen.tiempoLimiteMinutos} minutos contados en el servidor; si recargas la página, el tiempo continuará corriendo y tus respuestas guardadas se conservarán.`
-              : ' No tiene límite de tiempo y tus respuestas se guardarán automáticamente.'}
-          </p>
-          <div className="estModalAcciones">
-            <button type="button" className="estBtnSecundario" disabled={iniciando} onClick={() => setConfirmarInicio(false)}>
-              Cancelar
-            </button>
-            <button type="button" className="estBtnPrimario" disabled={iniciando} onClick={() => void iniciarOReanudar()}>
-              {iniciando ? 'Iniciando…' : 'Sí, comenzar examen'}
-            </button>
-          </div>
-        </div>
-      </div>,
-      document.body,
-    )}
+    <ModalAccesible
+      abierto={confirmarInicio}
+      onCerrar={() => { if (!iniciando) setConfirmarInicio(false) }}
+      titulo="¿Comenzar el examen final?"
+      icono={<IconoIniciarExamen />}
+      cerrarBloqueado={iniciando}
+      claseAdicional="papModalConfirmacion papModalRestaurar"
+      pie={
+        <>
+          <button type="button" className="papModalBtn" disabled={iniciando} onClick={() => setConfirmarInicio(false)}>
+            Cancelar
+          </button>
+          <button type="button" className="papModalBtn principal" disabled={iniciando} aria-busy={iniciando} onClick={() => void iniciarOReanudar()}>
+            {iniciando ? 'Iniciando…' : 'Sí, comenzar examen'}
+          </button>
+        </>
+      }
+    >
+      <p>
+        Al confirmar se iniciará tu intento #{resumen.intentosUtilizados + 1} de {resumen.intentosPermitidos ?? 1}.
+        {resumen.tiempoLimiteMinutos != null
+          ? ` Tendrás ${resumen.tiempoLimiteMinutos} minutos contados en el servidor; si recargas la página, el tiempo continuará corriendo y tus respuestas guardadas se conservarán.`
+          : ' No tiene límite de tiempo y tus respuestas se guardarán automáticamente.'}
+      </p>
+    </ModalAccesible>
   </section>
 }

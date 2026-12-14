@@ -270,6 +270,20 @@ export type PracticaUnificadaResumen = {
   }[]
 }
 
+export type ComprobarPreguntaPracticaOut = {
+  preguntaId: string
+  correcta: boolean
+  parcialmenteCorrecta: boolean
+  puntosObtenidos: number
+  puntosMaximos: number
+  opcionesSeleccionadasIds: string[]
+  opcionesCorrectasIds: string[]
+  opcionesCorrectasTextos: string[]
+  explicacion: string | null
+  version: number
+  guardadoEn: string
+}
+
 export type PracticaUnificadaActiva = {
   intentoId: string
   cursoId: string
@@ -292,6 +306,7 @@ export type PracticaUnificadaActiva = {
     opciones: PreguntaMotorOpcionOut[]
   }[]
   respuestasGuardadas: Record<string, string[]>
+  comprobadas?: Record<string, ComprobarPreguntaPracticaOut>
 }
 
 export type PracticaUnificadaResultado = {

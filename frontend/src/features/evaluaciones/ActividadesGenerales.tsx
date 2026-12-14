@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type Actividad, type Pagina } from '../../lib/api'
 import { textoError } from '../../lib/errores'
+import '../estudiantes/invitacion-estudiante.css'
 import './evaluaciones.css'
 
 const ETIQUETA_TIPO: Record<string, string> = {

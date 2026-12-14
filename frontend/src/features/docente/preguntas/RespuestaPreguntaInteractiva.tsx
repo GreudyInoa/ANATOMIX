@@ -1,5 +1,6 @@
 import type { TipoPreguntaFuncional } from '../../../lib/api'
 import { etiquetaModalidadCorta, formatearPuntos } from './motorPreguntas'
+import './respuesta-pregunta.css'
 
 export type OpcionInteractiva = {
   clave: string
@@ -7,15 +8,18 @@ export type OpcionInteractiva = {
   correcta?: boolean | null
 }
 
+export type ResultadoPreguntaInteractiva = {
+  correcta: boolean
+  parcialmenteCorrecta?: boolean
+  puntosObtenidos?: number
+  puntosMaximos?: number
+  opcionesCorrectasIds?: string[]
+}
+
 function formatearNumero(valor: number): string {
   return Number(valor).toLocaleString('es-CL', { maximumFractionDigits: 2 })
 }
 
-/**
- * Componente de respuesta reutilizable compartido entre vista previa docente y experiencia estudiantil.
- * Soporta ALTERNATIVAS (selección única o múltiple) y VERDADERO_FALSO.
- * Nunca crea intentos ni calificaciones por sí mismo.
- */
 export function RespuestaPreguntaInteractiva({
   idGrupo,
   indice,
@@ -42,7 +46,7 @@ export function RespuestaPreguntaInteractiva({
   seleccionadas: string[]
   onCambiarSeleccion: (nuevas: string[]) => void
   deshabilitado?: boolean
-  resultado?: { correcta: boolean } | null
+  resultado?: ResultadoPreguntaInteractiva | null
   explicacion?: string | null
 }) {
   const esMultiple = tipo === 'ALTERNATIVAS' && seleccionMultiple
@@ -52,13 +56,23 @@ export function RespuestaPreguntaInteractiva({
       ? opciones.filter(opcion => opcion.correcta).length
       : esMultiple ? opciones.length : 1),
   )
-  const aciertos = opciones.filter(opcion => opcion.correcta && seleccionadas.includes(opcion.clave)).length
-  const puntajeObtenido = resultado?.correcta
-    ? Math.round(puntos * 100) / 100
-    : esMultiple && cantidadRequerida > 0
-      ? Math.round(((puntos * aciertos) / cantidadRequerida) * 100) / 100
-      : 0
-  const esParcial = Boolean(resultado && !resultado.correcta && puntajeObtenido > 0)
+  const esOpcionCorrecta = (op: OpcionInteractiva) => (
+    resultado?.opcionesCorrectasIds
+      ? resultado.opcionesCorrectasIds.includes(op.clave)
+      : Boolean(op.correcta)
+  )
+  const aciertos = opciones.filter(op => esOpcionCorrecta(op) && seleccionadas.includes(op.clave)).length
+  const puntajeMaximo = resultado?.puntosMaximos != null ? Number(resultado.puntosMaximos) : puntos
+  const puntajeObtenido = resultado?.puntosObtenidos != null
+    ? Number(resultado.puntosObtenidos)
+    : resultado?.correcta
+      ? Math.round(puntajeMaximo * 100) / 100
+      : esMultiple && cantidadRequerida > 0
+        ? Math.round(((puntajeMaximo * aciertos) / cantidadRequerida) * 100) / 100
+        : 0
+  const esParcial = resultado
+    ? (resultado.parcialmenteCorrecta ?? Boolean(!resultado.correcta && puntajeObtenido > 0))
+    : false
   const limiteAlcanzado = esMultiple && seleccionadas.length >= cantidadRequerida
   const mostrarContadorMultiple = esMultiple && cantidadRequerida > 1
   const textoInstruccion = mostrarContadorMultiple
@@ -102,14 +116,14 @@ export function RespuestaPreguntaInteractiva({
       {opciones.map(op => {
         const marcada = seleccionadas.includes(op.clave)
         const mostrarEstado = Boolean(resultado)
-        const esCorrecta = Boolean(op.correcta)
+        const esCorrecta = esOpcionCorrecta(op)
         const deshabilitarOpcion = deshabilitado || (limiteAlcanzado && !marcada)
         const claseEstado = mostrarEstado
-          ? (esCorrecta ? ' correcta' : marcada ? ' incorrecta' : '')
+          ? (esCorrecta ? (marcada ? ' correcta' : ' correcta no-seleccionada') : marcada ? ' incorrecta' : '')
           : ''
         return <label
           key={op.clave}
-          className={`motorRespOpcion${marcada ? ' marcada' : ''}${claseEstado}`}
+          className={`motorRespOpcion${marcada ? ' marcada' : ''}${deshabilitarOpcion ? ' bloqueada' : ''}${claseEstado}`}
         >
           <input
             type={esMultiple ? 'checkbox' : 'radio'}
@@ -119,8 +133,15 @@ export function RespuestaPreguntaInteractiva({
             onChange={() => elegir(op.clave)}
           />
           <span className="motorRespTexto">{op.texto.trim() || 'Opción sin texto'}</span>
-          {mostrarEstado && esCorrecta && <span className="motorRespMarca ok" aria-label="Respuesta correcta">✓</span>}
-          {mostrarEstado && !esCorrecta && marcada && <span className="motorRespMarca err" aria-label="Respuesta incorrecta">×</span>}
+          {mostrarEstado && esCorrecta && marcada && (
+            <span className="motorRespMarca ok" aria-label="Respuesta correcta seleccionada">✓</span>
+          )}
+          {mostrarEstado && esCorrecta && !marcada && (
+            <span className="motorRespMarca faltante" aria-label="Respuesta correcta no seleccionada">✓ Correcta</span>
+          )}
+          {mostrarEstado && !esCorrecta && marcada && (
+            <span className="motorRespMarca err" aria-label="Respuesta incorrecta">×</span>
+          )}
         </label>
       })}
     </div>
@@ -138,7 +159,7 @@ export function RespuestaPreguntaInteractiva({
           {mostrarContadorMultiple && (
             <span>Aciertos: <strong>{aciertos}/{cantidadRequerida}</strong></span>
           )}
-          <span>Puntaje: <strong>{formatearNumero(puntajeObtenido)}/{formatearNumero(puntos)} pts</strong></span>
+          <span>Puntaje: <strong>{formatearNumero(puntajeObtenido)}/{formatearNumero(puntajeMaximo)} pts</strong></span>
         </div>
         {explicacion?.trim() && <p className="motorRespExplicacion">{explicacion.trim()}</p>}
       </div>

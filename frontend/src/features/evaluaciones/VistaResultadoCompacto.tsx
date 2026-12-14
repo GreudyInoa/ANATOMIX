@@ -1,4 +1,8 @@
 import { useState, type ReactNode } from 'react'
+import { AdminEncabezado } from '../admin/AdminEncabezado'
+import { SelectorPreguntaCompacto, type EstadoPreguntaSelector } from './SelectorPreguntaCompacto'
+import '../docente/papelera-cursos.css'
+import '../estudiantes/invitacion-estudiante.css'
 import './evaluaciones.css'
 
 export type PreguntaResultadoCompacto = {
@@ -16,8 +20,8 @@ export type PreguntaResultadoCompacto = {
 
 type PropsResultadoCompacto = {
   ariaLabel: string
-  etiquetaMiga: string
-  migaActual: string
+  etiquetaMiga?: string
+  migaActual?: string
   onVolverMiga: () => void
   tituloPrincipal: string
   subtituloContexto: string
@@ -39,21 +43,17 @@ type PropsResultadoCompacto = {
   intentosRestantes?: number | null
   mostrarSoluciones: boolean
   avisoIntegridad?: string | null
-  acciones: ReactNode
+  acciones?: ReactNode
   preguntas: PreguntaResultadoCompacto[]
 }
 
 export function VistaResultadoCompacto({
   ariaLabel,
-  etiquetaMiga,
-  migaActual,
   onVolverMiga,
   tituloPrincipal,
   subtituloContexto,
   fechaEntregaTexto,
   numeroIntento,
-  estadoEtiqueta,
-  tono,
   cerradoPorTiempo = false,
   porcentaje,
   puntajeObtenido,
@@ -64,240 +64,186 @@ export function VistaResultadoCompacto({
   parciales = 0,
   incorrectas,
   sinResponder,
-  porcentajeAprobacion,
-  intentosRestantes,
   mostrarSoluciones,
   avisoIntegridad,
   acciones,
   preguntas,
 }: PropsResultadoCompacto) {
-  const [abiertas, setAbiertas] = useState<Record<string, boolean>>({})
+  const [indiceRevision, setIndiceRevision] = useState(0)
 
   const formatearDecimal = (valor: number) =>
     Number(valor).toLocaleString('es-CL', { maximumFractionDigits: 2 })
   const porcentajeClamped = Math.max(0, Math.min(100, Math.round(Number(porcentaje) || 0)))
-  const radio = 33
-  const circunferencia = 2 * Math.PI * radio
-  const trazoOffset = circunferencia - (porcentajeClamped / 100) * circunferencia
-  const claseBadgeEstado = tono === 'exito' ? 'estBadgeExito' : tono === 'error' ? 'estBadgeError' : 'estBadgeCian'
 
-  function alternarFila(id: string) {
-    setAbiertas(actual => ({ ...actual, [id]: !actual[id] }))
-  }
+  const estadosRevision: EstadoPreguntaSelector[] = preguntas.map(p => {
+    if (p.correcta) return 'ok'
+    if (p.puntosObtenidos > 0) return 'parcial'
+    if (p.sinResponder) return 'omitida'
+    return 'err'
+  })
 
-  return <section className="estContenedor estContenedorMedio evalResContenedor" aria-label={ariaLabel}>
-    <nav className="estMigas" aria-label="Ubicación">
-      <button type="button" className="estMigaVolver" onClick={onVolverMiga}>
-        <span aria-hidden="true">‹</span> {etiquetaMiga}
-      </button>
-      <span className="estMigaSep" aria-hidden="true">/</span>
-      <span className="estMigaActual">{migaActual}</span>
-    </nav>
+  const indiceSeguro = Math.min(indiceRevision, Math.max(0, preguntas.length - 1))
+  const preguntaActual = preguntas[indiceSeguro] ?? null
 
-    <article className={`estCard evalResCardCompacta ${tono}`}>
-      <div className="evalResCabeceraFila">
-        <div className="evalResIdentidad">
-          <div className={`evalResIcono ${tono}`} aria-hidden="true">
-            {tono === 'error' ? (
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="m15 9-6 6M9 9l6 6" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="m8.5 12.2 2.4 2.4 4.8-5.1" />
-              </svg>
-            )}
-          </div>
-          <div className="evalResTitulos">
-            <div className="estBadgesFila">
-              <span className={claseBadgeEstado}>{estadoEtiqueta}</span>
-              <span className="estBadgeVioleta">Intento #{numeroIntento}</span>
-              {cerradoPorTiempo && <span className="estBadgeError">Cerrado por tiempo</span>}
-            </div>
-            <h1>{tituloPrincipal}</h1>
-            <p className="evalResSubtitulo">
-              {subtituloContexto} · Entregado el {fechaEntregaTexto}
-            </p>
-          </div>
-        </div>
+  const estadoActual = preguntaActual ? estadosRevision[indiceSeguro] : 'omitida'
+  const metaEstado = estadoActual === 'ok'
+    ? { icono: '✓', texto: 'Correcta', badge: 'estBadgeExito', clase: 'ok' }
+    : estadoActual === 'parcial'
+      ? { icono: '◐', texto: 'Parcialmente correcta', badge: 'estBadgeAmbar', clase: 'parcial' }
+      : estadoActual === 'omitida'
+        ? { icono: '—', texto: 'Omitida', badge: 'estBadgeNeutro', clase: 'omitida' }
+        : { icono: '×', texto: 'Incorrecta', badge: 'estBadgeError', clase: 'err' }
 
-        <div className="evalResIndicadorWrap" aria-label={`Resultado ${porcentajeClamped} por ciento`}>
-          <div className="evalResAnillo">
-            <svg viewBox="0 0 80 80" width="78" height="78" aria-hidden="true">
-              <circle cx="40" cy="40" r={radio} className="evalResAnilloFondo" />
-              <circle
-                cx="40"
-                cy="40"
-                r={radio}
-                className={`evalResAnilloValor ${tono}`}
-                strokeDasharray={circunferencia}
-                strokeDashoffset={trazoOffset}
-              />
-            </svg>
-            <span className="evalResAnilloTexto">{porcentajeClamped}%</span>
-          </div>
-          <div className="evalResMarcadorInfo">
-            <strong>{formatearDecimal(puntajeObtenido)} / {formatearDecimal(puntajeMaximo)} pts</strong>
-            {aprobado !== null && (
-              <span className={aprobado ? 'evalResEstadoTxt ok' : 'evalResEstadoTxt err'}>
-                {aprobado ? 'Aprobado' : 'No aprobado'}
+  return (
+    <section className="evalShell" aria-label={ariaLabel}>
+      <div className="evalShellContenedor">
+        <AdminEncabezado
+          titulo={tituloPrincipal}
+          descripcion={`${subtituloContexto} · Intento #${numeroIntento} · ${fechaEntregaTexto}`}
+          accion={
+            <button type="button" className="papBtnRestaurar" onClick={onVolverMiga}>
+              <span aria-hidden="true">←</span> Volver
+            </button>
+          }
+        />
+
+        <article className="evalResResumenCard">
+          <div className="evalResTopFila">
+            <div className="evalResPuntajeBloque">
+              <span className="evalResPorcentaje">{porcentajeClamped}%</span>
+              <span className="evalResPuntos">
+                {formatearDecimal(puntajeObtenido)} / {formatearDecimal(puntajeMaximo)} pts
               </span>
+            </div>
+            {(aprobado !== null || cerradoPorTiempo) && (
+              <div className="estBadgesFila">
+                {aprobado !== null && (
+                  <span className={aprobado ? 'estBadgeExito' : 'estBadgeError'}>
+                    {aprobado ? 'Aprobado' : 'No aprobado'}
+                  </span>
+                )}
+                {cerradoPorTiempo && <span className="estBadgeError">Cerrado por tiempo</span>}
+              </div>
             )}
           </div>
-        </div>
-      </div>
 
-      <dl className="evalResStatsFila" aria-label="Resumen de respuestas">
-        <div className="evalResStatItem">
-          <dt>Preguntas</dt>
-          <dd>{totalPreguntas}</dd>
-        </div>
-        <div className="evalResStatItem ok">
-          <dt>Correctas</dt>
-          <dd>{correctas}</dd>
-        </div>
-        {parciales > 0 && (
-          <div className="evalResStatItem parcial">
-            <dt>Parciales</dt>
-            <dd>{parciales}</dd>
-          </div>
+          <dl className="evalResConteoFila" aria-label="Resumen de respuestas">
+            <div className="ok">
+              <dt>Correctas:</dt>
+              <dd>{correctas}</dd>
+            </div>
+            {parciales > 0 && (
+              <div className="parcial">
+                <dt>Parciales:</dt>
+                <dd>{parciales}</dd>
+              </div>
+            )}
+            <div className="err">
+              <dt>Incorrectas:</dt>
+              <dd>{incorrectas}</dd>
+            </div>
+            {sinResponder > 0 && (
+              <div className="warn">
+                <dt>Sin responder:</dt>
+                <dd>{sinResponder}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Total:</dt>
+              <dd>{totalPreguntas}</dd>
+            </div>
+          </dl>
+
+          {acciones && <div className="evalPrepAcciones">{acciones}</div>}
+        </article>
+
+        {avisoIntegridad && (
+          <div className="evalAvisoExamen">{avisoIntegridad}</div>
         )}
-        <div className="evalResStatItem err">
-          <dt>Incorrectas</dt>
-          <dd>{incorrectas}</dd>
-        </div>
-        {sinResponder > 0 && (
-          <div className="evalResStatItem warn">
-            <dt>Sin responder</dt>
-            <dd>{sinResponder}</dd>
-          </div>
-        )}
-        {porcentajeAprobacion != null && (
-          <div className="evalResStatItem">
-            <dt>Mín. aprobación</dt>
-            <dd>{porcentajeAprobacion}%</dd>
-          </div>
-        )}
-        {intentosRestantes !== undefined && (
-          <div className="evalResStatItem">
-            <dt>Intentos disp.</dt>
-            <dd>{intentosRestantes === null ? 'Ilimitados' : intentosRestantes}</dd>
-          </div>
-        )}
-      </dl>
 
-      <div className="evalResAcciones">{acciones}</div>
-    </article>
+        {preguntaActual && (
+          <section className="evalResDetalleCompacto" aria-label="Revisión individual de preguntas">
+            <div className="evalResRevisionBar">
+              <h2>Revisión de preguntas</h2>
+              <SelectorPreguntaCompacto
+                total={preguntas.length}
+                indiceActual={indiceSeguro}
+                estadosPorIndice={estadosRevision}
+                modo="resultado"
+                onSeleccionar={setIndiceRevision}
+              />
+            </div>
 
-    {avisoIntegridad && (
-      <div className="estAvisoCian evalResAvisoCompacto">{avisoIntegridad}</div>
-    )}
-
-    <section className="evalResDetalleCompacto" aria-label="Detalle de respuestas">
-      <div className="evalResDetalleHead">
-        <h2>Detalle de respuestas</h2>
-        <span>Pulsa una pregunta para desplegar tu respuesta y retroalimentación</span>
-      </div>
-
-      <ul className="evalResAcordeonLista">
-        {preguntas.map(p => {
-          const abierta = Boolean(abiertas[p.id])
-          const esParcial = !p.correcta && p.puntosObtenidos > 0
-          const estadoClase = p.correcta ? 'ok' : esParcial ? 'parcial' : p.sinResponder ? 'warn' : 'err'
-          const estadoTexto = p.correcta
-            ? 'Correcta'
-            : esParcial
-              ? 'Parcialmente correcta'
-              : p.sinResponder
-                ? 'Sin responder'
-                : 'Incorrecta'
-          const badgeClase = p.correcta
-            ? 'estBadgeExito'
-            : esParcial
-              ? 'estBadgeAmbar'
-              : p.sinResponder
-                ? 'estBadgeNeutro'
-                : 'estBadgeError'
-          const aciertos = mostrarSoluciones && p.respuestasCorrectas.length > 1
-            ? p.respuestasEstudiante.filter(r => p.respuestasCorrectas.includes(r)).length
-            : null
-
-          return (
-            <li key={p.id} className={`evalResAcordeonItem ${estadoClase}${abierta ? ' abierta' : ''}`}>
-              <button
-                type="button"
-                className="evalResAcordeonBtn"
-                aria-expanded={abierta}
-                onClick={() => alternarFila(p.id)}
-              >
-                <span className="evalResFilaNum">{p.numero}</span>
-                <span className="evalResFilaEnunciado">{p.enunciado}</span>
-                <span className="evalResFilaMeta">
-                  <span className={badgeClase}>{estadoTexto}</span>
-                  <span className="evalResFilaPts">
-                    {formatearDecimal(p.puntosObtenidos)}/{formatearDecimal(p.puntosMaximos)} pts
+            <article className={`evalResPreguntaCard ${metaEstado.clase}`}>
+              <div className="evalResPreguntaCabeza">
+                <span className="evalResFilaNum">Pregunta {preguntaActual.numero}</span>
+                <div className="evalResFilaMeta">
+                  <span className={metaEstado.badge}>
+                    <span aria-hidden="true">{metaEstado.icono}</span> {metaEstado.texto}
                   </span>
-                  <svg
-                    className={`evalResChevron${abierta ? ' rotado' : ''}`}
-                    viewBox="0 0 24 24"
-                    width="16"
-                    height="16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </span>
-              </button>
+                  <span className="evalResFilaPts">
+                    {formatearDecimal(preguntaActual.puntosObtenidos)} / {formatearDecimal(preguntaActual.puntosMaximos)} pts
+                  </span>
+                </div>
+              </div>
 
-              {abierta && (
-                <div className="evalResAcordeonCuerpo">
+              <p className="evalResEnunciado">{preguntaActual.enunciado}</p>
+
+              <div className="evalResBloques">
+                <div className="evalResDetalleDato">
+                  <span className="evalResDatoLabel">Tu respuesta</span>
+                  <span className="evalResDatoValor">
+                    {preguntaActual.respuestasEstudiante.length > 0
+                      ? preguntaActual.respuestasEstudiante.join(' · ')
+                      : 'Sin responder'}
+                  </span>
+                </div>
+
+                {mostrarSoluciones && preguntaActual.respuestasCorrectas.length > 0 && (
                   <div className="evalResDetalleDato">
-                    <span className="evalResDatoLabel">Tu respuesta:</span>
+                    <span className="evalResDatoLabel ok">Respuesta correcta</span>
                     <span className="evalResDatoValor">
-                      {p.respuestasEstudiante.length > 0 ? p.respuestasEstudiante.join(' · ') : 'Sin responder'}
+                      {preguntaActual.respuestasCorrectas.join(' · ')}
                     </span>
                   </div>
+                )}
 
-                  {mostrarSoluciones && (
-                    <div className="evalResMetricasFila">
-                      {aciertos != null && (
-                        <span>Aciertos: <strong>{aciertos}/{p.respuestasCorrectas.length}</strong></span>
-                      )}
-                      <span>
-                        Puntaje: <strong>{formatearDecimal(p.puntosObtenidos)}/{formatearDecimal(p.puntosMaximos)} pts</strong>
-                      </span>
-                    </div>
-                  )}
+                {mostrarSoluciones && preguntaActual.explicacion?.trim() && (
+                  <div className="evalResExplicacionCompacta">
+                    <span className="evalResDatoLabel">Explicación</span>
+                    <p>{preguntaActual.explicacion.trim()}</p>
+                  </div>
+                )}
 
-                  {mostrarSoluciones && p.respuestasCorrectas.length > 0 && (
-                    <div className="evalResDetalleDato">
-                      <span className="evalResDatoLabel ok">Respuesta correcta:</span>
-                      <span className="evalResDatoValor">{p.respuestasCorrectas.join(' · ')}</span>
-                    </div>
-                  )}
+                {!mostrarSoluciones && (
+                  <p className="evalResNotaOculta">
+                    La respuesta correcta y la explicación permanecen protegidas mientras queden intentos disponibles en el examen.
+                  </p>
+                )}
+              </div>
+            </article>
 
-                  {mostrarSoluciones && p.explicacion?.trim() && (
-                    <p className="evalResExplicacionCompacta">{p.explicacion}</p>
-                  )}
-
-                  {!mostrarSoluciones && (
-                    <p className="evalResNotaOculta">
-                      La respuesta correcta y retroalimentación permanecen protegidas mientras queden intentos disponibles en el examen.
-                    </p>
-                  )}
-                </div>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+            <footer className="evalActivaPie">
+              <button
+                type="button"
+                className="papBtnRestaurar"
+                disabled={indiceSeguro === 0}
+                onClick={() => setIndiceRevision(i => Math.max(0, i - 1))}
+              >
+                ← Anterior
+              </button>
+              <button
+                type="button"
+                className="bibActNuevaBtn"
+                disabled={indiceSeguro >= preguntas.length - 1}
+                onClick={() => setIndiceRevision(i => Math.min(preguntas.length - 1, i + 1))}
+              >
+                Siguiente →
+              </button>
+            </footer>
+          </section>
+        )}
+      </div>
     </section>
-  </section>
+  )
 }
