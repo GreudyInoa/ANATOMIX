@@ -97,7 +97,6 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
         String videoInicialId = videoInicial.required("id").asText();
         long videoInicialVersion = videoInicial.required("version").asLong();
 
-        // 1. Publicar sin inscripciones ni historial permite regresar a borrador
         JsonNode publicadoSinInscritos = cambiarEstado(docente, cursoId, curso.required("version").asLong(), "PUBLICADO");
         Instant primeraPublicacionOriginal = Instant.parse(publicadoSinInscritos.required("primeraPublicacionEn").asText());
         assertThat(publicadoSinInscritos.required("puedeVolverABorrador").asBoolean()).isTrue();
@@ -106,7 +105,6 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
         JsonNode vueltoBorrador = cambiarEstado(docente, cursoId, publicadoSinInscritos.required("version").asLong(), "BORRADOR");
         assertThat(vueltoBorrador.required("estado").asText()).isEqualTo("BORRADOR");
 
-        // 2. Volver a publicar e inscribir dos estudiantes
         cambiarEstado(docente, cursoId, vueltoBorrador.required("version").asLong(), "PUBLICADO");
         String codigo = docente.sesion().json(docente.sesion().get("/api/docente/cursos/" + cursoId + "/invitacion"), 200)
                 .required("codigo").asText();
@@ -122,7 +120,6 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
         assertThat(detalleProtegido.required("puedeVolverABorrador").asBoolean()).isFalse();
         assertThat(detalleProtegido.required("protegidoAcademicamente").asBoolean()).isTrue();
 
-        // 3. Rechaza volver a borrador y enviar a papelera con estudiantes inscritos
         JsonNode errBorradorInscrito = docente.sesion().json(
                 docente.sesion().cambiar("PATCH", "/api/docente/cursos/" + cursoId + "/estado",
                         Map.of("version", detalleProtegido.required("version").asLong(), "estado", "BORRADOR")),
@@ -136,7 +133,6 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
         assertThat(errPapeleraInscrito.path("detail").asText())
                 .isEqualTo("No puedes eliminar un curso con estudiantes inscritos.");
 
-        // 4. Conceder ampliación individual a estudiante A (+70 días) antes de cambiar duración
         Instant ampliacionA = primeraPublicacionOriginal.plus(70, ChronoUnit.DAYS);
         JsonNode detalleInscA = docente.sesion().json(
                 docente.sesion().get("/api/docente/estudiantes/" + inscripcionAId), 200);
@@ -147,7 +143,6 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
                         "version", detalleInscA.required("version").asLong())),
                 200);
 
-        // 5. Permitir editar nombre, descripción Y duración (4 -> 6 semanas) recalculando desde primeraPublicacionEn
         JsonNode cursoDuracionAmpliada = docente.sesion().json(
                 docente.sesion().cambiar("PUT", "/api/docente/cursos/" + cursoId, Map.of(
                         "nombre", "Curso Protección 079.7.1 — Editado",
@@ -164,13 +159,11 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
         assertThat(Instant.parse(cursoDuracionAmpliada.required("fechaLimiteGeneral").asText()))
                 .isEqualTo(primeraPublicacionOriginal.plus(42, ChronoUnit.DAYS));
 
-        // Verificar que la ampliación individual de A (+70 días) se conserva intacta
         JsonNode detalleInscATrasCambio = docente.sesion().json(
                 docente.sesion().get("/api/docente/estudiantes/" + inscripcionAId), 200);
         assertThat(Instant.parse(detalleInscATrasCambio.required("fechaLimiteIndividual").asText()))
                 .isEqualTo(ampliacionA);
 
-        // 6. Avanzar 10 días -> rechazar reducción a 1 semana (genera fecha pasada)
         reloj.avanzar(Duration.ofDays(10));
         docente.sesion().json(
                 docente.sesion().cambiar("PUT", "/api/docente/cursos/" + cursoId, Map.of(
@@ -183,7 +176,6 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
                         "version", cursoDuracionAmpliada.required("version").asLong())),
                 400);
 
-        // 7. Rechazar cambio de modelos anatómicos
         JsonNode errAnatomia = docente.sesion().json(
                 docente.sesion().cambiar("PUT", "/api/docente/cursos/" + cursoId, Map.of(
                         "nombre", "Curso Protección 079.7.1 — Editado",
@@ -194,7 +186,6 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
                 409);
         assertThat(errAnatomia.path("detail").asText()).contains("modelos anatómicos");
 
-        // 8. Materiales: permite añadir nuevo video y editar título/descripción del existente; bloquea eliminar o sustituir URL
         docente.sesion().json(
                 docente.sesion().post("/api/docente/cursos/" + cursoId + "/recursos/videos", Map.of(
                         "titulo", "Video adicional de refuerzo",
@@ -225,7 +216,6 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
                         "version", videoVersion2)),
                 409);
 
-        // 9. Evaluaciones: rechaza modificar prácticas y examen final con mensajes específicos
         JsonNode practicas = docente.sesion().json(
                 docente.sesion().get("/api/docente/cursos/" + cursoId + "/practicas?page=0&size=10"), 200);
         String practicaId = practicas.required("items").get(0).required("id").asText();
@@ -248,7 +238,6 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
         assertThat(errExamen.path("detail").asText())
                 .isEqualTo("No puedes modificar el examen final de un curso con estudiantes inscritos.");
 
-        // 10. Intento en curso bloquea reducción de duración
         JsonNode intentoEnCurso = estudianteA.sesion().json(
                 estudianteA.sesion().post("/api/me/cursos/" + cursoId + "/practica/intentos/iniciar", Map.of()), 201);
         JsonNode errReducirConIntento = docente.sesion().json(
@@ -263,12 +252,11 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
                 409);
         assertThat(errReducirConIntento.path("detail").asText()).contains("intentos evaluativos en curso");
 
-        // Entregar intento y cancelar ambas inscripciones -> historial sigue protegiendo borrador y papelera
         estudianteA.sesion().json(
                 estudianteA.sesion().post("/api/me/cursos/" + cursoId + "/practica/intentos/"
                                 + intentoEnCurso.required("intentoId").asText() + "/entregar",
                         Map.of("version", intentoEnCurso.required("version").asLong(),
-                                "respuestas", construirRespuestasTodas(intentoEnCurso.required("preguntas")))),
+                                "respuestas", List.of())),
                 200);
 
         JsonNode inscACancelar = docente.sesion().json(docente.sesion().get("/api/docente/estudiantes/" + inscripcionAId), 200);
@@ -288,20 +276,17 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
                 409);
         assertThat(errPapeleraHistorial.path("detail").asText()).contains("historial académico");
 
-        // 11. Protección en purga automática D18 (si un curso histórico con historial ya estuviera en ELIMINADO)
         sql.update("UPDATE curso SET estado = 'ELIMINADO', eliminado_en = now() - interval '10 days', eliminado_por = docente_usuario_id WHERE id = ?",
                 UUID.fromString(cursoId));
         var resultadoPurga = purgaPapelera.purgarCursoSiVencido(UUID.fromString(cursoId), Instant.now());
         assertThat(resultadoPurga.purgado()).isFalse();
 
-        // 12. Curso sin estudiantes ni historial sí puede enviarse a la papelera (204)
         JsonNode cursoEliminable = crearCursoCompleto(docente, "Curso Sin Inscritos Eliminable", 2);
         String cursoElimId = cursoEliminable.required("id").asText();
         JsonNode cursoElimPub = cambiarEstado(docente, cursoElimId, cursoEliminable.required("version").asLong(), "PUBLICADO");
         assertThat(docente.sesion().cambiar("DELETE", "/api/docente/cursos/" + cursoElimId
                 + "?version=" + cursoElimPub.required("version").asLong(), null).statusCode()).isEqualTo(204);
 
-        // 13. Curso finalizado rechaza volver a borrador, enviar a papelera y cambiar duración
         JsonNode cursoFinalizable = crearCursoCompleto(docente, "Curso Finalizado 079.7.1", 1);
         String cursoFinId = cursoFinalizable.required("id").asText();
         JsonNode cursoFinPub = cambiarEstado(docente, cursoFinId, cursoFinalizable.required("version").asLong(), "PUBLICADO");
@@ -322,7 +307,6 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
                         "version", cursoFinPub.required("version").asLong())),
                 409);
 
-        // 14. Docente ajeno recibe 403
         docenteAjeno.sesion().json(
                 docenteAjeno.sesion().cambiar("DELETE", "/api/docente/cursos/" + cursoFinId
                         + "?version=" + cursoFinPub.required("version").asLong(), null),
@@ -382,17 +366,6 @@ class ProteccionAcademicaCurso079Tests extends PruebasHttp {
                 docente.sesion().cambiar("PATCH", "/api/docente/cursos/" + cursoId + "/estado",
                         Map.of("version", version, "estado", estado)),
                 200);
-    }
-
-    private List<Map<String, Object>> construirRespuestasTodas(JsonNode preguntas) {
-        List<Map<String, Object>> lista = new ArrayList<>();
-        for (JsonNode p : preguntas) {
-            String pid = p.has("preguntaId") ? p.required("preguntaId").asText() : p.required("id").asText();
-            JsonNode primeraOp = p.required("opciones").get(0);
-            String opId = primeraOp.has("opcionId") ? primeraOp.required("opcionId").asText() : primeraOp.required("id").asText();
-            lista.add(Map.of("preguntaId", pid, "opcionIds", List.of(opId)));
-        }
-        return lista;
     }
 
     private Map<String, Object> preguntaVf(String enunciado) {

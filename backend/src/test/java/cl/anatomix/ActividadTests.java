@@ -53,8 +53,7 @@ class ActividadTests extends PruebasHttp {
                 Map.of("version", version - 1, "publicada", true)), 409);
         JsonNode publicada = navegador.json(navegador.cambiar("PATCH", "/api/docente/actividades/" + id + "/publicacion",
                 Map.of("version", version, "publicada", true)), 200);
-        assertThat(estudiante.sesion().json(estudiante.sesion().get("/api/actividades/publicadas?q=Ojo%20editado"), 200)
-                .path("totalElements").asInt()).isEqualTo(1);
+        estudiante.sesion().problema(estudiante.sesion().get("/api/actividades/publicadas?q=Ojo%20editado"), 403);
         JsonNode publica = estudiante.sesion().json(estudiante.sesion().get("/api/actividades/" + id), 200);
         assertThat(publica.toString()).doesNotContain("correcta\":true", "Explicación");
 
@@ -73,7 +72,6 @@ class ActividadTests extends PruebasHttp {
 
         navegador.json(navegador.cambiar("PATCH", "/api/docente/actividades/" + id + "/publicacion",
                 Map.of("version", publicada.path("version").asLong(), "publicada", false)), 200);
-        // Con entregas registradas, la eliminación se bloquea (409) para preservar el historial académico.
         navegador.problema(navegador.cambiar("DELETE", "/api/docente/actividades/" + id, Map.of()), 409);
         assertThat(sql.queryForObject("select count(*) from intento_actividad where actividad_id=?", Integer.class, id))
                 .isEqualTo(1);

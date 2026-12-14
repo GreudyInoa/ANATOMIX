@@ -19,7 +19,6 @@ class EstudiantesDocenteSeguimiento079Tests extends PruebasHttp {
         Cuenta estZ = registrarConNombre("Zoe Morales");
         Cuenta estA = registrarConNombre("Ana Paredes");
 
-        // Crear segundo modelo anatómico sintético para probar curso multi-órgano
         UUID unidadExtraId = UUID.randomUUID();
         UUID modeloExtraId = UUID.randomUUID();
         String slugExtra = "corazon-sintetico-" + unidadExtraId.toString().substring(0, 6);
@@ -31,7 +30,6 @@ class EstudiantesDocenteSeguimiento079Tests extends PruebasHttp {
                 VALUES (?, ?, ?, 'GLB', 'Prueba', 'CC BY 4.0', '1.0.0', 2048, ?, 'DISPONIBLE')
                 """, modeloExtraId, unidadExtraId, "exports/" + slugExtra + ".glb", "b".repeat(64));
 
-        // Crear curso con 2 modelos y 2 prácticas de distinta cantidad de preguntas (3 y 5 = 8 total)
         JsonNode curso = docente.sesion().json(docente.sesion().post("/api/docente/cursos", Map.of(
                 "nombre", "Curso Seguimiento Multi-órgano",
                 "descripcion", "Prueba real de conteo de preguntas y ordenamiento",
@@ -63,7 +61,6 @@ class EstudiantesDocenteSeguimiento079Tests extends PruebasHttp {
                 "version", 0,
                 "preguntas", List.of(preguntaVf("Q1"), preguntaVf("Q2"), preguntaVf("Q3"), preguntaVf("Q4"), preguntaVf("Q5")))), 201);
 
-        // Configurar y finalizar examen de 20 preguntas
         docente.sesion().json(docente.sesion().cambiar("PUT", rutaCurso + "/examen", Map.of(
                 "titulo", "Examen final multi-órgano",
                 "instrucciones", "Responde",
@@ -83,7 +80,6 @@ class EstudiantesDocenteSeguimiento079Tests extends PruebasHttp {
                 "porcentajeAprobacion", 70,
                 "version", ultimoEx.required("version").asLong())), 200);
 
-        // Publicar e inscribir a Zoe primero y luego a Ana
         JsonNode actual = docente.sesion().json(docente.sesion().get(rutaCurso), 200);
         docente.sesion().json(docente.sesion().cambiar("PATCH", rutaCurso + "/estado",
                 Map.of("version", actual.required("version").asLong(), "estado", "PUBLICADO")), 200);
@@ -95,7 +91,6 @@ class EstudiantesDocenteSeguimiento079Tests extends PruebasHttp {
         String inscAId = inscA.required("inscripcionId").asText();
         String inscZId = inscZ.required("inscripcionId").asText();
 
-        // 1. Verificar orden real nombre_asc (Ana antes que Zoe) y nombre_desc (Zoe antes que Ana)
         JsonNode asc = docente.sesion().json(
                 docente.sesion().get("/api/docente/estudiantes?cursoId=" + cursoId + "&orden=nombre_asc"), 200);
         assertThat(asc.required("items").get(0).required("nombre").asText()).isEqualTo("Ana Paredes");
@@ -108,7 +103,6 @@ class EstudiantesDocenteSeguimiento079Tests extends PruebasHttp {
         assertThat(desc.required("items").get(0).required("nombre").asText()).isEqualTo("Zoe Morales");
         assertThat(desc.required("items").get(1).required("nombre").asText()).isEqualTo("Ana Paredes");
 
-        // 2. Detalle de Ana SIN entregas -> cantidadPreguntas real (3 y 5, total 8), NUNCA 0 ni 0%
         JsonNode detalleSinEntregas = docente.sesion().json(
                 docente.sesion().get("/api/docente/estudiantes/" + inscAId), 200);
         assertThat(detalleSinEntregas.required("practicaUnificada").required("totalPreguntas").asInt()).isEqualTo(8);
@@ -120,19 +114,26 @@ class EstudiantesDocenteSeguimiento079Tests extends PruebasHttp {
         assertThat(detalleSinEntregas.required("practicas").get(1).required("modeloNombre").asText()).isEqualTo("Corazón sintético");
         assertThat(detalleSinEntregas.required("examenFinal").required("estado").asText()).isEqualTo("PENDIENTE");
 
-        // 3. Ana entrega la práctica unificada e inicia (sin entregar) el examen final -> 2 de 2 prácticas + examen EN_CURSO
         JsonNode practicaActiva = estA.sesion().json(
                 estA.sesion().post("/api/me/cursos/" + cursoId + "/practica/intentos/iniciar", Map.of()), 201);
+        String intentoPracticaId = practicaActiva.required("intentoId").asText();
+        long versionPractica = practicaActiva.required("version").asLong();
         List<Map<String, Object>> respuestas = new ArrayList<>();
         for (JsonNode p : practicaActiva.required("preguntas")) {
-            respuestas.add(Map.of(
-                    "preguntaId", p.required("preguntaId").asText(),
-                    "opcionIds", List.of(p.required("opciones").get(0).required("id").asText())));
+            String pid = p.required("preguntaId").asText();
+            List<String> opcionIds = List.of(p.required("opciones").get(0).required("id").asText());
+            JsonNode comprobada = estA.sesion().json(
+                    estA.sesion().post("/api/me/cursos/" + cursoId + "/practica/intentos/" + intentoPracticaId
+                                    + "/preguntas/" + pid + "/comprobar",
+                            Map.of("version", versionPractica, "opcionIds", opcionIds)),
+                    200);
+            versionPractica = comprobada.required("version").asLong();
+            respuestas.add(Map.of("preguntaId", pid, "opcionIds", opcionIds));
         }
         estA.sesion().json(
                 estA.sesion().post("/api/me/cursos/" + cursoId + "/practica/intentos/"
-                        + practicaActiva.required("intentoId").asText() + "/entregar",
-                        Map.of("version", practicaActiva.required("version").asLong(), "respuestas", respuestas)),
+                        + intentoPracticaId + "/entregar",
+                        Map.of("version", versionPractica, "respuestas", respuestas)),
                 200);
         estA.sesion().json(
                 estA.sesion().post("/api/me/cursos/" + cursoId + "/examen/intentos/iniciar", Map.of()), 201);
@@ -146,7 +147,6 @@ class EstudiantesDocenteSeguimiento079Tests extends PruebasHttp {
         assertThat(detalleConResultados.required("practicas").get(1).required("estado").asText()).isEqualTo("COMPLETADA");
         assertThat(detalleConResultados.required("examenFinal").required("estado").asText()).isEqualTo("EN_CURSO");
 
-        // Zoe sigue en 0 de 2 prácticas sin verse afectada
         JsonNode detalleZoe = docente.sesion().json(
                 docente.sesion().get("/api/docente/estudiantes/" + inscZId), 200);
         assertThat(detalleZoe.required("practicasCompletadas").asInt()).isZero();

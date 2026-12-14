@@ -192,14 +192,12 @@ class AdminPanelEva2Tests extends PruebasHttp {
         var docente = docenteAutenticado();
         var estudiante = estudianteAutenticado();
 
-        // Actividad privada de biblioteca docente NO puede ser gestionada por admin.
         JsonNode actDocente = docente.sesion().json(
                 docente.sesion().post("/api/docente/actividades", entradaActividad("Privada Docente", 0, true)), 201);
         String idDocente = actDocente.required("id").asText();
         admin.problema(admin.get("/api/admin/actividades/" + idDocente), 403);
         admin.problema(admin.cambiar("DELETE", "/api/admin/actividades/" + idDocente, Map.of()), 403);
 
-        // Borrador vacío no se puede publicar (409).
         JsonNode borrador = admin.json(
                 admin.post("/api/admin/actividades", entradaActividad("Actividad General Ojo", 0, false)), 201);
         String id = borrador.required("id").asText();
@@ -207,10 +205,8 @@ class AdminPanelEva2Tests extends PruebasHttp {
         admin.problema(admin.cambiar("PATCH", "/api/admin/actividades/" + id + "/estado",
                 Map.of("version", borrador.required("version").asLong(), "accion", "PUBLICAR")), 409);
 
-        // Estudiante no puede ver borrador.
         estudiante.sesion().problema(estudiante.sesion().get("/api/actividades/" + id), 403);
 
-        // Editar agregando preguntas y publicar.
         JsonNode editada = admin.json(
                 admin.cambiar("PUT", "/api/admin/actividades/" + id,
                         entradaActividad("Actividad General Ojo V2", borrador.required("version").asLong(), true)),
@@ -223,31 +219,24 @@ class AdminPanelEva2Tests extends PruebasHttp {
                 200);
         assertThat(publicada.required("estado").asText()).isEqualTo("PUBLICADA");
 
-        // Visible para estudiantes autenticados en /api/actividades/publicadas y resoluble sin exponer claves.
-        JsonNode listadoEst = estudiante.sesion().json(
-                estudiante.sesion().get("/api/actividades/publicadas?q=General%20Ojo"), 200);
-        assertThat(listadoEst.path("items").findValuesAsText("id")).contains(id);
+        estudiante.sesion().problema(estudiante.sesion().get("/api/actividades/publicadas?q=General%20Ojo"), 403);
+        estudiante.sesion().problema(estudiante.sesion().post("/api/evaluaciones/" + id + "/intentos/iniciar", Map.of()), 403);
 
         JsonNode vistaEst = estudiante.sesion().json(estudiante.sesion().get("/api/actividades/" + id), 200);
         assertThat(vistaEst.toString()).doesNotContain("\"correcta\":true");
 
-        // Registrar un intento real del estudiante mediante el flujo EVA2 (/api/evaluaciones/{id}/intentos).
-        JsonNode iniciado = estudiante.sesion().json(
-                estudiante.sesion().post("/api/evaluaciones/" + id + "/intentos/iniciar", Map.of()), 201);
-        String intentoId = iniciado.required("intentoId").asText();
         List<Map<String, Object>> respuestas = new ArrayList<>();
-        for (JsonNode p : iniciado.path("preguntas")) {
+        for (JsonNode p : vistaEst.path("preguntas")) {
             respuestas.add(Map.of(
                     "preguntaId", p.required("id").asText(),
                     "opcionIds", List.of(p.path("opciones").get(0).required("id").asText())));
         }
         JsonNode entregado = estudiante.sesion().json(
-                estudiante.sesion().post("/api/evaluaciones/" + id + "/intentos/" + intentoId + "/entregar",
-                        Map.of("version", iniciado.required("version").asLong(), "respuestas", respuestas)),
-                200);
-        assertThat(entregado.required("puntajeObtenido").decimalValue()).isEqualByComparingTo("3.00");
+                estudiante.sesion().post("/api/actividades/" + id + "/intentos",
+                        Map.of("respuestas", respuestas)),
+                201);
+        assertThat(entregado.required("puntaje").decimalValue()).isEqualByComparingTo("3.00");
 
-        // Archivar -> ya no visible para estudiante -> Restaurar desde archivo vuelve a BORRADOR -> bloqueo de edición por intentos históricos.
         JsonNode archivada = admin.json(
                 admin.cambiar("PATCH", "/api/admin/actividades/" + id + "/estado",
                         Map.of("version", publicada.required("version").asLong(), "accion", "ARCHIVAR")),
@@ -265,7 +254,6 @@ class AdminPanelEva2Tests extends PruebasHttp {
                 entradaActividad("Intento Alterar Historial", restauradaArchivo.required("version").asLong(), true)),
                 409);
 
-        // Enviar a papelera y recuperar a BORRADOR conservando intentos históricos.
         assertThat(admin.cambiar("DELETE", "/api/admin/actividades/" + id, Map.of()).statusCode()).isEqualTo(204);
         JsonNode papelera = admin.json(admin.get("/api/admin/papelera?tipo=ACTIVIDAD_GENERAL"), 200);
         assertThat(papelera.path("items").findValuesAsText("id")).contains(id);
@@ -289,7 +277,6 @@ class AdminPanelEva2Tests extends PruebasHttp {
         UUID modeloOjo = UUID.fromString("00000000-0000-0000-0000-000000000101");
         UUID estructuraIris = UUID.fromString("00000000-0000-0000-0000-000000000203");
 
-        // Rechaza URL no autorizada / protocolo inseguro.
         admin.problema(admin.post("/api/admin/videos", Map.of(
                 "titulo", "Video inválido",
                 "descripcion", "Descripción válida",
@@ -319,7 +306,6 @@ class AdminPanelEva2Tests extends PruebasHttp {
         JsonNode videosBorrador = admin.json(admin.get("/api/admin/videos?modeloId=" + modeloOjo + "&estado=BORRADOR&size=3"), 200);
         assertThat(videosBorrador.path("items").findValuesAsText("id")).doesNotContain(videoId);
 
-        // Estudiante autenticado puede consultar publicados; anónimo recibe 401.
         var anonimo = navegador();
         anonimo.problema(anonimo.get("/api/videos/publicados?unidadId=" + unidadOjo), 401);
         JsonNode publicados = estudiante.sesion().json(
@@ -369,7 +355,6 @@ class AdminPanelEva2Tests extends PruebasHttp {
                 admin.post("/api/admin/papelera/VIDEO_GENERAL/" + videoId + "/restaurar", Map.of()), 200);
         assertThat(restaurado.required("estado").asText()).isEqualTo("BORRADOR");
 
-        // Consulta de catálogo no expone ruta_privada.
         JsonNode catalogo = admin.json(admin.get("/api/admin/catalogo"), 200);
         assertThat(catalogo.path("unidades")).isNotEmpty();
         assertThat(catalogo.toString()).doesNotContain("rutaPrivada", "exports/");

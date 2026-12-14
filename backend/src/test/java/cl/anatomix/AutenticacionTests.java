@@ -150,14 +150,24 @@ class AutenticacionTests extends PruebasHttp {
     void permiteUnSoloDestinoInternoDelContratoPorLogin() throws Exception {
         Cuenta cuenta = registrar();
         var cliente = cuenta.sesion();
+        UUID cursoId = UUID.randomUUID();
         for (String ruta : List.of("https://externo.example.invalid/", "//externo.example.invalid",
-                "/catalogo?otro=1", "/api/admin/solicitudes-docente")) {
+                "/catalogo?otro=1", "/api/admin/solicitudes-docente",
+                "/cursos/" + cursoId + "/materiales",
+                "/cursos/" + cursoId + "/fichas",
+                "/cursos/" + cursoId + "/exploracion")) {
             cliente.problema(cliente.post("/api/auth/login", Map.of("email", cuenta.email(),
                     "password", cuenta.password(), "retorno", ruta)), 400);
             cliente.problema(cliente.get("/api/auth/me"), 401);
         }
         String actividad = "/actividades/" + UUID.randomUUID();
-        for (String ruta : List.of("/explorador/ojo", actividad)) {
+        for (String ruta : List.of(
+                "/perfil",
+                "/explorador/ojo",
+                actividad,
+                "/cursos/" + cursoId,
+                "/cursos/" + cursoId + "/practica",
+                "/cursos/" + cursoId + "/examen")) {
             var login = cliente.json(cliente.post("/api/auth/login", Map.of("email", cuenta.email(),
                     "password", cuenta.password(), "retorno", ruta)), 200);
             assertThat(login.required("destino").asText()).isEqualTo(ruta);

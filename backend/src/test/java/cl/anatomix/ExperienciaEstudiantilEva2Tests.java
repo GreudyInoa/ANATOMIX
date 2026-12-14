@@ -19,7 +19,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
         autenticar(estudianteB);
         Cuenta docente = crearDocenteAprobado();
 
-        // Apunte con texto enriquecido + intentos XSS que deben ser sanitizados en servidor.
         JsonNode creado = estudianteA.sesion().json(estudianteA.sesion().post("/api/me/apuntes", Map.of(
                 "titulo", "Función del iris",
                 "contenido", "<p onclick=\"alert(1)\">El <strong>iris</strong> regula la <em>luz</em>.</p>"
@@ -35,12 +34,10 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
         assertThat(creado.required("categoriaAnatomica").asText()).isEqualTo("Ojo humano");
         assertThat(creado.required("version").asLong()).isEqualTo(0L);
 
-        // Contenido HTML visualmente vacío debe rechazarse con 400.
         estudianteA.sesion().problema(estudianteA.sesion().post("/api/me/apuntes", Map.of(
                 "titulo", "Vacío",
                 "contenido", "<p><br></p><script>alert(1)</script>")), 400);
 
-        // Compatibilidad con apuntes en texto plano legacy.
         JsonNode sinCat = estudianteA.sesion().json(estudianteA.sesion().post("/api/me/apuntes", Map.of(
                 "titulo", "Resumen general",
                 "contenido", "Conceptos base de histología.")), 201);
@@ -51,7 +48,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
                 estudianteA.sesion().get("/api/me/apuntes?categoria=SIN_CATEGORIA"), 200);
         assertThat(listadoSinCat.required("totalElements").asInt()).isEqualTo(1);
 
-        // Aislamiento: ni otro estudiante ni un docente pueden leer, editar o eliminar apuntes privados.
         estudianteB.sesion().problema(estudianteB.sesion().get("/api/me/apuntes/" + apunteId), 403);
         docente.sesion().problema(docente.sesion().get("/api/me/apuntes/" + apunteId), 403);
         estudianteB.sesion().problema(estudianteB.sesion().cambiar("PUT", "/api/me/apuntes/" + apunteId, Map.of(
@@ -59,7 +55,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
                 "contenido", "Intento ajeno",
                 "version", 0)), 403);
 
-        // Edición válida quitando categoría + verificación de conflicto optimista.
         JsonNode editado = estudianteA.sesion().json(estudianteA.sesion().cambiar("PUT", "/api/me/apuntes/" + apunteId, Map.of(
                 "titulo", "Notas actualizadas",
                 "contenido", "<p>Contenido <strong>revisado</strong>.</p>",
@@ -73,7 +68,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
                 "contenido", "Debe fallar",
                 "version", 0)), 409);
 
-        // Baja lógica, consulta en papelera y restauración.
         var borrado = estudianteA.sesion().cambiar("DELETE", "/api/me/apuntes/" + apunteId + "?version=" + versionNueva, Map.of());
         assertThat(borrado.statusCode()).isEqualTo(204);
         estudianteA.sesion().problema(estudianteA.sesion().get("/api/me/apuntes/" + apunteId), 404);
@@ -94,7 +88,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
         Cuenta externo = registrar();
         autenticar(externo);
 
-        // 1. Curso A con 2 actividades de práctica (total 3 preguntas, 30 pts) + Examen final independiente.
         JsonNode cursoA = docente.sesion().json(docente.sesion().post("/api/docente/cursos", Map.of(
                 "nombre", "Anatomía Ocular Curso A",
                 "descripcion", "Curso principal de prueba integral.",
@@ -104,7 +97,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
         UUID cursoAId = UUID.fromString(cursoA.required("id").asText());
         sql.update("update curso set version_regla_educativa = 1 where id = ?", cursoAId);
 
-        // Actividad 1 (orden 0): 10 pts VF + 5 pts Alternativas simple = 15 pts
         JsonNode act1 = docente.sesion().json(docente.sesion().post("/api/docente/cursos/" + cursoAId + "/practicas", Map.of(
                 "titulo", "Práctica 1: Iris y córnea",
                 "descripcion", "Bloque inicial.",
@@ -133,7 +125,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
                                         Map.of("texto", "Retina", "correcta", false)))))), 201);
         UUID act1Id = UUID.fromString(act1.required("id").asText());
 
-        // Actividad 2 (orden 1): 15 pts Alternativas múltiple
         docente.sesion().json(docente.sesion().post("/api/docente/cursos/" + cursoAId + "/practicas", Map.of(
                 "titulo", "Práctica 2: Fotorreceptores",
                 "descripcion", "Bloque avanzado.",
@@ -153,7 +144,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
                                         Map.of("texto", "Bastones", "correcta", true),
                                         Map.of("texto", "Esclerótica", "correcta", false)))))), 201);
 
-        // Examen final del Curso A (2 intentos, 10 min, 70% aprobación)
         JsonNode examenConfig = docente.sesion().json(docente.sesion().cambiar("PUT", "/api/docente/cursos/" + cursoAId + "/examen", Map.of(
                 "titulo", "Examen final ocular",
                 "instrucciones", "Responde todas las preguntas.",
@@ -180,7 +170,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
         UUID inscripcionAId = UUID.fromString(inscrito.sesion().json(inscrito.sesion().post("/api/me/inscripciones",
                 Map.of("codigo", codigoA)), 201).required("inscripcionId").asText());
 
-        // Curso B reutilizando la misma Actividad 1 para comprobar aislamiento por curso.
         JsonNode cursoB = docente.sesion().json(docente.sesion().post("/api/docente/cursos", Map.of(
                 "nombre", "Anatomía Ocular Curso B",
                 "descripcion", "Segundo curso compartiendo actividad.",
@@ -197,11 +186,9 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
                 .required("codigo").asText();
         inscrito.sesion().json(inscrito.sesion().post("/api/me/inscripciones", Map.of("codigo", codigoB)), 201);
 
-        // 2. Autorización: estudiante externo bloqueado en práctica unificada y examen.
         externo.sesion().problema(externo.sesion().get("/api/me/cursos/" + cursoAId + "/practica/resumen"), 403);
         externo.sesion().problema(externo.sesion().get("/api/me/cursos/" + cursoAId + "/examen/resumen"), 403);
 
-        // 3. Compatibilidad histórica: registrar un intento individual antiguo en act1 NO marca la práctica unificada como completada y se preserva en historialPrevio.
         JsonNode intentoLegacy = inscrito.sesion().json(inscrito.sesion().post(
                 "/api/me/cursos/" + cursoAId + "/practicas/" + act1Id + "/intentos/iniciar", Map.of()), 201);
         UUID intentoLegacyId = UUID.fromString(intentoLegacy.required("intentoId").asText());
@@ -224,7 +211,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
         assertThat(resumenPrevio.required("historialPrevio").size()).isEqualTo(1);
         assertThat(resumenPrevio.required("actividadesIncluidas").size()).isEqualTo(2);
 
-        // 4. Práctica unificada: iniciar, verificar orden global exacto, guardar borrador, reanudar, entregar con puntaje global ponderado (25/30 = 83.33%), rechazar doble entrega.
         JsonNode intentoUni = inscrito.sesion().json(inscrito.sesion().post(
                 "/api/me/cursos/" + cursoAId + "/practica/intentos/iniciar", Map.of()), 201);
         UUID intentoUniId = UUID.fromString(intentoUni.required("intentoId").asText());
@@ -250,21 +236,27 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
                         "respuestas", List.of(Map.of("preguntaId", p1Id, "opcionIds", List.of(p1Verdadero))))), 200);
         long versionTrasBorrador = borrador.required("version").asLong();
 
-        // Reanudar conserva el mismo intento y borrador guardado.
         JsonNode reanudado = inscrito.sesion().json(inscrito.sesion().post(
                 "/api/me/cursos/" + cursoAId + "/practica/intentos/iniciar", Map.of()), 201);
         assertThat(reanudado.required("intentoId").asText()).isEqualTo(intentoUniId.toString());
         assertThat(reanudado.required("respuestasGuardadas").required(p1Id.toString()).get(0).asText())
                 .isEqualTo(p1Verdadero.toString());
 
-        // Entregar práctica unificada: P1 correcta (10/10) + P2 incorrecta (0/5) + P3 múltiple correcta (15/15) = 25/30 = 83.33%.
         List<Map<String, Object>> respuestasFinales = List.of(
                 Map.of("preguntaId", p1Id, "opcionIds", List.of(p1Verdadero)),
                 Map.of("preguntaId", p2Id, "opcionIds", List.of(p2Incorrecta)),
                 Map.of("preguntaId", p3Id, "opcionIds", List.of(p3Conos, p3Bastones)));
+        long versionTrasComprobar = versionTrasBorrador;
+        for (Map<String, Object> r : respuestasFinales) {
+            JsonNode comprobada = inscrito.sesion().json(inscrito.sesion().post(
+                    "/api/me/cursos/" + cursoAId + "/practica/intentos/" + intentoUniId
+                            + "/preguntas/" + r.get("preguntaId") + "/comprobar",
+                    Map.of("version", versionTrasComprobar, "opcionIds", r.get("opcionIds"))), 200);
+            versionTrasComprobar = comprobada.required("version").asLong();
+        }
         JsonNode resultadoUni = inscrito.sesion().json(inscrito.sesion().post(
                 "/api/me/cursos/" + cursoAId + "/practica/intentos/" + intentoUniId + "/entregar",
-                Map.of("version", versionTrasBorrador, "respuestas", respuestasFinales)), 200);
+                Map.of("version", versionTrasComprobar, "respuestas", respuestasFinales)), 200);
         assertThat(resultadoUni.required("totalPreguntas").asInt()).isEqualTo(3);
         assertThat(resultadoUni.required("correctas").asInt()).isEqualTo(2);
         assertThat(resultadoUni.required("incorrectas").asInt()).isEqualTo(1);
@@ -276,7 +268,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
         assertThat(resultadoUni.required("preguntas").get(0).required("opcionesCorrectasTextos").get(0).asText())
                 .isEqualTo("Verdadero");
 
-        // Con práctica completada pero examen aún pendiente, el progreso es 50 % (en progreso, no completado).
         JsonNode cursoMitadEst = inscrito.sesion().json(inscrito.sesion().get("/api/me/cursos/" + cursoAId), 200);
         assertThat(cursoMitadEst.required("progreso").required("estado").asText()).isEqualTo("CON_PROGRESO");
         assertThat(cursoMitadEst.required("progreso").required("porcentaje").asInt()).isEqualTo(50);
@@ -286,19 +277,16 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
         assertThat(detalleMitadDoc.required("progresoPorcentaje").asInt()).isEqualTo(50);
         assertThat(detalleMitadDoc.required("progresoEstado").asText()).isEqualTo("CON_PROGRESO");
 
-        // Doble entrega rechazada con 409.
         inscrito.sesion().problema(inscrito.sesion().post(
                 "/api/me/cursos/" + cursoAId + "/practica/intentos/" + intentoUniId + "/entregar",
                 Map.of("version", versionTrasBorrador, "respuestas", respuestasFinales)), 409);
 
-        // Aislamiento entre cursos: Curso B (que comparte act1) sigue SIN_INTENTOS y tiene solo 2 preguntas.
         JsonNode resumenCursoB = inscrito.sesion().json(
                 inscrito.sesion().get("/api/me/cursos/" + cursoBId + "/practica/resumen"), 200);
         assertThat(resumenCursoB.required("totalPreguntas").asInt()).isEqualTo(2);
         assertThat(resumenCursoB.required("estado").asText()).isEqualTo("SIN_INTENTOS");
         assertThat(resumenCursoB.required("cantidadIntentos").asInt()).isEqualTo(0);
 
-        // 5. Examen final independiente: intento 1 expira en servidor sin revelar soluciones; intento 2 aprueba; intento 3 -> 409.
         JsonNode intentoEx1 = inscrito.sesion().json(inscrito.sesion().post(
                 "/api/me/cursos/" + cursoAId + "/examen/intentos/iniciar", Map.of()), 201);
         UUID intentoEx1Id = UUID.fromString(intentoEx1.required("intentoId").asText());
@@ -342,7 +330,6 @@ class ExperienciaEstudiantilEva2Tests extends PruebasHttp {
         inscrito.sesion().problema(inscrito.sesion().post(
                 "/api/me/cursos/" + cursoAId + "/examen/intentos/iniciar", Map.of()), 409);
 
-        // 6. Progreso compartido coherente entre estudiante y detalle docente.
         JsonNode cursoDetalleEst = inscrito.sesion().json(inscrito.sesion().get("/api/me/cursos/" + cursoAId), 200);
         assertThat(cursoDetalleEst.required("progreso").required("porcentaje").asInt()).isEqualTo(100);
         assertThat(cursoDetalleEst.required("practicaCurso").required("estado").asText()).isEqualTo("COMPLETADA");

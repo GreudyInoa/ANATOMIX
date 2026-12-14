@@ -105,10 +105,8 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
         assertThat(admin.get("/swagger-ui/swagger-ui-bundle.js").statusCode()).isEqualTo(200);
         assertThat(admin.get("/swagger-ui/swagger-initializer.js").statusCode()).isEqualTo(200);
 
-        // El acceso a Swagger no concede permisos ajenos (ADMIN sin DOCENTE sigue recibiendo 403 en rutas docentes).
         admin.problema(admin.get("/api/docente/cursos"), 403);
 
-        // Conservación estricta de CSRF en escritura con sesión de administrador.
         var sinCsrf = admin.enviar(admin.peticion("/api/me")
                 .header("Content-Type", "application/json")
                 .PUT(HttpRequest.BodyPublishers.ofByteArray(
@@ -120,7 +118,6 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
                 Map.of("nombre", "Admin Swagger Verificado", "email", ADMIN_EMAIL)), 200);
         assertThat(actualizado.path("nombre").asText()).isEqualTo("Admin Swagger Verificado");
 
-        // Tras logout, la documentación y Swagger UI dejan de ser accesibles inmediatamente.
         assertThat(admin.post("/api/auth/logout", Map.of()).statusCode()).isEqualTo(204);
         admin.problema(admin.get("/v3/api-docs"), 401);
         admin.problema(admin.get("/swagger-ui/index.html"), 401);
@@ -143,7 +140,6 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
         doc.path("tags").forEach(tag -> etiquetas.add(tag.path("name").asText()));
         assertThat(etiquetas).containsExactlyElementsOf(ETIQUETAS_ESPERADAS);
 
-        // Esquemas de seguridad reales (cookie HttpOnly + cabecera CSRF).
         JsonNode schemes = doc.path("components").path("securitySchemes");
         assertThat(schemes.path("sesion").path("type").asText()).isEqualTo("apiKey");
         assertThat(schemes.path("sesion").path("in").asText()).isEqualTo("cookie");
@@ -152,7 +148,6 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
         assertThat(schemes.path("csrf").path("in").asText()).isEqualTo("header");
         assertThat(schemes.path("csrf").path("name").asText()).isEqualTo("X-CSRF-TOKEN");
 
-        // Esquemas de error RFC 9457 (ProblemDetail + fieldErrors).
         JsonNode schemas = doc.path("components").path("schemas");
         assertThat(schemas.has("Problema"))
                 .as("Esquemas presentes: " + schemas.fieldNames())
@@ -171,7 +166,6 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
         assertThat(schemas.path("ErrorCampo").path("properties").has("field")).isTrue();
         assertThat(schemas.path("ErrorCampo").path("properties").has("message")).isTrue();
 
-        // Endpoints representativos de los 14 dominios.
         JsonNode paths = doc.path("paths");
         List<String> rutasPrincipales = List.of(
                 "/api/estado",
@@ -212,7 +206,6 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
             assertThat(paths.has(ruta)).as("Falta ruta en OpenAPI: " + ruta).isTrue();
         }
 
-        // Separación limpia de etiquetas en controladores mixtos.
         assertThat(paths.path("/api/videos/publicados").path("get").path("tags").size()).isEqualTo(1);
         assertThat(paths.path("/api/videos/publicados").path("get").path("tags").get(0).asText())
                 .isEqualTo("Catálogo anatómico");
@@ -221,7 +214,6 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
         assertThat(paths.path("/api/me/cursos/{cursoId}/recursos/{recursoId}/archivo").path("get").path("tags").get(0).asText())
                 .isEqualTo("Materiales educativos");
 
-        // Conteo total, verificación de CSRF en todos los métodos mutables y sin fugas de parámetros servlet/security.
         int totalOperaciones = 0;
         Set<String> mutables = Set.of("post", "put", "patch", "delete");
         Set<String> parametrosProhibidos = Set.of("principal", "actor", "request", "response", "autenticacion", "token", "sesion");
@@ -250,10 +242,9 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
                 }
             }
         }
-        assertThat(totalOperaciones).isEqualTo(154);
-        assertThat(paths.size()).isEqualTo(124);
+        assertThat(totalOperaciones).isEqualTo(155);
+        assertThat(paths.size()).isEqualTo(125);
 
-        // Compatibilidad OpenAPI de los nuevos campos en el endpoint de entrega directa de actividades.
         JsonNode respuestaInProps = schemas.path("RespuestaIn").path("properties");
         assertThat(respuestaInProps.has("preguntaId")).isTrue();
         assertThat(respuestaInProps.has("opcionId")).isTrue();
@@ -263,7 +254,6 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
         assertThat(respuestaOutProps.has("opcionCorrectaId")).isTrue();
         assertThat(respuestaOutProps.has("opcionesCorrectasIds")).isTrue();
 
-        // Representación de respuestas paginadas PageDto<T>.
         List<String> esquemasPaginados = new java.util.ArrayList<>();
         schemas.fieldNames().forEachRemaining(nombre -> {
             if (nombre.startsWith("PageDto")) {
@@ -280,7 +270,6 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
             assertThat(props.has("totalPages")).as(nombre).isTrue();
         }
 
-        // Binarios, GLB, multipart y MongoDB 503/429.
         JsonNode glbResp = paths.path("/api/modelos/ojo/archivo").path("get")
                 .path("responses").path("200").path("content").path("model/gltf-binary").path("schema");
         assertThat(glbResp.path("format").asText()).isEqualTo("binary");
@@ -294,7 +283,6 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
         assertThat(eventosResp.has("429")).isTrue();
         assertThat(eventosResp.has("503")).isTrue();
 
-        // Ausencia de entidades JPA y campos sensibles internos en todos los esquemas.
         Set<String> nombresEsquemas = new HashSet<>();
         schemas.fieldNames().forEachRemaining(nombresEsquemas::add);
         assertThat(nombresEsquemas).doesNotContain(
@@ -393,10 +381,9 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
             }
         }
 
-        assertThat(totalOperaciones).isEqualTo(154);
-        assertThat(paths.size()).isEqualTo(124);
+        assertThat(totalOperaciones).isEqualTo(155);
+        assertThat(paths.size()).isEqualTo(125);
 
-        // Compatibilidad OpenAPI de los nuevos campos en el endpoint de entrega directa de actividades.
         JsonNode respuestaInProps = schemas.path("RespuestaIn").path("properties");
         assertThat(respuestaInProps.has("preguntaId")).isTrue();
         assertThat(respuestaInProps.has("opcionId")).isTrue();
@@ -407,7 +394,6 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
         assertThat(respuestaOutProps.has("opcionesCorrectasIds")).isTrue();
         assertThat(totalRespuestasError).isGreaterThan(400);
 
-        // Regresión explícita sobre endpoints donde springdoc heredaba PerfilOut / GuardarRespuestasOut en errores.
         for (String codigo : List.of("400", "401", "403", "409")) {
             JsonNode respMe = paths.path("/api/me").path("put").path("responses").path(codigo);
             assertThat(respMe.path("content").path("application/problem+json").path("schema").path("$ref").asText())
@@ -422,7 +408,6 @@ class OpenApiYSwaggerEva3Tests extends PruebasHttp {
             assertThat(respGuardar.toString()).doesNotContain("GuardarRespuestasOut");
         }
 
-        // Correspondencia exacta de 413, 415, 429, 500 y 503 con las rutas aplicables del backend.
         assertThat(rutasCon413).containsExactlyInAnyOrder(
                 "POST /api/solicitudes-docente",
                 "POST /api/docente/cursos/{cursoId}/recursos/archivos",

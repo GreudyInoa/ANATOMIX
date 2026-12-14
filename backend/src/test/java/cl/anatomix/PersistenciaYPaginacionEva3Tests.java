@@ -90,7 +90,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         NavegadorDePrueba admin = sesionAdmin();
         Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
 
-        // Escenario base (semilla: 1 unidad, 1 modelo utilizable, 16 estructuras).
         stats.clear();
         SQL_CAPTURADAS.clear();
         CatalogoAnatomiaOut catDocBase = catalogoAnatomia.catalogo(docente.id());
@@ -111,7 +110,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
             SecurityContextHolder.clearContext();
         }
 
-        // Agregar 5 unidades DISPONIBLES (10 modelos, 30 estructuras), 1 unidad PROXIMAMENTE y 1 modelo RETIRADO.
         List<UUID> unidadesAgregadas = new ArrayList<>();
         for (int u = 1; u <= 5; u++) {
             UUID uId = UUID.randomUUID();
@@ -144,7 +142,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                 values (?, ?, 'exports/retirado.glb', 'GLB', 'Autor', 'CC BY 4.0', '0.1.0-retirado', 1024, ?, 'RETIRADO')
                 """, modeloRetiradoId, Actividad.OJO_ID, "9".repeat(64));
 
-        // Escenario escalado: 7 unidades, 12 modelos, 46 estructuras -> las consultas NO deben crecer.
         stats.clear();
         SQL_CAPTURADAS.clear();
         CatalogoAnatomiaOut catDocEscalado = catalogoAnatomia.catalogo(docente.id());
@@ -204,7 +201,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
             SecurityContextHolder.clearContext();
         }
 
-        // Verificación de contratos HTTP y seguridad de catálogos.
         estudiante.sesion().problema(estudiante.sesion().get("/api/docente/catalogo-anatomia"), 403);
         JsonNode respDoc = docente.sesion().json(docente.sesion().get("/api/docente/catalogo-anatomia"), 200);
         assertThat(respDoc.required("unidades")).hasSize(6);
@@ -237,7 +233,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
 
         UUID cursoBId = crearYPublicarCurso(docenteB, "Curso Ajeno Fichas B");
 
-        // Crear 5 fichas activas (3 PUBLICADA + 2 BORRADOR) y 3 eliminadas para estudiante A.
         crearFicha(docenteA, inscripcionAId, "Ficha 01 Córnea", "<p>Contenido sobre refracción corneal.</p>", true);
         crearFicha(docenteA, inscripcionAId, "Ficha 02 Iris", "<p>Contenido sobre pupila y luz.</p>", true);
         crearFicha(docenteA, inscripcionAId, "Ficha 03 Retina", "<p>Contenido sobre fotorreceptores.</p>", true);
@@ -253,11 +248,9 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                     Map.of()).statusCode()).isEqualTo(204);
         }
 
-        // Ficha publicada dirigida únicamente a estudiante B en el mismo curso A.
         crearFicha(docenteA, inscripcionBId, "Ficha Exclusiva Estudiante B",
                 "<p>Ficha privada dirigida únicamente al estudiante B.</p>", true);
 
-        // 1. Paginación real de fichas activas del docente: primera, intermedia, última y vacía.
         SQL_CAPTURADAS.clear();
         JsonNode p0 = docenteA.sesion().json(docenteA.sesion().get(
                 "/api/docente/estudiantes/" + inscripcionAId + "/fichas?page=0&size=2&sort=titulo,asc"), 200);
@@ -285,13 +278,11 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         assertThat(titulosRecorridos).containsExactly(
                 "Ficha 01 Córnea", "Ficha 02 Iris", "Ficha 03 Retina", "Ficha 04 Borrador Alfa", "Ficha 05 Borrador Beta");
 
-        // Filtros combinados (estado + q).
         JsonNode filtradas = docenteA.sesion().json(docenteA.sesion().get(
                 "/api/docente/estudiantes/" + inscripcionAId + "/fichas?estado=PUBLICADA&q=refracci%C3%B3n"), 200);
         assertThat(filtradas.required("totalElements").asInt()).isEqualTo(1);
         assertThat(filtradas.required("items").get(0).required("titulo").asText()).isEqualTo("Ficha 01 Córnea");
 
-        // Validaciones de orden, estado y tamaño.
         docenteA.sesion().problema(docenteA.sesion().get(
                 "/api/docente/estudiantes/" + inscripcionAId + "/fichas?sort=contenido,asc"), 400);
         docenteA.sesion().problema(docenteA.sesion().get(
@@ -299,7 +290,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         docenteA.sesion().problema(docenteA.sesion().get(
                 "/api/docente/estudiantes/" + inscripcionAId + "/fichas?estado=ELIMINADA"), 400);
 
-        // 2. Paginación real en papelera de fichas del docente.
         SQL_CAPTURADAS.clear();
         JsonNode pap0 = docenteA.sesion().json(docenteA.sesion().get(
                 "/api/docente/estudiantes/" + inscripcionAId + "/fichas/papelera?page=0&size=2&sort=titulo,asc"), 200);
@@ -312,7 +302,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         assertThat(pap0.required("items").get(0).required("titulo").asText()).isEqualTo("Ficha Papelera 01");
         assertThat(pap1.required("items").get(0).required("titulo").asText()).isEqualTo("Ficha Papelera 03");
 
-        // 3. Paginación real de fichas publicadas del estudiante y aislamiento entre titulares.
         SQL_CAPTURADAS.clear();
         JsonNode est0 = estudianteA.sesion().json(estudianteA.sesion().get(
                 "/api/me/cursos/" + cursoAId + "/fichas?page=0&size=2&sort=titulo,asc"), 200);
@@ -334,7 +323,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         assertThat(estB.required("totalElements").asInt()).isEqualTo(1);
         assertThat(estB.required("items").get(0).required("titulo").asText()).isEqualTo("Ficha Exclusiva Estudiante B");
 
-        // Validación de parámetros y protección de recursos ajenos.
         estudianteA.sesion().problema(estudianteA.sesion().get(
                 "/api/me/cursos/" + cursoAId + "/fichas?sort=inscripcionId,asc"), 400);
         estudianteA.sesion().problema(estudianteA.sesion().get(
@@ -357,7 +345,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         UUID estructuraCornea = UUID.fromString("00000000-0000-0000-0000-000000000202");
         UUID estructuraIris = UUID.fromString("00000000-0000-0000-0000-000000000203");
 
-        // 5 videos publicados + 1 borrador + 2 enviados a papelera administrativa.
         for (int i = 1; i <= 5; i++) {
             crearVideoAdmin(admin, "Video Publicado 0" + i, unidadOjo, modeloOjo,
                     i <= 2 ? estructuraCornea : estructuraIris, true);
@@ -369,7 +356,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                     .isEqualTo(204);
         }
 
-        // 3 actividades generales admin enviadas a papelera administrativa.
         for (int i = 1; i <= 3; i++) {
             JsonNode act = admin.json(admin.post("/api/admin/actividades", Map.of(
                     "titulo", "Actividad Papelera Admin 0" + i,
@@ -380,7 +366,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                     .isEqualTo(204);
         }
 
-        // Actividad privada de docente eliminada -> NO debe aparecer jamás en papelera administrativa.
         JsonNode actDocente = docente.sesion().json(docente.sesion().post("/api/docente/actividades", Map.of(
                 "titulo", "Actividad Privada Docente Papelera",
                 "descripcion", "Descripción privada docente.",
@@ -389,7 +374,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         assertThat(docente.sesion().cambiar("DELETE", "/api/docente/actividades/" + actDocente.required("id").asText(),
                 Map.of()).statusCode()).isEqualTo(204);
 
-        // Curso docente enviado a papelera -> genera registro en auditoria_papelera_curso.
         UUID cursoDocId = crearYPublicarCurso(docente, "Curso Auditado Papelera");
         JsonNode cursoDet = docente.sesion().json(docente.sesion().get("/api/docente/cursos/" + cursoDocId), 200);
         assertThat(docente.sesion().cambiar(
@@ -397,11 +381,9 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                 "/api/docente/cursos/" + cursoDocId + "?version=" + cursoDet.required("version").asLong(),
                 Map.of()).statusCode()).isEqualTo(204);
 
-        // Registro de recuperación CLI en auditoria_recuperacion_admin.
         sql.update("insert into auditoria_recuperacion_admin(id, usuario_id, operador, recuperado_en) values (?, ?, 'operador-prueba', ?)",
                 UUID.randomUUID(), adminId, Timestamp.from(Instant.now()));
 
-        // Solicitud docente resuelta heredada (sin fila homóloga en auditoria_admin) para comprobar consolidación.
         UUID solLegadaId = UUID.randomUUID();
         sql.update("""
                 insert into solicitud_docente(id, solicitante_id, institucion, motivo, correo_institucional,
@@ -411,7 +393,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                 """, solLegadaId, estudiante.id(), Timestamp.from(Instant.now().minusSeconds(60)), adminId,
                 Timestamp.from(Instant.now()));
 
-        // 1. Paginación real de /api/videos/publicados.
         SQL_CAPTURADAS.clear();
         JsonNode vp0 = estudiante.sesion().json(estudiante.sesion().get(
                 "/api/videos/publicados?unidadId=" + unidadOjo + "&q=Video%20Publicado&page=0&size=2&sort=titulo,asc"), 200);
@@ -445,7 +426,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         estudiante.sesion().problema(estudiante.sesion().get("/api/videos/publicados?sort=urlExterna,asc"), 400);
         estudiante.sesion().problema(estudiante.sesion().get("/api/videos/publicados?size=51"), 400);
 
-        // 2. Paginación real global de /api/admin/papelera combinando actividades y videos sin carga completa en memoria.
         SQL_CAPTURADAS.clear();
         JsonNode pap0 = admin.json(admin.get("/api/admin/papelera?page=0&size=2&sort=titulo,asc"), 200);
         assertThat(contienePaginacionSql(SQL_CAPTURADAS, "recurso_educativo")).isTrue();
@@ -475,7 +455,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         admin.problema(admin.get("/api/admin/papelera?tipo=OTRO"), 400);
         admin.problema(admin.get("/api/admin/papelera?sort=estado,asc"), 400);
 
-        // 3. Paginación real global de /api/admin/auditoria sobre v_auditoria_consolidada.
         SQL_CAPTURADAS.clear();
         JsonNode aud0 = admin.json(admin.get("/api/admin/auditoria?page=0&size=5"), 200);
         assertThat(contienePaginacionSql(SQL_CAPTURADAS, "v_auditoria_consolidada")).isTrue();
@@ -484,7 +463,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         assertThat(totalAuditoria).isGreaterThanOrEqualTo(10);
         assertThat(totalPaginasAuditoria).isGreaterThanOrEqualTo(2);
 
-        // Recorrer todas las páginas y verificar unicidad, orden global descendente y fuentes autorizadas.
         Set<String> idsVistos = new HashSet<>();
         Set<String> fuentesVistas = new HashSet<>();
         Instant anteriorFecha = null;
@@ -504,7 +482,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         assertThat(fuentesVistas).contains("AUDITORIA_ADMIN", "SOLICITUD_DOCENTE", "AUDITORIA_RECUPERACION")
                 .doesNotContain("AUDITORIA_PAPELERA_CURSO");
 
-        // Filtros combinados en auditoría.
         JsonNode audCurso = admin.json(admin.get(
                 "/api/admin/auditoria?recursoTipo=PAPELERA_CURSO&accion=ENVIADO_PAPELERA&q=Auditado"), 200);
         assertThat(audCurso.required("totalElements").asInt()).isZero();
@@ -539,13 +516,11 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         admin.problema(admin.get("/api/admin/auditoria?sort=observacion,asc"), 400);
         admin.problema(admin.get("/api/admin/auditoria?size=51"), 400);
 
-        // 4. Resumen administrativo usa consulta acotada (LIMIT 6) sobre v_auditoria_consolidada.
         SQL_CAPTURADAS.clear();
         JsonNode resumen = admin.json(admin.get("/api/admin/resumen"), 200);
         assertThat(resumen.required("actividadReciente")).hasSize(6);
         assertThat(contienePaginacionSql(SQL_CAPTURADAS, "v_auditoria_consolidada")).isTrue();
 
-        // 5. Medición acotada de consultas SQL para papelera y auditoría con Statistics.
         Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
         autenticarContextoAdmin();
         try {
@@ -592,7 +567,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         Statistics stats = emf.unwrap(SessionFactory.class).getStatistics();
         autenticarContextoAdmin();
         try {
-            // Página 0 (size=3) y página 1 (size=3) y página completa (size=7): siempre 5 SQL constantes.
             stats.clear();
             SQL_CAPTURADAS.clear();
             var pag0 = adminPanel.listarUsuarios(adminId, prefijo, null, null, 0, 3, "nombre,asc");
@@ -613,7 +587,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                     .isEqualTo(sqlPag3)
                     .isEqualTo(5L);
 
-            // Verificar filtros por rol y estado más orden de roles precargados por lotes.
             var soloDocentes = adminPanel.listarUsuarios(adminId, prefijo, "DOCENTE", "ACTIVO", 0, 10, "nombre,asc");
             assertThat(soloDocentes.totalElements()).isEqualTo(3);
             assertThat(soloDocentes.items())
@@ -623,7 +596,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
             assertThat(bloqueados.totalElements()).isEqualTo(1);
             assertThat(bloqueados.items().get(0).estado()).isEqualTo("BLOQUEADO");
 
-            // Ausencia estricta del aviso HHH90003004 (paginación en memoria de Hibernate).
             assertThat(appender.list)
                     .extracting(ILoggingEvent::getFormattedMessage)
                     .noneMatch(msg -> msg.contains("HHH90003004"));
@@ -632,7 +604,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
             hibernateQueryLogger.detachAppender(appender);
         }
 
-        // Contrato HTTP y seguridad sin exponer passwordHash.
         NavegadorDePrueba admin = sesionAdmin();
         JsonNode resp = admin.json(admin.get("/api/admin/usuarios?q=" + prefijo + "&page=0&size=2&sort=nombre,asc"), 200);
         assertThat(resp.required("totalElements").asInt()).isEqualTo(7);
@@ -661,7 +632,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
             crearVideoAdminOpcional(admin, tag + " General Ojo 0" + i, unidadOjo, null, null, true);
         }
 
-        // Paginación progresiva por estructuraMeshKey=cornea (size=2 -> 2 páginas, accede a registros 3 y 4).
         SQL_CAPTURADAS.clear();
         JsonNode c0 = estudiante.sesion().json(estudiante.sesion().get(
                 "/api/videos/publicados?unidadId=" + unidadOjo + "&estructuraMeshKey=cornea&q=" + tag + "&page=0&size=2&sort=titulo,asc"), 200);
@@ -676,13 +646,11 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
         assertThat(c1.required("items").findValuesAsText("titulo"))
                 .containsExactly(tag + " Cornea 03", tag + " Cornea 04");
 
-        // Estructura específica retina queda accesible directamente en página 0 sin quedar oculta tras otros videos.
         JsonNode ret = estudiante.sesion().json(estudiante.sesion().get(
                 "/api/videos/publicados?unidadId=" + unidadOjo + "&estructuraMeshKey=retina&q=" + tag + "&page=0&size=2"), 200);
         assertThat(ret.required("totalElements").asInt()).isEqualTo(1);
         assertThat(ret.required("items").get(0).required("titulo").asText()).isEqualTo(tag + " Retina 01");
 
-        // Fallback soloGenerales=true devuelve únicamente videos sin estructuraId y pagina progresivamente.
         JsonNode g0 = estudiante.sesion().json(estudiante.sesion().get(
                 "/api/videos/publicados?unidadId=" + unidadOjo + "&soloGenerales=true&q=" + tag + "&page=0&size=1&sort=titulo,asc"), 200);
         JsonNode g1 = estudiante.sesion().json(estudiante.sesion().get(
@@ -693,12 +661,11 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
     }
 
     @Test
-    void migracionesV16YV17CompatiblesDesdeV15PreservanCursoAnterior() {
+    void migracionesDesdeV15HastaV28PreservanCursoAnterior() {
         String esquema = "prueba_upgrade_v15_v16";
         sql.execute("drop schema if exists " + esquema + " cascade");
         sql.execute("create schema " + esquema);
         try {
-            // 1. Migrar esquema aislado exactamente hasta V15.
             Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(esquema)
@@ -708,7 +675,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                     .load()
                     .migrate();
 
-            // 2. Poblar datos preexistentes en V15 incluyendo solicitud auditada + solicitud legada sin auditoria_admin.
             UUID usrAdmin = UUID.randomUUID();
             UUID usrEst = UUID.randomUUID();
             UUID solAuditada = UUID.randomUUID();
@@ -734,19 +700,17 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
             sql.update("insert into " + esquema + ".auditoria_papelera_curso(id, curso_id, docente_usuario_id, curso_nombre, accion, actor_usuario_id, ocurrido_en, detalle) values (?, ?, ?, 'Curso V15', 'ENVIADO_PAPELERA', ?, ?, 'Baja lógica')",
                     UUID.randomUUID(), UUID.randomUUID(), usrEst, usrEst, ahora);
 
-            // 3. Aplicar migración incremental V15 -> V16 sobre datos existentes.
-            var resultadoV16 = Flyway.configure()
+            var resultadoActualizacion = Flyway.configure()
                     .dataSource(dataSource)
                     .schemas(esquema)
                     .defaultSchema(esquema)
                     .locations("classpath:db/migration")
                     .load()
                     .migrate();
-            assertThat(resultadoV16.migrationsExecuted).isEqualTo(12);
+            assertThat(resultadoActualizacion.migrationsExecuted).isEqualTo(13);
             assertThat(sql.queryForObject("select version_regla_educativa from " + esquema + ".curso where id = ?",
                     Integer.class, cursoLegado)).isEqualTo(1);
 
-            // 4. Comprobar integridad y validez de los 6 índices añadidos en V16.
             List<String> indicesValidos = sql.queryForList("""
                     select c.relname
                     from pg_index i
@@ -762,7 +726,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
                     "ix_auditoria_recuperacion_fecha",
                     "ix_auditoria_admin_recurso_id");
 
-            // 5. Verificar unicidad de IDs y ausencia de duplicados entre auditoria_admin y solicitud_docente.
             Integer totalFilas = sql.queryForObject("select count(*) from " + esquema + ".v_auditoria_consolidada", Integer.class);
             Integer idsDistintos = sql.queryForObject("select count(distinct id) from " + esquema + ".v_auditoria_consolidada", Integer.class);
             assertThat(totalFilas).isEqualTo(4);
@@ -777,7 +740,6 @@ class PersistenciaYPaginacionEva3Tests extends PruebasHttp {
             assertThat(fuentes).containsExactlyInAnyOrder(
                     "AUDITORIA_ADMIN", "SOLICITUD_DOCENTE", "AUDITORIA_RECUPERACION", "AUDITORIA_PAPELERA_CURSO");
 
-            // 6. Verificar carácter estrictamente de solo lectura en PostgreSQL, JPA y Repository.
             assertThatThrownBy(() -> sql.update("delete from " + esquema + ".v_auditoria_consolidada"))
                     .isInstanceOf(DataAccessException.class);
             assertThat(AuditoriaConsolidada.class.isAnnotationPresent(Immutable.class)).isTrue();
