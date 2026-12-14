@@ -436,12 +436,6 @@ function ModalEditorPreguntaContenido({
   </dialog>, document.body)
 }
 
-/**
- * Formulario modal compartido para crear o editar una pregunta de ALTERNATIVAS o VERDADERO_FALSO.
- * Reutilizado por Prácticas y Examen final. Incluye configuración específica, divulgación compacta
- * para retroalimentación opcional y vista previa interactiva que usa el mismo componente de respuesta
- * estudiantil sin generar intentos ni calificaciones.
- */
 export function ModalEditorPregunta({
   abierto,
   tipo,

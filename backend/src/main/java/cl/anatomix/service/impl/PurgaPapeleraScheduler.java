@@ -15,14 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/**
- * Planificador en segundo plano de la purga definitiva D18 de cursos vencidos en papelera.
- *
- * <p>Se ejecuta periódicamente de forma independiente del navegador mediante {@link Scheduled},
- * evita solapamientos en proceso mediante {@link AtomicBoolean} y coordina cada lote de purga
- * transaccional en {@link PurgaPapeleraService} con la limpieza física post-commit y reintentos
- * recuperables de archivos pendientes.
- */
+/** Planificador en segundo plano de purga diferida de papelera; evita ejecuciones solapadas mediante {@link AtomicBoolean}. */
 @Component
 public class PurgaPapeleraScheduler {
     private static final Logger LOG = LoggerFactory.getLogger(PurgaPapeleraScheduler.class);

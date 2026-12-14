@@ -212,7 +212,6 @@
   max-width: 720px;
 }
 
-/* Paso 2: Anatomía y selector de modelos */
 .editorModelos {
   display: grid;
   gap: 20px;
@@ -552,7 +551,6 @@
   color: #d3dcef;
 }
 
-/* Modales docentes unificados (materiales, prácticas, biblioteca, preguntas) */
 .materialesModal.editorCurso079,
 .cursosDialogo.motorSelectorModal,
 .cursosDialogo.motorEditorModal {
@@ -637,7 +635,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Superficies de Materiales, Prácticas y Examen final */
 .cursosFormVista .practicaCard,
 .cursosFormVista .materialesFila,
 .cursosFormVista .examenPreguntaFila {
@@ -887,7 +884,6 @@
   background: rgba(42, 80, 144, 0.68);
 }
 
-/* Examen final: secciones plegables (079.4.8) */
 .examenPlegableCard {
   border-radius: 12px;
   border: 1px solid rgba(132, 146, 208, 0.28);
@@ -982,7 +978,6 @@
   max-width: 380px;
 }
 
-/* Pie de navegación unificado para los 5 pasos del editor de cursos (079.4.9) */
 .cursosPieUnificado {
   display: flex;
   align-items: center;
@@ -1261,8 +1256,6 @@
   }
 }
 
-
-/* Protección académica 079.7 */
 .cursosMenuLista button.cursosMenuBloqueado,
 .practicaMenuItem.cursosMenuBloqueado {
   color: rgba(214, 222, 245, 0.56);

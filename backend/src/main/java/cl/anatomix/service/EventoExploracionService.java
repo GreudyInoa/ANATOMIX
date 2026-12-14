@@ -20,9 +20,6 @@ public interface EventoExploracionService {
      * <p>La operación es idempotente por {@code eventoId}: si el documento ya existe en MongoDB,
      * devuelve el registro con {@code duplicado = true}.
      *
-     * @param actorId identificador del usuario autenticado que origina el evento.
-     * @param entrada carga útil técnica validada del evento de exploración.
-     * @return confirmación del evento registrado o reconocido como duplicado.
      * @throws org.springframework.web.server.ResponseStatusException 400 por tipo de evento, unidad, estructura o metadatos inválidos; 403 si referencia un curso sin permiso; 429 si excede el límite de frecuencia por usuario.
      * @throws cl.anatomix.exception.ServicioDocumentalNoDisponibleException si MongoDB no está disponible temporalmente (HTTP 503).
      */

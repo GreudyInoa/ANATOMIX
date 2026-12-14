@@ -9,10 +9,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Construcción y validación centralizada de {@link PageRequest} con lista blanca de campos de
- * ordenamiento para los controladores REST.
- */
+/** Construcción y validación centralizada de {@link PageRequest} con lista blanca de campos de ordenamiento. */
 final class PaginacionRest {
     private static final Set<String> DIRECCIONES = Set.of("asc", "desc");
 

@@ -172,7 +172,6 @@ describe('Mi biblioteca docente (079.4)', () => {
     expect(encabezados).toEqual(['Actividad', 'Modelo anatómico', 'Preguntas', 'Cursos', 'Acciones'])
     expect(screen.getByText('1 curso')).toBeDefined()
 
-    // Previsualización pregunta a pregunta
     fireEvent.click(screen.getByRole('button', { name: 'Previsualizar Explorando el ojo humano' }))
     expect(await screen.findByText('Pregunta 1 de 2')).toBeDefined()
     expect(screen.queryByText(/La retina convierte la luz/i)).toBeNull()
@@ -187,7 +186,6 @@ describe('Mi biblioteca docente (079.4)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar previsualización' }))
 
-    // Crear borrador desde Nueva actividad -> notificación flotante
     fireEvent.click(screen.getByRole('button', { name: /Nueva actividad/i }))
     fireEvent.change(screen.getByLabelText(/Título/i), { target: { value: 'Práctica de repaso' } })
     fireEvent.change(screen.getByLabelText(/Descripción o instrucciones/i), { target: { value: 'Instrucciones breves.' } })

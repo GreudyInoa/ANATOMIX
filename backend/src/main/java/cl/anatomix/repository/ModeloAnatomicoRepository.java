@@ -8,19 +8,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-/**
- * Repositorio JPA de modelos anatómicos 3D con consultas optimizadas por lotes ({@code IN}) para
- * evitar cargas N+1 en los catálogos docente y administrativo.
- */
+/** Consultas por lotes ({@code IN}) sobre modelos anatómicos para evitar cargas N+1. */
 public interface ModeloAnatomicoRepository extends JpaRepository<ModeloAnatomico, UUID> {
     List<ModeloAnatomico> findByUnidadIdOrderByVersionActivoDesc(UUID unidadId);
 
-    /**
-     * Carga en una sola consulta los modelos de un conjunto de unidades ordenados de forma determinista.
-     *
-     * @param unidadIds identificadores de las unidades anatómicas consultadas.
-     * @return lista de modelos ordenados por {@code versionActivo DESC, id ASC}.
-     */
     @Query("""
             select m from ModeloAnatomico m
             where m.unidadId in :unidadIds
@@ -29,13 +20,6 @@ public interface ModeloAnatomicoRepository extends JpaRepository<ModeloAnatomico
     List<ModeloAnatomico> findByUnidadIdInOrderByVersionActivoDescIdAsc(
             @Param("unidadIds") Collection<UUID> unidadIds);
 
-    /**
-     * Carga en una sola consulta los modelos de un conjunto de unidades filtrados por estados utilizables.
-     *
-     * @param unidadIds identificadores de las unidades anatómicas consultadas.
-     * @param estados estados permitidos (por ejemplo {@code DISPONIBLE} y {@code EN_REVISION}).
-     * @return lista de modelos filtrados y ordenados por {@code versionActivo DESC, id ASC}.
-     */
     @Query("""
             select m from ModeloAnatomico m
             where m.unidadId in :unidadIds and m.estado in :estados

@@ -39,15 +39,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Controlador REST del módulo estudiantil para inscripciones por código de invitación y acceso
- * autenticado a cursos privados.
- *
- * <p>Gestiona previsualización de invitaciones, registro de inscripciones, consulta del curso
- * inscrito y entrega segura de archivos adjuntos con cabeceras {@code Cache-Control: no-store},
- * {@code X-Content-Type-Options: nosniff} y {@code Content-Security-Policy}. Delega las reglas
- * de validez de códigos, límites de intentos e inscripción activa en {@link InscripcionCursoService}.
- */
+/** Controlador REST estudiantil para inscripciones por código de invitación, acceso a cursos privados y materiales adjuntos. */
 @RestController
 @Validated
 public class InscripcionCursoController {
@@ -59,13 +51,6 @@ public class InscripcionCursoController {
         this.servicio = servicio;
     }
 
-    /**
-     * Consulta la presentación básica de un curso privado a partir de su código de invitación.
-     *
-     * @param actor usuario autenticado que consulta el código.
-     * @param codigo código de invitación del curso.
-     * @return respuesta HTTP 200 sin caché con la presentación básica del curso.
-     */
     @Operation(summary = "Previsualizar un curso privado mediante código de invitación",
             description = "Requiere sesión activa. Aplica limitación de intentos fallidos (HTTP 429) para evitar enumeración de códigos.",
             tags = {"Inscripciones e invitaciones"})
@@ -85,13 +70,6 @@ public class InscripcionCursoController {
                 .body(servicio.previsualizar(id(actor), codigo));
     }
 
-    /**
-     * Confirma la inscripción del usuario autenticado en un curso privado publicado mediante código.
-     *
-     * @param actor usuario autenticado que solicita inscribirse.
-     * @param entrada carga útil validada con el código de invitación.
-     * @return respuesta HTTP 201 con {@code Location} si la inscripción es nueva, o HTTP 200 si ya existía, ambas sin caché.
-     */
     @Operation(summary = "Confirmar inscripción privada en un curso mediante código",
             description = "Requiere sesión y CSRF. Devuelve 201 si la inscripción es nueva o 200 si el estudiante ya estaba inscrito.",
             tags = {"Inscripciones e invitaciones"})
@@ -120,15 +98,6 @@ public class InscripcionCursoController {
                 .body(resultado.inscripcion());
     }
 
-    /**
-     * Lista paginadamente los cursos privados publicados en los que el estudiante tiene inscripción activa.
-     *
-     * @param actor usuario autenticado.
-     * @param q término opcional de búsqueda sobre los cursos inscritos.
-     * @param page número de página basado en cero.
-     * @param size cantidad de registros por página (entre 1 y 50).
-     * @return respuesta HTTP 200 sin caché con la página de inscripciones.
-     */
     @Operation(summary = "Listar cursos privados donde el estudiante está inscrito",
             description = "Devuelve solo inscripciones activas del usuario en sesión sobre cursos publicados.",
             tags = {"Inscripciones e invitaciones"})
@@ -148,13 +117,6 @@ public class InscripcionCursoController {
                 .body(servicio.misInscripciones(id(actor), q, PageRequest.of(page, size)));
     }
 
-    /**
-     * Consulta la vista completa de un curso privado en el que el estudiante está inscrito.
-     *
-     * @param actor usuario autenticado inscrito en el curso.
-     * @param cursoId identificador del curso.
-     * @return respuesta HTTP 200 sin caché con el contenido autorizado del curso.
-     */
     @Operation(summary = "Acceder al detalle de un curso privado inscrito",
             description = "Exige inscripción ACTIVA en curso PUBLICADO. No expone claves de evaluación ni datos de otros estudiantes.",
             tags = {"Inscripciones e invitaciones"})
@@ -173,18 +135,8 @@ public class InscripcionCursoController {
     }
 
     /**
-     * Entrega un archivo privado de un curso inscrito para visualización en línea o descarga adjunta.
-     *
-     * <p>Aplica cabeceras defensivas ({@code nosniff}, {@code no-store} y {@code Content-Security-Policy}
-     * adaptada cuando el recurso es PDF en modo {@code inline}).
-     *
-     * @param actor usuario autenticado inscrito en el curso.
-     * @param cursoId identificador del curso.
-     * @param recursoId identificador del recurso adjunto.
-     * @param disposicion modo de entrega admitido: {@code attachment} o {@code inline}.
-     * @return respuesta HTTP 200 con el flujo binario del archivo y metadatos HTTP seguros.
-     * @throws IOException si falla la lectura de longitud del recurso subyacente.
-     * @throws ResponseStatusException con estado 400 si {@code disposicion} no es {@code attachment} ni {@code inline}.
+     * Entrega un archivo privado del curso aplicando cabeceras defensivas ({@code nosniff}, {@code no-store}
+     * y {@code Content-Security-Policy} adaptada para PDF en modo {@code inline}).
      */
     @Operation(summary = "Descargar o visualizar un archivo privado del curso inscrito",
             description = "Requiere inscripción ACTIVA en curso PUBLICADO. Responde con Cache-Control: no-store, nosniff y CSP estricta.",

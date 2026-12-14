@@ -10,7 +10,6 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Comprueba entrega fija del modelo y bloqueo de visitas anónimas por HTTP real. */
 class ModeloOjoTests extends PruebasHttp {
     private static final Path CARPETA = crearCarpeta();
 

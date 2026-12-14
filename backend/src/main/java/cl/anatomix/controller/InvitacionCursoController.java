@@ -27,14 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Controlador REST del módulo docente para administrar la invitación privada y el listado de
- * participantes de un curso propio.
- *
- * <p>Opera bajo {@code /api/docente/cursos/{cursoId}} con autoridad {@code DOCENTE} y cabeceras
- * {@code Cache-Control: no-store}, delegando verificación de propiedad del curso y generación
- * segura de códigos en {@link InvitacionCursoService}.
- */
+/** Controlador REST docente para administrar invitaciones privadas y participantes de un curso propio. */
 @Tag(name = "Inscripciones e invitaciones")
 @RestController
 @Validated
@@ -48,13 +41,6 @@ public class InvitacionCursoController {
         this.servicio = servicio;
     }
 
-    /**
-     * Consulta el código y enlace de invitación privado vigente del curso.
-     *
-     * @param actor docente autenticado propietario del curso.
-     * @param cursoId identificador del curso.
-     * @return respuesta HTTP 200 sin caché con la invitación vigente.
-     */
     @Operation(summary = "Consultar la invitación privada vigente del curso",
             description = "Requiere autoridad DOCENTE y propiedad del curso. Devuelve respuesta con Cache-Control: no-store.")
     @ApiResponses({
@@ -70,13 +56,6 @@ public class InvitacionCursoController {
                 .body(servicio.obtener(id(actor), cursoId));
     }
 
-    /**
-     * Regenera el código de invitación del curso revocando el anterior sin afectar a estudiantes ya inscritos.
-     *
-     * @param actor docente autenticado propietario del curso.
-     * @param cursoId identificador del curso.
-     * @return respuesta HTTP 200 sin caché con la nueva invitación activa.
-     */
     @Operation(summary = "Regenerar código y enlace de invitación",
             description = "Revoca el código anterior y emite uno nuevo sin expulsar estudiantes ya inscritos. Requiere autoridad DOCENTE y CSRF.")
     @ApiResponses({
@@ -93,18 +72,6 @@ public class InvitacionCursoController {
                 .body(servicio.regenerar(id(actor), cursoId));
     }
 
-    /**
-     * Lista paginadamente los participantes inscritos en un curso del docente.
-     *
-     * @param actor docente autenticado propietario del curso.
-     * @param cursoId identificador del curso.
-     * @param q término opcional de búsqueda por nombre o correo.
-     * @param page número de página basado en cero.
-     * @param size cantidad de registros por página (entre 1 y 50).
-     * @param sort criterio permitido: {@code inscritoEn,desc} o {@code nombre,asc}.
-     * @return respuesta HTTP 200 sin caché con la página de participantes.
-     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
-     */
     @Operation(summary = "Listar estudiantes inscritos en el curso propio",
             description = "Requiere autoridad DOCENTE y propiedad del curso.")
     @ApiResponses({

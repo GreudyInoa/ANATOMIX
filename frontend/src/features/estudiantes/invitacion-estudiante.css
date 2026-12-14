@@ -886,7 +886,6 @@
   gap: 12px;
 }
 
-/* E02 · Interior del curso */
 .estMigas {
   display: flex;
   align-items: center;
@@ -1191,7 +1190,6 @@
   color: #b8c4e4;
 }
 
-/* Anatomía */
 .estGridModelos {
   list-style: none;
   margin: 0;
@@ -1280,7 +1278,6 @@
   border-top: 1px solid rgba(136, 126, 212, 0.2);
 }
 
-/* Materiales y videos */
 .estBloqueSeccion {
   display: grid;
   gap: 14px;
@@ -1426,7 +1423,6 @@
   color: #ffffff;
 }
 
-/* Modales de visor */
 .estModalMedia {
   width: min(860px, 100%);
 }
@@ -1609,8 +1605,6 @@
   }
 }
 
-
-/* Ciclo de vida educativo y solicitudes de ampliación estudiantil (079.4.11) */
 .estBadgeAviso {
   display: inline-flex;
   align-items: center;

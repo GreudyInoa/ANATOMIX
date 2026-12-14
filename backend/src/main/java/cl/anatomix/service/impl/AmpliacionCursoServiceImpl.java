@@ -31,13 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación transaccional de {@link AmpliacionCursoService}.
- *
- * <p>Gestiona solicitudes estudiantiles de ampliación individual y resoluciones o concesiones
- * directas del docente propietario. Nunca altera la duración general del curso, el plazo de otros
- * estudiantes, intentos consumidos, respuestas ni calificaciones previas.
- */
+/** Implementación transaccional de {@link AmpliacionCursoService}; las ampliaciones son individuales y nunca alteran plazos ni intentos de otros estudiantes. */
 @Service
 @Transactional(readOnly = true)
 public class AmpliacionCursoServiceImpl implements AmpliacionCursoService {

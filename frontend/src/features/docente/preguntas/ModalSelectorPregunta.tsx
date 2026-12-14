@@ -98,11 +98,6 @@ function ModalSelectorPreguntaContenido({
   </dialog>, document.body)
 }
 
-/**
- * Modal selector de modalidad de pregunta (4×2), compartido entre Prácticas y Examen final.
- * Fiel a la referencia visual de ANATOMIX: solo ALTERNATIVAS y VERDADERO_FALSO son seleccionables
- * en el alcance EVA2; las otras seis modalidades se muestran deshabilitadas con «Próximamente».
- */
 export function ModalSelectorPregunta({
   abierto,
   onCancelar,

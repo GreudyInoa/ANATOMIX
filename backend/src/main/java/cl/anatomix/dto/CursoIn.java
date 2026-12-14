@@ -9,18 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Datos editables de un curso. La versión inicial al crear es cero.
- * Nombre, descripción y duración son obligatorios en toda escritura.
- * Anatomía: {@code seleccionesAnatomicas} admite cero o más modelos independientes con sus estructuras reales;
- * si se envía nula o vacía, el curso queda sin modelos seleccionados.
- *
- * @param nombre nombre del curso (máximo 120 caracteres).
- * @param descripcion descripción del curso (máximo 1000 caracteres).
- * @param duracionSemanas duración del curso en semanas (entre 1 y 104).
- * @param seleccionesAnatomicas modelos anatómicos y estructuras seleccionadas para el curso.
- * @param version versión optimista esperada (cero al crear).
- */
+/** Datos editables de un curso (versión inicial 0). Si {@code seleccionesAnatomicas} llega vacía, el curso queda sin modelos asociados. */
 public record CursoIn(
         @NotBlank(message = "Ingresa el nombre del curso.") @Size(max = 120) String nombre,
         @NotBlank(message = "Ingresa la descripción del curso.") @Size(max = 1000) String descripcion,

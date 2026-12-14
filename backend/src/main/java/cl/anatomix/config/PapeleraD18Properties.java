@@ -11,40 +11,19 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "anatomix.papelera")
 public class PapeleraD18Properties {
-    /**
-     * Retención exacta en papelera antes de purga definitiva (por defecto 168 h = 7
-     * días).
-     */
     private long retencionHoras = 168L;
     private long adminVideoRetencionHoras = 168L;
 
-    /**
-     * Habilita o pausa la ejecución periódica de purga automática D18
-     * (deshabilitada por defecto hasta validación).
-     */
     private boolean purgaHabilitada = false;
 
-    /**
-     * Habilita el soporte @EnableScheduling para pruebas o entornos controlados.
-     */
     private boolean schedulerHabilitado = true;
 
-    /** Cantidad máxima de cursos vencidos a procesar por ciclo programado. */
     private int loteMaximo = 20;
 
-    /** Cantidad máxima de reintentos para borrar archivos privados tras commit. */
     private int maxReintentosArchivos = 10;
 
-    /**
-     * Retraso inicial tras el arranque para detectar cursos vencidos durante
-     * paradas (ms).
-     */
     private long retrasoInicialMs = 60_000L;
 
-    /**
-     * Intervalo entre ejecuciones automáticas del scheduler (ms; por defecto 15
-     * minutos).
-     */
     private long intervaloMs = 900_000L;
 
     public long getRetencionHoras() {

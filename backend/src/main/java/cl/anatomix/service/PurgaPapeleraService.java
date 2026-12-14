@@ -14,22 +14,10 @@ import java.util.UUID;
  */
 public interface PurgaPapeleraService {
 
-    /**
-     * Resultado de intentar purgar un curso vencido individual.
-     *
-     * @param purgado {@code true} si el curso seguía vencido y fue purgado; {@code false} si ya no era elegible.
-     * @param cursoId identificador del curso evaluado.
-     * @param archivosPendientesIds identificadores de registros encolados para borrado físico post-commit.
-     */
+    /** Resultado de intentar purgar un curso vencido individual. */
     record ResultadoPurgaCurso(boolean purgado, UUID cursoId, List<UUID> archivosPendientesIds) {}
 
-    /**
-     * Lista un lote acotado de identificadores de cursos en papelera vencidos antes del instante de corte.
-     *
-     * @param corte fecha/hora límite de retención ({@code eliminadoEn <= corte}).
-     * @param limite cantidad máxima solicitada (acotada internamente entre 1 y 200).
-     * @return lista de identificadores de cursos elegibles para purga definitiva.
-     */
+    /** Lista un lote acotado de identificadores de cursos en papelera vencidos antes del instante de corte. */
     List<UUID> buscarCursosVencidos(Instant corte, int limite);
 
     /**
@@ -38,37 +26,17 @@ public interface PurgaPapeleraService {
      * <p>Preserva cuentas de usuarios, roles, catálogo anatómico, actividades reutilizables de la
      * biblioteca y registros inmutables de auditoría, encolando los archivos físicos exclusivos del
      * curso para su eliminación post-commit.
-     *
-     * @param cursoId identificador del curso candidato.
-     * @param corte instante de corte que debe cumplirse al momento del bloqueo.
-     * @return resultado indicando si se purgó y qué archivos físicos quedaron pendientes de borrado.
      */
     ResultadoPurgaCurso purgarCursoSiVencido(UUID cursoId, Instant corte);
 
     ResultadoPurgaCurso eliminarCursoPropio(UUID actor, UUID cursoId, long version);
 
-    /**
-     * Registra en {@code AuditoriaPapeleraCurso} un fallo controlado de purga sin exponer secretos.
-     *
-     * @param cursoId identificador del curso que falló durante el ciclo de purga.
-     * @param motivoSanitizado resumen seguro del tipo de error ocurrido.
-     */
+    /** Registra en {@code AuditoriaPapeleraCurso} un fallo controlado de purga sin exponer secretos. */
     void registrarErrorPurga(UUID cursoId, String motivoSanitizado);
 
-    /**
-     * Lista identificadores de archivos físicos encolados pendientes de eliminación o reintento.
-     *
-     * @param ahora instante de referencia para evaluar la fecha del próximo intento.
-     * @param limite cantidad máxima solicitada (acotada internamente entre 1 y 200).
-     * @return lista de identificadores de {@code ArchivoPendientePurga} listos para procesar.
-     */
+    /** Lista identificadores de archivos físicos encolados pendientes de eliminación o reintento. */
     List<UUID> buscarArchivosPendientes(Instant ahora, int limite);
 
-    /**
-     * Intenta eliminar físicamente un archivo encolado y actualiza su estado a eliminado o programa un reintento.
-     *
-     * @param pendienteId identificador del registro en {@code ArchivoPendientePurga}.
-     * @return {@code true} si el archivo quedó eliminado o ya no estaba pendiente; {@code false} si falló y se reprogramó.
-     */
+    /** Intenta eliminar físicamente un archivo encolado y actualiza su estado a eliminado o programa un reintento. */
     boolean procesarArchivoPendiente(UUID pendienteId);
 }

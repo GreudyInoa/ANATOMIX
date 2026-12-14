@@ -26,14 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación JPA de {@link ActividadService} para la biblioteca docente y entregas directas.
- *
- * <p>Verifica rol {@code DOCENTE} vigente y propiedad sobre la actividad, delega validación y
- * construcción de preguntas en {@link MotorPreguntasService}, precarga contexto de modelos,
- * conteos de preguntas, cursos vinculados e intentos por lotes, y ejecuta todas las escrituras y
- * calificaciones en transacciones SQL.
- */
+/** Implementación JPA de {@link ActividadService} con precarga por lotes de modelos, conteos e intentos. */
 @Service
 @Transactional(readOnly = true)
 public class ActividadServiceImpl implements ActividadService {
@@ -73,7 +66,6 @@ public class ActividadServiceImpl implements ActividadService {
         this.motorPreguntas = motorPreguntas;
     }
 
-    /** {@inheritDoc} */
     @Override
     public PageDto<ActividadOut> propias(UUID actor, String q, String estado, String tipo, UUID modeloId,
             Pageable pagina) {
@@ -88,7 +80,6 @@ public class ActividadServiceImpl implements ActividadService {
         return PageDto.de(resultado.map(a -> salida(a, ctx, false, true)));
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public ActividadOut crear(UUID actor, ActividadIn entrada) {
@@ -116,7 +107,6 @@ public class ActividadServiceImpl implements ActividadService {
         return salida(guardada, ctx, true, true);
     }
 
-    /** {@inheritDoc} */
     @Override
     public ActividadOut detalleDocente(UUID actor, UUID id) {
         docenteVigente(actor);
@@ -171,7 +161,6 @@ public class ActividadServiceImpl implements ActividadService {
         return salida(guardada, ctx, true, true);
     }
 
-    /** {@inheritDoc} */
     @Override
     public ActividadCursosAsociadosOut cursosAsociados(UUID actor, UUID id) {
         docenteVigente(actor);
@@ -185,7 +174,6 @@ public class ActividadServiceImpl implements ActividadService {
                         .toList());
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public void eliminar(UUID actor, UUID id) {
@@ -206,7 +194,6 @@ public class ActividadServiceImpl implements ActividadService {
         guardar(actividad);
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public ActividadOut publicar(UUID actor, UUID id, long version, boolean publicada) {
@@ -225,7 +212,6 @@ public class ActividadServiceImpl implements ActividadService {
         return salida(guardada, ctx, true, true);
     }
 
-    /** {@inheritDoc} */
     @Override
     public PageDto<ActividadOut> publicadas(String q, Pageable pagina) {
         Page<Actividad> resultado = actividades.buscarPublicadas(Actividad.OJO_ID, limpiar(q), pagina);
@@ -233,7 +219,6 @@ public class ActividadServiceImpl implements ActividadService {
         return PageDto.de(resultado.map(a -> salida(a, ctx, false, false)));
     }
 
-    /** {@inheritDoc} */
     @Override
     public ActividadOut detallePublico(UUID id) {
         Actividad actividad = existente(id);
@@ -245,13 +230,6 @@ public class ActividadServiceImpl implements ActividadService {
         return salida(actividad, ctx, true, false);
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Delega validación y calificación determinista en {@link MotorPreguntasService} para
-     * soportar alternativas simples, selección múltiple y verdadero/falso con persistencia
-     * compatible con {@code EvaluacionIntentoService} mediante {@code saveAndFlush}.
-     */
     @Override
     @Transactional
     public IntentoActividadOut responder(UUID actor, UUID id, IntentoActividadIn entrada) {

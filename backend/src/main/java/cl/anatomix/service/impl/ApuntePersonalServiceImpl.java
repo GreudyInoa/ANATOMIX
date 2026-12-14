@@ -26,14 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación JPA de {@link ApuntePersonalService} para el módulo de apuntes personales.
- *
- * <p>Ejecuta las consultas en transacciones de solo lectura por defecto y abre transacciones de
- * lectura/escritura con {@code saveAndFlush} para capturar conflictos de bloqueo optimista
- * ({@link OptimisticLockingFailureException}). Sanitiza el HTML mediante
- * {@link SanitizadorApunteHtml} y resuelve nombres de estructuras por lotes con {@code findAllById}.
- */
+/** Implementación JPA de {@link ApuntePersonalService} con sanitización HTML y bloqueo optimista vía {@code saveAndFlush}. */
 @Service
 @Transactional(readOnly = true)
 public class ApuntePersonalServiceImpl implements ApuntePersonalService {
@@ -62,11 +55,6 @@ public class ApuntePersonalServiceImpl implements ApuntePersonalService {
         this.usuarios = usuarios;
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Resuelve en lote los nombres de las estructuras anatómicas referenciadas en la página.
-     */
     @Override
     public PageDto<ApunteOut> listar(UUID actor, String q, String categoria, boolean eliminados, Pageable pagina) {
         estudianteActivo(actor);
@@ -87,7 +75,6 @@ public class ApuntePersonalServiceImpl implements ApuntePersonalService {
         return PageDto.de(resultado.map(a -> salida(a, nombresEstructuras)));
     }
 
-    /** {@inheritDoc} */
     @Override
     public ApunteOut detalle(UUID actor, UUID apunteId) {
         estudianteActivo(actor);
@@ -95,11 +82,6 @@ public class ApuntePersonalServiceImpl implements ApuntePersonalService {
         return salida(apunte, resolverEstructuras(List.of(apunte)));
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Se ejecuta en transacción de escritura y persiste inmediatamente mediante {@code saveAndFlush}.
-     */
     @Override
     @Transactional
     public ApunteOut crear(UUID actor, ApunteIn entrada) {
@@ -112,11 +94,6 @@ public class ApuntePersonalServiceImpl implements ApuntePersonalService {
         return salida(guardado, resolverEstructuras(List.of(guardado)));
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Traduce {@link OptimisticLockingFailureException} a HTTP 409 dentro de la transacción de escritura.
-     */
     @Override
     @Transactional
     public ApunteOut editar(UUID actor, UUID apunteId, ApunteIn entrada) {
@@ -135,11 +112,6 @@ public class ApuntePersonalServiceImpl implements ApuntePersonalService {
         }
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Registra la marca de eliminación lógica en transacción de escritura y traduce conflictos de versión a HTTP 409.
-     */
     @Override
     @Transactional
     public void eliminar(UUID actor, UUID apunteId, Long version) {
@@ -154,11 +126,6 @@ public class ApuntePersonalServiceImpl implements ApuntePersonalService {
         }
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Limpia la marca de baja lógica en transacción de escritura y traduce conflictos de versión a HTTP 409.
-     */
     @Override
     @Transactional
     public ApunteOut restaurar(UUID actor, UUID apunteId, Long version) {

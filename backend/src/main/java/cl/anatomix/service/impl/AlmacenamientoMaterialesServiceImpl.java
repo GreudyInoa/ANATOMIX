@@ -18,14 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación en sistema de archivos local de {@link AlmacenamientoMaterialesService}.
- *
- * <p>Genera claves opacas {@code <cursoId>/<uuid>.bin}, rechaza bytes nulos, separadores invertidos,
- * referencias {@code ..} y enlaces simbólicos, valida contención contra la raíz canónica
- * ({@code toRealPath}) y persiste mediante archivo temporal + movimiento atómico cuando el sistema
- * de archivos lo soporta.
- */
+/** Almacenamiento local privado de materiales bajo claves opacas {@code <cursoId>/<uuid>.bin}, con validación de ruta canónica y escritura atómica temporal. */
 @Service
 public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMaterialesService {
     private static final Logger LOG = LoggerFactory.getLogger(AlmacenamientoMaterialesServiceImpl.class);
@@ -98,7 +91,6 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         }
     }
 
-    /** {@inheritDoc} */
     @Override
     public Resource cargar(String claveRelativa) {
         if (claveRelativa == null || claveRelativa.isBlank()) {
@@ -118,7 +110,6 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         return new FileSystemResource(archivo);
     }
 
-    /** {@inheritDoc} */
     @Override
     public void eliminarSilencioso(String claveRelativa) {
         if (claveRelativa == null || claveRelativa.isBlank()) {
@@ -131,7 +122,6 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         }
     }
 
-    /** {@inheritDoc} */
     @Override
     public boolean eliminarVerificado(String claveRelativa) throws IOException {
         if (claveRelativa == null || claveRelativa.isBlank()) {
@@ -165,7 +155,6 @@ public class AlmacenamientoMaterialesServiceImpl implements AlmacenamientoMateri
         return eliminado;
     }
 
-    /** {@inheritDoc} */
     @Override
     public void eliminarDirectorioCursoSiVacio(UUID cursoId) {
         if (cursoId == null) return;

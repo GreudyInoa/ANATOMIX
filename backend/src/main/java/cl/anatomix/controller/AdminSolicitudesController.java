@@ -28,13 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Controlador REST del módulo administrativo para revisar y resolver solicitudes de habilitación docente.
- *
- * <p>Atiende las rutas bajo {@code /api/admin/solicitudes-docente}, restringidas a usuarios con
- * autoridad {@code ADMIN}, delegando las reglas de revisión, entrega segura de comprobantes PNG
- * y asignación del rol docente en {@link SolicitudDocenteService}.
- */
+/** Controlador REST administrativo para la revisión y resolución de solicitudes docentes. */
 @Tag(name = "Administración")
 @RestController
 @RequestMapping("/api/admin/solicitudes-docente")
@@ -45,12 +39,6 @@ public class AdminSolicitudesController {
         this.servicio = servicio;
     }
 
-    /**
-     * Obtiene el conteo resumido de solicitudes docentes agrupado por estado.
-     *
-     * @param principal usuario administrador autenticado.
-     * @return totales de solicitudes pendientes, aprobadas, rechazadas y en corrección.
-     */
     @Operation(summary = "Resumen de solicitudes docentes por estado",
             description = "Requiere autoridad ADMIN.")
     @ApiResponses({
@@ -63,17 +51,6 @@ public class AdminSolicitudesController {
         return servicio.resumen(UUID.fromString(principal.getName()));
     }
 
-    /**
-     * Lista paginadamente las solicitudes docentes con filtros opcionales de estado y búsqueda.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param estado filtro opcional por {@link EstadoSolicitud}.
-     * @param q término de búsqueda por solicitante, correo o institución.
-     * @param page número de página basado en cero.
-     * @param size tamaño de página solicitado.
-     * @param sort criterio de ordenamiento {@code campo,direccion}.
-     * @return página de solicitudes docentes coincidentes.
-     */
     @Operation(summary = "Listar y buscar solicitudes docentes",
             description = "Requiere autoridad ADMIN. No incluye contenido binario del comprobante.")
     @ApiResponses({
@@ -92,13 +69,6 @@ public class AdminSolicitudesController {
         return servicio.listar(UUID.fromString(principal.getName()), estado, q, page, size, sort);
     }
 
-    /**
-     * Consulta el detalle de una solicitud docente específica.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param id identificador de la solicitud docente.
-     * @return detalle de la solicitud.
-     */
     @Operation(summary = "Consultar detalle de una solicitud docente")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Detalle del expediente docente"),
@@ -112,14 +82,6 @@ public class AdminSolicitudesController {
         return servicio.detalle(UUID.fromString(principal.getName()), id);
     }
 
-    /**
-     * Devuelve el comprobante PNG privado asociado a una solicitud docente sin almacenamiento en caché.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param id identificador de la solicitud docente.
-     * @param inline indica si el archivo se entrega para vista en línea ({@code true}) o descarga adjunta ({@code false}).
-     * @return respuesta HTTP 200 con contenido {@code image/png}, cabecera {@code Cache-Control: no-store} y disposición apropiada.
-     */
     @Operation(summary = "Descargar o previsualizar comprobante PNG privado",
             description = "Requiere autoridad ADMIN. Devuelve imagen PNG recodificada sin metadatos EXIF y con Cache-Control: no-store.")
     @ApiResponses({
@@ -140,14 +102,6 @@ public class AdminSolicitudesController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposicion).body(imagen);
     }
 
-    /**
-     * Aprueba una solicitud docente pendiente y habilita la capacidad docente en la cuenta solicitante.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param id identificador de la solicitud docente.
-     * @param datos observación o motivo validado de la decisión.
-     * @return solicitud actualizada en estado {@link EstadoSolicitud#APROBADA}.
-     */
     @Operation(summary = "Aprobar solicitud y conceder capacidad DOCENTE",
             description = "Requiere autoridad ADMIN y CSRF. Conserva el UUID del usuario, agrega rol DOCENTE y registra auditoría en una transacción.")
     @ApiResponses({
@@ -165,14 +119,6 @@ public class AdminSolicitudesController {
         return servicio.decidir(UUID.fromString(principal.getName()), id, EstadoSolicitud.APROBADA, datos.motivo());
     }
 
-    /**
-     * Rechaza una solicitud docente pendiente registrando el motivo de la resolución.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param id identificador de la solicitud docente.
-     * @param datos motivo validado del rechazo.
-     * @return solicitud actualizada en estado {@link EstadoSolicitud#RECHAZADA}.
-     */
     @Operation(summary = "Rechazar una solicitud docente pendiente con motivo")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Solicitud rechazada y auditada"),
@@ -189,14 +135,6 @@ public class AdminSolicitudesController {
         return servicio.decidir(UUID.fromString(principal.getName()), id, EstadoSolicitud.RECHAZADA, datos.motivo());
     }
 
-    /**
-     * Cierra una solicitud docente pendiente solicitando correcciones al postulante.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param id identificador de la solicitud docente.
-     * @param datos observaciones validadas para el solicitante.
-     * @return solicitud actualizada en estado {@link EstadoSolicitud#CORRECCION_SOLICITADA}.
-     */
     @Operation(summary = "Solicitar correcciones y cerrar expediente con observaciones")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Corrección solicitada y auditada"),

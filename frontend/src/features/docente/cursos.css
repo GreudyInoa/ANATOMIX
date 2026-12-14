@@ -18,7 +18,6 @@
 .cursosPaginas { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.25rem; }
 .cursosFormulario { max-width: 640px; }
 
-/* Mis cursos — vista docente compacta consistente con Vista general */
 .docenteContenido.docenteContenidoCursos {
   padding: 22px 38px 36px 40px;
 }
@@ -459,7 +458,6 @@
   font-size: 14px;
 }
 
-/* Diálogo nativo de confirmación de eliminación */
 .cursosDialogo .cursosDialogoAcciones {
   margin-top: 22px;
   gap: 12px;
@@ -480,7 +478,6 @@
   box-shadow: 0 6px 18px rgba(190, 42, 76, 0.34);
 }
 
-/* Formularios de creación y edición de cursos (encapsulados bajo .cursosFormVista) */
 .cursosFormVista {
   width: 100%;
   max-width: 1080px;
@@ -1033,7 +1030,7 @@
   color: #c7d6f2;
 }
 
-/* Compactación de Crear/Editar curso: neutraliza márgenes globales de `form label` (styles.css) y ajusta dimensiones */
+/* Neutraliza márgenes globales de form label (styles.css). */
 .cursosFormVista { gap: 16px; }
 .cursosFormVista .cursosFormCabecera { gap: 8px; }
 .cursosFormVista .cursosFormCampo { gap: 6px; }
@@ -1056,8 +1053,6 @@
 .cursosFormVista .cursosInfoDatos { padding: 10px 14px; gap: 8px; }
 .cursosFormVista .cursosInfoBloque { padding: 12px 14px; }
 
-
-/* Flujo Crear/Editar curso: diseño compacto aprobado (etapas 1 y 2 reales) */
 .cursosFormVista .cursosFormTituloFila .cursosIndicador { width: 5px; height: 70px; align-self: center; }
 .cursosFormVista .cursosFormTituloFila h1 { font-size: 32px; line-height: 38px; }
 .cursosFormVista .cursosFormTituloFila p { font-size: 16px; line-height: 22px; }
@@ -1121,7 +1116,6 @@
 
 .cursosObligatorio { color: #ff9fb2; font-weight: 700; }
 
-/* Prompt 035.1B + 035.1C: Paso 2 Anatomía múltiple compacto, stepper completado y catálogo completo */
 .cursosFormVista .cursosFormPanel[hidden] { display: none; }
 .cursosFormVista .cursosFormGrid.cursosFormGridAncho { grid-template-columns: minmax(0, 1fr); }
 
@@ -1648,7 +1642,6 @@
   height: 15px;
 }
 
-/* Vista interna: Ver catálogo completo compacto */
 .anatomiaCatalogoPanel { display: grid; gap: 12px; }
 .anatomiaCatalogoTop {
   display: flex;
@@ -1775,7 +1768,6 @@
   .cursosFormVista .anatomiaControles .anatomiaControlCampo select { width: 100%; }
 }
 
-/* Prompt 035.2 + 035.2A: Paso 3 Materiales y videos — fidelidad visual y densidad compacta */
 .cursosFormVista .cursosFormGrid.cursosFormGridPaso3 {
   grid-template-columns: minmax(0, 1.9fr) minmax(270px, 0.92fr);
   gap: 16px;
@@ -2216,7 +2208,6 @@
   color: #d6ebfa;
 }
 
-/* Resumen lateral compacto de Paso 3 */
 .cursosFormVista .cursosInfoPanel.materialesResumenPanel {
   padding: 18px 20px;
   gap: 14px;
@@ -2379,7 +2370,6 @@
   margin-bottom: 2px;
 }
 
-/* Pie de navegación de Paso 3 fuera de la tarjeta principal */
 .materialesPieNavegacion {
   display: flex;
   align-items: center;
@@ -2415,7 +2405,6 @@
   background: rgba(136, 62, 255, 0.22);
 }
 
-/* Modales compactos de Paso 3 (portaled en document.body, max 500 px) */
 .cursosDialogo.materialesModal {
   width: min(calc(100vw - 32px), 500px);
   max-width: 500px;
@@ -2627,8 +2616,6 @@
   }
 }
 
-
-/* Prompt 035.3: Paso 4 Prácticas del curso — tarjeta de ancho completo, cuadrícula de 2 columnas y densidad compacta */
 .cursosFormVista .cursosFormPanel.cursosFormPanelPaso4 {
   padding: 18px 20px;
   gap: 14px;
@@ -3546,7 +3533,6 @@
   gap: 3px;
 }
 
-/* Selector Añadir existente */
 .practicasSelectorFiltros {
   display: flex;
   align-items: center;
@@ -3670,7 +3656,6 @@
   color: #9ff3ff;
 }
 
-/* Modal Previsualizar práctica */
 .practicaPreviewBadges {
   display: flex;
   align-items: center;
@@ -3786,13 +3771,6 @@
   }
 }
 
-
-/* ============================================================================
-   Prompt 035.4: Motor común de preguntas interactivas, Paso 5 Examen final
-   e integración en Paso 4 Prácticas (densidad compacta 1366x768 / 1440x900)
-   ============================================================================ */
-
-/* Paso 4 Prácticas: ajustes de integración sin rediseñar el panel principal */
 .practicaTipoBadge.mixta {
   background: rgba(168, 85, 247, 0.22);
   border-color: rgba(47, 198, 236, 0.52);
@@ -3902,7 +3880,6 @@
   margin-left: auto;
 }
 
-/* Paso 5 Examen final: diseño en dos columnas fiel a referencia (1366x768 y 1440x900) */
 .cursosFormVista.cursosFormVistaCompacta .cursosFormGrid.cursosFormGridPaso5 {
   grid-template-columns: minmax(0, 1fr) 304px;
   gap: 16px;
@@ -4029,7 +4006,6 @@
   margin: 0;
 }
 
-/* Fila horizontal de 3 selectores compactos (Duración, Intentos, Aprobación mínima) */
 .examenParametrosBloque {
   display: grid;
   gap: 8px;
@@ -4188,7 +4164,6 @@
   gap: 4px 12px;
 }
 
-/* Configuración secundaria desplegable compacta (Título e instrucciones) */
 .examenSecundariaBox {
   border: 1px solid rgba(104, 124, 184, 0.28);
   border-radius: 10px;
@@ -4371,7 +4346,6 @@
   list-style: none;
 }
 
-/* Filas compactas de 56-64 px por pregunta individual */
 .examenPreguntaFila {
   display: flex;
   align-items: center;
@@ -4481,7 +4455,6 @@
   flex: none;
 }
 
-/* Resumen lateral del examen (Paso 5) */
 .cursosFormVista.cursosFormVistaCompacta .cursosInfoPanel.examenResumenPanel {
   padding: 16px 18px;
   border-radius: 14px;
@@ -4581,9 +4554,6 @@
   color: #a8b6d7;
 }
 
-/* ============================================================================
-   Modales compartidos del motor de preguntas (Selector 4x2 y Editores)
-   ============================================================================ */
 .cursosDialogo.motorSelectorModal {
   width: min(calc(100vw - 32px), 760px);
   max-width: 760px;
@@ -4671,7 +4641,6 @@
   color: #a8b6d7;
 }
 
-/* Cuadrícula 4x2 del selector */
 .motorSelectorGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4795,7 +4764,6 @@
   color: #a8b6d7;
 }
 
-/* Pie compartido de modales del motor */
 .motorModalPie {
   display: flex;
   align-items: center;
@@ -4839,7 +4807,6 @@
   color: #ffffff;
 }
 
-/* Formulario modal de pregunta (cabecera y acciones siempre visibles con scroll interno) */
 .motorEditorForm {
   display: flex;
   flex-direction: column;
@@ -4918,7 +4885,7 @@
   border-color: #2fc6ec;
 }
 
-/* Protección estricta: checkbox y radio siempre 16-18 px, nunca heredan tamaño de texto */
+/* Evita que checkbox y radio hereden el tamaño de fuente del contenedor. */
 .cursosDialogo.motorEditorModal input[type="checkbox"],
 .cursosDialogo.motorEditorModal input[type="radio"],
 .motorRespCard input[type="checkbox"],
@@ -5117,7 +5084,6 @@
   border-color: #c653ff;
 }
 
-/* Verdadero / Falso radio cards */
 .motorVfSeccion {
   margin: 0;
   padding: 0;
@@ -5187,7 +5153,6 @@
   min-height: 54px;
 }
 
-/* Componente compartido de vista previa / respuesta estudiantil */
 .motorPreviewContenedor {
   display: flex;
   flex-direction: column;

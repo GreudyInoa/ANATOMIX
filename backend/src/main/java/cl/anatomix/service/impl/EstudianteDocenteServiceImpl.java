@@ -50,13 +50,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación JPA de {@link EstudianteDocenteService}.
- *
- * <p>Consolida por lotes las prácticas activas, exámenes, puntajes máximos, intentos individuales
- * e intentos de práctica unificada correspondientes a la página consultada para evitar consultas
- * N+1 por estudiante, verificando rol {@code DOCENTE} vigente y propiedad del curso en cada operación.
- */
+/** Implementación JPA de {@link EstudianteDocenteService} con consolidación por lotes de prácticas, exámenes e intentos para evitar N+1. */
 @Service
 @Transactional(readOnly = true)
 public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
@@ -139,7 +133,6 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
                 cursosDisponibles);
     }
 
-    /** {@inheritDoc} */
     @Override
     public EstudianteDetalleOut detalle(UUID actor, UUID inscripcionId) {
         docenteVigente(actor);
@@ -149,11 +142,6 @@ public class EstudianteDocenteServiceImpl implements EstudianteDocenteService {
         return construirDetalle(fila);
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Persiste el cambio con {@code saveAndFlush} traduciendo {@link OptimisticLockingFailureException} a HTTP 409.
-     */
     @Override
     @Transactional
     public EstudianteDetalleOut cambiarEstadoInscripcion(UUID actor, UUID inscripcionId, EstadoInscripcionIn entrada) {

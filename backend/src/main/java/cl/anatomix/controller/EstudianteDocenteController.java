@@ -26,13 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Controlador REST del módulo docente para consultar y gestionar estudiantes inscritos en cursos propios.
- *
- * <p>Atiende las rutas bajo {@code /api/docente/estudiantes}, restringidas a usuarios con
- * autoridad {@code DOCENTE}, emitiendo respuestas con {@code Cache-Control: no-store} y delegando
- * control de propiedad del curso y métricas de desempeño en {@link EstudianteDocenteService}.
- */
+/** Controlador REST docente para seguimiento académico y gestión de inscripciones en cursos propios. */
 @Tag(name = "Inscripciones e invitaciones")
 @RestController
 @Validated
@@ -44,17 +38,6 @@ public class EstudianteDocenteController {
         this.servicio = servicio;
     }
 
-    /**
-     * Lista paginadamente los estudiantes inscritos en los cursos del docente autenticado.
-     *
-     * @param actor docente autenticado.
-     * @param q término opcional de búsqueda por nombre o correo.
-     * @param cursoId filtro opcional por curso propio del docente.
-     * @param estado filtro opcional por estado de inscripción.
-     * @param page número de página basado en cero.
-     * @param size cantidad de registros por página (entre 1 y 50).
-     * @return respuesta HTTP 200 sin caché con la página de estudiantes y métricas de avance.
-     */
     @Operation(summary = "Listar estudiantes inscritos en cursos propios con métricas de desempeño",
             description = "Requiere autoridad DOCENTE. Nunca expone apuntes privados ni cursos de otros docentes.")
     @ApiResponses({
@@ -77,13 +60,6 @@ public class EstudianteDocenteController {
                 .body(servicio.listar(id(actor), q, cursoId, estado, orden, PageRequest.of(page, size)));
     }
 
-    /**
-     * Consulta el detalle de inscripción y desempeño de un estudiante dentro de un curso del docente.
-     *
-     * @param actor docente autenticado propietario del curso.
-     * @param inscripcionId identificador de la inscripción del estudiante.
-     * @return respuesta HTTP 200 sin caché con el detalle de la inscripción y progreso real.
-     */
     @Operation(summary = "Consultar detalle de inscripción y desempeño de un estudiante",
             description = "Requiere autoridad DOCENTE y propiedad del curso asociado a la inscripción.")
     @ApiResponses({
@@ -100,14 +76,6 @@ public class EstudianteDocenteController {
                 .body(servicio.detalle(id(actor), inscripcionId));
     }
 
-    /**
-     * Actualiza el estado de una inscripción ({@code ACTIVA} o {@code CANCELADA}) en un curso propio.
-     *
-     * @param actor docente autenticado propietario del curso.
-     * @param inscripcionId identificador de la inscripción a actualizar.
-     * @param entrada estado destino validado.
-     * @return respuesta HTTP 200 sin caché con el detalle actualizado de la inscripción.
-     */
     @Operation(summary = "Cambiar estado de una inscripción en un curso propio",
             description = "Alterna el estado entre ACTIVA y CANCELADA. Requiere autoridad DOCENTE, propiedad del curso y CSRF.")
     @ApiResponses({

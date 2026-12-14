@@ -26,13 +26,6 @@ public final class ComprobantePng {
 
     private ComprobantePng() {}
 
-    /**
-     * Valida un archivo multipart PNG y lo recodifica conservando únicamente sus píxeles ARGB.
-     *
-     * @param archivo archivo multipart enviado en la solicitud docente.
-     * @return bytes del PNG recodificado sin metadatos originales.
-     * @throws ResponseStatusException 400 si falta el archivo; 413 si excede 2 MiB o 4 millones de píxeles; 415 si no es un PNG decodificable válido.
-     */
     public static byte[] recodificar(MultipartFile archivo) {
         if (archivo == null || archivo.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Adjunta el comprobante.");

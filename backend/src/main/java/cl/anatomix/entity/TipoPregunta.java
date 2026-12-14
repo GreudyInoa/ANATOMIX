@@ -2,11 +2,7 @@ package cl.anatomix.entity;
 
 import java.util.Locale;
 
-/**
- * Modalidades de pregunta soportadas en el motor común de ANATOMIX.
- * En el alcance EVA2 solo {@link #ALTERNATIVAS} y {@link #VERDADERO_FALSO} están habilitadas
- * funcionalmente; las modalidades futuras se incorporarán en este registro sin duplicar el motor.
- */
+/** Modalidades de pregunta soportadas en el motor común de evaluaciones. */
 public enum TipoPregunta {
     ALTERNATIVAS,
     VERDADERO_FALSO;

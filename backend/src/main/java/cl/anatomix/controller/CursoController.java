@@ -26,13 +26,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Controlador REST del módulo docente para la gestión integral de cursos propios.
- *
- * <p>Expone bajo {@code /api/docente/cursos} (protegido por autoridad {@code DOCENTE}) el listado
- * activo, papelera, creación en borrador, edición, transiciones de estado, baja lógica y
- * restauración, delegando propiedad y control optimista de versiones en {@link CursoService}.
- */
+/** Controlador REST docente para la gestión de cursos propios, su ciclo de vida y papelera. */
 @Tag(name = "Cursos")
 @RestController
 @Validated
@@ -43,19 +37,8 @@ public class CursoController {
 
     public CursoController(CursoService servicio, PurgaPapeleraService purga) { this.servicio = servicio; this.purga = purga; }
 
-    /**
-     * Carga útil para solicitar una transición de estado de un curso.
-     *
-     * @param version versión esperada del curso.
-     * @param estado estado destino solicitado.
-     */
     public record EstadoIn(@NotNull Long version, @NotNull String estado) {}
 
-    /**
-     * Carga útil que transporta la versión optimista requerida para restaurar un curso.
-     *
-     * @param version versión esperada del curso en papelera.
-     */
     public record VersionIn(@NotNull Long version) {}
 
     @Operation(summary = "Eliminar definitivamente un curso propio de la papelera",
@@ -67,18 +50,6 @@ public class CursoController {
         return ResponseEntity.noContent().build();
     }
 
-    /**
-     * Lista paginadamente los cursos activos del docente autenticado.
-     *
-     * @param actor docente autenticado.
-     * @param q término opcional de búsqueda.
-     * @param estado filtro opcional por estado del curso.
-     * @param page número de página basado en cero.
-     * @param size cantidad de registros por página (entre 1 y 50).
-     * @param sort criterio de ordenamiento {@code campo,direccion} ({@code actualizadoEn}, {@code creadoEn}, {@code nombre} o {@code eliminadoEn}).
-     * @return página de cursos activos del docente.
-     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
-     */
     @Operation(summary = "Listar cursos propios activos",
             description = "Requiere autoridad DOCENTE. Devuelve únicamente cursos no eliminados pertenecientes al docente autenticado.")
     @ApiResponses({
@@ -97,17 +68,6 @@ public class CursoController {
         return servicio.propios(id(actor), q, estado, pagina(page, size, sort));
     }
 
-    /**
-     * Lista paginadamente los cursos propios que se encuentran en papelera lógica.
-     *
-     * @param actor docente autenticado.
-     * @param q término opcional de búsqueda.
-     * @param page número de página basado en cero.
-     * @param size cantidad de registros por página (entre 1 y 50).
-     * @param sort criterio de ordenamiento {@code campo,direccion}.
-     * @return página de cursos en papelera del docente.
-     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
-     */
     @Operation(summary = "Listar la papelera lógica de cursos propios",
             description = "Requiere autoridad DOCENTE. Muestra cursos eliminados lógicamente sujetos a la ventana de retención D18 (168 horas).")
     @ApiResponses({
@@ -125,13 +85,6 @@ public class CursoController {
         return servicio.papelera(id(actor), q, pagina(page, size, sort));
     }
 
-    /**
-     * Crea un nuevo curso en estado borrador para el docente autenticado.
-     *
-     * @param actor docente autenticado.
-     * @param entrada datos validados del curso.
-     * @return respuesta HTTP 201 con cabecera {@code Location} y el curso creado.
-     */
     @Operation(summary = "Crear un curso en borrador",
             description = "Requiere autoridad DOCENTE y CSRF. Crea el curso en BORRADOR validando unicidad y asociaciones anatómicas.")
     @ApiResponses({
@@ -147,13 +100,6 @@ public class CursoController {
         return ResponseEntity.created(URI.create("/api/docente/cursos/" + salida.id())).body(salida);
     }
 
-    /**
-     * Consulta el detalle de un curso perteneciente al docente autenticado.
-     *
-     * @param actor docente autenticado propietario del curso.
-     * @param id identificador del curso.
-     * @return detalle del curso.
-     */
     @Operation(summary = "Consultar detalle de un curso propio",
             description = "Requiere autoridad DOCENTE y propiedad del curso.")
     @ApiResponses({
@@ -165,14 +111,6 @@ public class CursoController {
     @GetMapping("/{id}")
     public CursoOut detalle(Principal actor, @Parameter(description = "UUID del curso") @PathVariable UUID id) { return servicio.detalle(id(actor), id); }
 
-    /**
-     * Edita los datos de un curso perteneciente al docente autenticado.
-     *
-     * @param actor docente autenticado propietario del curso.
-     * @param id identificador del curso a modificar.
-     * @param entrada nuevos datos validados del curso.
-     * @return curso actualizado.
-     */
     @Operation(summary = "Editar un curso propio con control de versión",
             description = "Requiere autoridad DOCENTE, propiedad del curso y versión optimista vigente.")
     @ApiResponses({
@@ -188,14 +126,6 @@ public class CursoController {
         return servicio.editar(id(actor), id, entrada);
     }
 
-    /**
-     * Cambia el estado de ciclo de vida de un curso propio verificando la versión optimista.
-     *
-     * @param actor docente autenticado propietario del curso.
-     * @param id identificador del curso.
-     * @param entrada versión esperada y estado destino.
-     * @return curso con el estado actualizado.
-     */
     @Operation(summary = "Cambiar el estado de ciclo de vida de un curso propio",
             description = "Aplica transiciones permitidas (BORRADOR, PUBLICADO, FINALIZADO) validando requisitos del curso y @Version.")
     @ApiResponses({
@@ -211,13 +141,6 @@ public class CursoController {
         return servicio.cambiarEstado(id(actor), id, entrada.version(), entrada.estado());
     }
 
-    /**
-     * Envía un curso propio a la papelera mediante baja lógica con control de versión.
-     *
-     * @param actor docente autenticado propietario del curso.
-     * @param id identificador del curso a dar de baja.
-     * @param version versión esperada del curso.
-     */
     @Operation(summary = "Enviar un curso a la papelera (baja lógica)",
             description = "Aplica baja lógica conforme a política D18 sin destruir inscripciones ni auditoría.")
     @ApiResponses({
@@ -234,14 +157,6 @@ public class CursoController {
         servicio.eliminar(id(actor), id, version);
     }
 
-    /**
-     * Restaura un curso propio desde la papelera dejándolo nuevamente en estado borrador.
-     *
-     * @param actor docente autenticado propietario del curso.
-     * @param id identificador del curso en papelera.
-     * @param entrada versión esperada del curso.
-     * @return curso restaurado en estado borrador.
-     */
     @Operation(summary = "Restaurar un curso de la papelera como borrador",
             description = "Restaura estrictamente a BORRADOR dentro del plazo D18 validando versión y colisiones de nombre.")
     @ApiResponses({

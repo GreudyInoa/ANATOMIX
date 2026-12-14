@@ -24,11 +24,6 @@ import org.springframework.web.server.ResponseStatusException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Pruebas unitarias deterministas de regresión para las refactorizaciones de calidad de diseño:
- * motor común de preguntas, cálculo académico unificado de progreso/examen y contrato polimórfico
- * LSP de {@link RecursoEducativo}.
- */
 class CalidadDisenoMotorYProgresoEva3Tests {
     private final MotorPreguntasServiceImpl motor = new MotorPreguntasServiceImpl();
 

@@ -7,11 +7,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Material o video de apoyo exclusivo de un curso privado, heredado de {@link RecursoEducativo} por JOINED.
- * La baja individual es lógica y libera el archivo físico exclusivo tras el commit; la baja del curso (D18)
- * conserva intactos estos registros y sus archivos privados durante 168 h.
- */
+/** Material o video exclusivo de un curso ({@code JOINED} sobre {@link RecursoEducativo}). La baja individual programa limpieza del archivo tras el commit; la baja del curso conserva los archivos durante la retención en papelera. */
 @Entity
 @Table(name = "recurso_curso")
 @PrimaryKeyJoinColumn(name = "id")
@@ -54,7 +50,6 @@ public class RecursoCurso extends RecursoEducativo {
 
     protected RecursoCurso() {}
 
-    /** Crea un recurso de tipo archivo privado exclusivo del curso. */
     public static RecursoCurso crearArchivo(UUID docenteId, UUID cursoId, String titulo, String descripcion,
             UUID modeloId, UUID estructuraId, String rutaPrivada, String nombreOriginal,
             String mimeType, long tamanoBytes, String sha256) {
@@ -68,7 +63,6 @@ public class RecursoCurso extends RecursoEducativo {
         return r;
     }
 
-    /** Crea un recurso de tipo video de YouTube exclusivo del curso. */
     public static RecursoCurso crearVideoYoutube(UUID docenteId, UUID cursoId, String titulo, String descripcion,
             UUID modeloId, UUID estructuraId, String urlExterna, String youtubeVideoId) {
         RecursoCurso r = new RecursoCurso();

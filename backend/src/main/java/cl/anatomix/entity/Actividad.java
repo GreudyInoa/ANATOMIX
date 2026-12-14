@@ -9,11 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.hibernate.annotations.BatchSize;
 
-/**
- * Actividad educativa evaluable heredada de {@link RecursoEducativo} por JOINED.
- * Soporta actividades públicas independientes ({@code modo = PUBLICA}) y prácticas creadas
- * para un curso privado ({@code modo = CURSO}), reutilizables entre cursos propios vía {@link CursoActividad}.
- */
+/** Actividad evaluable heredada de {@link RecursoEducativo} ({@code JOINED}); soporta modo público, práctica de curso y examen final. */
 @Entity
 @Table(name = "actividad")
 @PrimaryKeyJoinColumn(name = "id")
@@ -78,7 +74,6 @@ public class Actividad extends RecursoEducativo {
 
     protected Actividad() {}
 
-    /** Constructor para actividades públicas del ojo (flujo general existente). */
     public Actividad(UUID docenteId, String titulo, String descripcion) {
         this.id = UUID.randomUUID();
         this.tipo = TIPO_RECURSO;
@@ -109,7 +104,6 @@ public class Actividad extends RecursoEducativo {
         return nueva;
     }
 
-    /** Crea una práctica educativa exclusiva inicial de un curso privado del docente. */
     public static Actividad crearParaCurso(UUID docenteId, UUID cursoId, String titulo, String descripcion,
             String tipoPractica, UUID unidadId, UUID modeloId, Set<EstructuraAnatomica> estructuras) {
         Actividad nueva = new Actividad();
@@ -124,7 +118,6 @@ public class Actividad extends RecursoEducativo {
         return nueva;
     }
 
-    /** Crea una copia independiente de una actividad existente para un curso concreto. */
     public static Actividad crearCopiaParaCurso(UUID docenteId, UUID cursoId, Actividad origen,
             String tituloCopia, boolean guardarEnBiblioteca, Integer preguntasObjetivo) {
         Actividad copia = new Actividad();
@@ -149,7 +142,6 @@ public class Actividad extends RecursoEducativo {
         return copia;
     }
 
-    /** Crea el examen final exclusivo de un curso privado del docente (herencia JOINED). */
     public static Actividad crearExamenParaCurso(UUID docenteId, UUID cursoId, String titulo, String instrucciones,
             Integer tiempoLimiteMinutos, Integer intentosPermitidos, Integer porcentajeAprobacion) {
         Actividad examen = new Actividad();
@@ -195,7 +187,6 @@ public class Actividad extends RecursoEducativo {
     public Set<EstructuraAnatomica> getEstructuras() { return estructuras; }
     public List<Pregunta> getPreguntas() { return preguntas; }
 
-    /** Actualiza configuración del examen final del curso sin publicar automáticamente. */
     public void editarExamen(UUID actor, String titulo, String instrucciones,
             Integer tiempoLimiteMinutos, Integer intentosPermitidos, Integer porcentajeAprobacion) {
         this.titulo = titulo.trim();
@@ -222,7 +213,6 @@ public class Actividad extends RecursoEducativo {
         this.actualizadoEn = Instant.now();
     }
 
-    /** Actualiza los metadatos editoriales y la vinculación anatómica de la práctica. */
     public void editarPractica(UUID actor, String titulo, String descripcion, String tipoPractica,
             UUID unidadId, UUID modeloId, Set<EstructuraAnatomica> nuevasEstructuras) {
         this.titulo = titulo.trim();

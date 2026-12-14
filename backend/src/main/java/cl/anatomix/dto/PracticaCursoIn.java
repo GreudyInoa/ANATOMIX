@@ -12,19 +12,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Entrada validada para crear o editar una práctica educativa dentro de un curso privado.
- * Reutiliza el motor común de preguntas ({@code ALTERNATIVAS} y {@code VERDADERO_FALSO}).
- *
- * @param titulo nombre de la práctica.
- * @param descripcion descripción o instrucciones.
- * @param tipoPractica modalidad opcional de la práctica.
- * @param modeloId identificador opcional del modelo anatómico asociado.
- * @param estructuraIds lista de estructuras anatómicas asociadas.
- * @param orden posición opcional de la práctica dentro del curso.
- * @param version versión optimista esperada (cero al crear).
- * @param preguntas lista de preguntas de la práctica (entre 1 y 20).
- */
 public record PracticaCursoIn(
         @NotBlank(message = "Ingresa el nombre de la práctica.")
         @Size(max = 200, message = "El nombre no puede superar 200 caracteres.")

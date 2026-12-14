@@ -122,7 +122,6 @@ class SemillaDemoRecuperacionParcialEva3Tests {
             porMesh.put(e.getMeshKey(), e.getId());
         }
 
-        // Fase A: simular interrupción a mitad de creación de cuentas, cursos, actividades, examen y apuntes.
         UUID adminId = provisionAdminService.provisionar(SemillaDemoService.EMAIL_ADMIN, claves.passwordAdmin());
         UUID docenteId = identidadService.registrar(
                 "Camila Rojas (Demo Docente)", SemillaDemoService.EMAIL_DOCENTE, claves.passwordDocente());
@@ -140,7 +139,6 @@ class SemillaDemoRecuperacionParcialEva3Tests {
         UUID est1Id = identidadService.registrar(
                 "Mateo Silva (Demo Estudiante 1)", SemillaDemoService.EMAIL_ESTUDIANTE_1, claves.passwordEstudiante1());
 
-        // Curso publicado quedado a medias en BORRADOR y curso papelera quedado activo en BORRADOR.
         var cursoPubBorrador = cursoService.crear(docenteId, new CursoIn(
                 SemillaDemoServiceImpl.CURSO_PUBLICADO,
                 "Curso interrumpido antes de publicar.",
@@ -163,7 +161,6 @@ class SemillaDemoRecuperacionParcialEva3Tests {
                 List.of(new CursoIn.SeleccionAnatomica(modelo.getId(), List.of(porMesh.get("cornea")))),
                 0L));
 
-        // Actividad docente QUIZ creada pero sin publicar, asociada al curso borrador.
         var actQuizCreada = actividadService.crear(docenteId, new ActividadIn(
                 SemillaDemoServiceImpl.ACT_DOCENTE_QUIZ,
                 "Actividad interrumpida en borrador.",
@@ -183,7 +180,6 @@ class SemillaDemoRecuperacionParcialEva3Tests {
         practicaCursoService.asociarExistentes(docenteId, cursoPubBorrador.id(),
                 new AsociarPracticasIn(List.of(actQuizCreada.id())));
 
-        // Examen final interrumpido con solo 2 de las 4 preguntas.
         var exCfg = examenCursoService.guardarConfiguracion(docenteId, cursoPubBorrador.id(), new ExamenConfigIn(
                 SemillaDemoServiceImpl.EXAMEN_FINAL_TITULO, "Instrucciones previas", 30, 2, 60, 0L));
         examenCursoService.agregarPregunta(docenteId, cursoPubBorrador.id(), new PreguntaMotorIn(
@@ -206,7 +202,6 @@ class SemillaDemoRecuperacionParcialEva3Tests {
                         new PreguntaMotorIn.OpcionIn("Disco óptico", false))));
         assertThat(exCfg.version()).isGreaterThanOrEqualTo(0L);
 
-        // Actividad general admin en BORRADOR y apunte de papelera aún activo.
         UUID actAdminId = ejecutarComo(adminId, List.of("ADMIN"), () ->
                 adminActividadService.crear(adminId, new ActividadIn(
                         SemillaDemoServiceImpl.ACT_ADMIN_PUBLICADA,
@@ -234,7 +229,6 @@ class SemillaDemoRecuperacionParcialEva3Tests {
                         porMesh.get("esclerotica"),
                         null));
 
-        // Ejecutar recuperación sobre Fase A.
         var recuperadaA = semillaDemoService.inicializar(claves);
         assertThat(recuperadaA.cuentas()).hasSize(5);
         assertThat(cursoService.detalle(docenteId, cursoPubBorrador.id()).estado()).isEqualTo("PUBLICADO");
@@ -242,7 +236,6 @@ class SemillaDemoRecuperacionParcialEva3Tests {
         assertThat(examenCursoService.obtener(docenteId, cursoPubBorrador.id()).cantidadPreguntas()).isEqualTo(20);
         assertThat(apuntePersonalService.listar(est1Id, "", "", true, PageRequest.of(0, 10)).totalElements()).isEqualTo(1);
 
-        // Fase B: simular interrupción a mitad de intentos (INICIADO sin entregar) y transiciones de fichas asignadas.
         sql.update("DELETE FROM respuesta_practica_curso_opcion");
         sql.update("DELETE FROM respuesta_practica_curso");
         sql.update("DELETE FROM intento_practica_curso");
@@ -276,7 +269,6 @@ class SemillaDemoRecuperacionParcialEva3Tests {
             }
         }
 
-        // Ejecutar recuperación sobre Fase B: debe finalizar los intentos INICIADO sin crear segundos intentos y converger las 3 fichas.
         semillaDemoService.inicializar(claves);
 
         var resPractica = practicaUnificadaService.resumen(est1Id, cursoPubBorrador.id());
@@ -299,7 +291,6 @@ class SemillaDemoRecuperacionParcialEva3Tests {
         assertThat(fichaAsignadaService.listarEliminadasPorInscripcion(
                 docenteId, inscripcionId, "", PageRequest.of(0, 10)).totalElements()).isEqualTo(1);
 
-        // Una ejecución adicional tras converger no crea ni modifica ningún recurso.
         var estable = semillaDemoService.inicializar(claves);
         assertThat(estable.recursosCreados()).isZero();
     }

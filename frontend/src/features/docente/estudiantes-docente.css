@@ -606,8 +606,6 @@
   cursor: not-allowed;
 }
 
-/* Detalle académico independiente (079.5.1) */
-
 .estDetBtnVolver {
   display: inline-flex;
   align-items: center;
@@ -824,8 +822,6 @@
   color: #c4fce5;
 }
 
-/* Secciones plegables independientes */
-
 .estDetSeccionesLista {
   display: grid;
   gap: 12px;
@@ -951,8 +947,6 @@
   font-size: 14px;
   color: #aebbe0;
 }
-
-/* Prácticas del curso dentro de sección plegable */
 
 .estDetPracticasLista {
   list-style: none;
@@ -1090,8 +1084,6 @@
   color: #9baad4;
 }
 
-/* Examen final dentro de sección plegable */
-
 .estDetExamenFila {
   display: flex;
   align-items: center;
@@ -1141,8 +1133,6 @@
   font-variant-numeric: tabular-nums;
   color: #ffffff;
 }
-
-/* Plazo educativo dentro de sección plegable */
 
 .estDetPlazoCuerpoTop {
   display: flex;
@@ -1294,8 +1284,6 @@
   font-size: 12.5px;
 }
 
-/* Botones compartidos */
-
 .estDocBtnPrimario,
 .estDocBtnSecundario {
   display: inline-flex;
@@ -1354,8 +1342,6 @@
   font-size: 13px;
   flex: none;
 }
-
-/* Material de refuerzo integrado */
 
 .fichaSeccionBloque {
   display: grid;
@@ -1579,8 +1565,6 @@
   border: 1px solid rgba(146, 124, 220, 0.2);
   border-radius: 10px;
 }
-
-/* Modales de fichas, estado y ampliación */
 
 .estDocModalFondo {
   position: fixed;
@@ -1839,8 +1823,6 @@
   color: #aebce0;
 }
 
-/* Modal de ampliación */
-
 .estDocModalFondo .axDocModalAmpliacion {
   width: min(560px, calc(100vw - 28px));
   padding: 20px 24px;
@@ -2090,8 +2072,6 @@
     transition: none;
   }
 }
-
-/* Adaptación tablet y móvil */
 
 @media (max-width: 1060px) {
   .estDocFiltros {

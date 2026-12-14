@@ -15,16 +15,13 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "anatomix.materiales")
 public class MaterialesCursoProperties {
-    /** Ruta raíz local privada (por defecto en directorio runtime ignorado por Git). */
     private String directorio = "./uploads/materiales-cursos";
 
-    /** Tamaño máximo por archivo en bytes (por defecto 10 MiB = 10 485 760 bytes). */
     private long maxBytes = 10L * 1024L * 1024L;
 
     /** Límite máximo de píxeles en imágenes PNG/JPEG para prevenir bombas de descompresión. */
     private long maxPixelesImagen = 16_000_000L;
 
-    /** Extensiones declaradas admitidas (centralizadas y configurables). */
     private List<String> extensionesPermitidas = List.of("pdf", "png", "jpg", "jpeg");
 
     public String getDirectorio() { return directorio; }

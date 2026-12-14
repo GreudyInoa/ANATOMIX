@@ -15,7 +15,6 @@ import java.util.Set;
 import java.util.UUID;
 import org.hibernate.annotations.BatchSize;
 
-/** Asociación entre un curso y un modelo anatómico con sus estructuras seleccionadas. */
 @Entity
 @Table(name = "curso_modelo", uniqueConstraints = @UniqueConstraint(name = "ux_curso_modelo_curso_modelo",
         columnNames = { "curso_id", "modelo_id" }))

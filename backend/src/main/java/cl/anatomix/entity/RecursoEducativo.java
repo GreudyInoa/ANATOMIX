@@ -8,15 +8,7 @@ import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-/**
- * Entidad raíz abstracta de la jerarquía de herencia JPA {@link InheritanceType#JOINED} sobre la
- * tabla {@code recurso_educativo}.
- *
- * <p>Centraliza identidad, tipo, metadatos editoriales, pertenencia opcional a curso
- * ({@code curso_id}), auditoría de modificación/baja lógica y control de concurrencia optimista
- * {@link Version} compartidos por las subclases {@link Actividad}, {@link RecursoCurso},
- * {@link VideoEducativo} y {@link FichaAsignada}.
- */
+/** Raíz abstracta de herencia JPA {@link InheritanceType#JOINED} sobre {@code recurso_educativo} con auditoría y bloqueo optimista {@link Version}. */
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
 @Table(name = "recurso_educativo")
@@ -56,21 +48,10 @@ public abstract class RecursoEducativo {
     public UUID getEliminadoPor() { return eliminadoPor; }
     public long getVersion() { return version; }
 
-    /**
-     * Identificador opcional de la unidad anatómica asociada al recurso educativo.
-     *
-     * @return identificador de la unidad o {@code null} si el subtipo no se vincula a una unidad específica.
-     */
     public UUID getUnidadId() {
         return null;
     }
 
-    /**
-     * Restaura un recurso eliminado lógicamente al estado {@link #ESTADO_BORRADOR}, limpiando sus
-     * marcas de baja lógica y registrando el actor responsable.
-     *
-     * @param actor identificador del usuario que restaura el recurso.
-     */
     public void restaurarABorrador(UUID actor) {
         this.estado = ESTADO_BORRADOR;
         this.eliminadoEn = null;

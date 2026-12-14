@@ -1,4 +1,3 @@
-/* Botones compartidos */
 .axBtn {
   display: inline-flex;
   align-items: center;
@@ -65,7 +64,6 @@
   filter: brightness(1.08);
 }
 
-/* Insignias y alertas compartidas */
 .axInsignia {
   display: inline-flex;
   align-items: center;
@@ -105,7 +103,6 @@
   color: var(--ax-success);
 }
 
-/* Estados de pantalla (Acceso requerido, carga, 404, 500, sin permiso) */
 .axEstadoWrap {
   width: 100%;
   padding: clamp(28px, 6vh, 72px) 16px;
@@ -154,7 +151,6 @@
   margin-top: 8px;
 }
 
-/* Modal accesible nativo (<dialog>) */
 dialog.axModal:modal {
   overscroll-behavior: contain;
 }
@@ -258,7 +254,6 @@ dialog.axModal.acceso {
   margin-top: 20px;
 }
 
-/* Drawer de navegación móvil (<dialog>, reutilizable para futuros shells docente/admin) */
 dialog.axDrawer:modal {
   overscroll-behavior: contain;
 }
@@ -348,7 +343,6 @@ dialog.axDrawer[open] {
   border-top: 1px solid var(--ax-border-subtle);
 }
 
-/* Cabecera pública compartida */
 .axCabeceraPublica {
   position: relative;
   z-index: var(--ax-z-header);

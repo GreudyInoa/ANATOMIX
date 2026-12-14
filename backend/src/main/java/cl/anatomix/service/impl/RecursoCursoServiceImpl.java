@@ -44,14 +44,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación JPA de {@link RecursoCursoService} con almacenamiento privado en disco.
- *
- * <p>Verifica rol {@code DOCENTE} vigente y propiedad del curso, valida archivos mediante
- * {@link ValidadorArchivoMaterial} y enlaces mediante {@link ValidadorYoutube}, y sincroniza la
- * limpieza de disco con {@link TransactionSynchronizationManager}: borra archivos recién creados
- * si ocurre rollback y elimina archivos reemplazados o dados de baja únicamente tras el commit.
- */
+/** Implementación JPA de {@link RecursoCursoService} que sincroniza limpieza de archivos en disco con {@link TransactionSynchronizationManager} (rollback y {@code afterCommit}). */
 @Service
 @Transactional(readOnly = true)
 public class RecursoCursoServiceImpl implements RecursoCursoService {
@@ -89,7 +82,6 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         this.politicaProteccion = politicaProteccion;
     }
 
-    /** {@inheritDoc} */
     @Override
     public PageDto<RecursoCursoOut> listar(UUID actor, UUID cursoId, String q, String subtipo, Pageable pagina) {
         docenteVigente(actor);
@@ -104,7 +96,6 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         return PageDto.de(resultado.map(r -> salida(r, nombres)));
     }
 
-    /** {@inheritDoc} */
     @Override
     public RecursoCursoOut detalle(UUID actor, UUID cursoId, UUID recursoId) {
         docenteVigente(actor);
@@ -113,7 +104,6 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         return salida(recurso, resolverNombres(List.of(recurso)));
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public RecursoCursoOut crearVideo(UUID actor, UUID cursoId, VideoCursoIn entrada) {
@@ -137,7 +127,6 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         return salida(guardado, resolverNombres(List.of(guardado)));
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public RecursoCursoOut editarVideo(UUID actor, UUID cursoId, UUID recursoId, VideoCursoIn entrada) {
@@ -286,7 +275,6 @@ public class RecursoCursoServiceImpl implements RecursoCursoService {
         }
     }
 
-    /** {@inheritDoc} */
     @Override
     public DescargaMaterial descargarArchivo(UUID actor, UUID cursoId, UUID recursoId) {
         docenteVigente(actor);

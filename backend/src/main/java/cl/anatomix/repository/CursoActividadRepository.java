@@ -12,7 +12,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-/** Consultas de prácticas educativas vinculadas a cursos privados. */
 public interface CursoActividadRepository extends JpaRepository<CursoActividad, UUID> {
 
     @Query(value = "select ca from CursoActividad ca join fetch ca.actividad a "

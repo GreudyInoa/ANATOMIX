@@ -92,7 +92,6 @@ class SemillaDemoEva3Tests {
 
     @Test
     void inicializacionIdempotenciaConservacionAislamientoYPermisosPorRol() throws Exception {
-        // Dato preexistente previo a la inicialización demo para verificar preservación sin sobrescritura.
         String claveExistente = claveAleatoria("Pre-");
         String emailExistente = "usuario.previo@ejemplo.cl";
         UUID existenteId = identidadService.registrar("Usuario Preexistente", emailExistente, claveExistente);
@@ -110,7 +109,6 @@ class SemillaDemoEva3Tests {
         assertThat(clavesIniciales.toString()).doesNotContain(clavesIniciales.passwordAdmin());
         assertThat(propiedadesPapelera.isPurgaHabilitada()).isFalse();
 
-        // 1. Primera ejecución sobre base demo aislada.
         var primera = semillaDemoService.inicializar(clavesIniciales);
         assertThat(primera.baseDatosSql()).isEqualTo("anatomix_demo");
         assertThat(primera.baseDatosMongo()).isEqualTo("anatomix_demo");
@@ -132,7 +130,6 @@ class SemillaDemoEva3Tests {
         assertThat(totalCursosTrasPrimera).isEqualTo(3);
         assertThat(totalMongoTrasPrimera).isEqualTo(3);
 
-        // 2. Segunda ejecución (idempotencia + no sobrescritura de contraseñas ni datos existentes).
         SemillaDemoService.CredencialesDemo clavesDistintas = new SemillaDemoService.CredencialesDemo(
                 claveAleatoria("NewAdm-"),
                 claveAleatoria("NewDoc-"),
@@ -152,12 +149,10 @@ class SemillaDemoEva3Tests {
         assertThat(contar("intento_practica_curso")).isEqualTo(totalPracticasUnifTrasPrimera);
         assertThat(eventosMongo.count()).isEqualTo(totalMongoTrasPrimera);
 
-        // 3. Conservación intacta del usuario y apunte preexistentes.
         NavegadorDePrueba previoNav = autenticar(emailExistente, claveExistente);
         JsonNode apuntePrevioOut = previoNav.json(previoNav.get("/api/me/apuntes/" + apuntePrevio.id()), 200);
         assertThat(apuntePrevioOut.required("titulo").asText()).isEqualTo("Apunte preexistente conservado");
 
-        // 4. Acceso anónimo bloqueado (401) en recursos protegidos y Swagger UI.
         NavegadorDePrueba anonimo = navegador();
         anonimo.problema(anonimo.get("/api/admin/resumen"), 401);
         anonimo.problema(anonimo.get("/api/docente/cursos"), 401);
@@ -165,14 +160,12 @@ class SemillaDemoEva3Tests {
         anonimo.problema(anonimo.get("/api/modelos/ojo/manifest"), 401);
         anonimo.problema(anonimo.get("/swagger-ui/index.html"), 401);
 
-        // 5. Contraseñas nuevas no sobrescribieron las originales.
         NavegadorDePrueba intentoInvalido = navegador();
         intentoInvalido.renovarCsrf();
         intentoInvalido.problema(intentoInvalido.post("/api/auth/login", Map.of(
                 "email", SemillaDemoService.EMAIL_ADMIN,
                 "password", clavesDistintas.passwordAdmin())), 401);
 
-        // 6. Perfil ADMIN: panel, solicitudes (pendiente y aprobada), comprobante PNG real, auditoría real y Swagger UI.
         NavegadorDePrueba admin = autenticar(SemillaDemoService.EMAIL_ADMIN, clavesIniciales.passwordAdmin());
         JsonNode resumenAdmin = admin.json(admin.get("/api/admin/resumen"), 200);
         assertThat(resumenAdmin.required("solicitudesPendientes").asLong()).isEqualTo(1);
@@ -192,7 +185,6 @@ class SemillaDemoEva3Tests {
         assertThat(admin.get("/v3/api-docs").statusCode()).isEqualTo(200);
         admin.problema(admin.get("/api/docente/cursos"), 403);
 
-        // 7. Perfil DOCENTE: cursos (publicado, borrador, papelera), actividades, examen, fichas asignadas; sin acceso ADMIN.
         NavegadorDePrueba docente = autenticar(SemillaDemoService.EMAIL_DOCENTE, clavesIniciales.passwordDocente());
         JsonNode cursosDocente = docente.json(docente.get("/api/docente/cursos?size=20"), 200);
         assertThat(cursosDocente.required("totalElements").asLong()).isEqualTo(2);
@@ -231,7 +223,6 @@ class SemillaDemoEva3Tests {
         docente.problema(docente.get("/api/admin/resumen"), 403);
         docente.problema(docente.get("/swagger-ui/index.html"), 403);
 
-        // 8. Perfil ESTUDIANTE 1: curso inscrito, práctica unificada, examen aprobado, ficha publicada, apuntes propios.
         NavegadorDePrueba est1 = autenticar(SemillaDemoService.EMAIL_ESTUDIANTE_1, clavesIniciales.passwordEstudiante1());
         JsonNode inscripcionesEst1 = est1.json(est1.get("/api/me/inscripciones"), 200);
         assertThat(inscripcionesEst1.required("totalElements").asLong()).isEqualTo(1);
@@ -260,7 +251,6 @@ class SemillaDemoEva3Tests {
         est1.problema(est1.get("/api/admin/resumen"), 403);
         est1.problema(est1.get("/swagger-ui/index.html"), 403);
 
-        // 9. Perfil ESTUDIANTE 2: aislamiento estricto frente a curso privado, fichas y apuntes de Estudiante 1.
         NavegadorDePrueba est2 = autenticar(SemillaDemoService.EMAIL_ESTUDIANTE_2, clavesIniciales.passwordEstudiante2());
         JsonNode apuntesEst2 = est2.json(est2.get("/api/me/apuntes"), 200);
         assertThat(apuntesEst2.required("totalElements").asLong()).isEqualTo(1);
@@ -272,7 +262,6 @@ class SemillaDemoEva3Tests {
         est2.problema(est2.get("/api/me/cursos/" + cursoPubId + "/fichas"), 403);
         est2.problema(est2.get("/api/me/cursos/" + cursoPubId + "/fichas/" + fichaPubEst1Id), 403);
 
-        // 10. Perfil SOLICITANTE: solicitud docente pendiente, sin privilegios docentes ni administrativos.
         NavegadorDePrueba solicitante = autenticar(
                 SemillaDemoService.EMAIL_SOLICITANTE, clavesIniciales.passwordSolicitante());
         JsonNode miSolicitud = solicitante.json(solicitante.get("/api/me/solicitud-docente"), 200);

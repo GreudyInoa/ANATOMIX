@@ -11,10 +11,6 @@ import org.springframework.web.server.ResponseStatusException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Pruebas unitarias para {@link PaginacionRest}, verificando lista blanca de campos, desempates
- * deterministas, {@code nullsLast} y rechazo HTTP 400 ante criterios no permitidos.
- */
 class PaginacionRestEva3Tests {
 
     @Test

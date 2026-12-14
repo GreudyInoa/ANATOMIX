@@ -27,13 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Controlador REST del módulo estudiantil para consultar en solo lectura las fichas educativas
- * publicadas dirigidas al estudiante autenticado dentro de un curso inscrito.
- *
- * <p>Atiende {@code /api/me/cursos/{cursoId}/fichas} con respuestas {@code no-store} y delega la
- * verificación de inscripción activa y titularidad de la ficha en {@link FichaAsignadaService}.
- */
+/** Controlador REST estudiantil de solo lectura para fichas educativas publicadas dentro de un curso inscrito. */
 @Tag(name = "Fichas asignadas")
 @RestController
 @Validated
@@ -47,18 +41,6 @@ public class FichaAsignadaEstudianteController {
         this.servicio = servicio;
     }
 
-    /**
-     * Lista paginadamente las fichas educativas publicadas asignadas al estudiante en el curso.
-     *
-     * @param actor usuario autenticado titular de las fichas.
-     * @param cursoId identificador del curso inscrito.
-     * @param q término opcional de búsqueda textual.
-     * @param page número de página basado en cero.
-     * @param size cantidad de registros por página (entre 1 y 50).
-     * @param sort criterio {@code campo,direccion} permitido ({@code actualizadoEn}, {@code creadoEn} o {@code titulo}).
-     * @return respuesta HTTP 200 sin caché con la página de fichas publicadas.
-     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está admitido.
-     */
     @Operation(summary = "Listar fichas educativas publicadas asignadas al estudiante",
             description = "Requiere inscripción ACTIVA en curso PUBLICADO. Solo expone fichas PUBLICADA dirigidas al titular en sesión.")
     @ApiResponses({
@@ -81,14 +63,6 @@ public class FichaAsignadaEstudianteController {
                         UUID.fromString(actor.getName()), cursoId, q, pagina(page, size, sort)));
     }
 
-    /**
-     * Consulta el contenido completo de una ficha publicada dirigida al estudiante en el curso.
-     *
-     * @param actor usuario autenticado titular de la ficha.
-     * @param cursoId identificador del curso inscrito.
-     * @param fichaId identificador de la ficha publicada.
-     * @return respuesta HTTP 200 sin caché con el contenido de la ficha.
-     */
     @Operation(summary = "Consultar contenido de una ficha publicada propia",
             description = "Solo lectura. Devuelve 403 si pertenece a otro estudiante y 404 si está en BORRADOR o ELIMINADA.")
     @ApiResponses({

@@ -20,14 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación JPA de {@link CatalogoAnatomiaService} optimizada mediante consultas por lotes
- * ({@code IN}) en complejidad constante ({@code O(1)} consultas SQL).
- *
- * <p>Expone únicamente unidades en estado {@code DISPONIBLE} que dispongan de modelos en estado
- * {@code DISPONIBLE} o {@code EN_REVISION}, informando explícitamente la advertencia de revisión
- * técnica cuando corresponde.
- */
+/** Implementación JPA de {@link CatalogoAnatomiaService} con consultas por lotes ({@code IN}) en complejidad constante de SQL. */
 @Service
 @Transactional(readOnly = true)
 public class CatalogoAnatomiaServiceImpl implements CatalogoAnatomiaService {
@@ -47,12 +40,6 @@ public class CatalogoAnatomiaServiceImpl implements CatalogoAnatomiaService {
         this.estructuras = estructuras;
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Resuelve unidades, modelos y estructuras en consultas por lotes ordenadas sin productos
-     * cartesianos ni cargas perezosas N+1.
-     */
     @Override
     public CatalogoAnatomiaOut catalogo(UUID actor) {
         boolean vigente = usuarios.findById(actor).filter(Usuario::estaActivo)

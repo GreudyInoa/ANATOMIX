@@ -90,7 +90,6 @@ class LimitadoresFrecuenciaEva3Tests {
         int tope = 50;
         var limitador = new LimitadorVentanaDeslizante(2, Duration.ofMinutes(5), tope, reloj);
 
-        // Usuario que agota su cuota activa nunca debe ser expulsado por presión de otras claves.
         UUID bloqueado = UUID.randomUUID();
         assertThat(limitador.intentarConsumir(bloqueado)).isTrue();
         assertThat(limitador.intentarConsumir(bloqueado)).isTrue();
@@ -130,10 +129,8 @@ class LimitadoresFrecuenciaEva3Tests {
         assertThat(limitador.entradasActivas()).isEqualTo(tope);
         assertThat(admitidosNuevos.get()).isEqualTo(tope - 1);
         assertThat(rechazadosPorTope.get()).isEqualTo(hilos * clavesPorHilo - (tope - 1));
-        // La ventana activa del usuario bloqueado sigue intacta (imposible eludir límite por saturación).
         assertThat(limitador.intentarConsumir(bloqueado)).isFalse();
 
-        // Al expirar la ventana, se liberan entradas vencidas y se restablece el cupo.
         reloj.avanzar(Duration.ofMinutes(5));
         assertThat(limitador.intentarConsumir(UUID.randomUUID())).isTrue();
         assertThat(limitador.entradasActivas()).isEqualTo(1);

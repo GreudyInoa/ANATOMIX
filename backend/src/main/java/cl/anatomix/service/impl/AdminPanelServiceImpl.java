@@ -55,17 +55,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación JPA de {@link AdminPanelService} optimizada para consultas paginadas en PostgreSQL
- * sin cargas en memoria ni consultas N+1.
- *
- * <p>Integra la vista de solo lectura {@link AuditoriaConsolidada} ({@code v_auditoria_consolidada})
- * para {@link #resumen} y {@link #listarAuditoria}, la consulta polimórfica sobre herencia
- * {@code JOINED} en {@link RecursoEducativoRepository#buscarPapeleraAdmin} para
- * {@link #listarPapelera}, la precarga por lotes de roles ({@code buscarRolesPorUsuarioIds}) para
- * evitar avisos {@code HHH90003004} en {@link #listarUsuarios} y consultas por lotes ({@code IN})
- * para {@link #catalogo}.
- */
+/** Implementación JPA de {@link AdminPanelService} con paginación SQL sobre {@link AuditoriaConsolidada}, papelera polimórfica {@code JOINED} y precarga por lotes para evitar N+1 y {@code HHH90003004}. */
 @Service
 @Transactional(readOnly = true)
 public class AdminPanelServiceImpl implements AdminPanelService {
@@ -231,7 +221,6 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         }));
     }
 
-    /** {@inheritDoc} */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public AdminDtos.UsuarioDetalleOut detalleUsuario(UUID actor, UUID usuarioId) {
@@ -390,11 +379,6 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         }));
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Ejecuta la restauración y el registro en {@link AuditoriaAdmin} en una sola transacción de escritura.
-     */
     @Override
     @Transactional
     @PreAuthorize(COMO_ADMIN)
@@ -445,11 +429,6 @@ public class AdminPanelServiceImpl implements AdminPanelService {
         throw error(HttpStatus.BAD_REQUEST, "Tipo de recurso no admitido en la papelera administrativa.");
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Delega el filtrado dinámico y la paginación SQL a {@link AuditoriaConsolidadaRepository#buscar}.
-     */
     @Override
     @PreAuthorize(COMO_ADMIN)
     public PageDto<AdminDtos.AuditoriaItemOut> listarAuditoria(UUID actor, String q, String accion, String recursoTipo,

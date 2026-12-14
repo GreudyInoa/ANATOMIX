@@ -112,32 +112,26 @@ describe('AdminUsuarios (079.9.3.1: encabezado compartido, desplegable contextua
     expect((await screen.findAllByText('Camila Rojas')).length).toBeGreaterThan(0)
     expect(urls.some(u => u.includes('size=5'))).toBe(true)
 
-    // Sin conteos tipo "1-5 de 39" ni "Página 1 de 8"
     expect(screen.queryByText(/39/)).toBeNull()
     expect(screen.queryByText(/Página 1 de/i)).toBeNull()
     expect(screen.getByText('Página 1')).toBeDefined()
 
-    // Chevron solo para cuentas con tieneSolicitudDocente (incluye estudiante con solicitud, excluye docente sin antecedentes)
     expect(screen.getAllByRole('button', { name: 'Ver antecedentes de Camila Rojas' }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: 'Ver antecedentes de Valentina Muñoz' }).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /Docente Sin Antecedentes/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Sofía Castro/i })).toBeNull()
 
-    // Expandir desplegable contextual
     fireEvent.click(screen.getAllByRole('button', { name: 'Ver antecedentes de Camila Rojas' })[0])
     expect((await screen.findAllByText('Institución educativa')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('Solicitud docente').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Docencia aprobada el 04\/12\/2026/).length).toBeGreaterThan(0)
 
-    // No repite etiquetas de la fila principal en el desplegable
     expect(screen.queryByText('Correo')).toBeNull()
     expect(screen.queryByText('Fecha de registro')).toBeNull()
 
-    // Navegar hacia el expediente de solicitud docente
     fireEvent.click(screen.getAllByRole('button', { name: 'Ver solicitud →' })[0])
     expect(ir).toHaveBeenCalledWith(`/admin/solicitudes/${ID_SOLICITUD}`)
 
-    // Contraer desplegable y avanzar página
     fireEvent.click(screen.getAllByRole('button', { name: 'Ocultar antecedentes de Camila Rojas' })[0])
     expect(screen.queryByText('Institución educativa')).toBeNull()
 

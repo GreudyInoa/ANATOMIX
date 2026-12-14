@@ -37,13 +37,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Controlador REST del módulo de identidad y autenticación basado en sesión HTTP y CSRF.
- *
- * <p>Gestiona bajo {@code /api/auth} la emisión del token CSRF, el registro público con capacidad
- * inicial {@code ESTUDIANTE}, el inicio de sesión con rotación de identificador de sesión, la
- * consulta de sesión vigente y el cierre de sesión con expiración de la cookie {@code JSESSIONID}.
- */
+/** Controlador REST de identidad y autenticación basado en sesión HTTP y token CSRF. */
 @Tag(name = "Autenticación y perfil")
 @RestController
 @RequestMapping("/api/auth")
@@ -67,29 +61,10 @@ public class AuthController {
         this.timeoutSesion = timeoutSesion;
     }
 
-    /**
-     * Respuesta del registro público con el identificador de la cuenta creada.
-     *
-     * @param usuarioId identificador único asignado al nuevo usuario.
-     */
     public record RegistroOut(UUID usuarioId) {}
 
-    /**
-     * Respuesta de autenticación exitosa con capacidades vigentes y destino de navegación inicial.
-     *
-     * @param usuarioId identificador del usuario autenticado.
-     * @param nombre nombre visible de la cuenta.
-     * @param capacidades roles vigentes asignados al usuario.
-     * @param destino ruta interna de navegación sugerida tras el inicio de sesión.
-     */
     public record LoginOut(UUID usuarioId, String nombre, Set<String> capacidades, String destino) {}
 
-    /**
-     * Descriptor del token CSRF vigente; enmascara el valor en {@link #toString()}.
-     *
-     * @param headerName nombre de la cabecera HTTP esperada para el token CSRF.
-     * @param token valor vigente del token CSRF de sesión.
-     */
     public record CsrfOut(String headerName, String token) {
         @Override
         public String toString() {
@@ -97,12 +72,6 @@ public class AuthController {
         }
     }
 
-    /**
-     * Devuelve el nombre de cabecera y valor del token CSRF asociado a la sesión actual.
-     *
-     * @param token token CSRF resuelto por Spring Security para la petición.
-     * @return descriptor del token CSRF listo para enviar en operaciones mutables.
-     */
     @Operation(summary = "Obtener token CSRF vigente",
             description = "Endpoint público que inicializa o reutiliza la sesión HTTP y entrega el nombre de cabecera y valor del token CSRF requerido para operaciones mutables.")
     @ApiResponse(responseCode = "200", description = "Descriptor de cabecera y token CSRF vigente")
@@ -111,12 +80,6 @@ public class AuthController {
         return new CsrfOut(token.getHeaderName(), token.getToken());
     }
 
-    /**
-     * Registra una nueva cuenta estudiantil pública sin conceder roles docentes ni administrativos.
-     *
-     * @param registro datos validados de registro (nombre, correo y contraseña).
-     * @return respuesta HTTP 201 con el identificador del usuario creado.
-     */
     @Operation(summary = "Registrar una nueva cuenta estudiantil",
             description = "Endpoint público con verificación CSRF. Crea siempre capacidad ESTUDIANTE y rechaza campos desconocidos o privilegios en la entrada.")
     @ApiResponses({
@@ -132,16 +95,8 @@ public class AuthController {
     }
 
     /**
-     * Autentica al usuario, rota el identificador de sesión, configura su tiempo de inactividad
-     * y persiste el contexto de seguridad.
-     *
-     * <p>La ruta de retorno se entrega una sola vez en la respuesta; el servidor conserva
-     * únicamente la identidad y época de sesión, sin conceder permisos adicionales según el acceso.
-     *
-     * @param login credenciales validadas y ruta interna opcional de retorno.
-     * @param request petición HTTP actual para rotar la sesión y guardar el contexto.
-     * @param response respuesta HTTP para invalidar el token CSRF previo y emitir la sesión.
-     * @return identidad autenticada, capacidades vigentes y destino inicial de navegación.
+     * Autentica credenciales, rota el identificador de sesión y persiste el contexto de seguridad.
+     * La ruta de retorno se entrega una sola vez y nunca concede permisos adicionales.
      */
     @Operation(summary = "Iniciar sesión con credenciales",
             description = "Autentica correo y contraseña con BCrypt, rota JSESSIONID e invalida el token CSRF previo. Requiere renovar CSRF tras el login.")
@@ -168,12 +123,6 @@ public class AuthController {
                 login.retorno() == null ? "/catalogo" : login.retorno());
     }
 
-    /**
-     * Devuelve los datos de la sesión autenticada vigente sincronizada por {@code ActualizarSesionFilter}.
-     *
-     * @param sesion principal autenticado resuelto desde el contexto de seguridad.
-     * @return datos vigentes de identidad y capacidades del usuario.
-     */
     @Operation(summary = "Consultar la sesión autenticada vigente",
             description = "Requiere sesión activa revalidada contra PostgreSQL por ActualizarSesionFilter.")
     @ApiResponses({
@@ -185,13 +134,6 @@ public class AuthController {
         return sesion;
     }
 
-    /**
-     * Cierra la sesión HTTP actual, limpia el contexto de seguridad y expira la cookie {@code JSESSIONID}.
-     *
-     * @param autenticacion autenticación activa del usuario.
-     * @param request petición HTTP actual.
-     * @param response respuesta HTTP donde se añade la cookie expirada.
-     */
     @Operation(summary = "Cerrar la sesión HTTP actual",
             description = "Invalida la sesión en servidor y expira la cookie HttpOnly JSESSIONID. Requiere sesión y CSRF vigente.")
     @ApiResponses({

@@ -8,15 +8,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.Immutable;
 
-/**
- * Proyección JPA inmutable de solo lectura respaldada por la vista SQL {@code v_auditoria_consolidada}
- * (definida en la migración Flyway {@code V16}).
- *
- * <p>Unifica los eventos de auditoría administrativa, recuperación administrativa y papelera D18
- * para permitir filtrado y paginación directa en PostgreSQL sin consolidación en memoria. Al estar
- * anotada con {@link Immutable} y consultarse mediante un repositorio estrictamente de lectura, no
- * admite operaciones de escritura ni borrado.
- */
+/** Proyección JPA {@link Immutable} de solo lectura sobre la vista SQL {@code v_auditoria_consolidada}. */
 @Entity
 @Immutable
 @Table(name = "v_auditoria_consolidada")

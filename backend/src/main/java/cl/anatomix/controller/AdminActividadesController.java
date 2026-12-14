@@ -35,13 +35,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Controlador REST del módulo administrativo para gestionar actividades educativas generales.
- *
- * <p>Expone la capa HTTP bajo {@code /api/admin/actividades}, protegida por la autoridad
- * {@code ADMIN} en {@code SeguridadHttp}, delegando validación de dominio, transiciones de
- * estado y auditoría en {@link AdminActividadService}.
- */
+/** Controlador REST administrativo para la gestión de actividades educativas generales. */
 @Tag(name = "Administración")
 @RestController
 @RequestMapping("/api/admin/actividades")
@@ -53,19 +47,6 @@ public class AdminActividadesController {
         this.servicio = servicio;
     }
 
-    /**
-     * Lista paginadamente las actividades educativas generales administradas.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param q texto opcional de búsqueda por título o descripción.
-     * @param estado filtro opcional de estado del recurso.
-     * @param unidadId filtro opcional por unidad anatómica asociada.
-     * @param page número de página basado en cero.
-     * @param size cantidad de registros por página (entre 1 y 50).
-     * @param sort criterio de ordenamiento {@code campo,direccion} admitido ({@code actualizadoEn}, {@code creadoEn} o {@code titulo}).
-     * @return página de actividades administrativas coincidentes.
-     * @throws ResponseStatusException con estado 400 si el parámetro {@code sort} no está permitido.
-     */
     @Operation(summary = "Listar actividades educativas generales administradas",
             description = "Requiere autoridad ADMIN. Aísla actividades generales del catálogo respecto a cursos privados.")
     @ApiResponses({
@@ -88,13 +69,6 @@ public class AdminActividadesController {
         return servicio.listar(UUID.fromString(principal.getName()), q, estado, unidadId, pagina(page, size, sort));
     }
 
-    /**
-     * Crea una nueva actividad educativa general en estado borrador.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param entrada datos validados de la actividad y sus preguntas.
-     * @return respuesta HTTP 201 con cabecera {@code Location} y la actividad creada.
-     */
     @Operation(summary = "Crear actividad educativa general en borrador")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Actividad general creada en BORRADOR"),
@@ -109,13 +83,6 @@ public class AdminActividadesController {
         return ResponseEntity.created(URI.create("/api/admin/actividades/" + salida.id())).body(salida);
     }
 
-    /**
-     * Consulta el detalle completo de una actividad educativa general.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param id identificador de la actividad educativa.
-     * @return detalle de la actividad solicitada.
-     */
     @Operation(summary = "Consultar detalle de una actividad educativa general")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Detalle completo de la actividad general"),
@@ -129,14 +96,6 @@ public class AdminActividadesController {
         return servicio.detalle(UUID.fromString(principal.getName()), id);
     }
 
-    /**
-     * Actualiza una actividad educativa general editable en borrador.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param id identificador de la actividad a editar.
-     * @param entrada nuevos datos validados de la actividad.
-     * @return actividad actualizada.
-     */
     @Operation(summary = "Editar una actividad general en borrador sin intentos previos")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Actividad general actualizada"),
@@ -153,14 +112,6 @@ public class AdminActividadesController {
         return servicio.editar(UUID.fromString(principal.getName()), id, entrada);
     }
 
-    /**
-     * Ejecuta una transición de estado sobre una actividad educativa general con control de versión.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param id identificador de la actividad educativa.
-     * @param entrada versión esperada y acción de transición ({@code PUBLICAR}, {@code BORRADOR}, {@code ARCHIVAR} o {@code RESTAURAR}).
-     * @return actividad resultante tras aplicar la transición.
-     */
     @Operation(summary = "Ejecutar transición de estado (PUBLICAR, BORRADOR, ARCHIVAR, RESTAURAR)")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Transición de estado aplicada y auditada"),
@@ -177,12 +128,6 @@ public class AdminActividadesController {
         return servicio.cambiarEstado(UUID.fromString(principal.getName()), id, entrada.version(), entrada.accion());
     }
 
-    /**
-     * Envía una actividad educativa general a la papelera administrativa mediante baja lógica.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param id identificador de la actividad a dar de baja.
-     */
     @Operation(summary = "Enviar actividad general a papelera administrativa (baja lógica)")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Actividad enviada a papelera administrativa"),

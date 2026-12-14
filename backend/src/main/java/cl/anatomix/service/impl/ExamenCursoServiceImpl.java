@@ -34,15 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación JPA de {@link ExamenCursoService} reutilizando {@link Actividad} (herencia
- * {@code JOINED}) y {@link MotorPreguntasService}.
- *
- * <p>Verifica rol {@code DOCENTE} vigente, propiedad del curso, bloqueo optimista {@code @Version}
- * y ausencia de entregas previas. Al eliminar o reordenar preguntas aplica renumeración en dos
- * fases (desplazamiento temporal {@code +500} + {@code flush}) para evitar colisiones con la
- * restricción única {@code UNIQUE(actividad_id, orden)} en PostgreSQL.
- */
+/** Implementación JPA de {@link ExamenCursoService} sobre {@link Actividad}; usa renumeración en dos fases para respetar {@code UNIQUE(actividad_id, orden)}. */
 @Service
 @Transactional(readOnly = true)
 public class ExamenCursoServiceImpl implements ExamenCursoService {
@@ -78,7 +70,6 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
         this.politicaProteccion = politicaProteccion;
     }
 
-    /** {@inheritDoc} */
     @Override
     public ExamenCursoOut obtener(UUID actor, UUID cursoId) {
         docenteVigente(actor);
@@ -88,7 +79,6 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
                 .orElseGet(() -> salidaPorDefecto(cursoId));
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public ExamenCursoOut guardarConfiguracion(UUID actor, UUID cursoId, ExamenConfigIn entrada) {
@@ -128,7 +118,6 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
         return salida(guardarExamen(examen));
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public ExamenCursoOut agregarPregunta(UUID actor, UUID cursoId, PreguntaMotorIn entrada) {
@@ -282,7 +271,6 @@ public class ExamenCursoServiceImpl implements ExamenCursoService {
         return salida(guardarExamen(examen));
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public ExamenCursoOut finalizar(UUID actor, UUID cursoId, ExamenConfigIn entrada) {

@@ -8,7 +8,6 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Solicitud de ampliación individual de plazo enviada por un estudiante inscrito en un curso. */
 @Entity
 @Table(name = "solicitud_ampliacion_curso")
 public class SolicitudAmpliacionCurso {

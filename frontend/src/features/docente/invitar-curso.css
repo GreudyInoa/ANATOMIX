@@ -1,4 +1,3 @@
-/* Invitar estudiantes y Participantes — compacto 1440x900 / 1366x768 */
 .invitarVista {
   width: 100%;
   max-width: 1120px;
@@ -642,7 +641,6 @@
   color: #e4eafc;
 }
 
-/* Vista Participantes */
 .participantesEncabezado {
   justify-content: space-between;
   align-items: center;
@@ -821,7 +819,6 @@
   color: var(--ax-doc-muted, #c4cfe8);
 }
 
-/* Menú de tres puntos en tarjetas de Mis cursos publicados */
 .cursosMenuContenedor {
   position: relative;
 }

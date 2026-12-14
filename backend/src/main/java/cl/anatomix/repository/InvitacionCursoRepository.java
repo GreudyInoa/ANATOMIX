@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-/** Consultas de invitaciones privadas asociadas a cursos docentes. */
 public interface InvitacionCursoRepository extends JpaRepository<InvitacionCurso, UUID> {
 
     Optional<InvitacionCurso> findByCursoIdAndEstado(UUID cursoId, String estado);

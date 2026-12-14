@@ -65,13 +65,11 @@ it('inicia preguntas plegadas cuando el examen tiene 20/20 preguntas y conserva 
   expect(screen.getByText('Completo')).toBeDefined()
   expect(screen.queryByPlaceholderText('Buscar preguntas...')).toBeNull()
 
-  // Desplegar preguntas muestra buscador y botón Agregar pregunta deshabilitado
   fireEvent.click(togglePreguntas)
   expect(togglePreguntas.getAttribute('aria-expanded')).toBe('true')
   expect(screen.getByPlaceholderText('Buscar preguntas...')).toBeDefined()
   expect(screen.getByRole('button', { name: /Agregar pregunta/i }).hasAttribute('disabled')).toBe(true)
 
-  // Abrir, modificar, plegar y volver a abrir Título e instrucciones conserva valores
   const toggleTitulo = screen.getByRole('button', { name: /Título e instrucciones del examen/i })
   expect(toggleTitulo.getAttribute('aria-expanded')).toBe('false')
   fireEvent.click(toggleTitulo)

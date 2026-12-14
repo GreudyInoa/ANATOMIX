@@ -55,13 +55,6 @@ public class Curso {
     @Column(name = "version_regla_educativa", nullable = false, updatable = false)
     private short versionReglaEducativa = 1;
 
-    /**
-     * Selección anatómica ya validada por el servicio para aplicar sobre el curso.
-     *
-     * @param modeloId identificador del modelo anatómico asociado.
-     * @param orden posición de presentación del modelo dentro del curso.
-     * @param estructuras conjunto de estructuras anatómicas seleccionadas del modelo.
-     */
     public record SeleccionConfigurada(UUID modeloId, int orden, Set<EstructuraAnatomica> estructuras) {}
 
     protected Curso() {}

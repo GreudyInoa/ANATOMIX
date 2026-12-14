@@ -6,7 +6,6 @@ import type {
   TipoPreguntaFuncional,
 } from '../../../lib/api'
 
-/** Registro extensible de las ocho modalidades del selector de ANATOMIX. */
 export type ModalidadPreguntaId =
   | 'ALTERNATIVAS'
   | 'VERDADERO_FALSO'
@@ -27,7 +26,6 @@ export type ModalidadPreguntaMeta = {
   tono: 'violeta' | 'cian'
 }
 
-/** Orden exacto 4×2 según referencia visual; en EVA2 solo ALTERNATIVAS y VERDADERO_FALSO están habilitadas. */
 export const MODALIDADES_PREGUNTA: readonly ModalidadPreguntaMeta[] = [
   {
     id: 'ALTERNATIVAS',

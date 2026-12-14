@@ -340,7 +340,6 @@ export function PasoExamenFinal({
       || aprobacionActual !== examen.porcentajeAprobacion
   }, [examen, titulo, instrucciones, sinLimiteTiempo, tiempoTexto, intentosTexto, aprobacionTexto])
 
-  // Refleja cambios en vivo en el resumen lateral antes de guardar
   useEffect(() => {
     if (!examen) return
     const tiempoVivo = sinLimiteTiempo

@@ -189,19 +189,16 @@ describe('AdminSolicitudDetalle (expediente, visor y decisiones 079.9.2)', () =>
     expect(screen.getByText('vmunoz@liceosur.cl')).toBeDefined()
     expect(urls.some(u => u.includes('/documento'))).toBe(false)
 
-    // Previsualizar comprobante abre VisorRecurso bajo demanda
     fireEvent.click(screen.getByRole('button', { name: 'Previsualizar' }))
     await waitFor(() => expect(urls.some(u => u.includes('/documento?inline=true'))).toBe(true))
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar visor' }))
 
-    // Validación obligatoria en Rechazar
     fireEvent.click(screen.getByRole('button', { name: 'Rechazar' }))
     const dialogoRechazar = screen.getByRole('dialog', { name: 'Rechazar solicitud' })
     fireEvent.click(within(dialogoRechazar).getByRole('button', { name: 'Rechazar solicitud' }))
     expect(within(dialogoRechazar).getByRole('alert').textContent).toContain('Ingresa el motivo del rechazo')
     fireEvent.click(within(dialogoRechazar).getByRole('button', { name: 'Cancelar' }))
 
-    // Aprobar docente actualiza el expediente, el contador y muestra toast
     fireEvent.click(screen.getByRole('button', { name: 'Aprobar docente' }))
     const dialogoAprobar = screen.getByRole('dialog', { name: 'Aprobar docente' })
     fireEvent.change(within(dialogoAprobar).getByRole('textbox'), { target: { value: 'Verificada correctamente.' } })

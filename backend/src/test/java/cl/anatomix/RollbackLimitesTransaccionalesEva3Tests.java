@@ -86,7 +86,6 @@ class RollbackLimitesTransaccionalesEva3Tests extends PruebasHttp {
 
     @Test
     void rollbackRealEnLimitePropioDeRegistroAprobacionEliminacionYArchivoSinTransaccionExterna() throws Exception {
-        // 1. IdentidadServiceImpl.registrar(): falla al guardar perfil_estudiante -> revierte usuario y usuario_rol.
         String emailFallo = correoNuevo();
         doThrow(new IllegalStateException("Fallo interno en perfil_estudiante"))
                 .when(perfilEstudianteRepo).save(any());
@@ -96,7 +95,6 @@ class RollbackLimitesTransaccionalesEva3Tests extends PruebasHttp {
         assertThat(sql.queryForObject("select count(*) from usuario where email_normalizado = ?",
                 Integer.class, emailFallo)).isZero();
 
-        // 2. SolicitudDocenteServiceImpl.decidir(): falla en auditoria_admin -> revierte solicitud, rol DOCENTE y perfil_docente.
         Cuenta postulante = registrar();
         UUID solicitudId = UUID.randomUUID();
         sql.update("""
@@ -118,7 +116,6 @@ class RollbackLimitesTransaccionalesEva3Tests extends PruebasHttp {
         assertThat(sql.queryForObject("select count(*) from perfil_docente where usuario_id = ?",
                 Integer.class, postulante.id())).isZero();
 
-        // 3. CursoServiceImpl.eliminar(): falla en auditoria_papelera_curso tras flush de curso e invitaciones -> revierte ambos.
         Cuenta docente = registrar();
         sql.update("insert into usuario_rol(usuario_id, rol) values (?, 'DOCENTE') on conflict do nothing", docente.id());
         autenticar(docente);
@@ -144,7 +141,6 @@ class RollbackLimitesTransaccionalesEva3Tests extends PruebasHttp {
         assertThat(sql.queryForObject("select count(*) from invitacion_curso where curso_id = ? and estado = 'ACTIVA'",
                 Integer.class, cursoId)).isEqualTo(1);
 
-        // 4. RecursoCursoServiceImpl.crearArchivo(): falla saveAndFlush -> revierte SQL y limpia archivo físico en disco.
         Path carpetaCurso = materialesProperties.raizNormalizada().resolve(cursoId.toString());
         long archivosAntes = contarArchivos(carpetaCurso);
         byte[] pdfValido = "%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF\n".getBytes(StandardCharsets.ISO_8859_1);

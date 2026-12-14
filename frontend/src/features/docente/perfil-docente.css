@@ -238,7 +238,6 @@
   color: #cbd5e1;
 }
 
-/* Modales de cuenta unificados sobre .axDocModal */
 .axCuentaModal {
   width: min(460px, calc(100vw - 28px));
   font-family: AnatomixInter, Inter, system-ui, sans-serif;
@@ -364,8 +363,6 @@
   }
 }
 
-
-/* Modal informativo Mi solicitud docente (079.7.1) */
 .axSolicitudModal {
   width: min(520px, calc(100vw - 24px));
   max-height: min(86vh, 680px);

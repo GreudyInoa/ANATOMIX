@@ -14,13 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación de sistema de archivos de {@link ModeloOjoService}.
- *
- * <p>Resuelve exclusivamente rutas configuradas por el operador bajo el directorio base del modelo
- * ocular verificando contención de ruta ({@code Path.startsWith}) y presencia de autenticación
- * activa en {@link SecurityContextHolder}; ninguna petición externa aporta rutas de disco.
- */
+/** Entrega autenticada del modelo 3D ocular desde rutas configuradas por el servidor verificando contención dentro del directorio base. */
 @Service
 public class ModeloOjoServiceImpl implements ModeloOjoService {
     private static final String RUTA_POR_DEFECTO = "../assets/models/eye-v1";
@@ -52,7 +46,6 @@ public class ModeloOjoServiceImpl implements ModeloOjoService {
         return configurada;
     }
 
-    /** {@inheritDoc} */
     public Resource manifest() throws IOException { return recurso("manifest.json"); }
 
     /**

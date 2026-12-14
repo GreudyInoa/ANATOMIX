@@ -26,13 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Controlador REST del panel administrativo general de ANATOMIX.
- *
- * <p>Expone endpoints de consulta y restauración bajo {@code /api/admin} protegidos con la
- * autoridad {@code ADMIN}, delegando agregación de indicadores, gestión de papelera y consulta
- * consolidada de auditoría en {@link AdminPanelService}.
- */
+/** Controlador REST del panel administrativo para indicadores, usuarios, catálogo, papelera y auditoría consolidada. */
 @Tag(name = "Administración")
 @RestController
 @RequestMapping("/api/admin")
@@ -54,12 +48,6 @@ public class AdminPanelController {
         return ResponseEntity.noContent().build();
     }
 
-    /**
-     * Obtiene los indicadores principales y la actividad reciente del panel administrativo.
-     *
-     * @param principal usuario administrador autenticado.
-     * @return resumen con contadores operativos y últimos eventos de auditoría.
-     */
     @Operation(summary = "Indicadores reales y actividad reciente del panel administrativo",
             description = "Requiere autoridad ADMIN.")
     @ApiResponses({
@@ -72,18 +60,6 @@ public class AdminPanelController {
         return servicio.resumen(UUID.fromString(principal.getName()));
     }
 
-    /**
-     * Lista paginadamente los usuarios registrados con filtros opcionales.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param q término opcional de búsqueda por nombre o correo.
-     * @param rol filtro opcional por rol asignado.
-     * @param estado filtro opcional por estado de la cuenta.
-     * @param page número de página basado en cero.
-     * @param size cantidad de elementos por página (entre 1 y 50).
-     * @param sort criterio de ordenamiento {@code campo,direccion}.
-     * @return página de usuarios coincidentes.
-     */
     @Operation(summary = "Consulta paginada de usuarios registrados",
             description = "Requiere autoridad ADMIN. Paginación real en PostgreSQL sin exponer hashes de contraseña.")
     @ApiResponses({
@@ -104,13 +80,6 @@ public class AdminPanelController {
         return servicio.listarUsuarios(UUID.fromString(principal.getName()), q, rol, estado, page, size, sort);
     }
 
-    /**
-     * Consulta el detalle de un usuario y su historial de solicitudes docentes.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param id identificador del usuario consultado.
-     * @return detalle del usuario con roles, estado e historial de solicitudes.
-     */
     @Operation(summary = "Detalle de consulta de un usuario y su historial docente",
             description = "Requiere autoridad ADMIN. No expone credenciales ni comprobantes binarios.")
     @ApiResponses({
@@ -125,12 +94,6 @@ public class AdminPanelController {
         return servicio.detalleUsuario(UUID.fromString(principal.getName()), id);
     }
 
-    /**
-     * Consulta el catálogo anatómico completo con fines administrativos.
-     *
-     * @param principal usuario administrador autenticado.
-     * @return estructura de unidades, modelos y estructuras anatómicas registradas.
-     */
     @Operation(summary = "Consulta del catálogo anatómico real (administración)",
             description = "Requiere autoridad ADMIN. Precarga por lotes sin N+1 ni rutas físicas privadas.")
     @ApiResponses({
@@ -143,17 +106,6 @@ public class AdminPanelController {
         return servicio.catalogo(UUID.fromString(principal.getName()));
     }
 
-    /**
-     * Lista paginadamente los recursos educativos administrativos en papelera lógica.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param tipo filtro opcional por tipo de recurso en papelera.
-     * @param q texto opcional de búsqueda.
-     * @param page número de página basado en cero.
-     * @param size cantidad de registros por página (entre 1 y 50).
-     * @param sort criterio de ordenamiento {@code campo,direccion}.
-     * @return página de elementos eliminados lógicamente.
-     */
     @Operation(summary = "Listado paginado de recursos administrativos en papelera",
             description = "Requiere autoridad ADMIN. Incluye solo recursos generales administrados (nunca recursos privados de docentes).")
     @ApiResponses({
@@ -173,14 +125,6 @@ public class AdminPanelController {
         return servicio.listarPapelera(UUID.fromString(principal.getName()), tipo, q, page, size, sort);
     }
 
-    /**
-     * Restaura un recurso educativo desde la papelera administrativa hacia estado borrador.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param tipo tipo de recurso a restaurar.
-     * @param id identificador del recurso en papelera.
-     * @return resultado de la restauración con estado actualizado.
-     */
     @Operation(summary = "Restaurar un recurso administrativo de la papelera a borrador",
             description = "Requiere autoridad ADMIN y CSRF. Restaura estrictamente a BORRADOR validando colisiones de título.")
     @ApiResponses({
@@ -198,21 +142,6 @@ public class AdminPanelController {
         return servicio.restaurarPapelera(UUID.fromString(principal.getName()), tipo, id);
     }
 
-    /**
-     * Consulta el historial consolidado de auditoría administrativa en modo solo lectura.
-     *
-     * @param principal usuario administrador autenticado.
-     * @param q texto opcional de búsqueda sobre el registro.
-     * @param accion filtro opcional por acción registrada.
-     * @param recursoTipo filtro opcional por tipo de recurso auditado.
-     * @param actorId filtro opcional por identificador del actor.
-     * @param desde límite temporal inferior inclusivo en formato ISO-8601.
-     * @param hasta límite temporal superior inclusivo en formato ISO-8601.
-     * @param page número de página basado en cero.
-     * @param size cantidad de registros por página (entre 1 y 50).
-     * @param sort criterio de ordenamiento {@code campo,direccion}.
-     * @return página de eventos de auditoría coincidentes.
-     */
     @Operation(summary = "Consultar historial consolidado de auditoría en solo lectura",
             description = "Requiere autoridad ADMIN. Paginación real sobre la vista consolidada v_auditoria_consolidada sin secretos ni comprobantes.")
     @ApiResponses({

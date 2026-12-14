@@ -14,7 +14,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-/** Consultas de inscripciones privadas de estudiantes a cursos. */
 public interface InscripcionCursoRepository extends JpaRepository<InscripcionCurso, UUID> {
 
     Optional<InscripcionCurso> findByCursoIdAndEstudianteId(UUID cursoId, UUID estudianteId);

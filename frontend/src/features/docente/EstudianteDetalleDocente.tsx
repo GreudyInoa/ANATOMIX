@@ -278,7 +278,6 @@ export function EstudianteDetalleDocente({ inscripcionId, ir }: Props) {
           </article>
 
           <div className="estDetSeccionesLista">
-            {/* 1. Prácticas del curso */}
             <section className="estDetPlegableCard" aria-label="Prácticas del curso">
               <button
                 type="button"
@@ -357,7 +356,6 @@ export function EstudianteDetalleDocente({ inscripcionId, ir }: Props) {
               </div>
             </section>
 
-            {/* 2. Examen final */}
             <section className="estDetPlegableCard" aria-label="Examen final">
               <button
                 type="button"
@@ -415,7 +413,6 @@ export function EstudianteDetalleDocente({ inscripcionId, ir }: Props) {
               </div>
             </section>
 
-            {/* 3. Material de refuerzo */}
             <section className="estDetPlegableCard" aria-label="Material de refuerzo">
               <button
                 type="button"
@@ -447,7 +444,6 @@ export function EstudianteDetalleDocente({ inscripcionId, ir }: Props) {
               </div>
             </section>
 
-            {/* 4. Plazo educativo */}
             <section className="estDetPlegableCard" aria-label="Plazo educativo">
               <button
                 type="button"

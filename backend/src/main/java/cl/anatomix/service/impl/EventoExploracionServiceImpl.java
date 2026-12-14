@@ -38,15 +38,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación documental (MongoDB) de {@link EventoExploracionService} con validación relacional
- * complementaria sobre PostgreSQL.
- *
- * <p>Aplica limitación de frecuencia en memoria por usuario (40 eventos cada 10 segundos), lista
- * blanca estricta de tipos de evento, {@code meshKeys} y metadatos no sensibles, deduplicación por
- * índice único {@code ux_evento_exploracion_evento_id} y tolerancia a indisponibilidad de MongoDB
- * sin bloquear el arranque ni la operación transaccional en PostgreSQL.
- */
+/** Implementación MongoDB de {@link EventoExploracionService} con limitación de frecuencia por usuario, deduplicación por índice único y degradación controlada sin bloquear PostgreSQL. */
 @Service
 public class EventoExploracionServiceImpl implements EventoExploracionService {
     private static final Logger LOG = LoggerFactory.getLogger(EventoExploracionServiceImpl.class);
@@ -227,20 +219,10 @@ public class EventoExploracionServiceImpl implements EventoExploracionService {
         }
     }
 
-    /**
-     * Expulsa de memoria las ventanas de usuarios que ya expiraron respecto al reloj vigente.
-     *
-     * @return cantidad de entradas de usuario eliminadas.
-     */
     public int limpiarVentanasInactivas() {
         return limitadorFrecuencia.limpiarInactivos();
     }
 
-    /**
-     * Devuelve el número actual de usuarios retenidos en el limitador de frecuencia en memoria.
-     *
-     * @return cantidad de ventanas activas en memoria.
-     */
     public int ventanasActivasEnMemoria() {
         return limitadorFrecuencia.entradasActivas();
     }

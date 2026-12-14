@@ -8,13 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
-/**
- * Repositorio polimórfico de solo lectura sobre la raíz {@link RecursoEducativo} de la herencia
- * JPA {@code JOINED}.
- *
- * <p>Permite paginar directamente en PostgreSQL la papelera administrativa heterogénea
- * (actividades generales administrativas y videos generales) sin cargar tablas completas en memoria.
- */
+/** Repositorio polimórfico de solo lectura sobre {@link RecursoEducativo} ({@code JOINED}) para paginar la papelera administrativa directamente en PostgreSQL. */
 public interface RecursoEducativoRepository extends Repository<RecursoEducativo, UUID> {
     String FILTRO_PAPELERA_ADMIN = """
             from RecursoEducativo r
@@ -37,15 +31,6 @@ public interface RecursoEducativoRepository extends Repository<RecursoEducativo,
               and (:q = '' or locate(lower(:q), lower(r.titulo)) > 0)
             """;
 
-    /**
-     * Busca paginadamente recursos administrativos generales en estado {@code ELIMINADA} y sin
-     * pertenencia a curso ({@code cursoId IS NULL}).
-     *
-     * @param tipo filtro opcional ({@code ACTIVIDAD_GENERAL}, {@code VIDEO_GENERAL} o cadena vacía para ambos).
-     * @param q término opcional de búsqueda insensible a mayúsculas sobre el título.
-     * @param pageable configuración de página, tamaño y ordenamiento SQL.
-     * @return página polimórfica de instancias {@link RecursoEducativo} eliminadas lógicamente.
-     */
     @Query("select r " + FILTRO_PAPELERA_ADMIN)
     Page<RecursoEducativo> buscarPapeleraAdmin(
             @Param("tipo") String tipo,

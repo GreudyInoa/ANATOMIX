@@ -30,16 +30,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación JPA/SQL de {@link PurgaPapeleraService} para la purga definitiva D18.
- *
- * <p>Serializa la purga frente a restauraciones docentes mediante bloqueo pesimista
- * ({@code bloquearPorId}), limpia el contexto JPA ({@code em.clear()}) antes de ejecutar borrados
- * nativos ordenados bottom-up sobre las dependencias exclusivas del curso (exámenes, materiales,
- * fichas asignadas, inscripciones, invitaciones y vínculos anatómicos), desvincula actividades
- * reutilizables de la biblioteca, preserva auditorías inmutables y encola el borrado físico de
- * archivos exclusivos en {@link ArchivoPendientePurga}.
- */
+/** Implementación transaccional de {@link PurgaPapeleraService}: serializa contra restauraciones con bloqueo pesimista, limpia el contexto JPA antes del borrado SQL bottom-up y encola archivos exclusivos para borrado post-commit. */
 @Service
 public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
     private static final Logger LOG = LoggerFactory.getLogger(PurgaPapeleraServiceImpl.class);
@@ -79,7 +70,6 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
         this.em = em;
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<UUID> buscarCursosVencidos(Instant corte, int limite) {
@@ -144,7 +134,6 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
         Instant eliminadoEn = curso.getEliminadoEn();
         Instant ahora = Instant.now();
 
-        // 1. Identificar materiales/videos exclusivos del curso y encolar solo archivos físicos exclusivos.
         List<RecursoCurso> materiales = recursosCurso.findAllByCursoId(cursoId);
         List<UUID> recursoCursoIds = new ArrayList<>(materiales.size());
         Set<String> rutasExclusivas = new LinkedHashSet<>();
@@ -165,14 +154,13 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
         }
         archivosPendientes.flush();
 
-        // 2. Identificar exámenes finales exclusivos (modo = EXAMEN_CURSO) y contar actividades preservadas.
         List<UUID> examenIds = actividades.findTodosExamenIdsPorCurso(cursoId);
         long actividadesPreservadas = actividades.countActividadesNoExamenPorCurso(cursoId);
 
         // Limpia contexto JPA antes de SQL explícito bottom-up para evitar flush sobre entidades purgadas.
         em.clear();
 
-        // 3. Preservar todas las actividades reutilizables/prácticas: solo se desvincula curso_id y asociación.
+        // Preserva actividades reutilizables desvinculándolas antes de borrar el curso.
         em.createNativeQuery("UPDATE recurso_educativo SET curso_id = NULL, actualizado_en = :ahora "
                         + "WHERE curso_id = :cursoId AND tipo = 'ACTIVIDAD'")
                 .setParameter("ahora", ahora)
@@ -182,7 +170,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
                 .setParameter("cursoId", cursoId)
                 .executeUpdate();
 
-        // 4. Purgar examen final exclusivo del curso y sus registros dependientes en orden bottom-up.
+        // Borrado bottom-up de dependencias exclusivas para respetar claves foráneas.
         int examenesPurgados = 0;
         if (!examenIds.isEmpty()) {
             em.createNativeQuery("DELETE FROM respuesta_intento_opcion WHERE respuesta_intento_id IN ("
@@ -216,7 +204,6 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
                     .executeUpdate();
         }
 
-        // 5. Purgar materiales y videos exclusivos del curso (recurso_curso -> recurso_educativo).
         int materialesPurgados = 0;
         if (!recursoCursoIds.isEmpty()) {
             em.createNativeQuery("DELETE FROM recurso_curso WHERE id IN (:ids)")
@@ -227,7 +214,7 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
                     .executeUpdate();
         }
 
-        // 5b. Purgar fichas asignadas exclusivas del curso (conservando auditoria_ficha_asignada inmutable).
+        // Conserva auditoria_ficha_asignada intacta al purgar fichas exclusivas.
         em.createNativeQuery("DELETE FROM ficha_asignada WHERE id IN ("
                         + "SELECT id FROM recurso_educativo WHERE curso_id = :cursoId AND tipo = 'FICHA_ASIGNADA')")
                 .setParameter("cursoId", cursoId)
@@ -236,14 +223,13 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
                 .setParameter("cursoId", cursoId)
                 .executeUpdate();
 
-        // 6. Resguardo defensivo: desvincular cualquier otro recurso educativo compartido antes de borrar el curso.
+        // Resguardo defensivo: desvincula cualquier recurso compartido remanente.
         em.createNativeQuery("UPDATE recurso_educativo SET curso_id = NULL, actualizado_en = :ahora "
                         + "WHERE curso_id = :cursoId")
                 .setParameter("ahora", ahora)
                 .setParameter("cursoId", cursoId)
                 .executeUpdate();
 
-        // 7. Purgar solicitudes de ampliación, inscripciones e invitaciones exclusivas del curso.
         em.createNativeQuery("DELETE FROM solicitud_ampliacion_curso WHERE curso_id = :cursoId")
                 .setParameter("cursoId", cursoId)
                 .executeUpdate();
@@ -254,7 +240,6 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
                 .setParameter("cursoId", cursoId)
                 .executeUpdate();
 
-        // 8. Purgar solo asociaciones anatómicas del curso (nunca el catálogo ni modelos/estructuras).
         em.createNativeQuery("DELETE FROM curso_modelo_estructura WHERE curso_modelo_id IN ("
                         + "SELECT id FROM curso_modelo WHERE curso_id = :cursoId)")
                 .setParameter("cursoId", cursoId)
@@ -263,12 +248,10 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
                 .setParameter("cursoId", cursoId)
                 .executeUpdate();
 
-        // 9. Eliminar definitivamente el registro del curso.
         em.createNativeQuery("DELETE FROM curso WHERE id = :cursoId")
                 .setParameter("cursoId", cursoId)
                 .executeUpdate();
 
-        // 10. Conservar registro obligatorio e inmutable de auditoría de purga D18.
         String detalle = String.format(
                 "Purga definitiva D18 completada. Asociaciones anatomía=%d, materiales=%d, archivosEncolados=%d, "
                         + "invitaciones=%d, inscripciones=%d, vinculosPracticas=%d, examenes=%d, actividadesPreservadas=%d.",
@@ -283,7 +266,6 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
         return new ResultadoPurgaCurso(true, cursoId, pendientesIds);
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public void registrarErrorPurga(UUID cursoId, String motivoSanitizado) {
@@ -302,7 +284,6 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
                 "Fallo controlado al intentar purga D18 (" + motivo + "). El curso se reintentará en el próximo ciclo."));
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<UUID> buscarArchivosPendientes(Instant ahora, int limite) {
@@ -310,7 +291,6 @@ public class PurgaPapeleraServiceImpl implements PurgaPapeleraService {
         return archivosPendientes.findIdsPendientesParaReintento(ahora, PageRequest.of(0, tamano));
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public boolean procesarArchivoPendiente(UUID pendienteId) {

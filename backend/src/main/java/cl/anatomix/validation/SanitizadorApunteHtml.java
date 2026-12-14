@@ -27,12 +27,6 @@ public final class SanitizadorApunteHtml {
 
     private SanitizadorApunteHtml() {}
 
-    /**
-     * Sanitiza una cadena HTML conservando solo texto escapado y etiquetas estructurales permitidas sin atributos.
-     *
-     * @param entrada contenido HTML o texto plano recibido desde el cliente.
-     * @return cadena HTML segura (vacía si {@code entrada} es {@code null}).
-     */
     public static String sanitizar(String entrada) {
         if (entrada == null) return "";
         String limpio = entrada.replace("\0", "");
@@ -64,12 +58,6 @@ public final class SanitizadorApunteHtml {
         return salida.toString().trim();
     }
 
-    /**
-     * Extrae el texto plano visible eliminando etiquetas HTML y decodificando entidades básicas.
-     *
-     * @param html contenido HTML previamente sanitizado.
-     * @return texto visible con espacios colapsados y recortados.
-     */
     public static String extraerTextoVisible(String html) {
         if (html == null || html.isBlank()) return "";
         String sinTags = TAG_GENERICO.matcher(html).replaceAll(" ");

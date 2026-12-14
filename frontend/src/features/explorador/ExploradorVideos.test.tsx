@@ -90,12 +90,10 @@ describe('VideosEstructuraPanel (Explorador) · filtrado por modelo y paginació
     expect(urlsConsultadas[0]).toContain('page=0&size=2')
     expect(urlsConsultadas[0]).not.toContain('size=50')
 
-    // Avanza dentro de página 0 -> Video 2
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(screen.getByText('Córnea Video 2')).toBeDefined()
     expect(screen.getByText('Video 2 de 4')).toBeDefined()
 
-    // Cruza el límite de la primera página -> solicita page=1 bajo demanda
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(await screen.findByText('Córnea Video 3 (Página 2)')).toBeDefined()
     expect(screen.getByText('Video 3 de 4')).toBeDefined()
@@ -104,7 +102,6 @@ describe('VideosEstructuraPanel (Explorador) · filtrado por modelo y paginació
     fireEvent.click(screen.getByRole('button', { name: /Video explicativo/i }))
     expect(onReproducir).toHaveBeenCalledWith(expect.objectContaining({ id: 'v-3', titulo: 'Córnea Video 3 (Página 2)' }))
 
-    // Regresa a la página anterior
     fireEvent.click(screen.getByRole('button', { name: 'Anterior' }))
     expect(await screen.findByText('Córnea Video 2')).toBeDefined()
     expect(screen.getByText('Video 2 de 4')).toBeDefined()
