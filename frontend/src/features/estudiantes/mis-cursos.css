@@ -1,6 +1,8 @@
 .mcViewport {
   position: relative;
   min-height: calc(100vh - var(--anatomix-nav-altura));
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   padding: 22px 28px 32px;
   color: #f5f7ff;
@@ -49,6 +51,11 @@
   margin-bottom: 0;
 }
 
+.mcContenedor.mcContenedorVacio {
+  flex: 1;
+  grid-template-rows: auto 1fr;
+}
+
 .mcFiltros {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
@@ -95,6 +102,72 @@
   margin: 0;
   font-size: 14.5px;
   color: #b8c6e8;
+}
+
+.mcSinCursosWrap {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 16px 0 36px;
+}
+
+.mcSinCursosCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  width: min(490px, 100%);
+  padding: 44px 36px 40px;
+  border-radius: 18px;
+  border: 1px solid rgba(152, 130, 228, .32);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(168, 85, 247, .14), transparent 58%),
+    linear-gradient(155deg, rgba(18, 26, 68, .86) 0%, rgba(10, 17, 46, .92) 100%);
+  box-shadow: 0 18px 42px rgba(4, 9, 28, .4);
+}
+
+.mcSinCursosIcono {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 6px;
+  border-radius: 20px;
+  border: 1px solid rgba(176, 126, 252, .42);
+  background:
+    radial-gradient(circle at 30% 25%, rgba(49, 214, 237, .22), transparent 62%),
+    linear-gradient(145deg, rgba(132, 68, 224, .28) 0%, rgba(20, 30, 74, .9) 100%);
+  box-shadow: 0 0 28px rgba(146, 72, 236, .24);
+}
+
+.mcSinCursosIcono img {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
+.mcSinCursosCard h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  color: #ffffff;
+}
+
+.mcSinCursosCard p {
+  margin: 0;
+  max-width: 360px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #b8c6e8;
+}
+
+.mcSinCursosBtn {
+  margin-top: 10px;
+  padding: 0 22px;
 }
 
 .mcGrid {
@@ -367,6 +440,10 @@
   .mcGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .mcSinCursosCard {
+    padding: 38px 28px 34px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -380,5 +457,37 @@
 
   .mcGrid {
     grid-template-columns: 1fr;
+  }
+
+  .mcSinCursosWrap {
+    padding: 12px 0 24px;
+  }
+
+  .mcSinCursosCard {
+    padding: 32px 20px 28px;
+    border-radius: 16px;
+  }
+
+  .mcSinCursosIcono {
+    width: 64px;
+    height: 64px;
+    border-radius: 17px;
+  }
+
+  .mcSinCursosIcono img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .mcSinCursosCard h2 {
+    font-size: 20px;
+  }
+
+  .mcSinCursosCard p {
+    font-size: 14px;
+  }
+
+  .mcSinCursosBtn {
+    width: 100%;
   }
 }

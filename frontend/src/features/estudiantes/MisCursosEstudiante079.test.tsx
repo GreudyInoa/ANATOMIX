@@ -106,7 +106,9 @@ it('muestra encabezado compartido, filtros 75/25 y tarjetas compactas sin metada
 it('diferencia estado sin cursos, estado sin resultados con Limpiar filtros y error con Reintentar', async () => {
   vi.mocked(api).mockResolvedValueOnce({ items: [], page: 0, size: 24, totalElements: 0, totalPages: 0 } as never)
   const { unmount } = render(<MisCursosEstudiante ir={vi.fn()} />)
-  await screen.findByText('Aún no estás inscrito en ningún curso.')
+  await screen.findByRole('heading', { name: 'Aún no tienes cursos' })
+  expect(screen.getByText('Únete a un curso utilizando el código de invitación que te proporcionó tu docente.')).toBeDefined()
+  expect(screen.getAllByRole('button', { name: 'Unirse con código' })).toHaveLength(1)
   expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull()
   unmount()
 
@@ -159,9 +161,9 @@ it('consulta invitación y confirma inscripción en el modal compartido sin repe
   })
 
   render(<MisCursosEstudiante ir={vi.fn()} />)
-  await screen.findByText('Aún no estás inscrito en ningún curso.')
+  await screen.findByRole('heading', { name: 'Aún no tienes cursos' })
 
-  fireEvent.click(screen.getAllByRole('button', { name: 'Unirse con código' })[0])
+  fireEvent.click(screen.getByRole('button', { name: 'Unirse con código' }))
   expect(screen.getByRole('dialog', { name: 'Unirse a un curso' })).toBeDefined()
   expect(screen.getByText('Ingresa el código de invitación de tu docente.')).toBeDefined()
 

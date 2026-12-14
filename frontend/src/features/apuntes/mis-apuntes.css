@@ -1,6 +1,8 @@
 .apViewport {
   position: relative;
   min-height: calc(100vh - var(--anatomix-nav-altura));
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   padding: 22px 28px 28px;
   color: #f5f7ff;
@@ -46,6 +48,10 @@
 }
 
 .apContenedorEditor { width: min(920px, 100%); }
+.apContenedor.apContenedorVacio {
+  flex: 1;
+  grid-template-rows: auto 1fr;
+}
 .apContenedor .doc079Encabezado { margin-bottom: 2px; }
 .apHeaderDer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .apHeaderDer .papBtnRestaurar svg { width: 17px; height: 17px; }
@@ -96,6 +102,10 @@
 }
 
 .apListado { width: 100%; min-width: 0; }
+.apListado.apListadoVacio {
+  display: grid;
+  place-items: center;
+}
 .apListadoFiltros {
   display: flex;
   align-items: center;
@@ -134,6 +144,72 @@
 }
 
 .apVacio { margin: 0; padding: 24px 0; color: #b8c6e8; }
+
+.apSinApuntesWrap {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 16px 0 36px;
+}
+
+.apSinApuntesCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  width: min(490px, 100%);
+  padding: 44px 36px 40px;
+  border-radius: 18px;
+  border: 1px solid rgba(152, 130, 228, .32);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(168, 85, 247, .14), transparent 58%),
+    linear-gradient(155deg, rgba(18, 26, 68, .86) 0%, rgba(10, 17, 46, .92) 100%);
+  box-shadow: 0 18px 42px rgba(4, 9, 28, .4);
+}
+
+.apSinApuntesIcono {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 6px;
+  border-radius: 20px;
+  border: 1px solid rgba(176, 126, 252, .42);
+  background:
+    radial-gradient(circle at 30% 25%, rgba(49, 214, 237, .22), transparent 62%),
+    linear-gradient(145deg, rgba(132, 68, 224, .28) 0%, rgba(20, 30, 74, .9) 100%);
+  box-shadow: 0 0 28px rgba(146, 72, 236, .24);
+}
+
+.apSinApuntesIcono img {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
+.apSinApuntesCard h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  color: #ffffff;
+}
+
+.apSinApuntesCard p {
+  margin: 0;
+  max-width: 360px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #b8c6e8;
+}
+
+.apSinApuntesBtn {
+  margin-top: 10px;
+  padding: 0 22px;
+}
 .apPagMini { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
 
 .apCuadernoEditor {
@@ -163,6 +239,12 @@
 .apEditorAcciones .bibActNuevaBtn:disabled { opacity: .5; cursor: not-allowed; filter: none; }
 .apEditorAcciones .bibActNuevaBtn[aria-busy="true"] { cursor: progress; }
 
+@media (max-width: 960px) {
+  .apSinApuntesCard {
+    padding: 38px 28px 34px;
+  }
+}
+
 @media (max-width: 900px) {
   .apNotasTabla th:first-child,
   .apNotasTabla td:first-child { width: auto; }
@@ -178,4 +260,21 @@
   .apListadoFiltros .papBuscadorWrap { max-width: 100%; }
   .apListadoFiltros .papSelect { flex: 1 1 100%; }
   .apCuadernoEditor { padding: 14px; }
+  .apSinApuntesWrap { padding: 12px 0 24px; }
+  .apSinApuntesCard {
+    padding: 32px 20px 28px;
+    border-radius: 16px;
+  }
+  .apSinApuntesIcono {
+    width: 64px;
+    height: 64px;
+    border-radius: 17px;
+  }
+  .apSinApuntesIcono img {
+    width: 30px;
+    height: 30px;
+  }
+  .apSinApuntesCard h2 { font-size: 20px; }
+  .apSinApuntesCard p { font-size: 14px; }
+  .apSinApuntesBtn { width: 100%; }
 }

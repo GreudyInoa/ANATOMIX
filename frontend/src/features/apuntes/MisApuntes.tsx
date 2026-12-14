@@ -11,6 +11,7 @@ import { AdminEncabezado } from '../admin/AdminEncabezado'
 import { modulosAnatomicos } from '../catalogo/modulosAnatomicos'
 import { leerBorradorApunteExplorador, limpiarBorradorApunteExplorador } from './borradorApunte'
 import { extraerTextoPlanoApunte, sanitizarHtmlApunte } from './sanitizarHtmlApunte'
+import iconoApuntes from '../../assets/docente/solicitud.svg'
 import '../docente/biblioteca-actividades.css'
 import '../docente/papelera-cursos.css'
 import './mis-apuntes.css'
@@ -257,6 +258,10 @@ export function MisApuntes({ ir }: { ir: (ruta: string) => void }) {
     }
   }
 
+  const esVistaNotas = vista === 'modulo' || vista === 'todos'
+  const tieneFiltrosActivos = Boolean(busquedaAplicada) || (vista === 'todos' && Boolean(filtro))
+  const sinApuntesEnAbsoluto = esVistaNotas && !cargando && !errorLista && pagina !== null && pagina.totalElements === 0 && !tieneFiltrosActivos
+
   const tituloVista = vista === 'inicio' ? 'Mis apuntes'
     : vista === 'modulo' ? (modulo ? tituloModulo(modulo) : 'Apuntes')
       : vista === 'todos' ? 'Todos los apuntes'
@@ -269,13 +274,13 @@ export function MisApuntes({ ir }: { ir: (ruta: string) => void }) {
       <button type="button" className="papBtnRestaurar" onClick={() => abrirVista('todos')}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" /></svg>Todos los apuntes</button>
       <button type="button" className="papBtnRestaurar" onClick={() => abrirVista('papelera')}><IconoPapelera />Papelera</button>
     </>}
-    {(vista === 'modulo' || vista === 'todos') && <button type="button" className="bibActNuevaBtn" onClick={nuevaNota}><span aria-hidden="true">+</span>Nueva nota</button>}
+    {esVistaNotas && !sinApuntesEnAbsoluto && <button type="button" className="bibActNuevaBtn" onClick={nuevaNota}><span aria-hidden="true">+</span>Nueva nota</button>}
   </div>
 
   return <section className="apViewport apCuaderno" aria-label={tituloVista}>
     <div className="apCurvaDecorativa izq" aria-hidden="true" />
     <div className="apCurvaDecorativa der" aria-hidden="true" />
-    <div className={`apContenedor${vista === 'editor' ? ' apContenedorEditor' : ''}`}>
+    <div className={`apContenedor${vista === 'editor' ? ' apContenedorEditor' : ''}${sinApuntesEnAbsoluto ? ' apContenedorVacio' : ''}`}>
       <AdminEncabezado titulo={tituloVista} descripcion={vista === 'editor' ? categoria || undefined : undefined} accion={accionesCabecera} />
 
       {vista === 'inicio' && <div className="apModulos">
@@ -288,20 +293,34 @@ export function MisApuntes({ ir }: { ir: (ruta: string) => void }) {
         </article>)}
       </div>}
 
-      {(vista === 'modulo' || vista === 'todos' || vista === 'papelera') && <div className="apListado papVista">
-        <div className="apListadoFiltros" role="search">
+      {(vista === 'modulo' || vista === 'todos' || vista === 'papelera') && <div className={`apListado papVista${sinApuntesEnAbsoluto ? ' apListadoVacio' : ''}`}>
+        {!sinApuntesEnAbsoluto && <div className="apListadoFiltros" role="search">
           <div className="papBuscadorWrap"><span className="papBuscadorIcono" aria-hidden="true"><IconoLupaPapelera /></span><input type="search" className="papInput" aria-label="Buscar apuntes" placeholder="Buscar apuntes…" value={busqueda} onChange={evento => setBusqueda(evento.target.value)} /></div>
           {vista === 'todos' && <select className="papSelect" aria-label="Filtrar por órgano" value={filtro} onChange={evento => { setFiltro(evento.target.value); setNumero(0) }}>
             <option value="">Todos los órganos</option>
             {modulosAnatomicos.map(item => <option key={item.organo} value={item.nombre}>{item.nombre}</option>)}
             <option value="SIN_CATEGORIA">Sin órgano</option>
           </select>}
-        </div>
+        </div>}
         {cargando && <p role="status">Cargando apuntes…</p>}
         {errorLista && <p role="alert" className="estErrorCampo">{errorLista} <button type="button" onClick={() => setRecarga(valor => valor + 1)}>Reintentar</button></p>}
-        {!cargando && !errorLista && pagina && (pagina.items.length
+        {sinApuntesEnAbsoluto && (
+          <div className="apSinApuntesWrap">
+            <div className="apSinApuntesCard">
+              <div className="apSinApuntesIcono" aria-hidden="true">
+                <img src={iconoApuntes} alt="" draggable="false" />
+              </div>
+              <h2>Aún no tienes apuntes</h2>
+              <p>Crea tu primera nota para guardar información importante sobre este tema.</p>
+              <button type="button" className="bibActNuevaBtn apSinApuntesBtn" onClick={nuevaNota}>
+                <span aria-hidden="true">+</span>Nueva nota
+              </button>
+            </div>
+          </div>
+        )}
+        {!sinApuntesEnAbsoluto && !cargando && !errorLista && pagina && (pagina.items.length
           ? <ListaApuntes items={pagina.items} papelera={vista === 'papelera'} mostrarOrgano={vista !== 'modulo'} onEditar={editarNota} onEliminar={setEliminarPendiente} onRestaurar={setRestaurarPendiente} />
-          : <p className="apVacio">{vista === 'papelera' ? 'La papelera está vacía.' : 'No hay apuntes para mostrar.'}</p>)}
+          : <p className="apVacio">{vista === 'papelera' ? 'La papelera está vacía.' : 'No se encontraron apuntes con los filtros actuales.'}</p>)}
         {!cargando && !errorLista && pagina && pagina.totalPages > 1 && <nav className="apPagMini" aria-label="Páginas de apuntes">
           <button type="button" className="papPagBtn" disabled={numero === 0} onClick={() => setNumero(numero - 1)}>Anterior</button>
           <span>Página {numero + 1} de {pagina.totalPages}</span>

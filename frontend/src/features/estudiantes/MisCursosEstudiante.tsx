@@ -13,6 +13,7 @@ import { useNotificaciones } from '../../components/Notificaciones'
 import { IconoLupaPapelera, IconoRecursoPapelera } from '../../components/PapeleraAcciones'
 import { AdminEncabezado } from '../admin/AdminEncabezado'
 import { infoVisualAnatomia } from './anatomiaVisual'
+import iconoLibros from '../../assets/docente/biblioteca.svg'
 import '../docente/biblioteca-actividades.css'
 import '../docente/papelera-cursos.css'
 import './mis-cursos.css'
@@ -217,13 +218,15 @@ export function MisCursosEstudiante({ ir }: { ir: (destino: string) => void }) {
   return <section className="mcViewport" aria-label="Mis cursos">
     <div className="mcCurvaDecorativa izq" aria-hidden="true" />
     <div className="mcCurvaDecorativa der" aria-hidden="true" />
-    <div className="mcContenedor papVista">
+    <div className={`mcContenedor papVista${sinCursosEnAbsoluto ? ' mcContenedorVacio' : ''}`}>
       <AdminEncabezado
         titulo="Mis cursos"
         accion={
-          <button type="button" className="bibActNuevaBtn" onClick={abrirModalCodigo}>
-            <span aria-hidden="true">+</span>Unirse con código
-          </button>
+          !sinCursosEnAbsoluto ? (
+            <button type="button" className="bibActNuevaBtn" onClick={abrirModalCodigo}>
+              <span aria-hidden="true">+</span>Unirse con código
+            </button>
+          ) : undefined
         }
       />
 
@@ -268,11 +271,17 @@ export function MisCursosEstudiante({ ir }: { ir: (destino: string) => void }) {
       )}
 
       {sinCursosEnAbsoluto && (
-        <div className="mcEstadoVacio">
-          <p>Aún no estás inscrito en ningún curso.</p>
-          <button type="button" className="bibActNuevaBtn" onClick={abrirModalCodigo}>
-            <span aria-hidden="true">+</span>Unirse con código
-          </button>
+        <div className="mcSinCursosWrap">
+          <div className="mcSinCursosCard">
+            <div className="mcSinCursosIcono" aria-hidden="true">
+              <img src={iconoLibros} alt="" draggable="false" />
+            </div>
+            <h2>Aún no tienes cursos</h2>
+            <p>Únete a un curso utilizando el código de invitación que te proporcionó tu docente.</p>
+            <button type="button" className="bibActNuevaBtn mcSinCursosBtn" onClick={abrirModalCodigo}>
+              <span aria-hidden="true">+</span>Unirse con código
+            </button>
+          </div>
         </div>
       )}
 

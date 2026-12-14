@@ -92,3 +92,70 @@ it('edita una nota existente y confirma el envío a la papelera', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Enviar a la papelera' }))
   await waitFor(() => expect(vi.mocked(api).mock.calls.some(([, opciones]) => opciones?.method === 'DELETE')).toBe(true))
 })
+
+it('muestra estado vacío centrado en módulo y en Todos los apuntes sin duplicar botones ni mostrar buscador', async () => {
+  vi.mocked(api).mockResolvedValue({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 } as never)
+
+  render(<MisApuntes ir={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ver apuntes' }))
+
+  await screen.findByRole('heading', { name: 'Aún no tienes apuntes' })
+  expect(screen.getByRole('heading', { name: 'Ojo humano' })).toBeDefined()
+  expect(screen.getByRole('button', { name: 'Volver' })).toBeDefined()
+  expect(screen.getByText('Crea tu primera nota para guardar información importante sobre este tema.')).toBeDefined()
+  expect(screen.queryByRole('searchbox', { name: 'Buscar apuntes' })).toBeNull()
+  expect(screen.getAllByRole('button', { name: 'Nueva nota' })).toHaveLength(1)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Nueva nota' }))
+  expect(screen.getByRole('heading', { name: 'Nueva nota' })).toBeDefined()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+  await screen.findByRole('heading', { name: 'Aún no tienes apuntes' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Todos los apuntes' }))
+  await screen.findByRole('heading', { name: 'Aún no tienes apuntes' })
+  expect(screen.getByRole('heading', { name: 'Todos los apuntes' })).toBeDefined()
+  expect(screen.queryByRole('searchbox', { name: 'Buscar apuntes' })).toBeNull()
+  expect(screen.getAllByRole('button', { name: 'Nueva nota' })).toHaveLength(1)
+})
+
+it('diferencia búsqueda sin resultados, carga y error sin mostrar el estado vacío inicial', async () => {
+  vi.mocked(api).mockImplementation(async ruta => {
+    if (ruta.includes('q=inexistente')) {
+      return { items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 } as never
+    }
+    return { items: [nota], page: 0, size: 20, totalElements: 1, totalPages: 1 } as never
+  })
+
+  const { unmount } = render(<MisApuntes ir={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ver apuntes' }))
+  await screen.findByText('Nota libre')
+  expect(screen.getByRole('searchbox', { name: 'Buscar apuntes' })).toBeDefined()
+  expect(screen.getAllByRole('button', { name: 'Nueva nota' })).toHaveLength(1)
+  expect(screen.queryByRole('heading', { name: 'Aún no tienes apuntes' })).toBeNull()
+
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar apuntes' }), { target: { value: 'inexistente' } })
+  await screen.findByText('No se encontraron apuntes con los filtros actuales.')
+  expect(screen.queryByRole('heading', { name: 'Aún no tienes apuntes' })).toBeNull()
+  expect(screen.getByRole('searchbox', { name: 'Buscar apuntes' })).toBeDefined()
+  expect(screen.getAllByRole('button', { name: 'Nueva nota' })).toHaveLength(1)
+  unmount()
+
+  let resolverCarga!: (valor: unknown) => void
+  vi.mocked(api).mockImplementationOnce(() => new Promise(resolve => { resolverCarga = resolve }) as never)
+  const vistaCarga = render(<MisApuntes ir={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ver apuntes' }))
+  await screen.findByRole('status')
+  expect(screen.queryByRole('heading', { name: 'Aún no tienes apuntes' })).toBeNull()
+  resolverCarga({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 })
+  await screen.findByRole('heading', { name: 'Aún no tienes apuntes' })
+  vistaCarga.unmount()
+
+  vi.mocked(api).mockRejectedValueOnce(new Error('Fallo de red'))
+  render(<MisApuntes ir={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ver apuntes' }))
+  await screen.findByRole('alert')
+  expect(screen.getByRole('button', { name: 'Reintentar' })).toBeDefined()
+  expect(screen.queryByRole('heading', { name: 'Aún no tienes apuntes' })).toBeNull()
+})
