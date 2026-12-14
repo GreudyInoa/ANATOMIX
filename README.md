@@ -1,163 +1,249 @@
 <div align="center">
-  <img src="frontend/src/assets/portada/isotipo-anatomix.svg" alt="Logo oficial de ANATOMIX" width="80" />
+  <img src="frontend/src/assets/portada/isotipo-anatomix.svg" alt="Logo oficial de ANATOMIX" width="88" />
   <h1>ANATOMIX</h1>
-  <p><strong>Plataforma educativa de anatomía humana en 3D</strong></p>
-  <p>Proyecto académico individual — Desarrollo de Software Web II (Técnico en Programación)</p>
+  <p><strong>Una forma más visual de aprender anatomía.</strong></p>
   <p>
-    <img src="https://img.shields.io/badge/Java-21-007396?style=flat-square" alt="Java 21" />
-    <img src="https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F?style=flat-square" alt="Spring Boot 3.5.16" />
-    <img src="https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logoColor=black" alt="React 19.3" />
-    <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square" alt="TypeScript 6.0" />
-    <img src="https://img.shields.io/badge/Three.js-R3F-000000?style=flat-square" alt="Three.js y React Three Fiber" />
-    <img src="https://img.shields.io/badge/PostgreSQL-17.12-4169E1?style=flat-square" alt="PostgreSQL 17.12" />
-    <img src="https://img.shields.io/badge/MongoDB-8.0-47A248?style=flat-square" alt="MongoDB 8.0" />
+    Plataforma web educativa para explorar el cuerpo humano en 3D, estudiar con materiales guiados y reforzar el aprendizaje mediante cursos, prácticas y apuntes.
+  </p>
+
+  <p>
+    <img src="https://img.shields.io/badge/React-19-0E7490?style=for-the-badge&logo=react&logoColor=22D3EE" alt="React" />
+    <img src="https://img.shields.io/badge/TypeScript-6-1E3A8A?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/Tailwind_CSS-4-0891B2?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+    <img src="https://img.shields.io/badge/Java-21-312E81?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 21" />
+    <img src="https://img.shields.io/badge/Spring_Boot-3.5-4C1D95?style=for-the-badge&logo=springboot&logoColor=A78BFA" alt="Spring Boot" />
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/PostgreSQL-17-1E1B4B?style=for-the-badge&logo=postgresql&logoColor=38BDF8" alt="PostgreSQL" />
+    <img src="https://img.shields.io/badge/MongoDB-8-115E59?style=for-the-badge&logo=mongodb&logoColor=5EEAD4" alt="MongoDB" />
+    <img src="https://img.shields.io/badge/Three.js_%26_R3F-3D-5B21B6?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js y React Three Fiber" />
+    <img src="https://img.shields.io/badge/Docker-Compose-0E7490?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
+    <img src="https://img.shields.io/badge/Blender-Modelo_3D-6D28D9?style=for-the-badge&logo=blender&logoColor=white" alt="Blender" />
+  </p>
+
+  <p>
+    <a href="#-sobre-anatomix">Sobre ANATOMIX</a> ·
+    <a href="#-funcionalidades-principales">Funcionalidades</a> ·
+    <a href="#-cómo-funciona-anatomix">Diagramas</a> ·
+    <a href="#-tecnologías-utilizadas">Tecnologías</a> ·
+    <a href="#-cómo-ejecutar-anatomix">Cómo ejecutarlo</a> ·
+    <a href="#-pruebas-y-calidad">Pruebas</a> ·
+    <a href="#-autor">Autor</a>
   </p>
 </div>
 
-## Sobre ANATOMIX
+---
 
-ANATOMIX es una plataforma web educativa diseñada para apoyar el aprendizaje de anatomía humana en estudiantes de **1.º medio en Chile**. Combina un explorador anatómico interactivo en 3D con cursos privados, materiales multimedia (YouTube, PDF, imágenes y videos MP4 locales), prácticas guiadas con comprobación pregunta a pregunta, exámenes finales con cronómetro de servidor, apuntes personales privados, fichas de refuerzo asignadas por docentes y gestión administrativa completa.
+## 🧠 Sobre ANATOMIX
 
-La unidad inicial implementada es el **ojo humano** (`ANATOMIX Eye V1 1.1.0-review`), construida sobre una arquitectura multi-órgano escalable con interfaz adaptada para escritorio, tablet y móvil (`360/768/1280 px`).
+Desarrollé ANATOMIX con la idea de enseñar anatomía de una forma más visual e interactiva. Quería crear un espacio donde los estudiantes pudieran explorar los órganos del cuerpo humano, conocer sus partes y reforzar lo aprendido mediante actividades.
 
-## Capturas de la aplicación
+Por ahora, el proyecto se concentra en el **ojo humano**, pero está preparado para incorporar otros órganos más adelante.
 
-<p align="center">
-  <img src="docs/images/portada-desktop.png" alt="Portada principal de ANATOMIX" width="100%" />
-  <br />
-  <sub>Portada principal</sub>
-</p>
+Es un proyecto académico individual de **Ingeniería en Informática**, desarrollado para la asignatura *Desarrollo de Software Web II* en el **IPSS**.
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/images/catalogo-desktop.png" alt="Catálogo anatómico de ANATOMIX" width="100%" /><br />
-      <sub>Catálogo anatómico</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/images/explorador-desktop.png" alt="Explorador anatómico 3D del ojo humano" width="100%" /><br />
-      <sub>Explorador 3D del ojo humano</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/images/mis-cursos-desktop.png" alt="Vista Mis cursos privados" width="100%" /><br />
-      <sub>Mis cursos privados</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/images/mis-apuntes-desktop.png" alt="Vista Mis apuntes personales" width="100%" /><br />
-      <sub>Mis apuntes personales</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/images/panel-docente-desktop.png" alt="Vista general del panel docente" width="100%" /><br />
-      <sub>Panel docente</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/images/panel-admin-desktop.png" alt="Vista general del panel administrativo" width="100%" /><br />
-      <sub>Panel administrativo</sub>
-    </td>
-  </tr>
-</table>
+---
 
-## Funcionalidades principales por perfil
+## ✨ Funcionalidades principales
 
-| Perfil | Capacidades verificadas |
-|---|---|
-| **Visitante** | Portada pública, catálogo anatómico, registro de cuenta estudiantil (sin roles privilegiados) y páginas de error `404`/`500` propias. |
-| **Estudiante** | Explorador 3D del ojo humano (corte anatómico, separación por capas, transparencias, ocultar, aislar y restaurar), fichas educativas persistentes, videos del modelo, inscripción a cursos privados por código, materiales privados, práctica del curso con comprobación individual (`V28`) y puntuación parcial, examen final de 20 preguntas con temporizador de servidor, solicitud de ampliación de plazo, apuntes personales con categoría opcional y papelera, y lectura de fichas de refuerzo asignadas. |
-| **Docente** | Solicitud de acreditación docente con comprobante PNG privado, CRUD completo de cursos privados (duración, ciclo de vida, invitaciones, papelera con retención de 168 h y restauración/eliminación definitiva), Mi biblioteca de actividades reutilizables, prácticas y examen final (20 preguntas), gestión de materiales, seguimiento académico con ampliaciones individuales de plazo y CRUD de fichas de refuerzo a nombre del estudiante con baja lógica, restauración e historial de cambios. |
-| **Administrador** | Panel de resumen, revisión y resolución auditada de solicitudes docentes (con comprobante PNG privado), gestión de usuarios, catálogo anatómico con editor de contenido educativo y autocompletado asistido (MediaWiki/MedlinePlus bajo confirmación explícita), gestión de actividades y videos educativos (YouTube y MP4 local con miniaturas), papelera unificada con restauración y eliminación definitiva, auditoría consolidada paginada y Swagger UI restringido a `ADMIN`. |
+### 🎓 Estudiante
+- Explorar el ojo humano en 3D (rotar, aplicar corte anatómico, separar capas, ajustar transparencias, aislar estructuras y restaurar la vista).
+- Consultar información anatómica detallada de cada parte del órgano.
+- Unirse a cursos privados mediante códigos de invitación.
+- Revisar materiales de estudio, videos educativos y fichas de refuerzo asignadas.
+- Realizar prácticas para repasar a su ritmo y rendir exámenes con resultados guardados.
+- Crear, organizar y editar apuntes personales.
 
-La aplicación registra telemetría técnica no sensible de exploración 3D en **MongoDB 8.0** (`evento_exploracion`) de forma completamente desacoplada: ante una caída de MongoDB responde `HTTP 503` (`SERVICIO_DOCUMENTAL_NO_DISPONIBLE`) sin afectar sesiones, visor 3D ni PostgreSQL.
+### 👩‍🏫 Docente
+- Crear y administrar cursos privados, definiendo su duración y contenido.
+- Invitar estudiantes mediante códigos y gestionar inscripciones.
+- Crear y reutilizar actividades educativas desde su biblioteca personal.
+- Preparar materiales de apoyo y videos vinculados al modelo anatómico.
+- Organizar prácticas, exámenes finales y fichas de refuerzo.
+- Consultar el progreso académico de sus estudiantes y gestionar ampliaciones de plazo.
 
-## Diseño y prototipo
+### 🛡️ Administrador
+- Gestionar las cuentas y roles de los usuarios.
+- Revisar y resolver solicitudes de acreditación docente.
+- Administrar actividades y videos educativos de la plataforma.
+- Gestionar el catálogo anatómico y sus fichas educativas.
+- Consultar el historial de operaciones registradas en el sistema.
 
-- **Prototipo oficial en Figma:** [ANATOMIX · Prototipo UX/UI V1 · Desktop y Móvil](https://www.figma.com/design/L97lgJecBmppXw7ThA23RX/ANATOMIX-%C2%B7-Prototipo-UX-UI-V1-%C2%B7-Desktop---M%C3%B3vil?node-id=3-2&t=dg39LhaA68KPAAmR-1)
+### 📱 Versión móvil
+La interfaz se adapta a distintos tamaños de pantalla —escritorio, tablet y teléfono— para que tanto estudiantes como docentes puedan revisar cursos, estudiar materiales y usar las funciones principales con comodidad desde cualquier dispositivo.
 
-## Stack tecnológico
+> **Alcance actual:** el ojo humano es el primer órgano interactivo disponible (el resto del catálogo aparece como *Próximamente*). Las actividades autónomas fuera de curso quedan reservadas para una etapa futura y la compatibilidad con realidad virtual (WebXR) se mantiene experimental.
 
-- **Backend:** Java 21, Spring Boot `3.5.16`, Spring Security `6.5.11` (sesión HttpOnly + CSRF + BCrypt + `@PreAuthorize`), Spring Data JPA / Hibernate `6.6`, Spring Data MongoDB, Bean Validation, Flyway (`V1–V28`), springdoc OpenAPI `2.8.17` y Maven Wrapper `3.3.4`.
-- **Frontend:** React `19.3.1`, TypeScript `6.0.3`, Vite `8.3.8`, Tailwind CSS `4.3.5`, React Hook Form `7.92.0`, Three.js `0.187.0`, React Three Fiber `9.8.2`, Drei `10.7.9` y `pdfjs-dist` `6.5.438`.
-- **Bases de datos e infraestructura:** PostgreSQL `17.12-alpine`, MongoDB `8.0`, Nginx `1.27-alpine` (no-root) y Docker Compose v2.
+---
 
-## Estructura del repositorio
+## 🗺️ Cómo funciona ANATOMIX
 
-```text
-ANATOMIX/
-├── assets/     Modelo 3D protegido Eye V1 (GLB, manifiesto, hashes SHA-256 y licencias)
-├── backend/    API REST Spring Boot, migraciones Flyway V1–V28, pruebas y Maven Wrapper
-├── frontend/   SPA React + TypeScript, visor 3D, configuración Nginx y pruebas Vitest
-├── infra/      Archivos Docker Compose, scripts de inicialización BD y plantillas .env*.example
-├── docs/       Arquitectura, ER físico, contratos REST, validación EVA3, diagramas y bitácora IA
-├── design/     Referencias de diseño y procedencia de activos
-├── AGENTS.md   Reglas de arquitectura, seguridad y convenciones para agentes IA
-└── README.md
+### Experiencia de aprendizaje
+
+Este recorrido muestra una forma habitual de estudiar dentro de la plataforma. Practicar sirve para repasar y recibir retroalimentación, pero no es un requisito obligatorio para rendir el examen del curso.
+
+```mermaid
+flowchart LR
+  A["👤 Estudiante"] --> B["👁️ Explorar anatomía en 3D"]
+  B --> C["🎓 Acceder al curso"]
+  C --> D["📚 Estudiar materiales"]
+  D -.->|"Opcional, a su ritmo"| E["🧩 Practicar"]
+  D --> F["📝 Rendir examen"]
+  E -.-> F
+  E --> G["📊 Revisar resultados"]
+  F --> G
+
+  style A fill:#1e1b4b,stroke:#8b5cf6,stroke-width:2px,color:#f8fafc
+  style B fill:#312e81,stroke:#22d3ee,stroke-width:2px,color:#f8fafc
+  style C fill:#4c1d95,stroke:#a78bfa,stroke-width:2px,color:#f8fafc
+  style D fill:#1e3a5f,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
+  style E fill:#5b21b6,stroke:#c4b5fd,stroke-width:2px,color:#f8fafc
+  style F fill:#0e7490,stroke:#67e8f9,stroke-width:2px,color:#f8fafc
+  style G fill:#1e1b4b,stroke:#22d3ee,stroke-width:2px,color:#f8fafc
 ```
 
-## Requisitos de instalación
+### Organización de ANATOMIX
 
-### Para ejecución dockerizada completa (recomendado para evaluación)
-- **Docker Desktop** (Windows/macOS) o **Docker Engine + Docker Compose v2** (Linux).
-- No requiere instalar Java, Maven ni Node.js en el equipo anfitrión.
+La aplicación separa la interfaz web y el visor 3D del servidor principal, que se encarga de las reglas de negocio, los permisos y la comunicación con ambas bases de datos.
 
-### Para ejecución local de desarrollo o pruebas directas en el anfitrión
-- **JDK 21** (verificable con `java -version`).
-- **Node.js 24+** y **npm 11+** (`node -v`, `npm -v`).
-- **Docker** (para PostgreSQL, MongoDB y Testcontainers durante `mvnw verify`).
-- **Maven Wrapper** incluido en `backend/mvnw` (Linux/macOS) y `backend/mvnw.cmd` (Windows); no requiere Maven global.
+```mermaid
+flowchart LR
+  subgraph Web["Aplicación web"]
+    UI["🖥️ Interfaz React"]
+    V3D["👁️ Explorador 3D"]
+    UI <--> V3D
+  end
 
-## Variables de entorno y política de credenciales
+  API["⚙️ Servidor Spring Boot"]
+  PG[("🐘 PostgreSQL<br/>Datos principales")]
+  MG[("🍃 MongoDB<br/>Eventos de exploración")]
 
-ANATOMIX **no incluye contraseñas reales ni cuentas administrativas predeterminadas en el repositorio**. Todas las credenciales se definen localmente en archivos `.env*` excluidos de Git (`.gitignore`) o como variables temporales de sesión:
+  UI <-->|"Sesión y datos"| API
+  V3D -.->|"Modelo 3D y registro"| API
+  API <--> PG
+  API <--> MG
 
-| Plantilla versionada | Archivo local a crear (no versionado) | Uso |
-|---|---|---|
-| `infra/.env.app.demo.example` | `infra/.env.app.demo` | Demostración académica completa en Docker (`http://localhost:8090`) |
-| `infra/.env.app.example` | `infra/.env.app` | Aplicación completa en Docker sin datos ficticios (`http://localhost:8088`) |
-| `infra/.env.example` | `infra/.env` | Desarrollo local (PostgreSQL `55432`, MongoDB `57017`) |
-| `infra/.env.demo.example` | `infra/.env.demo` | Bases de datos demo para ejecución local (`55433`, `57018`) |
+  style Web fill:#1e1b4b,stroke:#7c3aed,stroke-width:2px,color:#f8fafc
+  style UI fill:#312e81,stroke:#a78bfa,stroke-width:2px,color:#f8fafc
+  style V3D fill:#0e7490,stroke:#22d3ee,stroke-width:2px,color:#f8fafc
+  style API fill:#4c1d95,stroke:#c4b5fd,stroke-width:2px,color:#f8fafc
+  style PG fill:#1e3a5f,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
+  style MG fill:#115e59,stroke:#2dd4bf,stroke-width:2px,color:#f8fafc
+```
 
-> **Diferencia entre credenciales de demostración y secretos reales:** las claves que definas en `infra/.env.app.demo` y `ANATOMIX_DEMO_PASSWORD_COMUN` sirven únicamente para levantar el entorno de demostración académica en `127.0.0.1`/`localhost`. En un despliegue real (`SPRING_PROFILES_ACTIVE=prod`), las contraseñas de BD, `ANATOMIX_ORIGEN` y el cifrado TLS de MongoDB deben gestionarse mediante secretos de plataforma y nunca reutilizar claves de demostración.
+### Organización de los datos
 
-## Instalación y ejecución con Docker Compose (recomendado)
+Para guardar la información utilicé **PostgreSQL** en todo lo relacionado con cuentas, cursos, actividades, evaluaciones y apuntes, y dejé **MongoDB** como almacenamiento separado para registrar los eventos de exploración del visor 3D sin afectar el resto de la aplicación.
 
-### Opción A — Demostración académica completa (`http://localhost:8090`)
+```mermaid
+flowchart TB
+  subgraph PG["🐘 PostgreSQL · Datos académicos"]
+    U["Usuarios"]
+    C["Cursos"]
+    I["Inscripciones"]
+    A["Actividades"]
+    E["Evaluaciones"]
+    M["Materiales"]
+    AP["Apuntes personales"]
 
-Levanta los cuatro servicios (`postgres-demo`, `mongodb-demo`, `backend-demo`, `frontend-demo`) en redes aisladas (`demo_edge` y `demo_datos` interna), exponiendo únicamente Nginx en `127.0.0.1:8090`.
+    U -->|"crea o participa"| C
+    U -->|"se inscribe"| I
+    C -->|"agrupa"| I
+    C -->|"incluye"| M
+    C -->|"asigna"| A
+    A -->|"se responden en"| E
+    U -->|"escribe"| AP
+  end
 
-**1. Clonar el repositorio y crear `infra/.env.app.demo`:**
+  subgraph MG["🍃 MongoDB · Almacenamiento separado"]
+    EV["Eventos de exploración 3D"]
+  end
+
+  U -.->|"interacciones en el visor"| EV
+
+  style PG fill:#1e1b4b,stroke:#7c3aed,stroke-width:2px,color:#f8fafc
+  style MG fill:#115e59,stroke:#22d3ee,stroke-width:2px,color:#f8fafc
+  style U fill:#4c1d95,stroke:#c4b5fd,stroke-width:1.5px,color:#f8fafc
+  style C fill:#312e81,stroke:#a78bfa,stroke-width:1.5px,color:#f8fafc
+  style I fill:#312e81,stroke:#a78bfa,stroke-width:1.5px,color:#f8fafc
+  style A fill:#312e81,stroke:#a78bfa,stroke-width:1.5px,color:#f8fafc
+  style E fill:#0e7490,stroke:#67e8f9,stroke-width:1.5px,color:#f8fafc
+  style M fill:#312e81,stroke:#a78bfa,stroke-width:1.5px,color:#f8fafc
+  style AP fill:#5b21b6,stroke:#c4b5fd,stroke-width:1.5px,color:#f8fafc
+  style EV fill:#0f766e,stroke:#5eead4,stroke-width:1.5px,color:#f8fafc
+```
+
+*Este esquema es un resumen conceptual de las relaciones principales y no representa el modelo físico completo de la base de datos.*
+
+---
+
+## 🛠️ Tecnologías utilizadas
+
+Elegí estas herramientas porque me permitieron combinar una interfaz clara, un visor 3D interactivo en el navegador y una base segura para la información académica:
+
+| Tecnología | Finalidad en ANATOMIX |
+|---|---|
+| **React** | Construcción de la interfaz web interactiva para todos los perfiles. |
+| **TypeScript** | Mayor seguridad al manejar formularios, estados y datos entre vistas. |
+| **Tailwind CSS** | Diseño visual consistente y adaptación rápida a escritorio, tablet y móvil. |
+| **Java 21** | Lenguaje principal del servidor y la lógica de negocio. |
+| **Spring Boot** | Manejo de sesiones, permisos por rol, validaciones y acceso a los datos. |
+| **PostgreSQL** | Base de datos relacional para usuarios, cursos, evaluaciones, materiales y apuntes. |
+| **MongoDB** | Base de datos documental independiente para los eventos de exploración 3D. |
+| **Three.js** | Motor gráfico encargado de renderizar el modelo del ojo humano en el navegador. |
+| **React Three Fiber** | Integración de la escena 3D con los controles e información educativa de React. |
+| **Docker** | Empaquetado de todos los servicios para instalar y ejecutar el proyecto fácilmente. |
+| **Blender** | Preparación, separación de mallas y ajustes visuales del modelo anatómico del ojo. |
+
+---
+
+## 🚀 ¿Cómo ejecutar ANATOMIX?
+
+La forma más sencilla de probar la aplicación es mediante **Docker**, ya que levanta la interfaz web, el servidor y ambas bases de datos sin necesidad de instalar Java ni Node.js en el equipo.
+
+### Requisitos previos
+- **Docker Desktop** (Windows o macOS) o **Docker Engine + Docker Compose v2** (Linux).
+- *(Opcional, solo para ejecutar pruebas directamente fuera de Docker)* **JDK 21** y **Node.js 24+**.
+
+### 1. Clonar el repositorio
+
+```bash
+git clone https://github.com/GreudyInoa/ANATOMIX.git
+cd ANATOMIX
+```
+
+### 2. Configuración inicial y variables de entorno
+
+El repositorio no incluye contraseñas privadas. Para configurar el entorno de demostración, crea el archivo local `infra/.env.app.demo` (ignorado por Git) a partir de su plantilla:
 
 ```bash
 # Linux / macOS
-git clone https://github.com/GreudyInoa/ANATOMIX.git
-cd ANATOMIX
 cp infra/.env.app.demo.example infra/.env.app.demo
 ```
 
 ```powershell
 # Windows (PowerShell)
-git clone https://github.com/GreudyInoa/ANATOMIX.git
-cd ANATOMIX
 Copy-Item infra\.env.app.demo.example infra\.env.app.demo
 ```
 
-Edita `infra/.env.app.demo` y asigna contraseñas locales propias (sin espacios ni caracteres reservados de URI) para:
+Abre `infra/.env.app.demo` y completa cuatro contraseñas locales propias (sin espacios ni caracteres reservados de URL):
+
 - `ANATOMIX_DEMO_PG_PASSWORD`
 - `ANATOMIX_DEMO_DB_PASSWORD`
 - `ANATOMIX_DEMO_MONGO_ROOT_PASSWORD`
 - `ANATOMIX_DEMO_MONGO_APP_PASSWORD`
 
-**2. Construir e iniciar los cuatro servicios** (aplica Flyway `V1–V28` automáticamente, sin insertar cuentas ficticias todavía):
+### 3. Iniciar ANATOMIX con Docker
 
 ```bash
 docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml up -d --build --wait
 ```
 
-**3. Inicializar explícitamente los datos de demostración (`demo-init`, idempotente):**
+Este comando construye la aplicación, crea las tablas automáticamente y deja los servicios listos en segundo plano.
 
-La carga de datos de prueba es siempre explícita y recibe contraseñas solo en tiempo de ejecución (mínimo 12 caracteres):
+### 4. Inicializar una instalación nueva (solo la primera vez)
+
+En una instalación nueva, los datos y usuarios de demostración se cargan con un comando explícito donde defines la contraseña temporal de prueba (mínimo 12 caracteres):
 
 ```bash
 # Linux / macOS
@@ -175,84 +261,61 @@ docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml --p
 Remove-Item Env:ANATOMIX_DEMO_SEED_HABILITADA, Env:ANATOMIX_DEMO_PASSWORD_COMUN
 ```
 
-*(Si omites `ANATOMIX_DEMO_PASSWORD_COMUN`, puedes definir variables individuales por rol o ingresarlas de forma interactiva. La purga automática permanece pausada durante `demo-init` y activa en el servicio `backend-demo`).*
+> **Si prefieres usar el entorno sin datos de ejemplo:** copia `infra/.env.app.example` a `infra/.env.app`, completa sus claves y levanta `infra/compose.app.yaml` (disponible en `http://localhost:8088`). Luego puedes crear la primera cuenta administradora con `docker compose --env-file infra/.env.app -f infra/compose.app.yaml run --rm -e ANATOMIX_ADMIN_EMAIL -e ANATOMIX_ADMIN_PASSWORD backend provisionar-admin`.
 
-**4. Abrir la aplicación:** `http://localhost:8090` (inicio de sesión en `http://localhost:8090/login`; Swagger UI restringido a `ADMIN` en `http://localhost:8090/swagger-ui/index.html`).
+### 5. Acceder a la aplicación
 
-### Usuarios de prueba por rol (creados por `demo-init`)
+Abre en tu navegador:
 
-Todos utilizan la contraseña suministrada en el paso 3 y el dominio ficticio `@demo.anatomix.cl`:
+- **Aplicación principal:** `http://localhost:8090`
+- **Inicio de sesión:** `http://localhost:8090/login`
 
-| Perfil | Correo | Roles | Acceso sugerido en `/login` |
-|---|---|---|---|
-| **Administrador** | `admin.demo@demo.anatomix.cl` | `ADMIN` | Ingresar → `/admin` (solicitudes con comprobante PNG, usuarios, catálogo, actividades, videos, papelera, auditoría y `/swagger-ui/index.html`). |
-| **Docente aprobado** | `docente.demo@demo.anatomix.cl` | `DOCENTE`, `ESTUDIANTE` | Seleccionar pestaña **Docente** → `/docente` (curso publicado, borrador, papelera D18, Mi biblioteca, prácticas, examen final, estudiantes y fichas de refuerzo con historial). |
-| **Estudiante inscrito** | `estudiante1.demo@demo.anatomix.cl` | `ESTUDIANTE` | Pestaña **Estudiante / público** → `/explorador/ojo`, `/mis-cursos` (práctica con comprobación individual, examen final, materiales y ficha asignada) y `/apuntes`. |
-| **Estudiante secundario** | `estudiante2.demo@demo.anatomix.cl` | `ESTUDIANTE` | Pestaña **Estudiante / público** → permite probar aislamiento `403` sobre recursos ajenos e inscripción por código de invitación. |
-| **Solicitante docente** | `solicitante.demo@demo.anatomix.cl` | `ESTUDIANTE` | Pestaña **Docente** → `/docente/solicitud` (solicitud `PENDIENTE` sin permisos docentes hasta aprobación administrativa). |
+#### Cuentas de demostración disponibles tras inicializar
 
-### Opción B — Aplicación dockerizada sin datos ficticios (`http://localhost:8088`)
+Todas las cuentas de prueba utilizan la contraseña que indicaste en el paso 4:
 
-```bash
-cp infra/.env.app.example infra/.env.app
-# Completar claves en infra/.env.app
-docker compose --env-file infra/.env.app -f infra/compose.app.yaml up -d --build --wait
-```
+| Perfil | Correo | Acceso sugerido |
+|---|---|---|
+| **Administrador** | `admin.demo@demo.anatomix.cl` | Panel administrativo (`/admin`) |
+| **Docente aprobado** | `docente.demo@demo.anatomix.cl` | Pestaña **Docente** (`/docente`) |
+| **Estudiante inscrito** | `estudiante1.demo@demo.anatomix.cl` | Pestaña **Estudiante / público** (`/explorador/ojo`, `/mis-cursos`, `/apuntes`) |
+| **Estudiante secundario** | `estudiante2.demo@demo.anatomix.cl` | Pestaña **Estudiante / público** (útil para probar inscripciones y permisos) |
+| **Solicitante docente** | `solicitante.demo@demo.anatomix.cl` | Pestaña **Docente** (solicitud pendiente de revisión) |
 
-Para crear el primer administrador (comando de un solo uso `provisionar-admin`):
+### 6. Reiniciar o detener los servicios sin perder datos
 
-```bash
-ANATOMIX_ADMIN_EMAIL="admin@institucion.cl" \
-ANATOMIX_ADMIN_PASSWORD="<clave-segura-minimo-12-caracteres>" \
-docker compose --env-file infra/.env.app -f infra/compose.app.yaml run --rm \
-  -e ANATOMIX_ADMIN_EMAIL -e ANATOMIX_ADMIN_PASSWORD backend provisionar-admin
-```
-
-### Operación diaria de Docker (preservando volúmenes)
+Una vez realizada la instalación inicial, no necesitas volver a ejecutar `demo-init` ni reconstruir cada vez. Usa estos comandos en el uso diario:
 
 ```bash
-# Ver estado y healthchecks
-docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml ps
-
-# Detener conservando PostgreSQL, MongoDB y archivos (NO usar down -v si deseas conservar datos)
+# Detener los servicios conservando toda la información guardada
 docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml stop
 
-# Reiniciar sin reconstruir ni perder datos
+# Volver a iniciar sin reconstruir ni modificar los datos existentes
 docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml up -d --wait
+
+# Revisar el estado de los contenedores
+docker compose --env-file infra/.env.app.demo -f infra/compose.app.demo.yaml ps
 ```
 
-> **Nota sobre tiempos de instalación:** con imágenes base (`postgres:17.12-alpine`, `mongo:8.0`) y caché local de dependencias, el arranque de contenedores en entorno aislado toma ~`27 s` y `demo-init` ~`10–17 s` (~`2–3,5 min` incluyendo compilación inicial en Windows con Docker Desktop). En una máquina completamente sin caché previa debe sumarse el tiempo de descarga de red de las imágenes Docker, dependencias Maven y paquetes npm, que depende del ancho de banda disponible.
+*Evita usar `down -v` si deseas conservar los usuarios, cursos, evaluaciones y archivos que hayas creado.*
 
-## Ejecución local de desarrollo (sin contenerizar backend/frontend)
+---
 
-```bash
-# 1. Configurar variables locales y levantar PostgreSQL (55432) + MongoDB (57017)
-cp infra/.env.example infra/.env
-# Completar contraseñas en infra/.env
-docker compose -f infra/compose.yaml up -d --wait
+## 🧪 Pruebas y calidad
 
-# 2. Compilar y ejecutar backend (desde backend/, usa ./mvnw en Linux/macOS o .\mvnw.cmd en Windows)
-cd backend
-./mvnw package -DskipTests
-java -jar target/anatomix-backend-0.0.1-SNAPSHOT.jar
+Durante el cierre del proyecto revisé el funcionamiento de las vistas principales, los permisos por rol, la persistencia en PostgreSQL y MongoDB y la adaptación a pantallas móviles.
 
-# 3. En otra terminal, iniciar frontend (http://localhost:5173)
-cd frontend
-npm ci
-npm run dev
-```
+- En la última validación integral del proyecto se aprobaron **352 pruebas automatizadas** (`115` en el backend y `237` en el frontend).
+- Tras los ajustes visuales y la limpieza final del repositorio, ejecuté además comprobaciones dirigidas sobre las vistas intervenidas (`9` pruebas focalizadas en el frontend), junto con compilación Java, lint, verificación de tipos y build de producción.
 
-## Ejecución de pruebas automatizadas y calidad
-
-Las pruebas backend utilizan **Testcontainers** (requieren Docker activo) con PostgreSQL `17.12-alpine` y MongoDB `8.0` efímeros; no modifican bases de datos locales.
+Si deseas ejecutar las pruebas en tu equipo (las del backend requieren Docker activo para levantar bases de datos temporales sin tocar tus datos locales):
 
 ```bash
-# Backend: pruebas completas + reporte JaCoCo (backend/target/site/jacoco/index.html)
+# Backend (en Windows usar .\mvnw.cmd verify)
 cd backend
-./mvnw verify             # En Windows: .\mvnw.cmd verify
-./mvnw javadoc:javadoc    # En Windows: .\mvnw.cmd javadoc:javadoc
+./mvnw verify
 
-# Frontend: lint, verificación de tipos, suite Vitest y build de producción
+# Frontend
 cd frontend
 npm run lint
 npm run typecheck
@@ -260,46 +323,23 @@ npm test
 npm run build
 ```
 
-### Resultados verificados (Prompt 083 · 14/12/2026)
+---
 
-| Verificación | Resultado real |
-|---|---|
-| Backend `mvnw verify` (`Flyway V1–V28`) | **115 aprobadas**, `0` fallos, `0` errores, `2` omitidas justificadamente (pruebas opt-in de fuentes externas en vivo) |
-| Cobertura JaCoCo en `cl.anatomix.service.impl` | **82,46 %** instrucciones · **84,34 %** líneas (`81,11 %` / `83,35 %` sin `SemillaDemo*`; mínimo académico: `≥50 %`) |
-| Cobertura JaCoCo total backend (`355` clases) | **82,82 %** instrucciones · **83,77 %** líneas · `0` advertencias `HHH90003004` |
-| Backend Javadoc (`mvnw javadoc:javadoc`) | **0 errores · 0 advertencias** |
-| Frontend `npm test` (Vitest) | **49 / 49 archivos · 237 / 237 pruebas aprobadas** |
-| Frontend `lint` / `typecheck` / `build` | **0 errores · 0 advertencias ESLint** · compilación exitosa |
-| Contrato OpenAPI 3.1 (`GET /v3/api-docs`) | **125 rutas únicas · 155 operaciones REST · 14 dominios** (`ADMIN`, deshabilitado en `prod`) |
-| Responsive y Lighthouse móvil (`360/768/1280 px`) | **0 px overflow** en `75/75` combinaciones + CRUD docente móvil `360×800` verificado · Lighthouse móvil **95** Accesibilidad / **96** Buenas prácticas |
+## 📄 Licencias y atribuciones
 
-## Recursos anatómicos, licencias y atribuciones
+El detalle de licencias de terceros, hashes de verificación y procedencia de los activos se encuentra consolidado en [LICENCIAS_Y_ATRIBUCIONES.md](LICENCIAS_Y_ATRIBUCIONES.md):
 
-- **Modelo 3D incluido (`assets/models/eye-v1/`):** `ANATOMIX Eye V1 1.1.0-review` (`15.600.272` bytes, `0` errores en `glTF Validator`), derivado de **Human Reference Atlas (HRA) 3D Reference Object Library** (`eye-female-right` v1.3, HuBMAP Consortium / Visible Human Dataset, National Library of Medicine) bajo licencia **CC BY 4.0**, más geometrías y texturas propias. Se sirve exclusivamente bajo sesión autenticada (`Cache-Control: no-store`), nunca desde `frontend/public/`. Detalles y sumas SHA-256 en [docs/EYE_V1_DISTRIBUTION.md](docs/EYE_V1_DISTRIBUTION.md) y `assets/models/eye-v1/ATTRIBUTION_AND_LICENSE.txt`.
-- **Contenido educativo anatómico:** atribuciones de Wikipedia (**CC BY-SA 4.0**) y referencias de MedlinePlus documentadas en [docs/ANATOMICAL_CONTENT_ATTRIBUTION.md](docs/ANATOMICAL_CONTENT_ATTRIBUTION.md).
-- **Activos gráficos:** procedencia y observaciones sobre exportaciones SVG de Figma registradas en [docs/ASSET_PROVENANCE_076_7.md](docs/ASSET_PROVENANCE_076_7.md).
+- **Modelo 3D del ojo humano (`assets/models/eye-v1/`):** derivado del *Human Reference Atlas (HRA) 3D Reference Object Library* (`eye-female-right` v1.3, HuBMAP Consortium / NLM) bajo licencia **CC BY 4.0**, con modificaciones y texturas propias para uso educativo (no validado para uso clínico). Aviso completo en [ATTRIBUTION_AND_LICENSE.txt](assets/models/eye-v1/ATTRIBUTION_AND_LICENSE.txt).
+- **Contenido educativo anatómico:** adaptaciones basadas en Wikipedia (**CC BY-SA 4.0**) y referencias de MedlinePlus con sus fuentes registradas.
+- **Tipografía:** Inter bajo licencia **SIL Open Font License 1.1** ([LICENSE-Inter.txt](frontend/src/assets/fonts/LICENSE-Inter.txt)).
+- **Activos gráficos SVG e ilustraciones:** ilustraciones y los 36 archivos SVG activos de la interfaz creados para ANATOMIX por el propietario con ayuda de ChatGPT e incorporados al prototipo en Figma, con declaración de procedencia y autorización para esta entrega académica registrada en [LICENCIAS_Y_ATRIBUCIONES.md](LICENCIAS_Y_ATRIBUCIONES.md).
 
-## Documentación técnica y diagramas
+---
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) y [diagrama de arquitectura](docs/images/diagrama-arquitectura.png)
-- [docs/ER_PHYSICAL.md](docs/ER_PHYSICAL.md), [ER físico completo V28](docs/images/diagrama-entidad-relacion.png), [ER resumido](docs/images/diagrama-entidad-relacion-resumen.png), [esquema MongoDB](docs/images/diagrama-mongodb.png) y [UML de clases del dominio](docs/images/diagrama-clases-dominio.png)
-- [docs/API_CONTRACTS.md](docs/API_CONTRACTS.md) · [docs/DECISIONS.md](docs/DECISIONS.md) · [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
-- [docs/EVA3_VALIDATION.md](docs/EVA3_VALIDATION.md) · [docs/CODE_QUALITY.md](docs/CODE_QUALITY.md) · [docs/AI_LOG.md](docs/AI_LOG.md)
+## 👤 Autor
 
-## Solución de problemas frecuentes
+Desarrollado por **Greudy Inoa**.<br />
+**Ingeniería en Informática** · *Desarrollo de Software Web II* · **IPSS**.<br />
+Proyecto académico individual.
 
-- **Error `Falta ANATOMIX_*_PASSWORD` al ejecutar Docker Compose:** verifica haber copiado el archivo `.env*.example` correspondiente y haber completado todas las contraseñas antes de ejecutar `docker compose`.
-- **Error `403 CSRF_INVALIDO` al probar endpoints en Swagger UI o clientes HTTP:** obtén primero un token vigente desde `GET /api/auth/csrf` y envíalo en la cabecera `X-CSRF-TOKEN` junto con la cookie `JSESSIONID` (renovar el token tras `login` o `logout`).
-- **Puerto ocupado (`8090`, `8080`, `55432` o `57017`):** detén instancias previas de ANATOMIX o ajusta `ANATOMIX_DEMO_WEB_PORT` en `infra/.env.app.demo`.
-- **Sesión cerrada al reiniciar el contenedor backend:** las sesiones HTTP residen en memoria del proceso Spring Boot; los datos en PostgreSQL, MongoDB y volúmenes permanecen íntegros y basta volver a iniciar sesión.
-- **MongoDB detenido temporalmente:** el explorador 3D, las sesiones y todas las operaciones en PostgreSQL continúan operando normalmente; solo `POST /api/exploracion/eventos` responde `HTTP 503` hasta que MongoDB vuelve a estar disponible.
-- **Pruebas `CoberturaFuentesRealesTests` y `RevalidacionCoberturaRealTests` omitidas en `mvnw verify`:** es el comportamiento esperado por diseño para evitar dependencia de red externa; solo se activan explícitamente definiendo `ANATOMIX_VERIFICAR_FUENTES=1` o `ANATOMIX_REVALIDAR_FUENTES=1`.
-
-## Limitaciones conocidas
-
-- **Unidad anatómica inicial:** el ojo humano es el único órgano disponible actualmente en el explorador 3D (vista previa educativa sin validación clínica formal); los demás órganos del catálogo se muestran como «Próximamente».
-- **Actividades autónomas fuera de curso:** se mantienen aplazadas (`403 Forbidden` y «Próximamente»); el flujo completo de innovación educativa y evaluación opera dentro de cursos privados y Mi biblioteca docente.
-- **WebXR:** permanece experimental y fuera del alcance obligatorio de EVA3.
-- **Pruebas móviles:** verificadas mediante emulación de viewports en Chrome/Playwright y Lighthouse móvil; no se ejecutaron pruebas en teléfonos, tablets o visores VR físicos.
-- **Configuración Spring Boot:** se utilizan archivos `application*.properties` (`default`/`prod`/`demo`) y `@DynamicPropertySource` en pruebas en lugar del formato literal `application.yml` (`dev`/`test`/`prod`), con equivalencia funcional completa documentada en [docs/EVA3_VALIDATION.md](docs/EVA3_VALIDATION.md).
-- **Instancia única JVM:** las sesiones HTTP y los limitadores de frecuencia en memoria están dimensionados para despliegue académico en una sola instancia.
+GitHub: [https://github.com/GreudyInoa](https://github.com/GreudyInoa)
