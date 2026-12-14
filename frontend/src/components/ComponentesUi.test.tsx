@@ -91,6 +91,9 @@ describe('Componentes UI compartidos', () => {
     const botonCuenta = screen.getByRole('button', { name: 'Menú de cuenta' })
     fireEvent.click(botonCuenta)
     expect(screen.getByRole('menu', { name: 'Opciones de cuenta' })).toBeDefined()
+    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual(['Mi perfil', 'Cerrar sesión'])
+    expect(screen.getByRole('navigation', { name: 'Navegación estudiantil' }).textContent).toContain('Mis cursos')
+    expect(screen.getByRole('navigation', { name: 'Navegación estudiantil' }).textContent).toContain('Mis apuntes')
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('menu')).toBeNull()

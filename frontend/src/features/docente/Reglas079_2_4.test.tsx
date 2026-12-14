@@ -259,8 +259,8 @@ it('distingue parcialmente correcta en VistaResultadoCompacto y oculta solucione
   )
 
   expect(screen.getByText('Parcialmente correcta')).toBeDefined()
-  expect(screen.getByText('0,67/2 pts')).toBeDefined()
-  fireEvent.click(screen.getByRole('button', { name: /Pregunta múltiple/i }))
+  expect(screen.getAllByText('0,67 / 2 pts').length).toBeGreaterThanOrEqual(2)
+  expect(screen.getByText('Pregunta múltiple')).toBeDefined()
   expect(screen.getByText(/permanecen protegidas/i)).toBeDefined()
 })
 

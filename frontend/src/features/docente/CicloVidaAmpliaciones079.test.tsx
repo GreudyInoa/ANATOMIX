@@ -211,11 +211,10 @@ describe('Ciclo de vida educativo y ampliaciones individuales (079.4.11)', () =>
 
     render(<NotificacionesProvider><CursoEstudianteVista cursoId="curso-fin" ir={vi.fn()} /></NotificacionesProvider>)
 
-    expect(await screen.findByText('Período educativo finalizado')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('tab', { name: /Examen final/i }))
-    expect(screen.getByText('Plazo finalizado · Nuevos intentos cerrados')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Comenzar examen/i })).toBeNull()
+    expect(await screen.findByText('Finalizado')).toBeTruthy()
+    expect(screen.getByText(/Finalizó el/i)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ver examen →' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Comenzar examen|Ir al examen/i })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar ampliación' }))
     fireEvent.change(screen.getByLabelText('Motivo de la solicitud'), {

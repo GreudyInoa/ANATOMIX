@@ -66,25 +66,48 @@ it('conserva la última respuesta de la práctica durante un guardado en vuelo y
       if (guardados.length === 1) await primerGuardado
       return { ok: true, status: 200, json: async () => ({ intentoId: INTENTO_ID, version: body.version + 1, guardadoEn: ahora, preguntasRespondidas: 1 }) }
     }
+    if (url.endsWith('/comprobar')) {
+      const body = JSON.parse(String(init?.body)) as { version: number; opcionIds: string[] }
+      expect(body).toEqual({ version: 3, opcionIds: [OPCION_B] })
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          intentoId: INTENTO_ID,
+          version: 4,
+          preguntaId: PREGUNTA_ID,
+          correcta: false,
+          parcialmenteCorrecta: false,
+          puntosObtenidos: 0,
+          puntosMaximos: 10,
+          opcionesSeleccionadasIds: [OPCION_B],
+          opcionesCorrectasIds: [OPCION_A],
+          opcionesCorrectasTextos: ['Iris'],
+          explicacion: null,
+        }),
+      }
+    }
     if (url.endsWith('/entregar')) {
       entregas += 1
-      expect(JSON.parse(String(init?.body))).toMatchObject({ version: 3, respuestas: [{ opcionIds: [OPCION_B] }] })
+      expect(JSON.parse(String(init?.body))).toMatchObject({ version: 4, respuestas: [{ opcionIds: [OPCION_B] }] })
       return { ok: true, status: 200, json: async () => resultado }
     }
     throw new Error(`URL inesperada: ${url}`)
   }))
 
   render(<PracticaUnificadaRunner cursoId={CURSO_ID} ir={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: /Continuar práctica/i }))
   fireEvent.click(await screen.findByText('Iris'))
   await waitFor(() => expect(guardados).toHaveLength(1))
   fireEvent.click(screen.getByText('Córnea'))
-  fireEvent.click(screen.getByRole('button', { name: 'Finalizar práctica' }))
   await act(async () => { resolverPrimerGuardado?.() })
   await waitFor(() => expect(guardados).toHaveLength(2))
   expect(guardados).toEqual([
     { version: 1, opcionIds: [OPCION_A] },
     { version: 2, opcionIds: [OPCION_B] },
   ])
+  fireEvent.click(screen.getByRole('button', { name: 'Comprobar respuesta' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Finalizar práctica' }))
   const entregar = await screen.findByRole('button', { name: 'Entregar práctica' })
   fireEvent.click(entregar)
   fireEvent.click(entregar)

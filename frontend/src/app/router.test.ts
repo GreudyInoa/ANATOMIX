@@ -9,9 +9,14 @@ const admin: Sesion = { usuarioId: '00000000-0000-0000-0000-000000000003', nombr
 describe('router y guardas de experiencia', () => {
   it('valida retornos contextuales internos y rechaza rutas externas o privilegiadas', () => {
     const uuid = '11111111-1111-4111-8111-111111111111'
+    expect(retornoValido('/perfil')).toBe('/perfil')
     expect(retornoValido('/explorador/ojo')).toBe('/explorador/ojo')
     expect(retornoValido('/unirse/AX7K2P9M')).toBe('/unirse/AX7K2P9M')
     expect(retornoValido(`/cursos/${uuid}/practica`)).toBe(`/cursos/${uuid}/practica`)
+    expect(retornoValido(`/cursos/${uuid}/examen`)).toBe(`/cursos/${uuid}/examen`)
+    expect(retornoValido(`/cursos/${uuid}/materiales`)).toBe('/catalogo')
+    expect(retornoValido(`/cursos/${uuid}/fichas`)).toBe('/catalogo')
+    expect(retornoValido(`/cursos/${uuid}/exploracion`)).toBe('/catalogo')
     expect(retornoValido(`/actividades/${uuid}`)).toBe(`/actividades/${uuid}`)
 
     expect(retornoValido('https://evil.example/phish')).toBe('/catalogo')

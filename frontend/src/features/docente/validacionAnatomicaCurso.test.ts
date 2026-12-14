@@ -9,10 +9,10 @@ const catalogoMultiOrgano: ItemCatalogo[] = [
   { clave: 'craneo', modeloId: 'mod-craneo', nombre: 'Cráneo', slug: 'craneo', sistema: 'Esquelético', imagen: '/k.webp', disponible: true, estructuras: [] },
 ]
 
-function practicaDe(modeloId: string, modeloNombre: string, actual: number, objetivo: number): PracticaCurso {
+function practicaDe(modeloId: string, modeloNombre: string, actual: number, objetivo: number, tipoPractica: PracticaCurso['tipoPractica'] = 'QUIZ'): PracticaCurso {
   return {
-    id: `p-${modeloId}`, cursoId: 'curso-1', titulo: `Práctica de ${modeloNombre}`, descripcion: 'Desc',
-    tipoPractica: 'QUIZ', modo: 'CURSO', estado: 'BORRADOR', orden: 0, version: 1,
+    id: `p-${modeloId}-${actual}`, cursoId: 'curso-1', titulo: `Práctica de ${modeloNombre}`, descripcion: 'Desc',
+    tipoPractica, modo: 'CURSO', estado: 'BORRADOR', orden: 0, version: 1,
     modeloId, modeloNombre, modeloSlug: modeloId, estructuras: [],
     cantidadPreguntas: actual, preguntasObjetivo: objetivo,
     origenIncorporacion: 'CREADA', disponibleBiblioteca: true,
@@ -23,7 +23,7 @@ function practicaDe(modeloId: string, modeloNombre: string, actual: number, obje
   }
 }
 
-describe('evaluarRequisitosPracticas (escalabilidad anatómica multi-órgano)', () => {
+describe('evaluarRequisitosPracticas (regla unificada 079.10.5.3)', () => {
   it('detecta falta de modelos anatómicos y dirige al paso 2', () => {
     const res = evaluarRequisitosPracticas([], [], catalogoMultiOrgano)
     expect(res.valida).toBe(false)
@@ -33,12 +33,12 @@ describe('evaluarRequisitosPracticas (escalabilidad anatómica multi-órgano)', 
     }
   })
 
-  it('funciona con un órgano distinto al ojo humano (Corazón) faltante, incompleto y completo', () => {
+  it('valida curso con un modelo: sin práctica, incompleta y completa (1..20 preguntas)', () => {
     const sel = [{ modeloId: 'mod-corazon', estructuraIds: [] }]
 
     const faltante = evaluarRequisitosPracticas(sel, [], catalogoMultiOrgano)
     expect(faltante.valida).toBe(false)
-    if (!faltante.valida) expect(faltante.mensaje).toBe('Añade la práctica de Corazón antes de continuar.')
+    if (!faltante.valida) expect(faltante.mensaje).toContain('1 y 20 preguntas')
 
     const incompleta = evaluarRequisitosPracticas(sel, [practicaDe('mod-corazon', 'Corazón', 8, 15)], catalogoMultiOrgano)
     expect(incompleta.valida).toBe(false)
@@ -48,57 +48,46 @@ describe('evaluarRequisitosPracticas (escalabilidad anatómica multi-órgano)', 
     expect(completa.valida).toBe(true)
   })
 
-  it('adapta dinámicamente mensajes para cursos con múltiples órganos y recalcula al agregar/retirar', () => {
+  it('admite curso con varios modelos y modalidades combinadas hasta 20 preguntas y rechaza modelos ajenos o exceso', () => {
     const selecciones = [
       { modeloId: 'mod-corazon', estructuraIds: [] },
       { modeloId: 'mod-pulmones', estructuraIds: [] },
-      { modeloId: 'mod-craneo', estructuraIds: [] },
     ]
 
-    const todosFaltan = evaluarRequisitosPracticas(selecciones, [], catalogoMultiOrgano)
-    expect(todosFaltan.valida).toBe(false)
-    if (!todosFaltan.valida) {
-      expect(todosFaltan.faltantes.map(f => f.nombre)).toEqual(['Corazón', 'Pulmones', 'Cráneo'])
-      expect(todosFaltan.mensaje).toBe('Faltan las prácticas de Corazón, Pulmones y Cráneo.')
-    }
-
-    // Al incorporar Corazón completo y Pulmones incompleto, falta Cráneo + faltan preguntas en Pulmones
-    const parcial = evaluarRequisitosPracticas(
+    const multiModeloValido = evaluarRequisitosPracticas(
       selecciones,
       [
-        practicaDe('mod-corazon', 'Corazón', 10, 10),
-        practicaDe('mod-pulmones', 'Pulmones', 4, 10),
+        practicaDe('mod-corazon', 'Corazón', 10, 10, 'QUIZ'),
+        practicaDe('mod-pulmones', 'Pulmones', 10, 10, 'VERDADERO_FALSO'),
       ],
       catalogoMultiOrgano,
     )
-    expect(parcial.valida).toBe(false)
-    if (!parcial.valida) {
-      expect(parcial.mensaje).toContain('Cráneo')
-      expect(parcial.mensaje).toContain('Pulmones')
-    }
+    expect(multiModeloValido.valida).toBe(true)
 
-    // Al completar los tres órganos, la validación se aprueba
-    const completo = evaluarRequisitosPracticas(
+    const unicaActividad = evaluarRequisitosPracticas(
+      selecciones,
+      [practicaDe('mod-corazon', 'Corazón', 12, 12, 'MIXTA')],
+      catalogoMultiOrgano,
+    )
+    expect(unicaActividad.valida).toBe(true)
+
+    const excede20 = evaluarRequisitosPracticas(
       selecciones,
       [
-        practicaDe('mod-corazon', 'Corazón', 10, 10),
+        practicaDe('mod-corazon', 'Corazón', 12, 12),
         practicaDe('mod-pulmones', 'Pulmones', 10, 10),
-        practicaDe('mod-craneo', 'Cráneo', 12, 12),
       ],
       catalogoMultiOrgano,
     )
-    expect(completo.valida).toBe(true)
+    expect(excede20.valida).toBe(false)
+    if (!excede20.valida) expect(excede20.mensaje).toContain('1 y 20 preguntas en total')
 
-    // Al retirar Pulmones del curso, vuelve a exigir únicamente Pulmones
-    const trasRetiro = evaluarRequisitosPracticas(
+    const modeloAjeno = evaluarRequisitosPracticas(
       selecciones,
-      [
-        practicaDe('mod-corazon', 'Corazón', 10, 10),
-        practicaDe('mod-craneo', 'Cráneo', 12, 12),
-      ],
+      [practicaDe('mod-craneo', 'Cráneo', 5, 5)],
       catalogoMultiOrgano,
     )
-    expect(trasRetiro.valida).toBe(false)
-    if (!trasRetiro.valida) expect(trasRetiro.mensaje).toBe('Añade la práctica de Pulmones antes de continuar.')
+    expect(modeloAjeno.valida).toBe(false)
+    if (!modeloAjeno.valida) expect(modeloAjeno.mensaje).toContain('modelos anatómicos del curso')
   })
 })

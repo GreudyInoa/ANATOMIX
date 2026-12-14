@@ -150,6 +150,7 @@ describe('EvaluacionRunner', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     render(<EvaluacionRunner modo="publica" actividadId={ACT_ID} ir={vi.fn()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuar actividad →' }))
     fireEvent.click(await screen.findByText('Iris'))
     await waitFor(() => expect(guardados).toHaveLength(1))
     fireEvent.click(screen.getByText('Córnea'))
@@ -183,6 +184,7 @@ describe('EvaluacionRunner', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     render(<EvaluacionRunner modo="publica" actividadId={ACT_ID} ir={vi.fn()} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuar actividad →' }))
 
     const opcionIris = await screen.findByText('Iris')
     fireEvent.click(opcionIris)
@@ -216,6 +218,10 @@ describe('EvaluacionRunner', () => {
 
     render(<EvaluacionRunner modo="publica" actividadId={ACT_ID} ir={vi.fn()} />)
 
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar actividad →' }))
     await act(async () => {
       await vi.advanceTimersByTimeAsync(50)
     })

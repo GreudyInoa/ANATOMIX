@@ -91,7 +91,7 @@ it('muestra advertencia flotante al intentar avanzar sin práctica y permite con
   await screen.findByText(/Este curso aún no tiene práctica/i)
 
   fireEvent.click(screen.getByRole('button', { name: 'Siguiente →' }))
-  expect(await screen.findByText('Añade la práctica de Ojo humano antes de continuar.')).toBeDefined()
+  expect(await screen.findByText('Añade la práctica del curso (entre 1 y 20 preguntas) antes de continuar.')).toBeDefined()
 
   conPractica = true
   fireEvent.click(screen.getByRole('button', { name: 'Siguiente →' }))
@@ -108,7 +108,7 @@ it('muestra notificación flotante clara cuando se rechaza la publicación del c
       return {
         ok: false,
         status: 400,
-        json: async () => ({ title: 'Solicitud inválida', detail: 'Falta la práctica del modelo Ojo humano.' }),
+        json: async () => ({ title: 'Solicitud inválida', detail: 'Falta la práctica del curso.' }),
       }
     }
     throw new Error(`Ruta inesperada: ${url}`)
@@ -119,5 +119,5 @@ it('muestra notificación flotante clara cuando se rechaza la publicación del c
   fireEvent.click(screen.getByRole('button', { name: 'Más acciones para Curso del ojo' }))
   fireEvent.click(screen.getByRole('menuitem', { name: 'Publicar' }))
 
-  expect(await screen.findByText('No se puede publicar el curso. Falta la práctica del modelo Ojo humano.')).toBeDefined()
+  expect(await screen.findByText('No se puede publicar el curso. Falta la práctica del curso.')).toBeDefined()
 })

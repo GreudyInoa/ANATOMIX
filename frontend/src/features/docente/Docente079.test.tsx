@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { borrarCsrf } from '../../lib/api'
-import { Perfil } from '../perfil/Perfil'
 import { Cursos } from './Cursos'
 import { EspacioDocente } from './Docente'
+import { PerfilDocente } from './PerfilDocente'
 
 const sesion = { usuarioId: '00000000-0000-0000-0000-000000000001', nombre: 'Camila Prueba', capacidades: ['ESTUDIANTE', 'DOCENTE'] }
 const curso = { id: '11111111-1111-4111-8111-111111111111', nombre: 'Anatomía del ojo', descripcion: 'Descripción conservada', estado: 'BORRADOR', docenteId: sesion.usuarioId, version: 1, creadoEn: '2026-12-01T10:00:00Z', actualizadoEn: '2026-12-04T10:00:00Z', eliminadoEn: null, restauradoEn: null, duracionSemanas: null, seleccionesAnatomicas: [], cantidadInscritos: 2 }
@@ -56,7 +56,7 @@ it('conserva la consulta de solicitud desde el perfil docente aprobado', async (
     throw new Error(`Ruta inesperada: ${url}`)
   }))
   const ir = vi.fn()
-  render(<Perfil sesion={sesion} contexto="docente" estado="APROBADA" ir={ir} salir={vi.fn()} actualizarSesion={vi.fn()} />)
+  render(<PerfilDocente sesion={sesion} solicitud={null} ir={ir} actualizarSesion={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Ver solicitud' }))
   expect(ir).toHaveBeenCalledWith('/docente/solicitud')
 })

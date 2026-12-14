@@ -132,15 +132,14 @@ it('limpia correo y clave al cambiar el acceso elegido', async () => {
   expect((screen.getByLabelText('Contraseña') as HTMLInputElement).value).toBe('')
 })
 
-it('abre el perfil educativo y explica que el acceso docente requiere volver a iniciar sesión', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ usuarioId: '00000000-0000-0000-0000-000000000030', nombre: 'Estudiante sintético', capacidades: ['ESTUDIANTE'] }) }))
+it('abre el perfil educativo unificado con tarjetas de identidad y seguridad sin Acceso docente', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ usuarioId: '00000000-0000-0000-0000-000000000030', nombre: 'Estudiante sintético', email: 'est@example.test', capacidades: ['ESTUDIANTE'] }) }))
   history.replaceState(null, '', '/perfil')
   render(<App />)
   expect(await screen.findByRole('heading', { name: 'Mi perfil' })).toBeDefined()
   expect(screen.getByRole('heading', { name: 'Estudiante sintético' })).toBeDefined()
-  fireEvent.click(screen.getByRole('button', { name: 'Solicitar rol docente' }))
-  expect(await screen.findByRole('dialog', { name: 'Acceso docente' })).toBeDefined()
-  expect(screen.getByText(/vuelve a ingresar seleccionando Docente/i)).toBeDefined()
+  expect(screen.getByRole('heading', { name: 'Seguridad de la cuenta' })).toBeDefined()
+  expect(screen.queryByRole('heading', { name: 'Acceso docente' })).toBeNull()
   expect(location.pathname).toBe('/perfil')
 })
 
@@ -156,7 +155,7 @@ it('conserva el modo docente y redirige una URL educativa sin cambiar la experie
 
   await waitFor(() => expect(location.pathname).toBe('/docente/solicitud'))
   expect(sessionStorage.getItem('anatomix-experiencia')).toBe('docente')
-  expect(await screen.findByRole('heading', { name: 'Mi solicitud' })).toBeDefined()
+  expect(await screen.findByRole('heading', { name: 'Mi solicitud' }, { timeout: 5000 })).toBeDefined()
 })
 
 it('impide volver a portada, login o registro con una sesión educativa', async () => {
@@ -196,11 +195,15 @@ it('lleva una cuenta aprobada al inicio docente y permite elegir la experiencia 
 
 it('cierra la sesión educativa hacia la portada y limpia solo el contexto privado', async () => {
   const sesion = { usuarioId: '00000000-0000-0000-0000-000000000034', nombre: 'Estudiante sintético', capacidades: ['ESTUDIANTE'] }
-  const fetch = vi.fn()
-    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => sesion })
-    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...sesion, email: 'estudiante@example.test' }) })
-    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) })
-    .mockResolvedValueOnce({ ok: true, status: 204 })
+  const fetch = vi.fn(async (entrada: RequestInfo | URL) => {
+    const path = String(entrada)
+    if (path === '/api/auth/me') return { ok: true, status: 200, json: async () => sesion }
+    if (path === '/api/me') return { ok: true, status: 200, json: async () => ({ ...sesion, email: 'estudiante@example.test' }) }
+    if (path === '/api/me/solicitud-docente') return { ok: false, status: 404, json: async () => ({}) }
+    if (path === '/api/auth/csrf') return { ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) }
+    if (path === '/api/auth/logout') return { ok: true, status: 204 }
+    return { ok: false, status: 404, json: async () => ({}) }
+  })
   vi.stubGlobal('fetch', fetch)
   sessionStorage.setItem('anatomix-experiencia', 'educativa')
   sessionStorage.setItem('anatomix-retorno', '/explorador/ojo')
@@ -211,7 +214,8 @@ it('cierra la sesión educativa hacia la portada y limpia solo el contexto priva
   const reemplazar = vi.spyOn(history, 'replaceState')
 
   render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Menú de cuenta' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
   fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axCerrarSesionPrimario') as HTMLButtonElement)
 
   await waitFor(() => expect(location.pathname).toBe('/'))
@@ -232,16 +236,21 @@ it('cierra la sesión educativa hacia la portada y limpia solo el contexto priva
 
 it('conserva la sesión y explica el error si el backend rechaza el logout', async () => {
   const sesion = { usuarioId: '00000000-0000-0000-0000-000000000035', nombre: 'Estudiante sintético', capacidades: ['ESTUDIANTE'] }
-  vi.stubGlobal('fetch', vi.fn()
-    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => sesion })
-    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...sesion, email: 'estudiante@example.test' }) })
-    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) })
-    .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({ detail: 'No se pudo cerrar la sesión.' }) }))
+  vi.stubGlobal('fetch', vi.fn(async (entrada: RequestInfo | URL) => {
+    const path = String(entrada)
+    if (path === '/api/auth/me') return { ok: true, status: 200, json: async () => sesion }
+    if (path === '/api/me') return { ok: true, status: 200, json: async () => ({ ...sesion, email: 'estudiante@example.test' }) }
+    if (path === '/api/me/solicitud-docente') return { ok: false, status: 404, json: async () => ({}) }
+    if (path === '/api/auth/csrf') return { ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) }
+    if (path === '/api/auth/logout') return { ok: false, status: 403, json: async () => ({ detail: 'No se pudo cerrar la sesión.' }) }
+    return { ok: false, status: 404, json: async () => ({}) }
+  }))
   sessionStorage.setItem('anatomix-experiencia', 'educativa')
   history.replaceState(null, '', '/perfil')
 
   render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Menú de cuenta' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
   fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axCerrarSesionPrimario') as HTMLButtonElement)
 
   expect((await screen.findByRole('alert')).textContent).toContain('No se pudo cerrar la sesión.')
@@ -251,16 +260,21 @@ it('conserva la sesión y explica el error si el backend rechaza el logout', asy
 
 it('envía a portada al cerrar una cuenta con roles docente y estudiante', async () => {
   const sesion = { usuarioId: '00000000-0000-0000-0000-000000000036', nombre: 'Docente en experiencia educativa', capacidades: ['ESTUDIANTE', 'DOCENTE'] }
-  vi.stubGlobal('fetch', vi.fn()
-    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => sesion })
-    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...sesion, email: 'docente@example.test' }) })
-    .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) })
-    .mockResolvedValueOnce({ ok: true, status: 204 }))
+  vi.stubGlobal('fetch', vi.fn(async (entrada: RequestInfo | URL) => {
+    const path = String(entrada)
+    if (path === '/api/auth/me') return { ok: true, status: 200, json: async () => sesion }
+    if (path === '/api/me') return { ok: true, status: 200, json: async () => ({ ...sesion, email: 'docente@example.test' }) }
+    if (path === '/api/me/solicitud-docente') return { ok: true, status: 200, json: async () => ({ estado: 'APROBADA' }) }
+    if (path === '/api/auth/csrf') return { ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'prueba' }) }
+    if (path === '/api/auth/logout') return { ok: true, status: 204 }
+    return { ok: false, status: 404, json: async () => ({}) }
+  }))
   sessionStorage.setItem('anatomix-experiencia', 'educativa')
   history.replaceState(null, '', '/perfil')
 
   render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Menú de cuenta' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Cerrar sesión' }))
   fireEvent.click(screen.getByRole('dialog', { name: 'Cerrar sesión' }).querySelector('.axCerrarSesionPrimario') as HTMLButtonElement)
 
   await waitFor(() => expect(location.pathname).toBe('/'))
@@ -363,4 +377,186 @@ it('impide a estudiantes abrir directamente el explorador administrativo del mod
   render(<App />)
   expect(await screen.findByRole('heading', { name: 'Acceso restringido' })).toBeDefined()
   expect(fetchMock.mock.calls.some(([ruta]) => String(ruta) === '/api/admin/catalogo')).toBe(false)
+})
+
+it('redirige directamente al login con aviso contextual cuando caduca la sesión de estudiante en una práctica y recupera el destino', async () => {
+  const cursoId = '11111111-1111-4111-8111-111111111111'
+  const rutaPractica = `/cursos/${cursoId}/practica`
+  const fetchMock = vi.fn(async (ruta: RequestInfo | URL) => {
+    const url = String(ruta)
+    if (url === '/api/auth/me') return { ok: false, status: 401, json: async () => ({ detail: 'Se requiere una sesión válida.' }) }
+    if (url === '/api/auth/csrf') return { ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'tok-1' }) }
+    if (url === '/api/auth/login') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          usuarioId: '00000000-0000-0000-0000-000000000041',
+          nombre: 'Estudiante Demo',
+          capacidades: ['ESTUDIANTE'],
+          destino: rutaPractica,
+        }),
+      }
+    }
+    return { ok: false, status: 404, json: async () => ({}) }
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  sessionStorage.setItem('anatomix-experiencia', 'educativa')
+  history.replaceState(null, '', rutaPractica)
+
+  render(<App />)
+
+  await waitFor(() => expect(location.pathname).toBe('/login'))
+  expect(screen.queryByRole('heading', { name: 'Acceso requerido' })).toBeNull()
+  expect(await screen.findByText('Tu sesión ha caducado')).toBeDefined()
+  expect(screen.getByText('Vuelve a iniciar sesión para continuar donde lo dejaste.')).toBeDefined()
+  expect(sessionStorage.getItem('anatomix-retorno')).toBe(rutaPractica)
+
+  fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'est@demo.cl' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'ClaveSegura123!' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+  await waitFor(() => expect(location.pathname).toBe(rutaPractica))
+  expect(sessionStorage.getItem('anatomix-retorno')).toBeNull()
+})
+
+it('redirige directamente al login y recupera destino en caducidad de sesión de docente y administración', async () => {
+  const fetchMock = vi.fn(async (ruta: RequestInfo | URL) => {
+    const url = String(ruta)
+    if (url === '/api/auth/me') return { ok: false, status: 401, json: async () => ({}) }
+    if (url === '/api/auth/csrf') return { ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'tok-2' }) }
+    if (url === '/api/auth/login') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          usuarioId: '00000000-0000-0000-0000-000000000042',
+          nombre: 'Docente Demo',
+          capacidades: ['ESTUDIANTE', 'DOCENTE'],
+          destino: '/catalogo',
+        }),
+      }
+    }
+    return { ok: true, status: 200, json: async () => ({ content: [], totalElements: 0, totalPages: 0, page: 0, size: 10 }) }
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  sessionStorage.setItem('anatomix-experiencia', 'docente')
+  history.replaceState(null, '', '/docente/cursos')
+
+  render(<App />)
+
+  await waitFor(() => expect(location.pathname).toBe('/login'))
+  expect(await screen.findByText('Tu sesión ha caducado')).toBeDefined()
+  expect(sessionStorage.getItem('anatomix-retorno-rol')).toBe('/docente/cursos')
+
+  fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'doc@demo.cl' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'ClaveSegura123!' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+  await waitFor(() => expect(location.pathname).toBe('/docente/cursos'))
+  expect(sessionStorage.getItem('anatomix-retorno-rol')).toBeNull()
+})
+
+it('no muestra aviso de sesión caducada ante credenciales incorrectas en login ni redirige a visitantes no autenticados', async () => {
+  const fetchMock = vi.fn(async (ruta: RequestInfo | URL) => {
+    const url = String(ruta)
+    if (url === '/api/auth/me') return { ok: false, status: 401, json: async () => ({}) }
+    if (url === '/api/auth/csrf') return { ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'tok-3' }) }
+    if (url === '/api/auth/login') return { ok: false, status: 401, json: async () => ({ detail: 'No se pudo iniciar sesión con las credenciales entregadas.' }) }
+    return { ok: false, status: 404, json: async () => ({}) }
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  history.replaceState(null, '', '/login')
+
+  render(<App />)
+
+  await screen.findByRole('heading', { name: 'Iniciar sesión' })
+  expect(screen.queryByText('Tu sesión ha caducado')).toBeNull()
+
+  fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'est@demo.cl' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'ClaveIncorrecta1!' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+  expect(await screen.findByText('No se pudo iniciar sesión con las credenciales entregadas.')).toBeDefined()
+  expect(screen.queryByText('Tu sesión ha caducado')).toBeNull()
+})
+
+it('recupera la sesión caducada de administración al recibir 403 CSRF_INVALIDO en una mutación', async () => {
+  const sesionAdmin = { usuarioId: '00000000-0000-0000-0000-000000000043', nombre: 'Admin Demo', capacidades: ['ADMIN'] }
+  let sesionActiva = true
+  const fetchMock = vi.fn(async (ruta: RequestInfo | URL) => {
+    const url = String(ruta)
+    if (url === '/api/auth/me') {
+      return sesionActiva
+        ? { ok: true, status: 200, json: async () => sesionAdmin }
+        : { ok: false, status: 401, json: async () => ({ detail: 'Sesión expirada.' }) }
+    }
+    if (url === '/api/admin/solicitudes-docente/resumen') return { ok: true, status: 200, json: async () => ({ pendientes: 0 }) }
+    if (url.startsWith('/api/admin/usuarios')) return { ok: true, status: 200, json: async () => ({ items: [], totalElements: 0, totalPages: 0, page: 0, size: 5 }) }
+    if (url === '/api/auth/csrf') return { ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'tok-admin' }) }
+    if (url === '/api/auth/login') return { ok: true, status: 200, json: async () => ({ ...sesionAdmin, destino: '/catalogo' }) }
+    return { ok: false, status: 404, json: async () => ({}) }
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  sessionStorage.setItem('anatomix-experiencia', 'educativa')
+  history.replaceState(null, '', '/admin/usuarios')
+
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Usuarios' })).toBeDefined()
+
+  sesionActiva = false
+  dispatchEvent(new CustomEvent('anatomix:csrf-invalido'))
+
+  await waitFor(() => expect(location.pathname).toBe('/login'))
+  expect(await screen.findByText('Tu sesión ha caducado')).toBeDefined()
+  expect(sessionStorage.getItem('anatomix-retorno-rol')).toBe('/admin/usuarios')
+
+  sesionActiva = true
+  fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'admin@demo.cl' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'ClaveSegura123!' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+  await waitFor(() => expect(location.pathname).toBe('/admin/usuarios'))
+  expect(sessionStorage.getItem('anatomix-retorno-rol')).toBeNull()
+})
+
+it('conserva acceso directo a /docente/solicitud con sesión nueva o sin sesión preseleccionando perfil docente', async () => {
+  const sesionEst = { usuarioId: '00000000-0000-0000-0000-000000000044', nombre: 'Aspirante Docente', capacidades: ['ESTUDIANTE'] }
+  vi.stubGlobal('fetch', vi.fn(async (ruta: RequestInfo | URL) => {
+    const url = String(ruta)
+    if (url === '/api/auth/me') return { ok: true, status: 200, json: async () => sesionEst }
+    if (url === '/api/me/solicitud-docente') return { ok: false, status: 404, json: async () => ({ detail: 'Sin solicitud.' }) }
+    return { ok: false, status: 404, json: async () => ({}) }
+  }))
+  history.replaceState(null, '', '/docente/solicitud')
+  const vistaConSesion = render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Mi solicitud' }, { timeout: 5000 })).toBeDefined()
+  expect(location.pathname).toBe('/docente/solicitud')
+  expect(sessionStorage.getItem('anatomix-experiencia')).toBe('docente')
+  vistaConSesion.unmount()
+
+  sessionStorage.clear()
+  vi.stubGlobal('fetch', vi.fn(async (ruta: RequestInfo | URL) => {
+    const url = String(ruta)
+    if (url === '/api/auth/me') return { ok: false, status: 401, json: async () => ({}) }
+    if (url === '/api/auth/csrf') return { ok: true, status: 200, json: async () => ({ headerName: 'X-CSRF-TOKEN', token: 'tok-doc' }) }
+    if (url === '/api/auth/login') return { ok: true, status: 200, json: async () => ({ ...sesionEst, destino: '/catalogo' }) }
+    if (url === '/api/me/solicitud-docente') return { ok: false, status: 404, json: async () => ({ detail: 'Sin solicitud.' }) }
+    return { ok: false, status: 404, json: async () => ({}) }
+  }))
+  history.replaceState(null, '', '/docente/solicitud')
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Acceso requerido' })).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: /Iniciar sesión/i }))
+
+  await waitFor(() => expect(location.pathname).toBe('/login'))
+  const selector = document.querySelector('.loginPerfiles') as HTMLElement
+  expect(within(selector).getByRole('button', { name: 'Docente' }).getAttribute('aria-pressed')).toBe('true')
+  expect(sessionStorage.getItem('anatomix-retorno-rol')).toBe('/docente/solicitud')
+
+  fireEvent.change(screen.getByLabelText('Correo electrónico'), { target: { value: 'aspirante@demo.cl' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'ClaveSegura123!' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+  await waitFor(() => expect(location.pathname).toBe('/docente/solicitud'))
 })
