@@ -5,6 +5,8 @@ description: Use when developing or reviewing ANATOMIX Java 21 and Spring Boot 3
 
 # ANATOMIX backend
 
+- Criterio permanente (079.10.6.2): ante defectos en lógica, persistencia o contratos compartidos (p. ej. colecciones JPA con `LEFT JOIN FETCH`, puntuación y bloqueo de respuestas comprobadas), auditar todos los consumidores equivalentes y corregir la causa común en el servidor sin duplicaciones ni alteración de datos históricos, preservando la no revelación anticipada en exámenes y sin ampliar el alcance de EVA3.
+
 - Papelera 079.9.7: restauración a borrador y eliminación permanente solo con rol, propiedad, estado y versión vigentes; bloquear recursos con historial o asociaciones académicas protegidas. Conservar auditoría; encolar MP4 y miniaturas para limpieza después del commit. La retención docente de 168 horas y la retención administrativa son configuraciones independientes. La demo operativa ejecuta la purga programada; la siembra aislada la mantiene pausada mientras escribe datos.
 
 - Directriz permanente de consistencia integral: los recursos equivalentes comparten validaciones, permisos y reglas de ciclo de vida. Antes de cambiar servicios o contratos, comparar las implementaciones aprobadas y proteger el historial; justificar las diferencias funcionales y comprobar las rutas directas del servidor.

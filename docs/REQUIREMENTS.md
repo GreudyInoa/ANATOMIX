@@ -5,7 +5,7 @@
 El 25-11-2026 el estudiante aprobó sesión/CSRF/BCrypt, identidad permanente con roles/perfiles, `JOINED` en recursos educativos, ficha docente asignada, PostgreSQL/MongoDB/Flyway, catálogo poslogin con retorno contextual seguro y WebXR después del MVP. También aprobó `ANATOMIX_EYE_V1_STRATEGY.md` *(archivo histórico en `ANATOMIX-ARCHIVE`; paquete vigente en [EYE_V1_DISTRIBUTION.md](EYE_V1_DISTRIBUTION.md))* como estrategia híbrida condicional, con Three.js/R3F/Drei y visor reutilizable por órgano. Son **decisiones de proyecto posteriores a los PDF**; no modifican las obligaciones oficiales ni prueban funciones implementadas. `TECHNICAL_CONSISTENCY.md` *(archivo histórico en `ANATOMIX-ARCHIVE`)* vincula los ocho casos del profesor con rutas, entidades y pruebas futuras. Hay dos GLB candidatos inspeccionados (`ASSET_3D_EVALUATION.md`, *archivo histórico en `ANATOMIX-ARCHIVE`*), pero ninguno estaba aceptado en esa fecha como activo final. Los límites, políticas y rutas abiertas siguen marcados como propuestas en los documentos P1. La sección «Complemento P1» siguiente conserva el estado histórico previo a esta aprobación.
 
 > [!NOTE]
-> Para el estado de cumplimiento vigente al cierre del backend (03-12-2026), consultar [EVA3_VALIDATION.md](EVA3_VALIDATION.md).
+> Para el estado de cumplimiento vigente definitivo de cierre EVA3 (14-12-2026 · Prompt 083 · `Flyway V1–V28`, `115` pruebas backend, `237` pruebas frontend, JaCoCo `82,46 %` instrucciones / `84,34 %` líneas en servicios y matriz completa de trazabilidad), consultar [EVA3_VALIDATION.md](EVA3_VALIDATION.md). Las anotaciones de «pendiente» o «sin implementar» en las tablas siguientes corresponden al corte histórico de fase 0 (`25-11-2026`) y se conservan como trazabilidad documental.
 
 ## Complemento histórico P1, antes de aprobación
 
@@ -139,3 +139,9 @@ HU p. 15 conserva RNF01–RNF10: responsive 360/768/1280; Lighthouse móvil ≥8
 BD pp. 1–7 conserva 22 entidades lógicas, una colección y JOINED; no acredita migraciones. API pp. 1–9 propone rutas REST que deben congelarse en OpenAPI. Se conservan apuntes de tema libre con categoría opcional, catálogo público y recursos protegidos; son decisiones del proyecto (HU pp. 3, 9, 15), no imposiciones del profesor.
 
 El plazo de restauración, unicidad exacta de actividad, límites de archivos/textos, categorías definitivas, corrección escrita, preferencias y contratos incompletos siguen abiertos. No existe un valor numérico aprobado para reemplazarlos. Contradicciones y riesgos están en [DECISIONS](DECISIONS.md), incluida la acción docente en nombre del estudiante que todavía no tiene contrato suficiente.
+
+## Delimitación de alcance EVA3 · 079.10.6.1
+
+- **Actividades educativas independientes del explorador:** implementación parcial conservada en código y base de datos, pero su acceso estudiantil, refinamiento y validación definitiva quedan aplazados a una ampliación futura (`Próximamente` en el explorador; acceso directo e inicio de nuevos intentos bloqueados con `403 Forbidden`).
+- **Alcance EVA3 activo e intacto:** exploración 3D del ojo humano (videos y herramientas 3D), **Mis apuntes** independiente (CRUD, papelera, editor y asociaciones anatómicas), biblioteca docente de actividades, cursos privados, práctica del curso (1 a 20 preguntas), examen final (20 preguntas), fichas de refuerzo, resultados históricos y administración.
+- **Mejora futura documentada:** creación de apuntes directamente dentro del explorador 3D sin abandonar la escena.

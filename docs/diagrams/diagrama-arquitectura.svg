@@ -1,0 +1,220 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1040" viewBox="0 0 1800 1040">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 28px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 14px; fill: #475569; }
+      .zone { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.6; rx: 12; }
+      .zone-sec { fill: #eef2ff; stroke: #6366f1; stroke-width: 1.8; rx: 12; }
+      .zone-db { fill: #f0fdfa; stroke: #0d9488; stroke-width: 1.8; rx: 12; }
+      .zhdr { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 14.5px; font-weight: 700; fill: #ffffff; }
+      .sub { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 12.5px; font-weight: 700; fill: #0f172a; }
+      .txt { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 12px; fill: #334155; }
+      .code { font-family: 'Consolas', monospace; font-size: 11.5px; fill: #1e293b; }
+      .arrow { fill: none; stroke: #334155; stroke-width: 2.2; }
+      .arrow-dash { fill: none; stroke: #0d9488; stroke-width: 2; stroke-dasharray: 6 4; }
+      .lbl { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 10.5px; font-weight: 700; fill: #1e3a8a; }
+      .meta { font-family: 'Segoe UI', Inter, Arial, sans-serif; font-size: 12px; fill: #64748b; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="1800" height="1040"/>
+  <text class="title" x="40" y="48">ANATOMIX â€” Arquitectura Integral Cliente-Servidor en Capas y Persistencia PolÃ­glota</text>
+  <text class="subtitle" x="40" y="74">Frontend SPA React 19 + Explorador 3D â†’ Proxy Nginx â†’ Spring Boot 3.5 (Seguridad, REST, Servicios, Repositorios) â†’ PostgreSQL 17.12 + MongoDB 8.0 + Archivos</text>
+  <line x1="40" y1="90" x2="1760" y2="90" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <!-- COLUMN 1: FRONTEND SPA -->
+  <g transform="translate(40,120)">
+    <rect class="zone" width="330" height="710"/>
+    <path d="M 0 12 Q 0 0 12 0 L 318 0 Q 330 0 330 12 L 330 44 L 0 44 Z" fill="#0369a1"/>
+    <text class="zhdr" x="16" y="28">1. Frontend SPA (React 19 + TS)</text>
+
+    <rect x="16" y="60" width="298" height="125" rx="8" fill="#f0f9ff" stroke="#bae6fd"/>
+    <text class="sub" x="28" y="82">Experiencias y Enrutamiento</text>
+    <text class="txt" x="28" y="102">â€¢ PÃºblica: /, /catalogo, /login, /registro</text>
+    <text class="txt" x="28" y="120">â€¢ Estudiante: /mis-cursos, /apuntes, /perfil</text>
+    <text class="txt" x="28" y="138">â€¢ Docente: /docente/* (cursos, biblioteca, fichas)</text>
+    <text class="txt" x="28" y="156">â€¢ Admin: /admin/* (solicitudes, catÃ¡logo, auditorÃ­a)</text>
+    <text class="txt" x="28" y="174">â€¢ Guardas UI (UX, no sustituyen backend)</text>
+
+    <rect x="16" y="200" width="298" height="150" rx="8" fill="#eef2ff" stroke="#c7d2fe"/>
+    <text class="sub" x="28" y="222">Explorador AnatÃ³mico 3D (Lazy)</text>
+    <text class="txt" x="28" y="242">â€¢ Three.js + React Three Fiber + Drei</text>
+    <text class="txt" x="28" y="260">â€¢ Carga autenticada del GLB Eye V1</text>
+    <text class="txt" x="28" y="278">â€¢ 6 modos: corte, capas, transparencia,</text>
+    <text class="txt" x="36" y="294">ocultar, aislar y restaurar cÃ¡mara</text>
+    <text class="txt" x="28" y="314">â€¢ Fichas educativas desde BD (V26/V27)</text>
+    <text class="txt" x="28" y="332">â€¢ Emite telemetrÃ­a tolerante a HTTP 503</text>
+
+    <rect x="16" y="365" width="298" height="135" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text class="sub" x="28" y="387">Componentes y Formularios</text>
+    <text class="txt" x="28" y="407">â€¢ Tailwind CSS 4 (responsive 360/768/1280)</text>
+    <text class="txt" x="28" y="425">â€¢ React Hook Form en auth, curso, materiales,</text>
+    <text class="txt" x="36" y="441">solicitud y cuenta + estado controlado</text>
+    <text class="txt" x="28" y="460">â€¢ Notificaciones flotantes + ModalAccesible</text>
+    <text class="txt" x="28" y="478">â€¢ Visor PDF (pdfjs-dist) y video local MP4</text>
+
+    <rect x="16" y="515" width="298" height="175" rx="8" fill="#fefce8" stroke="#fde047"/>
+    <text class="sub" x="28" y="537">Cliente HTTP y Borde Nginx</text>
+    <text class="code" x="28" y="558">lib/api.ts (credentials: same-origin)</text>
+    <text class="txt" x="28" y="578">â€¢ Cookie HttpOnly JSESSIONID (sin localStorage)</text>
+    <text class="txt" x="28" y="596">â€¢ Cabecera X-CSRF-TOKEN en mutaciones</text>
+    <text class="txt" x="28" y="614">â€¢ Nginx unprivileged (puerto 8090 demo / 8088):</text>
+    <text class="txt" x="36" y="632">sirve SPA estÃ¡tica y proxifica /api/** y</text>
+    <text class="txt" x="36" y="648">/swagger-ui/** hacia backend interno</text>
+    <text class="txt" x="28" y="668">â€¢ Manejo global de caducidad 401 â†’ /login</text>
+  </g>
+
+  <!-- COLUMN 2: SECURITY + REST API -->
+  <g transform="translate(430,120)">
+    <rect class="zone-sec" width="380" height="710"/>
+    <path d="M 0 12 Q 0 0 12 0 L 368 0 Q 380 0 380 12 L 380 44 L 0 44 Z" fill="#4338ca"/>
+    <text class="zhdr" x="16" y="28">2. Seguridad y Capa Web REST</text>
+
+    <rect x="16" y="60" width="348" height="175" rx="8" fill="#ffffff" stroke="#a5b4fc"/>
+    <text class="sub" x="28" y="82">Spring Security 6.5</text>
+    <text class="code" x="28" y="102">SeguridadHttp + ActualizarSesionFilter</text>
+    <text class="txt" x="28" y="122">â€¢ BCrypt, sesiÃ³n 30 min, rotaciÃ³n en login</text>
+    <text class="txt" x="28" y="140">â€¢ HttpOnly + SameSite=Lax (+Secure en prod)</text>
+    <text class="txt" x="28" y="158">â€¢ CSRF XorCsrfToken por cabecera X-CSRF-TOKEN</text>
+    <text class="txt" x="28" y="176">â€¢ CORS origen Ãºnico Â· anyRequest().denyAll()</text>
+    <text class="txt" x="28" y="194">â€¢ @EnableMethodSecurity (@PreAuthorize)</text>
+    <text class="txt" x="28" y="212">â€¢ RevalidaciÃ³n de cuenta activa y epocaSesion</text>
+
+    <rect x="16" y="250" width="348" height="215" rx="8" fill="#ffffff" stroke="#a5b4fc"/>
+    <text class="sub" x="28" y="272">Controladores REST y Contratos</text>
+    <text class="code" x="28" y="292">26 @RestController + PaginacionRest</text>
+    <text class="txt" x="28" y="312">â€¢ 0 repositorios inyectados en controladores</text>
+    <text class="txt" x="28" y="330">â€¢ 70 DTOs record (0 entidades JPA en JSON)</text>
+    <text class="txt" x="28" y="348">â€¢ fail-on-unknown-properties=true</text>
+    <text class="txt" x="28" y="366">â€¢ Bean Validation + 2 @Constraint propias:</text>
+    <text class="code" x="36" y="384">@ClaveValida Â· @ContenidoEducativoValido</text>
+    <text class="txt" x="28" y="404">â€¢ Mensajes en espaÃ±ol (messages.properties)</text>
+    <text class="txt" x="28" y="422">â€¢ OpenAPI 3.1 / Swagger UI (solo ADMIN, off</text>
+    <text class="txt" x="36" y="438">en prod): 125 rutas Â· 155 ops Â· 14 dominios</text>
+
+    <rect x="16" y="480" width="348" height="210" rx="8" fill="#ffffff" stroke="#a5b4fc"/>
+    <text class="sub" x="28" y="502">Errores RFC 9457 y ProtecciÃ³n de Borde</text>
+    <text class="code" x="28" y="522">ManejadorErrores (@RestControllerAdvice)</text>
+    <text class="txt" x="28" y="542">â€¢ ProblemDetail (application/problem+json):</text>
+    <text class="txt" x="36" y="560">400 (fieldErrors), 401, 403, 404, 409,</text>
+    <text class="txt" x="36" y="576">413, 415, 429, 500 y 503 documental</text>
+    <text class="txt" x="28" y="598">â€¢ Cache-Control: no-store en binarios,</text>
+    <text class="txt" x="36" y="614">evaluaciones y comprobantes privados</text>
+    <text class="txt" x="28" y="634">â€¢ LimitadorVentanaDeslizante (invitaciones</text>
+    <text class="txt" x="36" y="650">10/10 min y eventos 3D 40/10 s)</text>
+    <text class="txt" x="28" y="670">â€¢ ValidaciÃ³n magic bytes (PDF/PNG/JPG/MP4)</text>
+  </g>
+
+  <!-- COLUMN 3: SERVICES & REPOSITORIES -->
+  <g transform="translate(870,120)">
+    <rect class="zone" width="400" height="710"/>
+    <path d="M 0 12 Q 0 0 12 0 L 388 0 Q 400 0 400 12 L 400 44 L 0 44 Z" fill="#6d28d9"/>
+    <text class="zhdr" x="16" y="28">3. Negocio, Servicios y Repositorios</text>
+
+    <rect x="16" y="60" width="368" height="290" rx="8" fill="#faf5ff" stroke="#d8b4fe"/>
+    <text class="sub" x="28" y="82">Capa de AplicaciÃ³n (Service / ServiceImpl)</text>
+    <text class="code" x="28" y="102">28 interfaces Â· 40 implementaciones/helpers</text>
+    <text class="txt" x="28" y="124">â€¢ @Transactional(readOnly=true) en lecturas;</text>
+    <text class="txt" x="36" y="140">@Transactional con rollback en mutaciones</text>
+    <text class="txt" x="28" y="160">â€¢ VerificaciÃ³n de dueÃ±o, rol e inscripciÃ³n</text>
+    <text class="txt" x="36" y="176">ACTIVA en cada operaciÃ³n de dominio</text>
+    <text class="txt" x="28" y="196">â€¢ MotorPreguntasService: calificaciÃ³n</text>
+    <text class="txt" x="36" y="212">determinista + comprobaciÃ³n V28 en servidor</text>
+    <text class="txt" x="28" y="232">â€¢ CalculadoraProgresoCurso + ciclo de vida V22</text>
+    <text class="txt" x="28" y="252">â€¢ PurgaPapeleraScheduler (D18 168 h + cola)</text>
+    <text class="txt" x="28" y="272">â€¢ Autocompletado anatÃ³mico (MediaWiki /</text>
+    <text class="txt" x="36" y="288">MedlinePlus, solo ADMIN bajo confirmaciÃ³n)</text>
+    <text class="txt" x="28" y="308">â€¢ Comandos CLI: provisionar-admin,</text>
+    <text class="txt" x="36" y="324">recuperar-admin, inicializar-demo (aislado)</text>
+
+    <rect x="16" y="370" width="368" height="175" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text class="sub" x="28" y="392">Capa de Persistencia (Spring Data)</text>
+    <text class="code" x="28" y="412">32 Repositorios JPA + 1 Repositorio MongoDB</text>
+    <text class="txt" x="28" y="432">â€¢ 35 @Entity JPA (JOINED + @Version + Auditing)</text>
+    <text class="txt" x="28" y="450">â€¢ 97 @Query JPQL + CriteriaBuilder en vista</text>
+    <text class="txt" x="28" y="468">â€¢ Pageable SQL real (0 avisos HHH90003004)</text>
+    <text class="txt" x="28" y="486">â€¢ @Lock(PESSIMISTIC_WRITE) en operaciones</text>
+    <text class="txt" x="36" y="502">crÃ­ticas de cursos, inscripciones y purga</text>
+    <text class="txt" x="28" y="522">â€¢ AuditorAware&lt;UUID&gt; conectado a sesiÃ³n</text>
+
+    <rect x="16" y="565" width="368" height="125" rx="8" fill="#fff7ed" stroke="#fed7aa"/>
+    <text class="sub" x="28" y="587">GestiÃ³n de Archivos Privados</text>
+    <text class="code" x="28" y="607">ModeloOjoService Â· AlmacenamientoMateriales</text>
+    <text class="txt" x="28" y="627">â€¢ CompensaciÃ³n en disco post-rollback SQL</text>
+    <text class="txt" x="28" y="645">â€¢ Cola diferida archivo_pendiente_purga</text>
+    <text class="txt" x="28" y="663">â€¢ Streaming HTTP Range (206) para MP4</text>
+  </g>
+
+  <!-- COLUMN 4: DATABASES & STORAGE -->
+  <g transform="translate(1330,120)">
+    <rect class="zone-db" width="430" height="270"/>
+    <path d="M 0 12 Q 0 0 12 0 L 418 0 Q 430 0 430 12 L 430 44 L 0 44 Z" fill="#0f766e"/>
+    <text class="zhdr" x="16" y="28">4A. PostgreSQL 17.12 (Relacional ACID)</text>
+    <text class="sub" x="18" y="70">Fuente de verdad transaccional</text>
+    <text class="txt" x="18" y="92">â€¢ Flyway V1â€“V28 inmutables Â· ddl-auto=validate</text>
+    <text class="txt" x="18" y="112">â€¢ 39 tablas base Â· 1 vista SQL Â· 87 claves forÃ¡neas</text>
+    <text class="txt" x="18" y="132">â€¢ HikariCP: maxPool=10, connTimeout=5 s, idle=5 min</text>
+    <text class="txt" x="18" y="152">â€¢ Usuario dedicado anatomix_app (red interna datos)</text>
+    <text class="txt" x="18" y="172">â€¢ Identidades, roles, cursos, evaluaciones, apuntes,</text>
+    <text class="txt" x="26" y="188">fichas asignadas, comprobantes PNG y auditorÃ­as</text>
+    <text class="txt" x="18" y="210">â€¢ Persistencia en volumen Docker postgres_data</text>
+    <text class="code" x="18" y="242">anatomix (dev) Â· anatomix_demo (demo aislada)</text>
+
+    <g transform="translate(0,295)">
+      <rect class="zone" width="430" height="225"/>
+      <path d="M 0 12 Q 0 0 12 0 L 418 0 Q 430 0 430 12 L 430 44 L 0 44 Z" fill="#1e40af"/>
+      <text class="zhdr" x="16" y="28">4B. MongoDB 8.0 (NoSQL Documental)</text>
+      <text class="sub" x="18" y="70">ColecciÃ³n evento_exploracion (desacoplada)</text>
+      <text class="txt" x="18" y="92">â€¢ TelemetrÃ­a 3D no sensible con metadatos flexibles</text>
+      <text class="txt" x="18" y="112">â€¢ Usuario mÃ­nimo anatomix_mongo_app (readWrite)</text>
+      <text class="txt" x="18" y="132">â€¢ 4 Ã­ndices declarados (+ _id_) Â· TLS en perfil prod</text>
+      <text class="txt" x="18" y="152">â€¢ Idempotencia por eventoId (201 nuevo / 200 dup.)</text>
+      <text class="txt" x="18" y="172">â€¢ Si cae: HTTP 503 controlado sin afectar PostgreSQL</text>
+      <text class="code" x="18" y="202">Volumen mongodb_data Â· red interna datos</text>
+    </g>
+
+    <g transform="translate(0,545)">
+      <rect class="zone" width="430" height="165"/>
+      <path d="M 0 12 Q 0 0 12 0 L 418 0 Q 430 0 430 12 L 430 44 L 0 44 Z" fill="#b45309"/>
+      <text class="zhdr" x="16" y="28">4C. Almacenamiento Privado de Archivos</text>
+      <text class="txt" x="18" y="72">â€¢ assets/models/eye-v1/ (solo lectura): GLB 15,6 MB</text>
+      <text class="txt" x="26" y="90">ANATOMIX Eye V1 (fuera de frontend/public/)</text>
+      <text class="txt" x="18" y="112">â€¢ Volumen materiales_data: PDF/PNG/JPG de cursos,</text>
+      <text class="txt" x="26" y="130">videos MP4 locales y miniaturas JPEG generadas</text>
+      <text class="txt" x="18" y="150">â€¢ Descarga exclusiva autenticada con no-store</text>
+    </g>
+  </g>
+
+  <!-- Main horizontal arrows -->
+  <path class="arrow" d="M 370 300 L 430 300" marker-end="url(#arr)"/>
+  <text class="lbl" x="400" y="286" text-anchor="middle">HTTP/JSON</text>
+  <text class="lbl" x="400" y="318" text-anchor="middle">CSRF+Cookie</text>
+
+  <path class="arrow" d="M 810 300 L 870 300" marker-end="url(#arr)"/>
+  <text class="lbl" x="840" y="286" text-anchor="middle">DTOs</text>
+
+  <path class="arrow" d="M 1270 255 L 1330 255" marker-end="url(#arr)"/>
+  <text class="lbl" x="1300" y="244" text-anchor="middle">JDBC/JPA</text>
+
+  <path class="arrow-dash" d="M 1270 505 L 1330 505" marker-end="url(#arr-teal)"/>
+  <text class="lbl" x="1300" y="494" text-anchor="middle">Mongo/503</text>
+
+  <path class="arrow" d="M 1270 745 L 1330 745" marker-end="url(#arr)"/>
+  <text class="lbl" x="1300" y="734" text-anchor="middle">I/O Priv.</text>
+
+  <!-- Docker Compose Infrastructure Band -->
+  <rect x="40" y="855" width="1720" height="135" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="6 4"/>
+  <text class="sub" x="62" y="882">Empaquetado y OrquestaciÃ³n Reproducible â€” Docker Compose (infra/compose.app.demo.yaml Â· compose.app.yaml Â· compose.yaml)</text>
+  <text class="txt" x="62" y="906">â€¢ SegmentaciÃ³n de redes: red edge (Nginx â†” Backend) y red datos internal:true (Backend â†” PostgreSQL/MongoDB sin puertos expuestos al host).</text>
+  <text class="txt" x="62" y="926">â€¢ Contenedores no-root: nginxinc/nginx-unprivileged (uid 101) y backend eclipse-temurin:21-jre-alpine (usuario anatomix uid 1001) con healthchecks.</text>
+  <text class="txt" x="62" y="946">â€¢ Nota arquitectÃ³nica: Docker Compose resuelve empaquetado, aislamiento y reproducibilidad; no reemplaza la arquitectura cliente-servidor ni MVC en capas.</text>
+  <text class="txt" x="62" y="966">â€¢ LimitaciÃ³n declarada: sesiones HTTP y limitadores de frecuencia operan en memoria de una sola instancia JVM (despliegue acadÃ©mico individual).</text>
+
+  <text class="meta" x="1760" y="1018" text-anchor="end">Arquitectura verificada sobre cÃ³digo definitivo post-081.1 y entorno Docker activo (14-12-2026)</text>
+</svg>

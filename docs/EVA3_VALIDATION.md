@@ -1,6 +1,153 @@
-# Validación Integral del Backend y Cumplimiento Académico EVA3 — ANATOMIX
+# Validación Integral de ANATOMIX y Cumplimiento Académico EVA3
 
-## 1. Contexto y versión auditada
+> **Cierre técnico y académico definitivo (Prompt 083 · 14/12/2026):** la sección **0A** registra las comprobaciones definitivas ejecutadas sobre el código final posterior a la limpieza de comentarios (`081.1`, `Flyway V1–V28`), aclara con exactitud el reporte Playwright `082.3`, incorpora las nuevas evidencias reales de CRUD docente móvil (`360×800`) y caída/recuperación en vivo de MongoDB (`§5.7.7`), y consolida la trazabilidad formal frente a `Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf` (§2, §5.1–§5.8, §7 y §11). **Declaración expresa:** no se dispone de una rúbrica específica separada de EVA3 en el repositorio; la evaluación se rige exclusivamente por el PDF oficial (§5.8) sin sustituirla por la rúbrica EVA2. Las secciones **0** (`082.3`) y **1–19** (`073` / `03-12-2026`) se conservan íntegras como trazabilidad histórica.
+
+## 0A. Validación académica definitiva · Prompt 083 (14/12/2026, código final post-081.1)
+
+### 0A.1 Suites automatizadas definitivas y calidad de código
+
+| Suite / Verificación | Comando ejecutado | Resultado real (14/12/2026) | Duración | Evidencia archivada (`ANATOMIX-ARCHIVE/prompt-083/`) |
+|---|---|---|---|---|
+| **Backend completo** | `.\mvnw.cmd verify` (`backend/`) | **`117` pruebas: `115` aprobadas, `0` fallos, `0` errores, `2` omitidas** (`BUILD SUCCESS`) · `0` avisos `HHH90003004` | `04:35 min` (`277,04 s`) | `mvnw-verify.log`, `surefire-reports/` |
+| **Javadoc backend** | `.\mvnw.cmd javadoc:javadoc` | **`BUILD SUCCESS`** (`EXIT 0`, `0` errores, `0` advertencias) | `3,42 s` (`5,25 s` wall) | `javadoc.log` |
+| **Frontend Lint** | `npm run lint` (`eslint . --max-warnings 0`) | **`EXIT 0`** (`0` errores, `0` advertencias) | `15,31 s` | `frontend-lint.log` |
+| **Frontend Typecheck** | `npm run typecheck` (`tsc --noEmit`) | **`EXIT 0`** (`0` errores) | `11,07 s` | `frontend-typecheck.log` |
+| **Frontend Vitest** | `npm test` (`vitest run`) | **`49/49` archivos · `237/237` pruebas aprobadas** (`0` fallos, `0` omitidas) | `13,07 s` (`14,07 s` wall) | `frontend-test.log` |
+| **Frontend Build** | `npm run build` | **`EXIT 0`** (aviso informativo de chunk diferido `Explorador` `1.031,39 kB` / `273,66 kB` gzip) | `13,57 s` (`1,26 s` Vite) | `frontend-build.log` |
+| **Formato de diff Git** | `git diff --check` | **`EXIT 0`** (`0` errores de espacios/conflictos) | `< 2 s` | `git-diff-check.log` |
+
+*Pruebas omitidas justificadamente (`2`):* `CoberturaFuentesRealesTests` y `RevalidacionCoberturaRealTests`, activables únicamente por variables opt-in (`ANATOMIX_VERIFICAR_FUENTES` / `ANATOMIX_REVALIDAR_FUENTES`) para no acoplar el build a servicios externos en vivo.
+
+### 0A.2 Cobertura JaCoCo definitiva post-081.1 (`355` clases · `prompt-083/jacoco/jacoco.csv`)
+
+| Capa / Paquete | Instrucciones | Líneas | Ramas | Umbral académico (`O30`) |
+|---|---|---|---|---|
+| **Total backend (`355` clases)** | **82,82 %** (`47.584 / 57.455`) | **83,77 %** (`9.047 / 10.800`) | **61,20 %** (`3.150 / 5.147`) | — |
+| **`cl.anatomix.service.impl`** | **82,46 %** (`33.728 / 40.901`) | **84,34 %** (`6.628 / 7.859`) | **63,01 %** (`2.663 / 4.226`) | **Cumple con evidencia** (`≥50 %`, `+32,46 pp`) |
+| `cl.anatomix.service.impl` (sin `SemillaDemo*`) | **81,11 %** (`29.867 / 36.821`) | **83,35 %** (`5.987 / 7.183`) | **62,34 %** (`2.510 / 4.026`) | **Cumple con evidencia** (`+31,11 pp`) |
+| `cl.anatomix.security` | **94,20 %** | **92,59 %** | **72,92 %** | — |
+| `cl.anatomix.controller` | **82,62 %** | **84,46 %** | **58,93 %** | — |
+| `cl.anatomix.exception` | **94,40 %** | **93,48 %** | **81,82 %** | — |
+| `cl.anatomix.repository` | **94,77 %** | **96,08 %** | **77,27 %** | — |
+| `cl.anatomix.entity` | **84,54 %** | **85,51 %** | **61,05 %** | — |
+| `cl.anatomix.validation` | **77,56 %** | **74,29 %** | **48,31 %** | — |
+
+### 0A.3 Aclaración definitiva de Playwright (`082.3`) y nuevas comprobaciones reales (`083`)
+
+1. **Aclaración transparente del reporte `e2e-val0823-report.json` (`082.3`):** la corrida principal obtuvo **`51/55` aprobadas y `4` fallos de script** (no defectos de la aplicación):
+   - `#50` CRUD apuntes personales (`§5.7.1`): `create=400` por payload desalineado en el script inicial → **verificado en `e2e-val0823-part2.mjs`** (`create=201, edit=200, del=204, rest=200`).
+   - `#51` Apuntes estudiante en `360×800`: falló en script inicial → **verificado en `e2e-val0823-part2.mjs`** (creación y guardado real desde UI en `360×800`).
+   - `#52` Aislamiento entre estudiantes (`§5.7.2`): `apGet=400, apPut=400` por `apunteId` nulo heredado de `#50` (`curso=403, mat=403` ya habían aprobado) → **verificado en `e2e-val0823-part2.mjs`** (`get=403, put=403` entre Estudiante 1 y Estudiante 2).
+   - `#53` Flujo independiente de solicitud docente: la aserción esperaba ruta literal `/docente/solicitud`, mientras el espacio docente presenta el flujo en `/docente` → **verificado en `e2e-val0823-part2.mjs`**.
+   - **Incidencia honesta en `082.3` para MongoDB `§5.7.7`:** en `e2e-val0823-part2.mjs` y `mongo-577-val0823.mjs` el script envió `tipoEvento: "ESTRUCTURA_SELECCIONADA"` en lugar de `"SELECCION_ESTRUCTURA"`, recibiendo `400 ENTRADA_INVALIDA` (ese `400` **no** se usa como evidencia de `§5.7.7`).
+2. **Nuevas pruebas reales en entorno Docker aislado `anatomix-val083` (`18094`, imagen final post-081.1, desmontado al concluir; `val083-mobile-crud-and-mongo.json` — `8/8` aprobadas, `0` `pageErrors`, `0` `5xx`):**
+   - **CRUD Docente completo en móvil `360×800` (`5/5` aprobadas, `0 px` overflow en cada pantalla y modal):** inicio de sesión docente vía `<details class="loginModoMovil">`, acceso a `/docente/actividades`, **Crear** actividad completa con pregunta (notificación `Actividad creada.` + persistencia), **Consultar y buscar** tras recarga (`encontrada=true`), **Editar** título y descripción (`Cambios guardados.`, `version=2` persistida tras recarga) y **Eliminar** con modal de confirmación (`Actividad eliminada.`, `totalElementsPostDel=0` tras recarga).
+   - **Resiliencia en vivo MongoDB `8.0` (`§5.7.7`, `3/3` aprobadas):** baseline `POST /api/exploracion/eventos` con `tipoEvento: "SELECCION_ESTRUCTURA"` → **`201`**; detención real de `anatomix-val083-mongodb-demo-1` → **`503 SERVICIO_DOCUMENTAL_NO_DISPONIBLE`** mientras `/api/me/apuntes`, `/api/modelos/ojo/manifest` y `/api/estado` responden **`200`**; reinicio de MongoDB → **`201`** (`duplicado=false`) y reenvío idempotente → **`200`** (`duplicado=true`).
+   - **Idempotencia `demo-init` en imagen definitiva:** 1.ª y 2.ª corrida `EXIT 0` (`10,41 s` en 2.ª corrida).
+   - **Limitación declarada:** toda la validación responsive (`360/768/1280 px`, `75/75` `0 px` overflow + CRUD móvil) y Lighthouse móvil (`95/96`) se ejecutó en Chrome con emulación de viewport, sin teléfonos, tablets ni visores VR físicos.
+
+### 0A.4 Ocho casos oficiales de la sección 5.7 (evidencias distinguidas por capa)
+
+| Caso §5.7 | Descripción oficial | Integración (`mvnw verify`) | API / Navegador real (`Playwright`) | Estado |
+|---|---|---|---|---|
+| **1** | Estudiante A crea, edita y elimina un recurso propio | `ExperienciaEstudiantilEva2Tests` (CRUD `ApuntePersonal` + papelera/restauración) | `e2e-val0823-part2`: `POST 201`, `PUT 200`, `DELETE 204`, `restaurar 200` + creación UI móvil `360×800` | **Cumple con evidencia** |
+| **2** | Estudiante A intenta editar recurso de Estudiante B cambiando ID → `403` | `ExperienciaEstudiantilEva2Tests`, `AuditoriaSeguridadIntegridadEva3Tests` | `e2e-val0823-part2`: `GET /api/me/apuntes/{idAjeno}` → `403`, `PUT` → `403`; cursos/materiales ajenos → `403` | **Cumple con evidencia** |
+| **3** | Estudiante intenta entrar a ruta docente → `403` | `ActividadTests`, `AdminPanelEva2Tests`, `AuditoriaSeguridadIntegridadEva3Tests` | `e2e-val0823-report.json`: `/api/docente/**` → `403`, `/api/admin/**` → `403`, actividades autónomas → `403` | **Cumple con evidencia** |
+| **4** | Docente crea recurso a nombre de estudiante, lo elimina y lo restaura | `FichasYMongoEva2Tests` (`FichaAsignada`, `docenteId ≠ titularUsuarioId`, baja lógica y restauración a `BORRADOR`) | `e2e-val0823-report.json` (`#34`): `create`, `edit=200`, `del=204`, `rest=200`, `hist=4` | **Cumple con evidencia** |
+| **5** | Formulario viola validador personalizado → mensaje en español junto al campo | `AutenticacionTests` (`@ClaveValida`), `FichasYMongoEva2Tests` y `AuditoriaSeguridadIntegridadEva3Tests` (`@ContenidoEducativoValido`) | `e2e-val0823-part2`: `@ClaveValida` → `400` con `fieldErrors` en español; `@ContenidoEducativoValido` → `400`; `playwright-eva3-report.json` en `/registro` | **Cumple con evidencia** |
+| **6** | Historial muestra quién cambió qué y cuándo | `FichasYMongoEva2Tests`, `AuditoriaSeguridadIntegridadEva3Tests`, `PersistenciaYPaginacionEva3Tests` (`v_auditoria_consolidada`) | `e2e-val0823-report.json`: historial ficha `4` eventos (`#34`) y `/admin/auditoria` paginado (`#15`, `#22`) | **Cumple con evidencia** |
+| **7** | Base NoSQL detenida → aplicación informa error sin caída total | `FichasYMongoEva2Tests` (pausa de contenedor Testcontainers `mongo:8.0` → `503`, PG `200`/`201`, recuperación `201`) | **`val083-mobile-crud-and-mongo.json` (`14/12/2026`):** `docker stop` MongoDB → `503 SERVICIO_DOCUMENTAL_NO_DISPONIBLE`, apuntes/manifest/estado `200`; `docker start` → `201` y `200 duplicado=true` | **Cumple con evidencia** |
+| **8** | `mvnw verify` ejecuta satisfactoriamente todas las pruebas configuradas | `.\mvnw.cmd verify` post-081.1 (`14/12/2026`): **`115` aprobadas, `0` fallos, `0` errores, `2` omitidas opt-in** (`BUILD SUCCESS`, `04:35 min`) | Evidencias en `ANATOMIX-ARCHIVE/prompt-083/{mvnw-verify.log,surefire-reports/,jacoco/}` | **Cumple con evidencia** |
+
+### 0A.5 Evaluación de los ocho indicadores oficiales de EVA3 (§5.8 PDF p. 15)
+
+> *Estimación interna de preparación (no es calificación oficial del docente; no existe rúbrica institucional separada de EVA3):*
+
+| # | Indicador (§5.8) | Pts | Evidencias disponibles | Carencias o matices reales |
+|---|---|---|---|---|
+| 1 | Desarrollo del CRUD estudiantil | 15 | CRUD completo de `ApuntePersonal` (categoría opcional, papelera, restauración) con verificación de dueño en `ApuntePersonalServiceImpl`; casos §5.7.1 y §5.7.2 probados en integración, API y navegador móvil/escritorio. | Sin carencia técnica; consolidar capturas y explicación en informe 084. |
+| 2 | Desarrollo del CRUD docente | 15 | CRUD completo de cursos, biblioteca de actividades, prácticas, examen final (20 preguntas), materiales y `FichaAsignada` a nombre de estudiante (`docenteId ≠ titularUsuarioId`) con baja lógica/restauración; casos §5.7.3, §5.7.4 y CRUD docente móvil `360×800` verificados. | Actividades autónomas aplazadas (cubierto por biblioteca + cursos privados); sin pruebas en móvil físico. |
+| 3 | Estructura, organización del código y transacciones | 15 | Capas estrictas (`26` controladores sin repositorios, `28` interfaces/`40` impls, `30` repos JPA + `1` Mongo, `70` DTOs), `@Transactional(readOnly=true)` / rollback probado en 5 escenarios compuestos (`RollbackLimitesTransaccionalesEva3Tests`, `RollbackYPurgaD18Eva2Tests`), `11` `@Version`, JaCoCo `82,46 %`/`84,34 %`, Javadoc `0` warnings y código limpio post-081.1. | `SemillaDemoServiceImpl` sigue extenso (deuda menor aceptada); sesiones/limitadores en memoria de instancia única. |
+| 4 | Análisis de SGBD | 12 | Matriz ponderada verificada de 4 SGBD (PostgreSQL `4,85`, MongoDB `4,30`, MySQL `3,95`, Redis `3,25`, pesos = `100 %`) aplicada a casos reales de ANATOMIX en `DECISIONS.md`. | Falta incorporarla y redactarla formalmente en el informe Word/PDF (084). |
+| 5 | Configuración de conexiones relacionales y no relacionales | 12 | Credenciales por variables de entorno, HikariCP justificado (`10`/`5000 ms`/`300000 ms`), `ddl-auto=validate`, MongoDB autenticado con 4 índices + TLS en `prod`, degradación `503` probada en vivo (`083`) y 4 archivos Docker Compose reproducibles. | **Diferencia formal (`O22`):** usa `application*.properties` (`default`/`prod`/`demo`) + `@DynamicPropertySource` en vez de `application.yml` con perfiles literales `dev`/`test`/`prod`. |
+| 6 | Diseño del modelo de datos | 13 | `35` `@Entity` (`39` tablas base + `1` vista `@Immutable`, `87` FKs, `V1–V28`), herencia `JOINED` justificada (4 subtipos), entidades asociativas con atributos propios (`inscripcion_curso`, `curso_actividad`, `curso_modelo`), cascadas justificadas y 5 diagramas SVG/PNG actualizados a `V28`. | Integrar los diagramas PNG definitivos y su narrativa en el informe 084. |
+| 7 | Validaciones y auditoría | 12 | Bean Validation en DTOs/entidades, `messages.properties` / `ValidationMessages.properties` en español, 2 anotaciones `@Constraint` (`@ClaveValida`, `@ContenidoEducativoValido`), Spring Data Auditing (`AuditorAware<UUID>`) y vistas de historial docente/admin (`v_auditoria_consolidada`); casos §5.7.5 y §5.7.6 probados. | `react-hook-form` adoptado en `5` archivos (`App`, `FlujoCurso`, `MaterialesCurso`, `MiSolicitud`, `ModalesCuentaDocente`); otros formularios internos usan estado controlado. |
+| 8 | Calidad del informe y documentación | 6 | Documentación técnica, diagramas V28, README reproducible y bitácora IA (`AI_LOG.md` con >40 registros reales y >10 errores IA corregidos) preparados. | **Pendiente del incremento 084:** redacción del informe formal `EVU3_GRUPO_APELLIDO_NOMBRE` (10–15 págs. Arial 12, portada IPSS, APA 7, anexos), commits consolidados, etiqueta `v0.2` y ZIP limpio. |
+
+### 0A.6 Integridad del entorno demo principal (`http://localhost:8090`)
+
+Tras reconstruir exclusivamente `backend-demo` y `frontend-demo` (`--no-deps --build`, sin ejecutar `demo-init` ni tocar volúmenes) y eliminar limpiamente el entorno temporal `anatomix-val083`:
+- **4/4 contenedores `anatomix-app-demo` saludables:** `frontend-demo` (`anatomix/frontend:local`), `backend-demo` (`anatomix/backend:local`), `postgres-demo` (`postgres:17.12-alpine`) y `mongodb-demo` (`mongo:8.0`).
+- **Disponibilidad HTTP:** `/`, `/catalogo`, `/login` y `/api/estado` responden `HTTP 200`.
+- **Datos preservados:** `Flyway V1–V28`, `414` filas totales en PostgreSQL (`386` filas de dominio + `28` filas `flyway_schema_history`), `0` eventos en MongoDB (`5` índices verificados: `_id_` + `4` índices de aplicación), `3` cuentas principales, `1` curso curado publicado y `2` archivos educativos intactos.
+
+---
+
+## 0. Validación técnica y funcional integral · Prompt 082.3 (14/12/2026)
+
+### 0.1 Suites automatizadas completas
+
+| Suite | Comando ejecutado | Resultado inicial | Resultado final (tras correcciones 082.3) | Observaciones |
+|---|---|---|---|---|
+| **Backend completo** | `.\mvnw.cmd verify` (`backend/`) | `117` pruebas: `103` OK, `10` fallos, `2` errores, `2` omitidas | **`117` pruebas: `115` aprobadas, `0` fallos, `0` errores, `2` omitidas** (`BUILD SUCCESS`, `08:42 min`) | Testcontainers PostgreSQL 17.12 + MongoDB 8.0 + Flyway `V1–V28`; `0` advertencias `HHH90003004`. Las 2 pruebas omitidas (`CoberturaFuentesRealesTests`, `RevalidacionCoberturaRealTests`) requieren variables de entorno opt-in (`ANATOMIX_VERIFICAR_FUENTES` / `ANATOMIX_REVALIDAR_FUENTES`) para consultar servicios externos en vivo. |
+| **Javadoc backend** | `.\mvnw.cmd -q javadoc:javadoc` | — | **`EXIT 0`** (`0` errores) | Cumple `O31`. |
+| **Frontend Lint** | `npm run lint` (`eslint . --max-warnings 0`) | `EXIT 0` (`0` errores, `0` advertencias) | **`EXIT 0`** (`0` errores, `0` advertencias) | — |
+| **Frontend Typecheck** | `npm run typecheck` (`tsc --noEmit`) | `EXIT 0` | **`EXIT 0`** | — |
+| **Frontend Vitest** | `npm test` (`vitest run`) | `49` archivos (`45` OK, `4` fallos); `237` pruebas (`233` OK, `4` fallos) | **`49/49` archivos, `237/237` pruebas aprobadas** (`0` fallos, `0` omitidas, `44,47 s`) | — |
+| **Frontend Build** | `npm run build` | `EXIT 0` | **`EXIT 0`** (`2,48 s`) | Mantiene aviso informativo de chunk diferido `React.lazy` para `Explorador` (`1.031,39 kB` / `273,66 kB` gzip) y `pdf.worker.min` (`1.271,91 kB`). |
+
+### 0.2 Cobertura JaCoCo real (`backend/target/site/jacoco/jacoco.csv`, 355 clases)
+
+| Capa / Paquete | Instrucciones | Líneas | Ramas | Umbral académico (`O30`) |
+|---|---|---|---|---|
+| **Total backend (355 clases)** | **82,91 %** (`47.637 / 57.454`) | **84,09 %** (`9.306 / 11.067`) | **61,30 %** (`3.155 / 5.147`) | — |
+| **`cl.anatomix.service.impl`** | **82,58 %** (`33.777 / 40.900`) | **84,74 %** (`6.886 / 8.126`) | **63,06 %** (`2.665 / 4.226`) | **Cumple con holgura** (`≥50 %`, `+32,58 pp`) |
+| `cl.anatomix.service.impl` (sin `SemillaDemo*`) | **81,25 %** (`29.918 / 36.821`) | **83,43 %** (`5.993 / 7.183`) | **62,39 %** (`2.512 / 4.026`) | **Cumple con holgura** (`+31,25 pp`) |
+| `cl.anatomix.security` | **94,41 %** (`1.367 / 1.448`) | **92,96 %** (`251 / 270`) | **76,04 %** (`73 / 96`) | — |
+| `cl.anatomix.controller` | **82,65 %** (`2.387 / 2.888`) | **84,46 %** (`413 / 489`) | **58,93 %** (`33 / 56`) | — |
+| `cl.anatomix.exception` | **94,40 %** (`371 / 393`) | **93,48 %** (`86 / 92`) | **81,82 %** (`27 / 33`) | — |
+| `cl.anatomix.repository` | **94,77 %** (`326 / 344`) | **96,08 %** (`49 / 51`) | **77,27 %** (`17 / 22`) | — |
+| `cl.anatomix.entity` | **84,54 %** (`3.411 / 4.035`) | **85,51 %** (`997 / 1.166`) | **61,05 %** (`116 / 190`) | — |
+| `cl.anatomix.validation` | **77,56 %** (`1.407 / 1.814`) | **74,29 %** (`234 / 315`) | **48,31 %** (`172 / 356`) | — |
+
+### 0.3 Mediciones reales de Lighthouse móvil (`http://localhost:8090`, Chrome headless)
+
+| Ruta pública | Rendimiento | Accesibilidad (`≥80`) | Buenas prácticas (`≥80`) | SEO | Observaciones reales |
+|---|---|---|---|---|---|
+| `/` | 76 | **95** | **96** | 83 | `aria-prohibited-attr` menor en contenedor de toasts (`div.axToastRegion` con `aria-label` sin `role="region"`, P3); consola registra `401` esperado de `GET /api/auth/me` para visitante anónimo. |
+| `/catalogo` | 73 | **95** | **96** | 83 | Mismos avisos menores; supera holgadamente el mínimo `≥80`. |
+| `/login` | 85 | **95** | **96** | 83 | Supera holgadamente el mínimo `≥80`. |
+
+### 0.4 Validación funcional E2E, evaluaciones, seguridad, 3D y móvil (entorno Docker aislado `anatomix-val0823`)
+
+Ejecutada mediante Playwright + Chrome real contra una instancia aislada equivalente (`compose.app.demo.yaml` en puerto `18093`, volúmenes propios, posteriormente desmontada y eliminada sin alterar `anatomix-app-demo` en `8090`):
+
+- **Reproducibilidad Docker y semilla (`O17`, `O24`):** levantamiento de 4/4 servicios saludables con Flyway `V1–V28`; 1.ª ejecución de `demo-init` exitosa tras corregir `SemillaDemoServiceImpl`; 2.ª ejecución idempotente (`creados=0, preservados=23`, `11,02 s`). Tiempo total build+up+seed `< 2 min` (bajo caché local, `< 5 min`).
+- **Administración:** inicio/cierre de sesión, vistas `/admin`, `/admin/solicitudes`, `/admin/usuarios`, `/admin/actividades`, `/admin/videos`, `/admin/catalogo`, `/admin/papelera`, `/admin/auditoria` y `/admin/perfil` operativas (cero placeholders `AdminProximamente`); comprobante PNG privado (`200 image/png`), aprobación de solicitud docente con asignación de rol `DOCENTE`; CRUD de actividad y video YouTube asociado a modelo (`079.9.5.7`), baja lógica, papelera y restauración a `BORRADOR`; auditoría consolidada paginada de 5 registros; aislamiento `403` frente a rutas docentes y apuntes.
+- **Docente (módulo principal de innovación):** CRUD completo de Mi biblioteca (crear, buscar/paginar, editar, eliminar no vinculada), creación de curso desde cero con modelo anatómico, materiales (YouTube + PDF privado), asociación de práctica con bloqueo `409` en biblioteca, examen final exigiendo exactamente 20 preguntas (`400` con 19, `200` con 20), publicación, edición de datos básicos publicado, generación de invitación, papelera/restauración de curso borrador, CRUD + baja lógica + restauración + historial (`4` eventos) de ficha de refuerzo a nombre de estudiante (`§5.7.4`, `§5.7.6`), y seguimiento académico reflejando `100 %` (`practicasCompletadas=1`, `examenFinal=APROBADO`) del estudiante evaluado.
+- **Estudiante y evaluaciones (`079.10.6.3–079.10.6.6`):** inscripción por código, acceso a curso y PDF privado (`200`), práctica con botón dinámico `Comprobar respuesta` → retroalimentación correcta y parcialmente correcta sin avance automático → `Siguiente →`, bloqueo de entrega con respuestas seleccionadas sin comprobar (modal `Tienes respuestas pendientes de comprobar` con retorno a la primera pendiente + `409` backend), confirmación de omisiones reales (`Preguntas sin responder`), entrega y resultado; examen final de 20 preguntas independiente sin claves/explicaciones en payload, sin botón comprobar, con cronómetro del servidor, entrega aprobada (`80 %`) y rechazo de intento duplicado (`409`); CRUD completo de apuntes personales con categoría opcional `null`, baja lógica y restauración (`§5.7.1`).
+- **Seguridad y sesiones:** bloqueo `401` anónimo en 5 rutas privadas, rechazo de credenciales inválidas, `JSESSIONID` con `HttpOnly=true` y `SameSite=Lax`, CSRF obligatorio (`403` sin `X-CSRF-TOKEN`), aislamiento `403` entre roles y entre estudiantes (`§5.7.2`, `§5.7.3`), perfil estudiantil sin tarjeta docente mientras el flujo independiente `/docente` / `/docente/solicitud` sigue operativo, y **caducidad controlada de sesión en práctica y examen** con redirección directa a `/login` + aviso «Tu sesión ha caducado» + retorno seguro a `Continuar práctica` / `Continuar examen` conservando pregunta visitada y avance.
+- **Validadores personalizados (`§5.7.5`):** `@ClaveValida` (`400` con `fieldErrors` en español) y `@ContenidoEducativoValido` (`400` ante `<script>` sin texto visible).
+- **Explorador 3D:** carga de GLB protegido (`200`, `Cache-Control: no-store`), canvas WebGL activo (`547×647`), selección anatómica (Córnea + ficha contextual), los 6 controles 3D en `Modos de capas y visibilidad` (`Corte anatómico`, `Separación por capas`, `Transparencias` + opacidad, `Ocultar`, `Aislar`, `Restaurar visibilidad y cámara`) y evento registrado en MongoDB (`201`). Actividades autónomas aplazadas (`403`) y WebXR conservado experimental.
+- **Validación móvil (`360×800`, `768×1024`, `1280×800`):** **`0 px` de desplazamiento horizontal en 75/75 combinaciones** (visitante, admin, docente y estudiante), `0` errores de página, `0` respuestas `5xx`, más comprobación operativa real en `360×800` de acceso a creación de actividad docente y creación/guardado completo de apunte estudiantil. *(Validación en resoluciones emuladas de Chrome; sin prueba en dispositivos físicos táctiles).*
+- **Persistencia PostgreSQL y MongoDB (`§5.7.7`):** persistencia verificada tras reinicio de contenedores PostgreSQL + Backend en entorno aislado; caída controlada (pausa de contenedor `mongo:8.0`) con degradación `503 SERVICIO_DOCUMENTAL_NO_DISPONIBLE` manteniendo PostgreSQL operativo (`200`), recuperación `201`, idempotencia `200` (`duplicado=true`) y 4 índices verificados en `FichasYMongoEva2Tests` dentro de `.\mvnw.cmd verify`.
+
+### 0.5 Defectos clasificados (P0–P3) y correcciones aplicadas en 082.3
+
+| Prioridad | Hallazgo | Corrección aplicada | Estado |
+|---|---|---|---|
+| **P0** | Ningún defecto crítico confirmado en seguridad, integridad o pérdida de datos. | — | **0 pendientes** |
+| **P1** | `SemillaDemoServiceImpl.asegurarIntentoPracticaUnificada` entregaba prácticas sin comprobar cada respuesta, rompiendo `demo-init` (`ComprobacionesPendientesException`) tras `079.10.6.5`. | Se actualizó `SemillaDemoServiceImpl.java` para ejecutar `comprobarPregunta` de forma idempotente actualizando la versión antes de `entregar`. Verificado en `SemillaDemoEva3Tests`, `SemillaDemoRecuperacionParcialEva3Tests` y `demo-init` Docker (x2). | **Corregido y verificado** |
+| **P2** | 9 clases de prueba backend y 4 pruebas Vitest desactualizadas frente a reglas vigentes (`079.10.6.1` aplazamiento `403`, `079.10.6.3` tope 20 preguntas, `079.10.6.5` comprobación obligatoria + operación OpenAPI `155`/`125` rutas, UI de `NavbarEstudiante`, `VistaResultadoCompacto`, `CursoEstudianteVista`, `PracticaUnificadaRunner`). | Pruebas alineadas sin eliminar casos ni debilitar validaciones ni umbrales. Re-ejecutadas suites completas al 100 % en verde. | **Corregido y verificado** |
+| **P3** | `div.axToastRegion` en `Notificaciones.tsx` usa `aria-label` sin `role="region"` (Lighthouse A11y ya alcanza `95/100`); chunk diferido `Explorador` de `1.031,39 kB`; pruebas en dispositivos físicos pendientes. | Documentado como mejora menor no bloqueante sin intervenir código innecesariamente. | **Documentado (no bloqueante)** |
+
+### 0.6 Preservación del entorno demo principal (`http://localhost:8090`)
+
+Comprobado al cierre de `082.3`: `4/4` contenedores `anatomix-app-demo` saludables, `Flyway V28`, **`414` filas exactas en PostgreSQL**, **`0` eventos en MongoDB**, las 3 cuentas principales intactas (`admin.demo@demo.anatomix.cl`, `docente.demo@demo.anatomix.cl`, `estudiante1.demo@demo.anatomix.cl`), curso curado *Anatomía y funcionamiento del ojo humano* (`PUBLICADO`) y los 2 archivos educativos persistidos intactos. El entorno temporal `anatomix-val0823` y sus volúmenes fueron eliminados limpiamente.
+
+---
+
+## 1. Contexto y versión auditada *(línea base histórica de backend · 03/12/2026)*
 
 - **Proyecto:** ANATOMIX — Plataforma educativa web de anatomía humana en 3D (unidad inicial: ojo humano, 1.º medio en Chile).
 - **Modalidad académica:** Individual (Desarrollo de Software Web II).

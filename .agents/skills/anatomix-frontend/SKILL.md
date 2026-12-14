@@ -5,6 +5,8 @@ description: Use when developing or reviewing ANATOMIX React and TypeScript inte
 
 # ANATOMIX frontend
 
+- Criterio permanente (079.10.6.2): antes de implementar o modificar cualquier pantalla, analizar su finalidad, contexto, estados posibles, navegación, utilidad real de cada elemento, coherencia con otras pantallas y escalabilidad futura; no añadir controles, textos ni estados sin finalidad justificada. Ante un defecto en un componente o comportamiento compartido, auditar todas sus aplicaciones y corregir la causa común sin soluciones aisladas ni duplicaciones. Reutilizar lo existente antes de crear componentes nuevos; no alterar pantallas aprobadas sin justificación funcional ni ampliar el alcance de EVA3.
+
 - Papelera 079.9.7: reutilizar `AccionesPapelera` y `ConfirmacionPapelera` entre Administración y Docente, tabla compacta, cinco filas por página, fechas de Chile y notificaciones globales. La eliminación permanente y restauración requieren confirmación; mostrar plazo únicamente donde exista contrato de retención real.
 
 - Directriz permanente de consistencia integral: revisar primero patrones aprobados en todos los roles y reutilizar selectores, componentes, estilos, iconos, tokens, textos, estados y navegación. Justificar diferencias funcionales, comprobar consumidores compartidos y registrar inconsistencias ajenas al incremento sin rediseños masivos.

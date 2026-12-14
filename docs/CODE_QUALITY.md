@@ -1,5 +1,34 @@
 # Auditoría de principios de diseño, arquitectura y calidad del código
 
+## Addendum 083 · cierre definitivo post-081.1 y métricas reales (14/12/2026)
+
+Tras la limpieza integral de comentarios (`081.1`: `548` archivos inspeccionados, `190` modificados, `802` comentarios redundantes eliminados, `240` bloques Javadoc simplificados, `0` divergencias léxicas/AST y `0` cambios en migraciones Flyway `V1–V28`), se re-ejecutaron todas las suites definitivas:
+
+- **Backend (`.\mvnw.cmd verify` + `javadoc:javadoc`):** `117` pruebas (`115` aprobadas, `0` fallos, `0` errores, `2` omitidas por variables opt-in de fuentes externas), `0` advertencias `HHH90003004`, `0` errores/advertencias Javadoc. Cobertura JaCoCo real (`355` clases): **82,82 %** instrucciones / **83,77 %** líneas totales; **`cl.anatomix.service.impl`: 82,46 % instrucciones y 84,34 % líneas** (`81,11 %` / `83,35 %` sin `SemillaDemo*`), superando ampliamente el umbral académico `≥50 %`.
+- **Frontend:** `npm run lint` (`0` errores, `0` advertencias), `npm run typecheck` (`EXIT 0`), `npm test` (`49/49` archivos, `237/237` pruebas aprobadas), `npm run build` (`EXIT 0`, conservando aviso de chunk diferido `Explorador` de `1.031,39 kB`).
+- **Inventario estructural real (V28):** `26` `@RestController` (+ `PaginacionRest`, `0` repositorios de datos inyectados en controladores), `70` archivos DTO `record`, `28` interfaces `Service` + `40` clases en `service.impl`, `30` interfaces JPA Repository (+ `2` clases del fragmento `AuditoriaConsolidadaConsulta`) + `1` repositorio MongoDB, `35` `@Entity` JPA (`34` tablas + vista `@Immutable` `AuditoriaConsolidada`; `39` tablas base y `87` FKs en PostgreSQL `V1–V28`), `11` entidades con `@Version`, `97` `@Query` JPQL, `2` validadores `@Constraint` propios (`@ClaveValida`, `@ContenidoEducativoValido`), y `125` rutas / `155` operaciones OpenAPI 3.1.
+- **Corrección de inventario de activos candidatos a eliminación (081 → 083):** la verificación de referencias CSS confirmó que `frontend/src/assets/perfil/persona.svg` **sí está referenciado activamente** en `frontend/src/app/registro.css` (junto con `escudo-verificado.svg`). Por tanto, los activos sin uso en `frontend/src/assets/perfil/` son **15** (no 16). Los cinco PNG de `catalogo/` y `portada/hero-anatomy.png` se recomiendan **conservar** como fuentes originales de procedencia y edición de los WebP. Ningún activo ha sido eliminado sin autorización expresa.
+
+## Addendum 081 · auditoría técnica dirigida · 13/12/2026
+
+Este addendum revisa el árbol local posterior a 080; las cifras de la auditoría 072 de abajo corresponden a su commit base y no se trasladan automáticamente al estado actual. No se eliminaron archivos, dependencias, pruebas, migraciones ni datos.
+
+| Prioridad | Evidencia actual | Impacto y tratamiento |
+|---|---|---|
+| P0 | Sin defecto crítico confirmado en las superficies inspeccionadas de Security, almacenamiento privado, sanitización y resultados educativos. | La revisión estática no reemplaza la prueba funcional integral. |
+| P1 | `App.tsx` aplaza `/actividades`, mientras las prácticas de cursos privados conservan CRUD docente e intentos estudiantiles. El PDF oficial `Proyecto_EdTech_Requerimientos_y_Especificaciones.pdf`, pp. físicas 4, 11 y 13–15, exige módulo de innovación con CRUD docente y uso estudiantil, sin exigir modalidad autónoma en el explorador. | El aplazamiento autónomo es compatible con el texto oficial si se demuestra el recorrido completo en cursos; queda pendiente la comprobación manual para la entrega. No se reactivó la modalidad autónoma. |
+| P2 | `MedlinePlusService` e `InvestigacionEnfermedadesService` consultan `findAll()` para filtrar enfermedades/contenidos locales, incluso durante refrescos. | Riesgo de crecimiento del catálogo; medir cardinalidad y consultas antes de introducir paginación o índices. No se observó degradación medida. |
+| P2 | `ARCHITECTURE.md`, `ER_PHYSICAL.md` y `EVA3_VALIDATION.md` contienen afirmaciones históricas de planificación o métricas de 03/12; el árbol local ya incluye V28. | Se añadieron avisos temporales para impedir que se interpreten como estado actual; conservar el historial y actualizar diagramas completos tras cierre del esquema. |
+| P3 | La compilación anterior avisó del chunk diferido `Explorador` de 1.031,39 kB. `App.tsx` lo carga mediante `React.lazy`; `Explorador.tsx` importa Three.js, R3F y Drei. | Mantener carga diferida; no se demostró una mejora segura ni se atribuyó numéricamente el peso a una dependencia concreta. |
+
+**Candidatos a eliminación sin autorización aplicada:** 16 activos rastreados de `frontend/src/assets/perfil/` (469.764 bytes; solo `escudo-verificado.svg` tiene import actual), cinco PNG rastreados de `frontend/src/assets/catalogo/` (2.899.530 bytes; se importan los WebP), y `frontend/src/assets/portada/hero-anatomy.png` (1.991.920 bytes; fuente del WebP importado). Los siete `*-figma.webp`/SVG sin seguimiento y `ActividadesGenerales.tsx` se conservan por procedencia y por la decisión de aplazar actividades autónomas. Los archivos GLB, fuentes, manifiestos, licencias, scripts, migraciones y pruebas están fuera de esta candidatura. No se identificó una dependencia de Maven o npm cuya eliminación esté demostrada.
+
+La auditoría histórica de N+1 se contrastó con `CatalogoAnatomiaServiceImpl` y sus consultas por lote; fichas y papelera usan `Page`, y `AuditoriaConsolidadaConsultaImpl` limita la consulta en SQL. `PersistenciaYPaginacionEva3Tests` cubre esos recorridos con comprobaciones de consultas y paginación. La validación ejecutada para 081 y sus límites se registran en `AI_LOG.md`.
+
+La ejecución dirigida de los seis casos de `PersistenciaYPaginacionEva3Tests` detectó una expectativa desactualizada: tras añadir V28, la actualización V15→V28 ejecuta 13 migraciones, no 12. Los otros cinco casos aprobaron. Se corrigió el nombre y el conteo del caso de migración, sin tocar su comprobación de integridad; su reejecución aislada aprobó (1/1). La suite completa no se repitió.
+
+---
+
 **Fecha de auditoría:** 02–03 de diciembre de 2026  
 **Línea base auditada:** commit `88c108277a00f09bc9017217a0697e2b9d100232` (Prompt 072.1)  
 **Alcance:** auditoría transversal de 19 aspectos de diseño, arquitectura, concurrencia, persistencia y pruebas sobre el código fuente real de ANATOMIX (backend Java 21 / Spring Boot 3.5.16 y revisión arquitectónica no invasiva del frontend React 19 / TypeScript), más 5 refactorizaciones acotadas verificadas mediante pruebas de regresión.

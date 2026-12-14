@@ -1,4 +1,39 @@
-# Propuesta P1: modelo físico PostgreSQL y MongoDB
+# Modelo físico definitivo — PostgreSQL 17.12 (`Flyway V1–V28`) y MongoDB 8.0
+
+## Estado físico vigente definitivo (cierre EVA3 · 14-12-2026)
+
+> **Lectura vigente:** esta sección refleja el esquema real extraído y validado sobre PostgreSQL `17.12` (`Flyway V1–V28`, `spring.jpa.hibernate.ddl-auto=validate`) y MongoDB `8.0`. Las secciones posteriores («Propuesta histórica P1» y evolución previa) se conservan íntegras como trazabilidad documental.
+
+### Diagramas definitivos actualizados a `V28`
+- **ER relacional completo (39 tablas + 1 vista + 87 FKs):** [diagrama-entidad-relacion.png](images/diagrama-entidad-relacion.png) · fuente editable [diagrama-entidad-relacion.svg](diagrams/diagrama-entidad-relacion.svg)
+- **ER relacional resumido para informe EVA3:** [diagrama-entidad-relacion-resumen.png](images/diagrama-entidad-relacion-resumen.png) · fuente editable [diagrama-entidad-relacion-resumen.svg](diagrams/diagrama-entidad-relacion-resumen.svg)
+- **Esquema documental MongoDB (`evento_exploracion`):** [diagrama-mongodb.png](images/diagrama-mongodb.png) · fuente editable [diagrama-mongodb.svg](diagrams/diagrama-mongodb.svg)
+- **Diagrama UML de clases del dominio (`cl.anatomix.entity`):** [diagrama-clases-dominio.png](images/diagrama-clases-dominio.png) · fuente editable [diagrama-clases-dominio.svg](diagrams/diagrama-clases-dominio.svg)
+
+### Inventario físico PostgreSQL (`V1–V28`: 39 tablas base, 1 vista SQL, 87 FKs, 35 `@Entity`)
+
+| Dominio | Tablas reales (`39`) y vista (`1`) | Rasgos clave de integridad |
+|---|---|---|
+| **Identidad, roles y solicitudes (`7`)** | `usuario`, `usuario_rol`, `perfil_estudiante`, `perfil_docente`, `solicitud_docente`, `documento_docente`, `provision_admin_inicial` | Identidad UUID permanente (`email_normalizado` único, `epoca_sesion`); `solicitud_docente` con `@Version` e índice parcial único de pendiente; `documento_docente` en `bytea` (`≤2 MiB` PNG recodificado); bloqueo de provisión única inicial. |
+| **Catálogo anatómico y contenido (`5`)** | `unidad_anatomica`, `modelo_anatomico`, `estructura_anatomica`, `contenido_estructura` (`V26`), `enfermedad_anatomica` (`V27`) | `(modelo_id, mesh_key)` único; `contenido_estructura` con JSON educativo + procedencia y `@Version`; `enfermedad_anatomica` con respaldo MedlinePlus/Wikipedia. |
+| **Herencia JPA `JOINED` (`5`) + N:M (`1`)** | Raíz `recurso_educativo` (`@Inheritance(JOINED)`, `@Version`, `AuditingEntityListener`) → subtipos `actividad` (+ `actividad_estructura`), `video_educativo` (`V23–V25`), `recurso_curso` (`V7`), `ficha_asignada` (`V15`) | PK=FK UUID con `ON DELETE CASCADE` desde la raíz; 4 subtipos comparten estado editorial, baja lógica, versión optimista y `getUnidadId()` polimórfico sin nulos masivos de `SINGLE_TABLE`. |
+| **Cursos, inscripciones y ampliaciones (`7`)** | `curso`, `invitacion_curso`, `inscripcion_curso`, `solicitud_ampliacion_curso` (`V22`), `curso_actividad`, `curso_modelo`, `curso_modelo_estructura` | Entidades asociativas con atributos propios (`inscripcion_curso`, `curso_actividad`, `curso_modelo`); `curso` con `version_regla_educativa` (`V17`), `primera_publicacion_en`, `fecha_fin_general` (`V22`), `@Version` y auditoría JPA; `invitacion_curso` con `codigo_sha256` único. |
+| **Evaluaciones, prácticas y apuntes (`9`)** | `pregunta`, `opcion_respuesta`, `intento_actividad`, `respuesta_intento`, `respuesta_intento_opcion`, `intento_practica_curso`, `respuesta_practica_curso` (`comprobada` en `V28`), `respuesta_practica_curso_opcion`, `apunte_personal` | Claves `correcta` protegidas en servidor; `intento_actividad`, `intento_practica_curso` y `apunte_personal` con `@Version`; `respuesta_practica_curso.comprobada` (`V28`) bloquea modificaciones tras comprobación individual y respalda el rechazo `409 COMPROBACIONES_PENDIENTES`. |
+| **Auditoría, purga D18 y vista (`5` + `1` vista)** | `auditoria_admin`, `auditoria_ficha_asignada`, `auditoria_papelera_curso`, `auditoria_recuperacion_admin`, `archivo_pendiente_purga`, más vista `@Immutable` **`v_auditoria_consolidada`** (`V16`) | Bitácoras inmutables de actor, recurso, estado anterior/nuevo y fecha; cola recuperable de archivos post-commit (`@Version`); vista SQL consolidada de solo lectura para paginación administrativa sin N+1. |
+
+- **Concurrencia optimista (`@Version` en `11` entidades):** `RecursoEducativo` (y sus 4 subtipos `JOINED`), `Curso`, `ApuntePersonal`, `ContenidoEstructura`, `InscripcionCurso`, `SolicitudAmpliacionCurso`, `InvitacionCurso`, `SolicitudDocente`, `IntentoActividad`, `IntentoPracticaCurso` y `ArchivoPendientePurga`.
+- **Migraciones Flyway aplicadas e inmutables (`V1–V28`):** `V1` identidad/solicitudes, `V2` actividades ojo, `V3` cursos, `V4` recuperación admin, `V5–V6` duración y anatomía múltiple, `V7` materiales/videos, `V8` prácticas curso, `V9` examen final/motor, `V10` invitaciones/inscripciones, `V11` papelera/auditoría/purga D18, `V12` apuntes/intentos curso, `V13` práctica unificada, `V14` panel admin, `V15` fichas asignadas, `V16` índices y vista `v_auditoria_consolidada`, `V17` regla educativa, `V18` prácticas por modelo y objetivo, `V19–V21` biblioteca reutilizable, origen y unicidad de títulos, `V22` ciclo de vida y ampliaciones individuales, `V23–V25` videos locales MP4 y campos opcionales, `V26` contenido educativo anatómico, `V27` enfermedades MedlinePlus, y **`V28__practica_comprobacion_individual.sql`** (`respuesta_practica_curso.comprobada`).
+
+### Esquema documental MongoDB 8.0 (`evento_exploracion`) y aclaración de índices
+- **Base y colección reales:** base `anatomix` (en demo aislada: `anatomix_demo`), colección única `evento_exploracion`, usuario de privilegio mínimo `anatomix_mongo_app` (`readWrite`), mapeada a `EventoExploracionDocument` (`13` campos: `_id`, `eventoId`, `usuarioId`, `sesionExploracionId`, `unidadId`, `organoSlug`, `modeloVersion`, `estructuraMeshKey`, `cursoId`, `tipoEvento`, `ocurridoEn`, `versionEsquema`, `metadatos`).
+- **Aclaración de índices (pruebas vs. demo):** `application.properties` fija `spring.data.mongodb.auto-index-creation=false` (sin creación implícita por anotaciones). En su lugar, los **4 índices de aplicación** (`ux_evento_exploracion_evento_id` único, `ix_evento_exploracion_unidad_fecha`, `ix_evento_exploracion_usuario_fecha` e `ix_evento_exploracion_sesion_fecha`) se crean de forma sincronizada tanto en `infra/init-mongo.js` (Docker Compose) como en `EventoExploracionServiceImpl.crearIndicesDeclarados()` (`@EventListener(ApplicationReadyEvent.class)` y reintento bajo demanda). La inspección directa vía `mongosh` sobre `anatomix-app-demo-mongodb-demo-1` y la aserción de `FichasYMongoEva2Tests` confirman **cero discrepancias**: existen los mismos **5 índices** (`_id_` automático + los 4 índices declarados).
+- **Resiliencia:** cualquier caída de MongoDB devuelve `HTTP 503` (`ProblemDetail` con `code: "SERVICIO_DOCUMENTAL_NO_DISPONIBLE"`) sin afectar sesiones, visor 3D ni PostgreSQL, y se recupera automáticamente al restablecerse el servicio (`HTTP 201` nuevo / `HTTP 200 duplicado=true`).
+
+---
+
+## Propuesta histórica P1 y evolución previa (25–27/11/2026 · trazabilidad)
+
+> Las secciones siguientes se conservan como registro histórico de diseño y evolución incremental del esquema.
 
 ## Estado de implementación frente al espacio docente · 27-11-2026
 
