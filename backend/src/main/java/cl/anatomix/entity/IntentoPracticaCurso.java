@@ -3,8 +3,8 @@ package cl.anatomix.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -28,7 +28,7 @@ public class IntentoPracticaCurso {
     @Column(name = "politica_puntuacion", nullable = false, updatable = false) private short politicaPuntuacion = 2;
     @OneToMany(mappedBy = "intento", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordenGlobal ASC")
-    private List<RespuestaPracticaCurso> respuestas = new ArrayList<>();
+    private Set<RespuestaPracticaCurso> respuestas = new LinkedHashSet<>();
 
     protected IntentoPracticaCurso() {}
 
@@ -75,5 +75,5 @@ public class IntentoPracticaCurso {
     public int getTotalPreguntas() { return totalPreguntas; }
     public int getCorrectas() { return correctas; }
     public long getVersion() { return version; }
-    public List<RespuestaPracticaCurso> getRespuestas() { return respuestas; }
+    public Set<RespuestaPracticaCurso> getRespuestas() { return respuestas; }
 }

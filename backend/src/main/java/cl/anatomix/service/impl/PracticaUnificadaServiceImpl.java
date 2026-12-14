@@ -47,14 +47,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación JPA de {@link PracticaUnificadaService}.
- *
- * <p>Consolida preguntas deduplicadas en orden global a partir de las actividades no-examen del
- * curso, precarga las opciones de respuesta en bloque ({@code findPreguntasConOpciones}) para
- * evitar cargas perezosas repetitivas y aplica control optimista de versión con {@code saveAndFlush}
- * sobre {@link IntentoPracticaCurso}.
- */
+/** Implementación JPA de {@link PracticaUnificadaService} con precarga de opciones en bloque y bloqueo optimista sobre {@link IntentoPracticaCurso}. */
 @Service
 @Transactional(readOnly = true)
 public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
@@ -89,7 +82,6 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         this.politicaPlazos = politicaPlazos;
     }
 
-    /** {@inheritDoc} */
     @Override
     public PracticaUnificadaDtos.ResumenOut resumen(UUID actor, UUID cursoId) {
         AccesoPractica acceso = verificarAccesoCurso(actor, cursoId);
@@ -249,11 +241,6 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         return mapearActivo(guardado, curso.getNombre());
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Precarga las opciones antes de validar la selección y traduce conflictos de versión a HTTP 409.
-     */
     @Override
     @Transactional
     public GuardarRespuestasOut guardarRespuestas(UUID actor, UUID cursoId, UUID intentoId, GuardarRespuestasIn entrada) {
@@ -270,11 +257,12 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         precargarOpciones(intento);
 
         Map<UUID, RespuestaPracticaCurso> porPregunta = intento.getRespuestas().stream()
-                .collect(Collectors.toMap(r -> r.getPregunta().getId(), Function.identity()));
+                .collect(Collectors.toMap(r -> r.getPregunta().getId(), Function.identity(), (a, b) -> a));
 
         Map<UUID, List<UUID>> recibidas = validarMapaRespuestas(entrada.respuestas(), porPregunta);
         for (Map.Entry<UUID, RespuestaPracticaCurso> par : porPregunta.entrySet()) {
             RespuestaPracticaCurso row = par.getValue();
+            if (row.isComprobada()) continue;
             List<UUID> elegidasIds = recibidas.getOrDefault(par.getKey(), List.of());
             List<OpcionRespuesta> elegidas = motorPreguntas.validarOpcionesSeleccionadas(
                     row.getPregunta(), elegidasIds, false);
@@ -293,11 +281,48 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         }
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Califica cada pregunta por igualdad exacta del conjunto de opciones correctas en transacción de escritura.
-     */
+    @Override
+    @Transactional
+    public PracticaUnificadaDtos.ComprobarPreguntaOut comprobarPregunta(
+            UUID actor, UUID cursoId, UUID intentoId, UUID preguntaId,
+            PracticaUnificadaDtos.ComprobarPreguntaIn entrada) {
+        verificarAccesoCurso(actor, cursoId);
+        IntentoPracticaCurso intento = intentosPractica.findDetallePorIdYCurso(intentoId, cursoId)
+                .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Intento de práctica no encontrado."));
+        verificarPropiedad(actor, intento);
+        if (!IntentoPracticaCurso.ESTADO_INICIADO.equals(intento.getEstado())) {
+            throw error(HttpStatus.CONFLICT, "Esta práctica ya fue entregada.");
+        }
+        if (intento.getVersion() != entrada.version()) {
+            throw error(HttpStatus.CONFLICT, "El avance cambió desde otra pestaña; recarga la práctica.");
+        }
+        precargarOpciones(intento);
+
+        Map<UUID, RespuestaPracticaCurso> porPregunta = intento.getRespuestas().stream()
+                .collect(Collectors.toMap(r -> r.getPregunta().getId(), Function.identity(), (a, b) -> a));
+        RespuestaPracticaCurso row = porPregunta.get(preguntaId);
+        if (row == null) {
+            throw error(HttpStatus.BAD_REQUEST, "La pregunta no pertenece a esta práctica.");
+        }
+        if (row.isComprobada()) {
+            throw error(HttpStatus.CONFLICT, "Esta pregunta ya fue comprobada en este intento.");
+        }
+        if (entrada.opcionIds() == null || entrada.opcionIds().isEmpty()) {
+            throw error(HttpStatus.BAD_REQUEST, "Selecciona al menos una respuesta antes de comprobar.");
+        }
+
+        MotorPreguntasService.ResultadoPregunta evaluada = motorPreguntas.evaluarPregunta(
+                row.getPregunta(), entrada.opcionIds(), true, intento.getPoliticaPuntuacion());
+        row.comprobar(evaluada.seleccionadas(), evaluada.correcta(), evaluada.puntos());
+
+        try {
+            IntentoPracticaCurso guardado = intentosPractica.saveAndFlush(intento);
+            return mapearComprobada(guardado, row);
+        } catch (OptimisticLockingFailureException ex) {
+            throw error(HttpStatus.CONFLICT, "El intento cambió por una operación concurrente.");
+        }
+    }
+
     @Override
     @Transactional
     public PracticaUnificadaDtos.ResultadoOut entregar(UUID actor, UUID cursoId, UUID intentoId,
@@ -315,22 +340,47 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         precargarOpciones(intento);
 
         Map<UUID, RespuestaPracticaCurso> porPregunta = intento.getRespuestas().stream()
-                .collect(Collectors.toMap(r -> r.getPregunta().getId(), Function.identity()));
+                .collect(Collectors.toMap(r -> r.getPregunta().getId(), Function.identity(), (a, b) -> a));
         Map<UUID, List<UUID>> recibidas = validarMapaRespuestas(entrada.respuestas(), porPregunta);
 
-        if (recibidas.size() != porPregunta.size()) {
-            throw error(HttpStatus.BAD_REQUEST, "Responde todas las preguntas de la práctica antes de entregar.");
+        List<RespuestaPracticaCurso> ordenadas = intento.getRespuestas().stream()
+                .sorted(Comparator.comparingInt(RespuestaPracticaCurso::getOrdenGlobal))
+                .toList();
+
+        int pendientesComprobar = 0;
+        int primerIndicePendiente = -1;
+        for (int i = 0; i < ordenadas.size(); i++) {
+            RespuestaPracticaCurso row = ordenadas.get(i);
+            if (row.isComprobada()) {
+                continue;
+            }
+            List<UUID> elegidasIds = recibidas.getOrDefault(row.getPregunta().getId(), List.of());
+            boolean tieneSeleccion = !elegidasIds.isEmpty() || row.isRespondida();
+            if (tieneSeleccion) {
+                if (primerIndicePendiente < 0) {
+                    primerIndicePendiente = i;
+                }
+                pendientesComprobar++;
+            }
+        }
+        if (pendientesComprobar > 0) {
+            throw new cl.anatomix.exception.ComprobacionesPendientesException(pendientesComprobar, primerIndicePendiente);
         }
 
         BigDecimal totalObtenido = BigDecimal.ZERO;
         BigDecimal totalMaximo = BigDecimal.ZERO;
         int correctas = 0;
 
-        for (RespuestaPracticaCurso row : intento.getRespuestas()) {
+        for (RespuestaPracticaCurso row : ordenadas) {
             Pregunta pregunta = row.getPregunta();
-            List<UUID> elegidasIds = recibidas.getOrDefault(pregunta.getId(), List.of());
+            if (row.isComprobada()) {
+                totalObtenido = totalObtenido.add(row.getPuntos());
+                totalMaximo = totalMaximo.add(pregunta.getPuntos());
+                if (row.isCorrecta()) correctas++;
+                continue;
+            }
             MotorPreguntasService.ResultadoPregunta evaluada = motorPreguntas.evaluarPregunta(
-                    pregunta, elegidasIds, true, intento.getPoliticaPuntuacion());
+                    pregunta, List.of(), false, intento.getPoliticaPuntuacion());
 
             row.calificar(evaluada.seleccionadas(), evaluada.correcta(), evaluada.puntos());
             totalObtenido = totalObtenido.add(evaluada.puntos());
@@ -348,7 +398,6 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         return mapearResultado(guardado, curso.getNombre());
     }
 
-    /** {@inheritDoc} */
     @Override
     public PracticaUnificadaDtos.ResultadoOut resultado(UUID actor, UUID cursoId, UUID intentoId) {
         Curso curso = verificarAccesoCurso(actor, cursoId).curso();
@@ -440,6 +489,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
         Map<UUID, String> titulosActividad = cargarTitulosActividades(intento.getRespuestas());
         List<PracticaUnificadaDtos.PreguntaUnificadaOut> preguntasOut = new ArrayList<>();
         Map<UUID, List<UUID>> guardadas = new LinkedHashMap<>();
+        Map<UUID, PracticaUnificadaDtos.ComprobarPreguntaOut> comprobadas = new LinkedHashMap<>();
 
         List<RespuestaPracticaCurso> ordenadas = intento.getRespuestas().stream()
                 .sorted(Comparator.comparingInt(RespuestaPracticaCurso::getOrdenGlobal))
@@ -463,6 +513,9 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
                         .map(OpcionRespuesta::getId)
                         .toList());
             }
+            if (row.isComprobada()) {
+                comprobadas.put(segura.id(), mapearComprobada(intento, row));
+            }
         }
 
         return new PracticaUnificadaDtos.ActivoOut(
@@ -475,7 +528,36 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
                 intento.getTotalPreguntas(),
                 intento.getVersion(),
                 preguntasOut,
-                guardadas);
+                guardadas,
+                comprobadas);
+    }
+
+    private PracticaUnificadaDtos.ComprobarPreguntaOut mapearComprobada(
+            IntentoPracticaCurso intento, RespuestaPracticaCurso row) {
+        Pregunta p = row.getPregunta();
+        List<UUID> seleccionadas = row.getOpcionesSeleccionadas().stream()
+                .sorted(Comparator.comparingInt(OpcionRespuesta::getOrden))
+                .map(OpcionRespuesta::getId)
+                .toList();
+        List<OpcionRespuesta> correctasOps = p.getOpciones().stream()
+                .filter(OpcionRespuesta::isCorrecta)
+                .sorted(Comparator.comparingInt(OpcionRespuesta::getOrden))
+                .toList();
+        List<UUID> correctasIds = correctasOps.stream().map(OpcionRespuesta::getId).toList();
+        List<String> correctasTextos = correctasOps.stream().map(OpcionRespuesta::getTexto).toList();
+        boolean parcial = !row.isCorrecta() && row.getPuntos().compareTo(BigDecimal.ZERO) > 0;
+        return new PracticaUnificadaDtos.ComprobarPreguntaOut(
+                intento.getId(),
+                intento.getVersion(),
+                p.getId(),
+                row.isCorrecta(),
+                parcial,
+                row.getPuntos(),
+                row.getPuntosMaximos(),
+                seleccionadas,
+                correctasIds,
+                correctasTextos,
+                p.getExplicacion());
     }
 
     private PracticaUnificadaDtos.ResultadoOut mapearResultado(IntentoPracticaCurso intento, String cursoNombre) {
@@ -535,7 +617,7 @@ public class PracticaUnificadaServiceImpl implements PracticaUnificadaService {
                 preguntasOut);
     }
 
-    private Map<UUID, String> cargarTitulosActividades(List<RespuestaPracticaCurso> filas) {
+    private Map<UUID, String> cargarTitulosActividades(java.util.Collection<RespuestaPracticaCurso> filas) {
         Set<UUID> ids = filas.stream().map(RespuestaPracticaCurso::getActividadId).collect(Collectors.toSet());
         if (ids.isEmpty()) return Map.of();
         return actividades.findAllById(ids).stream()

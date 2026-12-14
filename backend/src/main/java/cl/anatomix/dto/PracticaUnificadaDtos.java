@@ -1,5 +1,6 @@
 package cl.anatomix.dto;
 
+import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -63,6 +64,21 @@ public final class PracticaUnificadaDtos {
             int cantidadRespuestasCorrectas,
             List<PreguntaMotorOut.OpcionOut> opciones) {}
 
+    public record ComprobarPreguntaIn(long version, @NotNull List<UUID> opcionIds) {}
+
+    public record ComprobarPreguntaOut(
+            UUID intentoId,
+            long version,
+            UUID preguntaId,
+            boolean correcta,
+            boolean parcialmenteCorrecta,
+            BigDecimal puntosObtenidos,
+            BigDecimal puntosMaximos,
+            List<UUID> opcionesSeleccionadasIds,
+            List<UUID> opcionesCorrectasIds,
+            List<String> opcionesCorrectasTextos,
+            String explicacion) {}
+
     public record ActivoOut(
             UUID intentoId,
             UUID cursoId,
@@ -73,7 +89,8 @@ public final class PracticaUnificadaDtos {
             int totalPreguntas,
             long version,
             List<PreguntaUnificadaOut> preguntas,
-            Map<UUID, List<UUID>> respuestasGuardadas) {}
+            Map<UUID, List<UUID>> respuestasGuardadas,
+            Map<UUID, ComprobarPreguntaOut> comprobadas) {}
 
     public record ResultadoPreguntaOut(
             UUID preguntaId,

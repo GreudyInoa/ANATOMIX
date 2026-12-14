@@ -5,7 +5,6 @@ import cl.anatomix.entity.Curso;
 import cl.anatomix.repository.CursoActividadRepository;
 import cl.anatomix.service.MotorPreguntasService;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -13,6 +12,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 final class ReglasEducativasPracticas {
+    static final int MIN_PREGUNTAS = 1;
+    static final int MAX_PREGUNTAS = 20;
+
     private ReglasEducativasPracticas() {}
 
     static void validarCompletas(Curso curso, CursoActividadRepository vinculos, MotorPreguntasService motor) {
@@ -26,26 +28,17 @@ final class ReglasEducativasPracticas {
         List<Actividad> activas = vinculos.findActivasPorCurso(curso.getId()).stream()
                 .map(vinculo -> vinculo.getActividad())
                 .toList();
+        if (activas.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Configura la práctica del curso con entre 1 y 20 preguntas.");
+        }
+        int totalPreguntas = 0;
         for (Actividad actividad : activas) {
             if (actividad.getModeloId() == null || !modelosCurso.contains(actividad.getModeloId())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "La práctica «" + actividad.getTitulo() + "» no corresponde a un modelo seleccionado en el curso.");
             }
-        }
-        Map<UUID, Actividad> porModelo = activas.stream()
-                .collect(Collectors.toMap(Actividad::getModeloId, actividad -> actividad, (primera, segunda) -> {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT,
-                            "Un modelo anatómico tiene más de una práctica.");
-                }));
-        long sinPractica = modelosCurso.stream().filter(id -> !porModelo.containsKey(id)).count();
-        if (sinPractica > 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, sinPractica == 1
-                    ? "Falta la práctica de un modelo anatómico del curso."
-                    : "Faltan las prácticas de " + sinPractica + " modelos anatómicos del curso.");
-        }
-        for (UUID modeloId : modelosCurso) {
-            Actividad actividad = porModelo.get(modeloId);
-            int objetivo = actividad.getPreguntasObjetivo() == null ? 20 : actividad.getPreguntasObjetivo();
+            int objetivo = actividad.getPreguntasObjetivo() == null ? MAX_PREGUNTAS : actividad.getPreguntasObjetivo();
             int actual = actividad.getPreguntas().size();
             if (actual != objetivo) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -54,6 +47,12 @@ final class ReglasEducativasPracticas {
             }
             motor.validarListaPreguntas(actividad.getPreguntas().stream()
                     .map(ReglasEducativasExamen::entrada).toList(), objetivo, objetivo);
+            totalPreguntas += actual;
+        }
+        if (totalPreguntas < MIN_PREGUNTAS || totalPreguntas > MAX_PREGUNTAS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La práctica del curso debe tener entre 1 y 20 preguntas en total (actuales: "
+                            + totalPreguntas + ").");
         }
     }
 }

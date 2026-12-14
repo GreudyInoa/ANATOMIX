@@ -26,15 +26,7 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/**
- * Manejador global de excepciones REST que normaliza todos los errores HTTP en formato RFC 7807
- * ({@code application/problem+json}) mediante {@link ProblemDetail}.
- *
- * <p>Conserva las cabeceras MVC originales, informa errores de validación por campo en la
- * propiedad {@code fieldErrors} sin reflejar valores rechazados, propaga el mensaje público de
- * {@link ResponseStatusException} en errores {@code 4xx}, traduce indisponibilidad de MongoDB a
- * HTTP {@code 503} y registra únicamente el {@code traceId} y tipo de excepción en errores {@code 500}.
- */
+/** Normaliza las excepciones REST a RFC 7807 ({@code application/problem+json}) sin reflejar valores rechazados ni detalles internos en errores 500. */
 @RestControllerAdvice
 public class ManejadorErrores extends ResponseEntityExceptionHandler {
     private static final Logger LOG = LoggerFactory.getLogger(ManejadorErrores.class);
@@ -63,55 +55,28 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
         return super.handleExceptionInternal(ex, problema, salida, status, request);
     }
 
-    /**
-     * Reenvía excepciones de denegación de acceso de seguridad de métodos ({@code @PreAuthorize})
-     * hacia {@code ExceptionTranslationFilter} para responder HTTP 403/401 en formato RFC 7807.
-     *
-     * @param ex excepción de autorización lanzada por Spring Security.
-     */
+    /** Reenvía {@code @PreAuthorize} hacia {@code ExceptionTranslationFilter} para responder 403/401 en formato RFC 7807. */
     @ExceptionHandler(AccessDeniedException.class)
     public void accesoDenegado(AccessDeniedException ex) {
         throw ex;
     }
 
-    /**
-     * Traduce fallos de autenticación de Spring Security a HTTP 401 sin detallar si falló el correo o la clave.
-     *
-     * @return detalle de problema con código {@code CREDENCIALES_INVALIDAS}.
-     */
     @ExceptionHandler(AuthenticationException.class)
     public ProblemDetail credencialesInvalidas() {
         return Problemas.crear(HttpStatus.UNAUTHORIZED, "CREDENCIALES_INVALIDAS", "Credenciales inválidas",
                 "No se pudo iniciar sesión con las credenciales entregadas.");
     }
 
-    /**
-     * Traduce cargas multipart malformadas o incompletas a HTTP 400.
-     *
-     * @return detalle de problema de solicitud inválida.
-     */
     @ExceptionHandler(MultipartException.class)
     public ProblemDetail multipartInvalido() {
         return Problemas.crear(HttpStatus.BAD_REQUEST);
     }
 
-    /**
-     * Traduce violaciones de integridad y conflictos de bloqueo optimista JPA a HTTP 409.
-     *
-     * @return detalle de problema de conflicto.
-     */
     @ExceptionHandler({DataIntegrityViolationException.class, ObjectOptimisticLockingFailureException.class})
     public ProblemDetail conflicto() {
         return Problemas.crear(HttpStatus.CONFLICT);
     }
 
-    /**
-     * Traduce incumplimientos de restricciones de parámetros ({@code @Validated}) a HTTP 400.
-     *
-     * @param ex violaciones de restricciones detectadas en parámetros.
-     * @param request petición HTTP original para completar {@code instance}.
-     * @return respuesta HTTP 400 con detalle de errores por campo sin reflejar valores rechazados.
-     */
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ProblemDetail> parametroInvalido(
             ConstraintViolationException ex, HttpServletRequest request) {
@@ -134,13 +99,22 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
                 .body(problema);
     }
 
-    /**
-     * Traduce indisponibilidad temporal del almacenamiento documental (MongoDB) a HTTP 503.
-     *
-     * @param ex excepción documental con mensaje seguro para el cliente.
-     * @param request petición HTTP original para completar {@code instance}.
-     * @return respuesta HTTP 503 con cuerpo {@code application/problem+json}.
-     */
+    @ExceptionHandler(ComprobacionesPendientesException.class)
+    public ResponseEntity<ProblemDetail> comprobacionesPendientes(
+            ComprobacionesPendientesException ex, HttpServletRequest request) {
+        ProblemDetail problema = Problemas.crear(
+                HttpStatus.CONFLICT,
+                "COMPROBACIONES_PENDIENTES",
+                "Tienes respuestas pendientes de comprobar",
+                ex.getMessage());
+        problema.setProperty("comprobacionesPendientes", ex.getComprobacionesPendientes());
+        problema.setProperty("primerIndicePendiente", ex.getPrimerIndicePendiente());
+        problema.setInstance(URI.create(request.getRequestURI()));
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problema);
+    }
+
     @ExceptionHandler(ServicioDocumentalNoDisponibleException.class)
     public ResponseEntity<ProblemDetail> servicioDocumentalNoDisponible(
             ServicioDocumentalNoDisponibleException ex, HttpServletRequest request) {
@@ -155,13 +129,6 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
                 .body(problema);
     }
 
-    /**
-     * Captura cualquier excepción no controlada devolviendo HTTP 500 genérico y registrando su {@code traceId}.
-     *
-     * @param error excepción inesperada ocurrida durante la solicitud.
-     * @param request petición HTTP original para completar {@code instance}.
-     * @return detalle de problema HTTP 500 sin detalles internos sensibles.
-     */
     @ExceptionHandler(Exception.class)
     public ProblemDetail errorInesperado(Exception error, HttpServletRequest request) {
         ProblemDetail problema = Problemas.crear(HttpStatus.INTERNAL_SERVER_ERROR);

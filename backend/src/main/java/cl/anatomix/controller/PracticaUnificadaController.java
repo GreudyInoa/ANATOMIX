@@ -19,14 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-/**
- * Controlador REST del módulo estudiantil para la práctica unificada de un curso.
- *
- * <p>Expone el ciclo completo de intento (resumen, inicio/reanudación, guardado parcial, entrega
- * y consulta de resultado) bajo {@code /api/me/cursos/{cursoId}/practica}, accesible solo a
- * usuarios autenticados con inscripción verificada en {@link PracticaUnificadaService} y siempre
- * con {@code Cache-Control: no-store}.
- */
+/** Controlador REST estudiantil para la práctica unificada de un curso, con respuestas {@code no-store}. */
 @Tag(name = "Prácticas y evaluaciones")
 @RestController
 @Validated
@@ -38,13 +31,6 @@ public class PracticaUnificadaController {
         this.servicio = servicio;
     }
 
-    /**
-     * Consulta el resumen e historial de intentos de la práctica unificada de un curso.
-     *
-     * @param actor usuario autenticado inscrito en el curso.
-     * @param cursoId identificador del curso.
-     * @return respuesta HTTP 200 sin caché con el resumen e historial del estudiante.
-     */
     @Operation(summary = "Consultar resumen e historial de la práctica unificada del curso",
             description = "Requiere inscripción ACTIVA en curso PUBLICADO. Agrega las preguntas de todas las prácticas activas del curso.")
     @ApiResponses({
@@ -59,13 +45,6 @@ public class PracticaUnificadaController {
         return okNoStore(servicio.resumen(id(actor), cursoId));
     }
 
-    /**
-     * Inicia un nuevo intento de práctica unificada o reanuda el intento activo sin exponer respuestas correctas.
-     *
-     * @param actor usuario autenticado inscrito en el curso.
-     * @param cursoId identificador del curso.
-     * @return respuesta HTTP 201 sin caché con el intento activo y cabecera {@code Location}.
-     */
     @Operation(summary = "Iniciar o reanudar la práctica unificada del curso",
             description = "Crea snapshot inmutable de preguntas ordenadas globalmente o reanuda el intento INICIADO sin exponer claves.")
     @ApiResponses({
@@ -85,15 +64,6 @@ public class PracticaUnificadaController {
                 .body(salida);
     }
 
-    /**
-     * Guarda el avance parcial de respuestas en un intento activo de práctica unificada.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param cursoId identificador del curso.
-     * @param intentoId identificador del intento en curso.
-     * @param entrada respuestas parciales validadas.
-     * @return respuesta HTTP 200 sin caché con confirmación de guardado.
-     */
     @Operation(summary = "Guardar avance de respuestas en la práctica unificada activa",
             description = "Guarda borrador aplicando control optimista de versión (@Version).")
     @ApiResponses({
@@ -113,15 +83,18 @@ public class PracticaUnificadaController {
         return okNoStore(servicio.guardarRespuestas(id(actor), cursoId, intentoId, entrada));
     }
 
-    /**
-     * Entrega un intento activo de práctica unificada para su corrección global en backend.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param cursoId identificador del curso.
-     * @param intentoId identificador del intento en curso.
-     * @param entrada respuestas finales validadas.
-     * @return respuesta HTTP 200 sin caché con el resultado global y retroalimentación.
-     */
+    @Operation(summary = "Comprobar una respuesta individual dentro de la práctica del curso",
+            description = "Evalúa la respuesta en el servidor, entrega retroalimentación formativa y bloquea cambios posteriores en esa pregunta dentro del intento.")
+    @PostMapping("/intentos/{intentoId}/preguntas/{preguntaId}/comprobar")
+    public ResponseEntity<PracticaUnificadaDtos.ComprobarPreguntaOut> comprobar(
+            Principal actor,
+            @Parameter(description = "UUID del curso") @PathVariable UUID cursoId,
+            @Parameter(description = "UUID del intento activo") @PathVariable UUID intentoId,
+            @Parameter(description = "UUID de la pregunta") @PathVariable UUID preguntaId,
+            @Valid @RequestBody PracticaUnificadaDtos.ComprobarPreguntaIn entrada) {
+        return okNoStore(servicio.comprobarPregunta(id(actor), cursoId, intentoId, preguntaId, entrada));
+    }
+
     @Operation(summary = "Entregar la práctica unificada para corrección global en backend",
             description = "Calcula puntaje y porcentaje global ponderado en servidor y rechaza doble entrega (409).")
     @ApiResponses({
@@ -141,14 +114,6 @@ public class PracticaUnificadaController {
         return okNoStore(servicio.entregar(id(actor), cursoId, intentoId, entrada));
     }
 
-    /**
-     * Consulta el resultado global de un intento ya entregado de práctica unificada.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param cursoId identificador del curso.
-     * @param intentoId identificador del intento entregado.
-     * @return respuesta HTTP 200 sin caché con el resultado del intento.
-     */
     @Operation(summary = "Consultar resultado global de un intento entregado de práctica unificada")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Resultado detallado del intento entregado"),

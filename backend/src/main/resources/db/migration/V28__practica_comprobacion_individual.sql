@@ -1,0 +1,2 @@
+ALTER TABLE respuesta_practica_curso
+    ADD COLUMN IF NOT EXISTS comprobada BOOLEAN NOT NULL DEFAULT FALSE;

@@ -106,15 +106,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-/**
- * Implementación de {@link SemillaDemoService} para el entorno aislado de demostración académica.
- *
- * <p>No se ejecuta automáticamente al iniciar Spring Boot. Antes de cualquier escritura comprueba
- * que el perfil {@code prod} no esté activo, que el perfil {@code demo} sí lo esté, que exista
- * habilitación explícita ({@code anatomix.demo.seed-habilitada}), que la purga automática D18
- * permanezca apagada y que el nombre real de la base PostgreSQL termine en {@code _demo}. Todas
- * las altas reutilizan los servicios productivos existentes sin sobrescribir ni borrar datos previos.
- */
+/** Inicialización idempotente de demostración académica; exige perfil {@code demo} sin {@code prod}, bandera explícita, purga pausada y base {@code *_demo}. */
 @Service
 public class SemillaDemoServiceImpl implements SemillaDemoService {
     private static final Logger LOG = LoggerFactory.getLogger(SemillaDemoServiceImpl.class);
@@ -256,7 +248,6 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
         this.fichas = fichas;
     }
 
-    /** {@inheritDoc} */
     @Override
     public ResumenSemillaDemo inicializar(CredencialesDemo credenciales) {
         String baseDatosSql = validarEntornoSeguro();
@@ -982,15 +973,32 @@ public class SemillaDemoServiceImpl implements SemillaDemoService {
             return;
         }
         PracticaUnificadaDtos.ActivoOut activo = practicaUnificadaService.iniciarOReanudar(estudianteId, cursoId);
+        long versionActual = activo.version();
         List<RespuestaEvaluacionIn> respuestas = new ArrayList<>(activo.preguntas().size());
         for (int i = 0; i < activo.preguntas().size(); i++) {
             var preguntaOut = activo.preguntas().get(i);
-            boolean responderBien = i < activo.preguntas().size() - 1;
-            UUID opcionId = elegirOpcionId(preguntaOut.preguntaId(), responderBien);
-            respuestas.add(new RespuestaEvaluacionIn(preguntaOut.preguntaId(), List.of(opcionId)));
+            var yaComprobada = activo.comprobadas() != null
+                    ? activo.comprobadas().get(preguntaOut.preguntaId())
+                    : null;
+            List<UUID> opcionIds;
+            if (yaComprobada != null) {
+                opcionIds = yaComprobada.opcionesSeleccionadasIds();
+            } else {
+                boolean responderBien = i < activo.preguntas().size() - 1;
+                UUID opcionId = elegirOpcionId(preguntaOut.preguntaId(), responderBien);
+                opcionIds = List.of(opcionId);
+                var comprobada = practicaUnificadaService.comprobarPregunta(
+                        estudianteId,
+                        cursoId,
+                        activo.intentoId(),
+                        preguntaOut.preguntaId(),
+                        new PracticaUnificadaDtos.ComprobarPreguntaIn(versionActual, opcionIds));
+                versionActual = comprobada.version();
+            }
+            respuestas.add(new RespuestaEvaluacionIn(preguntaOut.preguntaId(), opcionIds));
         }
         practicaUnificadaService.entregar(
-                estudianteId, cursoId, activo.intentoId(), new EntregarEvaluacionIn(activo.version(), respuestas));
+                estudianteId, cursoId, activo.intentoId(), new EntregarEvaluacionIn(versionActual, respuestas));
         c.creados++;
     }
 

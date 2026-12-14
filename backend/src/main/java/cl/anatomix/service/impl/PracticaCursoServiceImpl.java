@@ -51,14 +51,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Implementación JPA de {@link PracticaCursoService} reutilizando {@link Actividad} (herencia
- * {@code JOINED} sobre {@code recurso_educativo}) y el motor común {@link MotorPreguntasService}.
- *
- * <p>Precarga contexto de modelos, conteos de preguntas, cursos vinculados e intentos por lotes,
- * valida compatibilidad anatómica con el curso, aplica bloqueo optimista {@code @Version} y
- * desasocia {@code cursoId} en actividades compartidas o retiradas para protegerlas ante purga D18.
- */
+/** Implementación JPA de {@link PracticaCursoService} con precarga por lotes y protección de actividades compartidas ante purgas de cursos. */
 @Service
 @Transactional(readOnly = true)
 public class PracticaCursoServiceImpl implements PracticaCursoService {
@@ -99,7 +92,6 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         this.politicaProteccion = politicaProteccion;
     }
 
-    /** {@inheritDoc} */
     @Override
     public PageDto<PracticaCursoOut> listar(UUID actor, UUID cursoId, String q, String tipo, UUID modeloId,
             Pageable pagina) {
@@ -115,7 +107,6 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return PageDto.de(resultado.map(ca -> salida(actor, cursoId, ca, ca.getActividad(), ctx, false)));
     }
 
-    /** {@inheritDoc} */
     @Override
     public PracticaCursoOut detalle(UUID actor, UUID cursoId, UUID actividadId) {
         docenteVigente(actor);
@@ -130,7 +121,6 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return salida(actor, cursoId, vinculo, actividad, ctx, true);
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public PracticaCursoOut crear(UUID actor, UUID cursoId, PracticaCursoIn entrada) {
@@ -152,6 +142,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
                 limpiarTipoOpcional(entrada.tipoPractica()));
         AnatomiaResuelta anatomia = validarAnatomiaEnCurso(curso, entrada.modeloId(), entrada.estructuraIds());
         validarModeloDisponible(curso, anatomia.modeloId(), null);
+        validarLimiteTotalPreguntasCurso(curso, Math.max(preguntasMotor.size(), objetivo(entrada)), null);
 
         String tituloLimpio = entrada.titulo().trim();
         verificarTituloDisponibleEnBiblioteca(actor, tituloLimpio, UUID.randomUUID());
@@ -220,6 +211,7 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
                 limpiarTipoOpcional(entrada.tipoPractica()));
         AnatomiaResuelta anatomia = validarAnatomiaEnCurso(curso, entrada.modeloId(), entrada.estructuraIds());
         validarModeloDisponible(curso, anatomia.modeloId(), actividadId);
+        validarLimiteTotalPreguntasCurso(curso, Math.max(preguntasMotor.size(), objetivo(entrada)), actividadId);
 
         String tituloLimpio = entrada.titulo().trim();
         if (actividad.isDisponibleBiblioteca()) {
@@ -252,7 +244,6 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return salida(actor, cursoId, vinculo, guardada, ctx, true);
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public PracticaCursoOut actualizarOrden(UUID actor, UUID cursoId, UUID actividadId, OrdenPracticaIn entrada) {
@@ -270,7 +261,6 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return salida(actor, cursoId, guardado, actividad, ctx, false);
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public List<PracticaCursoOut> reordenar(UUID actor, UUID cursoId, ReordenarIdsIn entrada) {
@@ -321,7 +311,6 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return respuesta;
     }
 
-    /** {@inheritDoc} */
     @Override
     public PageDto<ActividadDisponibleOut> disponibles(UUID actor, UUID cursoId, String q, String tipo, UUID modeloId,
             Pageable pagina) {
@@ -335,16 +324,11 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         List<Actividad> items = resultado.getContent();
         ContextoSalida ctx = cargarContexto(items);
         Map<UUID, Set<UUID>> anatomiaCurso = mapaAnatomiaCurso(curso);
-        Set<UUID> ocupados = curso.usaPracticasPorModelo()
-                ? cursoActividades.findActivasPorCurso(cursoId).stream()
-                        .map(vinculo -> vinculo.getActividad().getModeloId())
-                        .collect(Collectors.toSet())
-                : Set.of();
+        Set<UUID> ocupados = Set.of();
         return PageDto.de(resultado.map(a -> salidaDisponible(a, anatomiaCurso, ocupados,
                 curso.usaPracticasPorModelo(), ctx)));
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public List<PracticaCursoOut> asociarExistentes(UUID actor, UUID cursoId, AsociarPracticasIn entrada) {
@@ -366,7 +350,6 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         if (curso.usaPracticasPorModelo()) cursos.bloquearPorId(cursoId);
 
         Set<UUID> idsUnicos = new LinkedHashSet<>();
-        Set<UUID> modelosSeleccionados = new HashSet<>();
         for (UUID id : entrada.actividadIds()) {
             if (!idsUnicos.add(id)) {
                 throw error(HttpStatus.BAD_REQUEST, "No puedes repetir la misma actividad en la selección.");
@@ -401,11 +384,14 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
                 throw error(HttpStatus.BAD_REQUEST, motivo);
             }
             validarModeloDisponible(curso, act.getModeloId(), null);
-            if (curso.usaPracticasPorModelo() && !modelosSeleccionados.add(act.getModeloId())) {
-                throw error(HttpStatus.CONFLICT, "Selecciona una sola práctica por modelo anatómico.");
-            }
             ordenadas.add(act);
         }
+        int totalNuevas = ordenadas.stream()
+                .mapToInt(act -> act.getPreguntasObjetivo() != null
+                        ? Math.max(act.getPreguntas().size(), act.getPreguntasObjetivo())
+                        : act.getPreguntas().size())
+                .sum();
+        validarLimiteTotalPreguntasCurso(curso, totalNuevas, null);
 
         int siguienteOrden = cursoActividades.findMaxOrdenByCursoId(curso.getId()).map(max -> max + 1).orElse(0);
         List<CursoActividad> creadas = new ArrayList<>(ordenadas.size());
@@ -443,21 +429,18 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return respuesta;
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public void retirarDelCurso(UUID actor, UUID cursoId, UUID actividadId) {
         retirarDelCurso(actor, cursoId, actividadId, false, null);
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public void retirarDelCurso(UUID actor, UUID cursoId, UUID actividadId, boolean guardarEnBiblioteca) {
         retirarDelCurso(actor, cursoId, actividadId, guardarEnBiblioteca, null);
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public void retirarDelCurso(UUID actor, UUID cursoId, UUID actividadId, boolean guardarEnBiblioteca,
@@ -501,14 +484,12 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         }
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public PracticaCursoOut guardarEnBiblioteca(UUID actor, UUID cursoId, UUID actividadId) {
         return guardarEnBiblioteca(actor, cursoId, actividadId, null);
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public PracticaCursoOut guardarEnBiblioteca(UUID actor, UUID cursoId, UUID actividadId, String nuevoTitulo) {
@@ -547,7 +528,6 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return limpio;
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public PracticaCursoOut crearCopiaPersonalizada(UUID actor, UUID cursoId, UUID actividadId,
@@ -621,7 +601,6 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         return guardarActividad(copia);
     }
 
-    /** {@inheritDoc} */
     @Override
     @Transactional
     public void eliminarExclusiva(UUID actor, UUID cursoId, UUID actividadId, long version) {
@@ -665,11 +644,20 @@ public class PracticaCursoServiceImpl implements PracticaCursoService {
         if (modeloId == null) {
             throw error(HttpStatus.BAD_REQUEST, "Selecciona un modelo anatómico del curso para esta práctica.");
         }
-        boolean ocupado = cursoActividades.findActivasPorCurso(curso.getId()).stream()
-                .anyMatch(vinculo -> !vinculo.getActividad().getId().equals(actividadActual)
-                        && modeloId.equals(vinculo.getActividad().getModeloId()));
-        if (ocupado) {
-            throw error(HttpStatus.CONFLICT, "Este modelo anatómico ya tiene una práctica en el curso.");
+    }
+
+    private void validarLimiteTotalPreguntasCurso(Curso curso, int preguntasNuevas, UUID actividadExcluida) {
+        if (!curso.usaPracticasPorModelo()) return;
+        int existentes = cursoActividades.findActivasPorCurso(curso.getId()).stream()
+                .map(CursoActividad::getActividad)
+                .filter(act -> actividadExcluida == null || !act.getId().equals(actividadExcluida))
+                .mapToInt(act -> act.getPreguntasObjetivo() != null
+                        ? Math.max(act.getPreguntas().size(), act.getPreguntasObjetivo())
+                        : act.getPreguntas().size())
+                .sum();
+        if (existentes + preguntasNuevas > ReglasEducativasPracticas.MAX_PREGUNTAS) {
+            throw error(HttpStatus.BAD_REQUEST,
+                    "La práctica del curso admite hasta 20 preguntas en total (actuales: " + existentes + ").");
         }
     }
 

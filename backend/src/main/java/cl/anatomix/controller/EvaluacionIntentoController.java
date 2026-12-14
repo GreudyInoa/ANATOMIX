@@ -17,6 +17,7 @@ import java.net.URI;
 import java.security.Principal;
 import java.util.UUID;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,16 +26,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Controlador REST del módulo de evaluación estudiantil para gestionar intentos de actividades
- * públicas, prácticas de curso y exámenes finales de curso.
- *
- * <p>Todos los endpoints requieren autenticación en {@code SeguridadHttp} y responden con
- * {@code Cache-Control: no-store} para evitar el almacenamiento en caché de preguntas activas o
- * resultados. Delega la verificación de inscripción, reglas de intentos y corrección determinista
- * en {@link EvaluacionIntentoService}.
- */
+/** Controlador REST de intentos estudiantiles para actividades, prácticas y exámenes finales, con respuestas {@code no-store}. */
 @Tag(name = "Prácticas y evaluaciones")
 @RestController
 @Validated
@@ -45,13 +39,6 @@ public class EvaluacionIntentoController {
         this.servicio = servicio;
     }
 
-    /**
-     * Consulta la presentación y el historial de intentos del estudiante para una actividad pública.
-     *
-     * @param actor usuario autenticado que consulta la evaluación.
-     * @param actividadId identificador de la actividad educativa pública.
-     * @return respuesta HTTP 200 sin caché con el resumen e historial del estudiante.
-     */
     @Operation(summary = "Consultar presentación e historial de una actividad pública",
             description = "Requiere sesión activa. Respuesta sin caché con intentos previos propios.")
     @ApiResponses({
@@ -62,16 +49,9 @@ public class EvaluacionIntentoController {
     @GetMapping("/api/evaluaciones/{actividadId}/resumen")
     public ResponseEntity<EvaluacionResumenEstudianteOut> resumenPublica(
             Principal actor, @Parameter(description = "UUID de la actividad pública") @PathVariable UUID actividadId) {
-        return okNoStore(servicio.resumen(id(actor), actividadId, null, false));
+        throw actividadesAutonomasAplazadas();
     }
 
-    /**
-     * Inicia un nuevo intento o reanuda el intento activo del estudiante para una actividad pública.
-     *
-     * @param actor usuario autenticado que realiza el intento.
-     * @param actividadId identificador de la actividad educativa pública.
-     * @return respuesta HTTP 201 sin caché con las preguntas sin claves correctas y cabecera {@code Location}.
-     */
     @Operation(summary = "Iniciar o reanudar un intento de actividad pública",
             description = "Nunca expone respuestas correctas antes de entregar. Requiere sesión y CSRF.")
     @ApiResponses({
@@ -84,22 +64,9 @@ public class EvaluacionIntentoController {
     @PostMapping("/api/evaluaciones/{actividadId}/intentos/iniciar")
     public ResponseEntity<IntentoEvaluacionActivoOut> iniciar(
             Principal actor, @Parameter(description = "UUID de la actividad pública") @PathVariable UUID actividadId) {
-        IntentoEvaluacionActivoOut salida = servicio.iniciarOReanudar(id(actor), actividadId, null, false);
-        return ResponseEntity.created(
-                URI.create("/api/evaluaciones/" + actividadId + "/intentos/" + salida.intentoId()))
-                .cacheControl(CacheControl.noStore())
-                .body(salida);
+        throw actividadesAutonomasAplazadas();
     }
 
-    /**
-     * Guarda temporalmente las respuestas en borrador de un intento activo de actividad pública.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param actividadId identificador de la actividad educativa pública.
-     * @param intentoId identificador del intento en curso.
-     * @param entrada conjunto validado de respuestas parciales.
-     * @return respuesta HTTP 200 sin caché con el estado del guardado.
-     */
     @Operation(summary = "Guardar borrador de respuestas de un intento activo de actividad pública")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Avance guardado"),
@@ -115,18 +82,9 @@ public class EvaluacionIntentoController {
             @Parameter(description = "UUID de la actividad") @PathVariable UUID actividadId,
             @Parameter(description = "UUID del intento activo") @PathVariable UUID intentoId,
             @Valid @RequestBody GuardarRespuestasIn entrada) {
-        return okNoStore(servicio.guardarRespuestas(id(actor), actividadId, intentoId, null, entrada));
+        throw actividadesAutonomasAplazadas();
     }
 
-    /**
-     * Entrega un intento activo de actividad pública para su corrección y puntuación en el servidor.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param actividadId identificador de la actividad educativa pública.
-     * @param intentoId identificador del intento en curso.
-     * @param entrada respuestas finales validadas para evaluación.
-     * @return respuesta HTTP 200 sin caché con el resultado corregido y retroalimentación.
-     */
     @Operation(summary = "Entregar respuestas de un intento activo de actividad pública",
             description = "Calcula el puntaje de forma determinista en backend y rechaza doble entrega (409).")
     @ApiResponses({
@@ -143,17 +101,9 @@ public class EvaluacionIntentoController {
             @Parameter(description = "UUID de la actividad") @PathVariable UUID actividadId,
             @Parameter(description = "UUID del intento activo") @PathVariable UUID intentoId,
             @Valid @RequestBody EntregarEvaluacionIn entrada) {
-        return okNoStore(servicio.entregarEnContexto(id(actor), actividadId, intentoId, null, entrada));
+        throw actividadesAutonomasAplazadas();
     }
 
-    /**
-     * Consulta el resultado detallado de un intento ya entregado de una actividad pública.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param actividadId identificador de la actividad educativa pública.
-     * @param intentoId identificador del intento entregado.
-     * @return respuesta HTTP 200 sin caché con el resultado y detalle por pregunta.
-     */
     @Operation(summary = "Consultar resultado de un intento entregado de actividad pública")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Resultado detallado del intento entregado"),
@@ -170,14 +120,6 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.resultado(id(actor), actividadId, intentoId, null));
     }
 
-    /**
-     * Consulta la presentación e historial de una práctica asociada a un curso en el que el usuario está inscrito.
-     *
-     * @param actor usuario autenticado inscrito en el curso.
-     * @param cursoId identificador del curso.
-     * @param actividadId identificador de la práctica vinculada al curso.
-     * @return respuesta HTTP 200 sin caché con el resumen e historial de intentos.
-     */
     @Operation(summary = "Consultar presentación e historial de una práctica del curso",
             description = "Requiere inscripción ACTIVA en curso PUBLICADO.")
     @ApiResponses({
@@ -193,14 +135,6 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.resumen(id(actor), actividadId, cursoId, false));
     }
 
-    /**
-     * Inicia o reanuda un intento de práctica dentro de un curso inscrito.
-     *
-     * @param actor usuario autenticado inscrito en el curso.
-     * @param cursoId identificador del curso.
-     * @param actividadId identificador de la práctica del curso.
-     * @return respuesta HTTP 201 sin caché con el intento activo sin soluciones y cabecera {@code Location}.
-     */
     @Operation(summary = "Iniciar o reanudar una práctica dentro de un curso inscrito")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Intento de práctica iniciado o reanudado"),
@@ -220,16 +154,6 @@ public class EvaluacionIntentoController {
                 .body(salida);
     }
 
-    /**
-     * Guarda el borrador de respuestas de un intento activo de práctica dentro de un curso.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param cursoId identificador del curso.
-     * @param actividadId identificador de la práctica del curso.
-     * @param intentoId identificador del intento activo.
-     * @param entrada respuestas parciales validadas.
-     * @return respuesta HTTP 200 sin caché con confirmación de guardado.
-     */
     @Operation(summary = "Guardar borrador de respuestas de una práctica del curso")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Avance guardado"),
@@ -249,16 +173,6 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.guardarRespuestas(id(actor), actividadId, intentoId, cursoId, entrada));
     }
 
-    /**
-     * Entrega un intento activo de práctica de curso para su corrección en backend.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param cursoId identificador del curso.
-     * @param actividadId identificador de la práctica del curso.
-     * @param intentoId identificador del intento activo.
-     * @param entrada respuestas finales validadas.
-     * @return respuesta HTTP 200 sin caché con el resultado corregido.
-     */
     @Operation(summary = "Entregar intento activo de práctica del curso")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Práctica corregida en backend"),
@@ -278,15 +192,6 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.entregarEnContexto(id(actor), actividadId, intentoId, cursoId, entrada));
     }
 
-    /**
-     * Consulta el resultado de un intento entregado de práctica dentro de un curso.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param cursoId identificador del curso.
-     * @param actividadId identificador de la práctica del curso.
-     * @param intentoId identificador del intento entregado.
-     * @return respuesta HTTP 200 sin caché con el resultado del intento.
-     */
     @Operation(summary = "Consultar resultado de un intento entregado de práctica del curso")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Resultado detallado del intento"),
@@ -304,13 +209,6 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.resultado(id(actor), actividadId, intentoId, cursoId));
     }
 
-    /**
-     * Consulta la presentación e historial del examen final de un curso en el que el estudiante está inscrito.
-     *
-     * @param actor usuario autenticado inscrito en el curso.
-     * @param cursoId identificador del curso.
-     * @return respuesta HTTP 200 sin caché con el resumen del examen final.
-     */
     @Operation(summary = "Consultar presentación e historial del examen final del curso",
             description = "Requiere inscripción ACTIVA en curso PUBLICADO.")
     @ApiResponses({
@@ -325,13 +223,6 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.resumenExamenCurso(id(actor), cursoId));
     }
 
-    /**
-     * Inicia o reanuda el intento del examen final de un curso inscrito.
-     *
-     * @param actor usuario autenticado inscrito en el curso.
-     * @param cursoId identificador del curso.
-     * @return respuesta HTTP 201 sin caché con el intento activo del examen y cabecera {@code Location}.
-     */
     @Operation(summary = "Iniciar o reanudar el examen final de un curso inscrito",
             description = "Respeta el máximo de intentos y límite de tiempo configurados por el docente sin revelar claves.")
     @ApiResponses({
@@ -351,16 +242,6 @@ public class EvaluacionIntentoController {
                 .body(salida);
     }
 
-    /**
-     * Guarda las respuestas en borrador de un intento activo del examen final del curso.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param cursoId identificador del curso.
-     * @param actividadId identificador de la actividad de examen.
-     * @param intentoId identificador del intento activo.
-     * @param entrada respuestas parciales validadas.
-     * @return respuesta HTTP 200 sin caché con el estado del guardado.
-     */
     @Operation(summary = "Guardar respuestas en curso del examen final del curso")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Respuestas parciales guardadas"),
@@ -380,16 +261,6 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.guardarRespuestas(id(actor), actividadId, intentoId, cursoId, entrada));
     }
 
-    /**
-     * Entrega el intento activo del examen final del curso para su calificación en backend.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param cursoId identificador del curso.
-     * @param actividadId identificador de la actividad de examen.
-     * @param intentoId identificador del intento activo.
-     * @param entrada respuestas finales validadas.
-     * @return respuesta HTTP 200 sin caché con el resultado corregido del examen.
-     */
     @Operation(summary = "Entregar el examen final del curso para corrección en backend")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Examen final calificado"),
@@ -409,15 +280,6 @@ public class EvaluacionIntentoController {
         return okNoStore(servicio.entregarEnContexto(id(actor), actividadId, intentoId, cursoId, entrada));
     }
 
-    /**
-     * Consulta el resultado de un intento entregado del examen final de un curso.
-     *
-     * @param actor usuario autenticado propietario del intento.
-     * @param cursoId identificador del curso.
-     * @param actividadId identificador de la actividad de examen.
-     * @param intentoId identificador del intento entregado.
-     * @return respuesta HTTP 200 sin caché con el resultado y retroalimentación del examen.
-     */
     @Operation(summary = "Consultar resultado de un intento entregado del examen final")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Resultado y retroalimentación del examen final"),
@@ -433,6 +295,11 @@ public class EvaluacionIntentoController {
             @Parameter(description = "UUID de la actividad de examen") @PathVariable UUID actividadId,
             @Parameter(description = "UUID del intento entregado") @PathVariable UUID intentoId) {
         return okNoStore(servicio.resultado(id(actor), actividadId, intentoId, cursoId));
+    }
+
+    private static ResponseStatusException actividadesAutonomasAplazadas() {
+        return new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "Las actividades educativas independientes del explorador estarán disponibles en una próxima versión.");
     }
 
     private <T> ResponseEntity<T> okNoStore(T cuerpo) {

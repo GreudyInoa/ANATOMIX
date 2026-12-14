@@ -16,6 +16,7 @@ public class RespuestaPracticaCurso {
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "pregunta_id") private Pregunta pregunta;
     @Column(name = "orden_global", nullable = false) private int ordenGlobal;
     @Column(nullable = false) private boolean respondida;
+    @Column(nullable = false) private boolean comprobada;
     @Column(nullable = false) private boolean correcta;
     @Column(nullable = false) private BigDecimal puntos;
     @Column(name = "puntos_maximos", nullable = false) private BigDecimal puntosMaximos;
@@ -33,6 +34,7 @@ public class RespuestaPracticaCurso {
         this.pregunta = pregunta;
         this.ordenGlobal = ordenGlobal;
         this.respondida = false;
+        this.comprobada = false;
         this.correcta = false;
         this.puntos = BigDecimal.ZERO;
         this.puntosMaximos = pregunta.getPuntos();
@@ -48,6 +50,17 @@ public class RespuestaPracticaCurso {
         this.respondida = !this.opcionesSeleccionadas.isEmpty();
         this.correcta = false;
         this.puntos = BigDecimal.ZERO;
+    }
+
+    public void comprobar(Collection<OpcionRespuesta> seleccionadas, boolean correcta, BigDecimal puntosObtenidos) {
+        this.opcionesSeleccionadas.clear();
+        if (seleccionadas != null) {
+            this.opcionesSeleccionadas.addAll(seleccionadas);
+        }
+        this.respondida = !this.opcionesSeleccionadas.isEmpty();
+        this.comprobada = true;
+        this.correcta = correcta;
+        this.puntos = puntosObtenidos;
     }
 
     public void calificar(Collection<OpcionRespuesta> seleccionadas, boolean correcta, BigDecimal puntosObtenidos) {
@@ -66,6 +79,7 @@ public class RespuestaPracticaCurso {
     public Pregunta getPregunta() { return pregunta; }
     public int getOrdenGlobal() { return ordenGlobal; }
     public boolean isRespondida() { return respondida; }
+    public boolean isComprobada() { return comprobada; }
     public boolean isCorrecta() { return correcta; }
     public BigDecimal getPuntos() { return puntos; }
     public BigDecimal getPuntosMaximos() { return puntosMaximos; }

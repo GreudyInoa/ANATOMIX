@@ -22,14 +22,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Controlador REST del módulo de actividades educativas para el CRUD de la biblioteca docente
- * y el consumo autenticado de actividades publicadas.
- *
- * <p>Las rutas {@code /api/docente/actividades/**} requieren autoridad {@code DOCENTE}, mientras
- * que {@code /api/actividades/**} exige sesión autenticada sin acceso anónimo. Delega propiedad,
- * publicación y cálculo de puntajes en {@link ActividadService}.
- */
+/** Controlador REST para el CRUD docente de actividades educativas y el consumo autenticado de actividades publicadas. */
 @Tag(name = "Actividades")
 @RestController
 @Validated
@@ -38,28 +31,8 @@ public class ActividadController {
     private final ActividadService servicio;
     public ActividadController(ActividadService servicio) { this.servicio = servicio; }
 
-    /**
-     * Carga útil para alternar el estado de publicación de una actividad con control optimista de versión.
-     *
-     * @param version versión esperada de la actividad.
-     * @param publicada {@code true} para publicar; {@code false} para volver a borrador.
-     */
     public record PublicacionIn(@NotNull Long version, @NotNull Boolean publicada) {}
 
-    /**
-     * Lista paginadamente las actividades educativas creadas por el docente autenticado.
-     *
-     * @param actor docente autenticado.
-     * @param q término opcional de búsqueda.
-     * @param estado filtro opcional de estado editorial.
-     * @param tipo filtro opcional por tipo de actividad.
-     * @param modeloId filtro opcional por modelo anatómico asociado.
-     * @param page número de página basado en cero.
-     * @param size cantidad de elementos por página (entre 1 y 50).
-     * @param sort criterio de ordenamiento {@code campo,direccion} ({@code actualizadoEn}, {@code creadoEn} o {@code titulo}).
-     * @return página de actividades propias del docente.
-     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está permitido.
-     */
     @Operation(summary = "Listar actividades propias de la biblioteca docente",
             description = "Requiere autoridad DOCENTE. Devuelve únicamente actividades creadas por el docente autenticado.")
     @ApiResponses({
@@ -81,13 +54,6 @@ public class ActividadController {
         return servicio.propias(id(actor), q, estado, tipo, modeloId, pagina(page, size, sort));
     }
 
-    /**
-     * Crea una actividad educativa en estado borrador dentro de la biblioteca del docente.
-     *
-     * @param actor docente autenticado creador de la actividad.
-     * @param entrada datos validados de la actividad y sus preguntas.
-     * @return respuesta HTTP 201 con cabecera {@code Location} y la actividad creada.
-     */
     @Operation(summary = "Crear un borrador docente en la biblioteca",
             description = "Requiere autoridad DOCENTE y CSRF. Crea la actividad en BORRADOR verificando unicidad de título.")
     @ApiResponses({
@@ -103,13 +69,6 @@ public class ActividadController {
         return ResponseEntity.created(URI.create("/api/docente/actividades/" + salida.id())).body(salida);
     }
 
-    /**
-     * Consulta el detalle docente de una actividad propia incluyendo sus claves de corrección.
-     *
-     * @param actor docente autenticado propietario de la actividad.
-     * @param id identificador de la actividad.
-     * @return detalle completo de la actividad docente.
-     */
     @Operation(summary = "Consultar detalle docente de una actividad propia",
             description = "Requiere autoridad DOCENTE y propiedad. Incluye claves de corrección para edición.")
     @ApiResponses({
@@ -123,14 +82,6 @@ public class ActividadController {
         return servicio.detalleDocente(id(actor), id);
     }
 
-    /**
-     * Edita una actividad educativa propia mientras se encuentra en estado borrador.
-     *
-     * @param actor docente autenticado propietario de la actividad.
-     * @param id identificador de la actividad a modificar.
-     * @param entrada nuevos datos validados de la actividad.
-     * @return actividad actualizada.
-     */
     @Operation(summary = "Editar una actividad propia en borrador",
             description = "Requiere autoridad DOCENTE, propiedad, estado BORRADOR, ausencia de intentos previos y @Version vigente.")
     @ApiResponses({
@@ -146,13 +97,6 @@ public class ActividadController {
         return servicio.editar(id(actor), id, entrada);
     }
 
-    /**
-     * Consulta los cursos asociados a una actividad propia, incluidos los cursos en papelera.
-     *
-     * @param actor docente autenticado propietario de la actividad.
-     * @param id identificador de la actividad.
-     * @return cursos consultables y cantidad total de vínculos.
-     */
     @Operation(summary = "Consultar los cursos asociados a una actividad propia",
             description = "Devuelve los cursos que el docente puede consultar y que usan la actividad, incluidos los de papelera.")
     @ApiResponses({
@@ -167,12 +111,6 @@ public class ActividadController {
         return servicio.cursosAsociados(id(actor), id);
     }
 
-    /**
-     * Elimina lógicamente una actividad propia que no posea cursos activos vinculados.
-     *
-     * @param actor docente autenticado propietario de la actividad.
-     * @param id identificador de la actividad a dar de baja.
-     */
     @Operation(summary = "Eliminar lógicamente una actividad propia",
             description = "Aplica baja lógica preservando intentos históricos. Impide eliminar si existen cursos activos vinculados.")
     @ApiResponses({
@@ -186,14 +124,6 @@ public class ActividadController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void eliminar(Principal actor, @Parameter(description = "UUID de la actividad") @PathVariable UUID id) { servicio.eliminar(id(actor), id); }
 
-    /**
-     * Publica una actividad propia o la devuelve a estado borrador validando la versión optimista.
-     *
-     * @param actor docente autenticado propietario de la actividad.
-     * @param id identificador de la actividad.
-     * @param entrada versión esperada y bandera de publicación objetivo.
-     * @return actividad con su estado de publicación actualizado.
-     */
     @Operation(summary = "Publicar o volver a borrador una actividad propia",
             description = "Valida integridad de preguntas antes de publicar y exige control optimista de versión.")
     @ApiResponses({
@@ -209,16 +139,6 @@ public class ActividadController {
         return servicio.publicar(id(actor), id, entrada.version(), entrada.publicada());
     }
 
-    /**
-     * Lista paginadamente las actividades educativas publicadas disponibles para usuarios autenticados.
-     *
-     * @param q término opcional de búsqueda.
-     * @param page número de página basado en cero.
-     * @param size cantidad de registros por página (entre 1 y 50).
-     * @param sort criterio de ordenamiento {@code campo,direccion}.
-     * @return página de actividades publicadas sin exponer respuestas correctas.
-     * @throws ResponseStatusException con estado 400 si el criterio {@code sort} no está permitido.
-     */
     @Operation(summary = "Listar actividades educativas publicadas",
             description = "Requiere sesión autenticada (nunca acceso anónimo). Omite claves correctas y explicaciones.")
     @ApiResponses({
@@ -232,15 +152,11 @@ public class ActividadController {
             @Parameter(description = "Página base 0") @RequestParam(defaultValue = "0") @Min(0) int page,
             @Parameter(description = "Tamaño de página (1 a 50)") @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size,
             @Parameter(description = "Orden permitido: actualizadoEn, creadoEn o titulo con asc|desc") @RequestParam(defaultValue = "actualizadoEn,desc") String sort) {
-        return servicio.publicadas(q, pagina(page, size, sort));
+        throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.FORBIDDEN,
+                "Las actividades educativas independientes del explorador estarán disponibles en una próxima versión.");
     }
 
-    /**
-     * Consulta el detalle público (sin claves correctas) de una actividad publicada para un usuario autenticado.
-     *
-     * @param id identificador de la actividad publicada.
-     * @return representación pública de la actividad.
-     */
     @Operation(summary = "Consultar detalle autenticado de una actividad publicada",
             description = "Requiere sesión autenticada. Entrega preguntas sin marcar alternativas correctas ni explicaciones.")
     @ApiResponses({
@@ -251,14 +167,6 @@ public class ActividadController {
     @GetMapping("/api/actividades/{id}")
     public ActividadOut detalle(@Parameter(description = "UUID de la actividad publicada") @PathVariable UUID id) { return servicio.detallePublico(id); }
 
-    /**
-     * Registra y corrige en backend un intento directo sobre una actividad educativa publicada.
-     *
-     * @param actor usuario autenticado que responde la actividad.
-     * @param id identificador de la actividad publicada.
-     * @param entrada respuestas enviadas por el estudiante.
-     * @return respuesta HTTP 201 con cabecera {@code Location} y el intento calificado.
-     */
     @Operation(summary = "Responder una actividad educativa publicada",
             description = "Requiere sesión y CSRF. Deriva el usuario desde la sesión, calcula puntaje y retroalimentación en backend y rechaza doble entrega (409).")
     @ApiResponses({
